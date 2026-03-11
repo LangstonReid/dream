@@ -2,70 +2,68 @@
 
 /* EBAS Color Scheme */
 :root {
-  /* #F7F7F6 - Very light gray / near-white background */
-  --background: hsl(60 5% 96.6%);
+  /* #0B0B0B - Procreate Dreams Background */
+  --background: #0b0b0b;
+  --foreground: #ffffff;
 
-  /* #06040B - Very dark (black-blue) for text/primary dark elements */
-  --foreground: hsl(257 47% 3%);
+  /* #141414 - Elevated Cards/Containers */
+  --card: #202020;
+  --card-foreground: #ffffff;
 
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(257 47% 3%);
+  --popover: #202020;
+  --popover-foreground: #ffffff;
 
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(257 47% 3%);
+  /* #F22A2A - Dreams Red (Main Branding/CTA) */
+  --primary: #ed295d;
+  --primary-foreground: #ffffff;
 
-  /* #5B5FEF - Primary Brand */
-  --primary: #5b5fef;
-  --primary-foreground: hsl(0 0% 100%);
+  /* #0076FF - Action Blue */
+  --secondary: #ffdc2f;
+  --secondary-foreground: #ffffff;
 
-  /* #0EAF5B - Bright green accent (Secondary Brand) - Keeping or updating? sticking to existing secondary for now unless requested */
-  --secondary: hsl(149 85% 37%);
-  --secondary-foreground: hsl(0 0% 100%);
+  /* #242424 / #787878 - Muted UI Elements & Captions */
+  --muted: #a8a8a8;
+  --muted-foreground: #787878;
 
-  /* #A19FA2 - Soft gray accent/tone - Keeping Muted as is */
-  --muted: hsl(280 2% 63%);
-  --muted-foreground: hsl(257 5% 40%);
-
-  /* Accent: Light Spring Green for Theme Consistency */
-  --accent: hsl(238 82% 96%); /* Very light periwinkle matching primary */
-  --accent-foreground: #5b5fef;
+  /* Accent mapping for hovers and soft highlights */
+  --accent: #a8a8a8;
+  --accent-foreground: #ed295d;
 
   --destructive: hsl(0 84.2% 60.2%);
   --destructive-foreground: hsl(0 0% 98%);
 
-  /* #3C423C - Dark gray/olive tone - Border? */
-  --border: hsl(120 5% 85%);
-  --input: hsl(120 5% 85%);
-  --ring: #5b5fef;
+  /* Borders and Dividers */
+  --border: #232323;
+  --input: #232323;
+  --ring: #0076ff;
 
-  --chart-1: #5b5fef;
-  --chart-2: hsl(149 85% 37%);
-  --chart-3: hsl(6 81% 50%);
+  --chart-1: #ed295d;
+  --chart-2: #0076ff;
   --chart-4: hsl(280 2% 63%);
   --chart-5: hsl(257 47% 3%);
 
   --sidebar-background: var(--background);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: #5b5fef;
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(238 82% 96%); /* Match Accent */
-  --sidebar-accent-foreground: #5b5fef;
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: #5b5fef;
+  --sidebar-primary: #ed295d;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #242424;
+  --sidebar-accent-foreground: #0076ff;
+  --sidebar-border: #232323;
+  --sidebar-ring: #0076ff;
 
-  --radius: 0.5rem;
+  --radius: 12px; /* 12px border radius for buttons */
   --sidebar: var(--background);
 }
 
 @theme {
-  --font-sans: var(--font-geist);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: var(--font-geist-mono);
 
   --breakpoint-toast-mobile: 600px;
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius); /* 12px */
+  --radius-md: 8px; /* Media blocks */
+  --radius-sm: 4px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -123,6 +121,35 @@
 
 @utility text-balance {
   text-wrap: balance;
+}
+
+@utility text-hero {
+  font-size: 70px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  line-height: 1.1;
+}
+
+@utility text-body {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.0248em;
+}
+
+@utility container-dreams {
+  width: 100%;
+  max-width: 1366px;
+  margin-inline: auto;
+  padding-inline: 24px;
+  @media (min-width: 768px) {
+    padding-inline: 30px;
+  }
+}
+
+@utility section-padding {
+  padding-top: 60px;
+  padding-bottom: 60px;
 }
 
 @utility -webkit-overflow-scrolling-touch {

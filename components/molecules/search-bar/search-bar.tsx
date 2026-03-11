@@ -4,8 +4,6 @@ import { useState, useCallback } from 'react';
 
 import { Button, Input } from '@/components/atoms';
 
-import styles from './search-bar.module.css';
-
 interface SearchBarProps {
   placeholder?: string;
   onSearch: (query: string) => void;
@@ -37,7 +35,7 @@ export function SearchBar({
   );
 
   return (
-    <div className={styles.container}>
+    <div className="flex gap-2 w-full max-w-sm">
       <Input
         placeholder={placeholder}
         value={query}

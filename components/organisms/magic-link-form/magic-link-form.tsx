@@ -8,8 +8,6 @@ import * as z from 'zod';
 import { Button } from '@/components/atoms/button/button';
 import { FormField } from '@/components/molecules/form-field/form-field';
 
-import styles from './magic-link-form.module.css';
-
 const magicLinkSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
 });
@@ -29,7 +27,6 @@ export function MagicLinkForm(): React.ReactElement {
   });
 
   const onSubmit = async (_data: MagicLinkFormValues) => {
-    // Simulate UI submission for Magic Link
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitted(true);
   };
@@ -40,9 +37,11 @@ export function MagicLinkForm(): React.ReactElement {
 
   if (isSubmitted) {
     return (
-      <div className={styles.successContainer}>
-        <h3 className={styles.successTitle}>Check your email</h3>
-        <p className={styles.successMessage}>
+      <div className="flex flex-col items-center text-center py-8 animate-[fadeIn_0.4s_ease-out]">
+        <h3 className="text-[28px] font-semibold text-foreground mb-3 tracking-tight">
+          Check your email
+        </h3>
+        <p className="text-base text-muted-foreground mb-8 leading-relaxed">
           We sent a magic link to your email address. Click the link to log in.
         </p>
         <Button variant="outline" onClick={handleTryAnother}>
@@ -53,25 +52,20 @@ export function MagicLinkForm(): React.ReactElement {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
-
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col w-full">
       <FormField
         label="Email address"
         type="email"
-        placeholder="you@example.com"
+        placeholder="you@example.com…"
         id="email"
+        autoComplete="email"
+        spellCheck={false}
         error={errors.email?.message}
         {...register('email')}
       />
 
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        disabled={isSubmitting}
-        className={styles.fullWidthButton}
-      >
-        {isSubmitting ? 'Sending...' : 'Send Magic Link'}
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
+        {isSubmitting ? 'Sending…' : 'Send Magic Link'}
       </Button>
     </form>
   );

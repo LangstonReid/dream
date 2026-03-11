@@ -1,7 +1,5 @@
 import Link from 'next/link';
 
-import styles from './header.module.css';
-
 interface NavItem {
   label: string;
   href: string;
@@ -23,16 +21,19 @@ export function Header({
   navItems = DEFAULT_NAV_ITEMS,
 }: HeaderProps): React.ReactElement {
   return (
-    <header className={styles.header}>
-      <div className={styles.container}>
-        <Link href="/" className={styles.logo}>
+    <header className="sticky top-0 z-[100] bg-background border-b border-white/10">
+      <div className="flex items-center justify-between max-w-[1200px] mx-auto px-6 py-4">
+        <Link href="/" className="text-xl font-bold text-foreground no-underline">
           {logo}
         </Link>
-        <nav className={styles.nav}>
-          <ul className={styles.navList}>
+        <nav className="flex">
+          <ul className="flex gap-8 list-none m-0 p-0">
             {navItems.map((item) => (
-              <li key={item.href} className={styles.navItem}>
-                <Link href={item.href} className={styles.navLink}>
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="text-secondary no-underline font-medium transition-colors duration-200 hover:text-foreground"
+                >
                   {item.label}
                 </Link>
               </li>

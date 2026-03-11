@@ -1,5 +1,3 @@
-import styles from './form-error.module.css';
-
 interface FormErrorProps {
   message?: string;
   className?: string;
@@ -10,7 +8,13 @@ export function FormError({ message, className }: FormErrorProps): React.ReactEl
     return null;
   }
 
-  const classNames = [styles.error, className].filter(Boolean).join(' ');
-
-  return <p className={classNames}>{message}</p>;
+  return (
+    <p
+      className={['text-[13px] text-destructive mt-1.5 font-normal', className]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {message}
+    </p>
+  );
 }

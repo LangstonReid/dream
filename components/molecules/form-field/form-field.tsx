@@ -4,8 +4,6 @@ import { FormError } from '@/components/atoms/form-error/form-error';
 import { Input } from '@/components/atoms/input/input';
 import { Label } from '@/components/atoms/label/label';
 
-import styles from './form-field.module.css';
-
 interface FormFieldProps extends Omit<React.ComponentProps<typeof Input>, 'error'> {
   label: string;
   className?: string;
@@ -17,7 +15,7 @@ export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function F
   ref
 ): React.ReactElement {
   return (
-    <div className={[styles.container, className].filter(Boolean).join(' ')}>
+    <div className={['flex flex-col mb-6 w-full', className].filter(Boolean).join(' ')}>
       <Label htmlFor={id}>{label}</Label>
       <Input ref={ref} id={id} error={!!error} {...props} />
       <FormError message={error} />

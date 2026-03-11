@@ -2,8 +2,6 @@
 
 import { forwardRef } from 'react';
 
-import styles from './input.module.css';
-
 interface InputProps {
   type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url';
   placeholder?: string;
@@ -13,6 +11,8 @@ interface InputProps {
   name?: string;
   id?: string;
   error?: boolean;
+  autoComplete?: string;
+  spellCheck?: boolean;
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -28,18 +28,30 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     name,
     id,
     error = false,
+    autoComplete,
+    spellCheck,
     onChange,
     onBlur,
     onKeyDown,
   },
   ref
 ): React.ReactElement {
-  const classNames = [styles.input, error ? styles.error : ''].filter(Boolean).join(' ');
-
   return (
     <input
       ref={ref}
-      className={classNames}
+      className={[
+        'w-full px-4 py-3 text-base leading-normal',
+        'text-foreground bg-card border rounded-md outline-none',
+        'placeholder:text-muted-foreground',
+        'transition-[border-color,box-shadow] duration-200 ease-in-out',
+        'focus:border-primary focus:ring-1 focus:ring-primary',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted',
+        error
+          ? 'border-destructive focus:border-destructive focus:ring-destructive'
+          : 'border-input',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       type={type}
       placeholder={placeholder}
       value={value}
@@ -47,6 +59,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       required={required}
       name={name}
       id={id}
+      autoComplete={autoComplete}
+      spellCheck={spellCheck}
       onChange={onChange}
       onBlur={onBlur}
       onKeyDown={onKeyDown}

@@ -9,8 +9,6 @@ import * as z from 'zod';
 import { Button } from '@/components/atoms/button/button';
 import { FormField } from '@/components/molecules/form-field/form-field';
 
-import styles from './password-login-form.module.css';
-
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
   password: z.string().min(1, { message: 'Password is required' }),
@@ -31,21 +29,20 @@ export function PasswordLoginForm(): React.ReactElement {
   });
 
   const onSubmit = async (_data: LoginFormValues) => {
-    // Simulate UI submission for login
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setIsSubmitted(true);
   };
 
   if (isSubmitted) {
     return (
-      <div className={styles.successContainer}>
-        <div className={styles.successIconWrapper}>
-          <svg className={styles.successIcon} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <div className="flex flex-col items-center text-center py-8 animate-[fadeIn_0.4s_ease-out]">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 text-primary">
+          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <h3 className={styles.successTitle}>Welcome Back</h3>
-        <p className={styles.successMessage}>
+        <h3 className="text-[28px] font-semibold text-foreground mb-3 tracking-tight">Welcome Back</h3>
+        <p className="text-base text-muted-foreground leading-relaxed">
           You have successfully logged in.
         </p>
       </div>
@@ -53,13 +50,14 @@ export function PasswordLoginForm(): React.ReactElement {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
-
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col w-full">
       <FormField
         label="Email address"
         type="email"
-        placeholder="you@example.com"
+        placeholder="you@example.com…"
         id="email"
+        autoComplete="email"
+        spellCheck={false}
         error={errors.email?.message}
         {...register('email')}
       />
@@ -69,18 +67,22 @@ export function PasswordLoginForm(): React.ReactElement {
         type="password"
         placeholder="••••••••"
         id="password"
+        autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
       />
 
-      <div className={styles.forgotRow}>
-        <Link href="/forgot-password" className={styles.forgotLink}>
+      <div className="flex justify-end -mt-3 mb-4">
+        <Link
+          href="/forgot-password"
+          className="text-[13px] text-muted-foreground no-underline transition-colors duration-200 hover:text-primary"
+        >
           Forgot your password?
         </Link>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className={styles.fullWidthButton}>
-        {isSubmitting ? 'Logging in...' : 'Log In'}
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
+        {isSubmitting ? 'Logging in…' : 'Log In'}
       </Button>
     </form>
   );

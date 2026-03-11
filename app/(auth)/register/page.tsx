@@ -2,20 +2,26 @@ import Link from 'next/link';
 
 import { RegisterForm } from '@/components/organisms/register-form/register-form';
 
-import styles from './page.module.css';
-
 export default function RegisterPage(): React.ReactElement {
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Create Account</h1>
-        <p className={styles.subtitle}>Join and start your creative journey.</p>
+    <div className="flex flex-col w-full">
+      {/* Header */}
+      <div className="mb-9">
+        <h1 className="text-[36px] font-bold tracking-[-0.04em] leading-[1.1] mb-2 bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent">
+          Create Account
+        </h1>
+        <p className="text-[15px] text-muted-foreground tracking-tight">
+          Join and start your creative journey.
+        </p>
       </div>
+
       <RegisterForm />
-      <div className={styles.footer}>
-        <p className={styles.footerText}>
+
+      {/* Footer */}
+      <div className="mt-7 pt-5 border-t border-border text-center">
+        <p className="text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/login" className={styles.link}>
+          <Link href="/login" className="text-primary font-medium no-underline hover:opacity-80 hover:underline transition-opacity duration-200">
             Sign In
           </Link>
         </p>

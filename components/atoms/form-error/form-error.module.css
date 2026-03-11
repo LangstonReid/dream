@@ -1,0 +1,6 @@
+.error {
+  font-size: 13px;
+  color: var(--destructive);
+  margin-top: 6px;
+  font-weight: 400;
+}

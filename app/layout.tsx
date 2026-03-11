@@ -7,8 +7,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Ebas',
-  description: 'Ebas AI Workspace',
+  title: 'Dream',
+  description: 'Dream AI Event Matching Platform',
 };
 
 export const viewport = {

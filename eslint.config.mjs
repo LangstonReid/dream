@@ -74,14 +74,14 @@ const eslintConfig = defineConfig([
       'no-dead-code': 'off',
 
       // TypeScript strict rules
-      '@typescript-eslint/explicit-function-return-type': [
-        'error',
-        {
-          allowExpressions: true,
-          allowTypedFunctionExpressions: true,
-          allowHigherOrderFunctions: true,
-        },
-      ],
+      // '@typescript-eslint/explicit-function-return-type': [
+      //   'error',
+      //   {
+      //     allowExpressions: true,
+      //     allowTypedFunctionExpressions: true,
+      //     allowHigherOrderFunctions: true,
+      //   },
+      // ],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'warn',
 

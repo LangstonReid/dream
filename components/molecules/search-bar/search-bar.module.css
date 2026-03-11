@@ -1,0 +1,6 @@
+.container {
+  display: flex;
+  gap: var(--spacing-sm);
+  width: 100%;
+  max-width: 400px;
+}

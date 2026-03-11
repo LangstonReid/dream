@@ -65,6 +65,7 @@ Desktop.ini
 # AI / Claude
 .claude/
 CLAUDE.md
+.agents/
 
 # Temporary files
 *.tmp

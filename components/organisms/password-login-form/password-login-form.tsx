@@ -8,6 +8,7 @@ import * as z from 'zod';
 
 import { Button } from '@/components/atoms/button/button';
 import { FormField } from '@/components/molecules/form-field/form-field';
+import { signInWithPassword } from '@/lib/supabase/actions';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),
@@ -17,7 +18,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function PasswordLoginForm(): React.ReactElement {
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -28,26 +29,14 @@ export function PasswordLoginForm(): React.ReactElement {
     defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = async (_data: LoginFormValues) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSubmitted(true);
+  const onSubmit = async (data: LoginFormValues) => {
+    setServerError(null);
+    const result = await signInWithPassword(data.email, data.password);
+    // signInWithPassword redirects on success; only reaches here on error
+    if (result?.error) {
+      setServerError(result.error);
+    }
   };
-
-  if (isSubmitted) {
-    return (
-      <div className="flex flex-col items-center text-center py-8 animate-[fadeIn_0.4s_ease-out]">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 text-primary">
-          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-        <h3 className="text-[28px] font-semibold text-foreground mb-3 tracking-tight">Welcome Back</h3>
-        <p className="text-base text-muted-foreground leading-relaxed">
-          You have successfully logged in.
-        </p>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col w-full">
@@ -55,7 +44,7 @@ export function PasswordLoginForm(): React.ReactElement {
         label="Email address"
         type="email"
         placeholder="you@example.com…"
-        id="email"
+        id="login-email"
         autoComplete="email"
         spellCheck={false}
         error={errors.email?.message}
@@ -66,7 +55,7 @@ export function PasswordLoginForm(): React.ReactElement {
         label="Password"
         type="password"
         placeholder="••••••••"
-        id="password"
+        id="login-password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
@@ -81,7 +70,13 @@ export function PasswordLoginForm(): React.ReactElement {
         </Link>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
+      {serverError && (
+        <p className="text-sm text-destructive mb-4 animate-[fadeIn_0.2s_ease]">
+          {serverError}
+        </p>
+      )}
+
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Logging in…' : 'Log In'}
       </Button>
     </form>

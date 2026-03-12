@@ -4,3 +4,4 @@
  */
 
 export { useMediaQuery } from './use-media-query';
+export { useAuth } from './use-auth';

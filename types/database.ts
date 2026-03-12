@@ -1,0 +1,95 @@
+/**
+ * Raw database row types — snake_case matching Supabase column names exactly.
+ * Do NOT use these in the UI. Convert via entity mappers in types/entities.ts.
+ */
+
+export type EventStatus = 'draft' | 'active' | 'archived';
+export type MatchDirection = 'a_gives_b' | 'b_gives_a';
+export type MatchStatus = 'pending' | 'notified' | 'accepted' | 'declined' | 'deleted';
+export type SuggestionStatus = 'pending_review' | 'approved' | 'rejected';
+
+export interface DbUser {
+  id: string;
+  name: string | null;
+  email: string;
+  photo_url: string | null;
+  occupation: string | null;
+  personal_link: string | null;
+  tenant_id: string;
+  created_at: string;
+}
+
+export interface DbEvent {
+  id: string;
+  tenant_id: string;
+  organizer_id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  attendee_cap: number | null;
+  status: EventStatus;
+  created_at: string;
+}
+
+export interface DbDream {
+  id: string;
+  user_id: string;
+  event_id: string;
+  tenant_id: string;
+  description: string;
+  category: string | null;
+  tags: string[] | null;
+  created_at: string;
+}
+
+export interface DbGive {
+  id: string;
+  user_id: string;
+  event_id: string;
+  tenant_id: string;
+  description: string;
+  category: string | null;
+  tags: string[] | null;
+  created_at: string;
+}
+
+export interface DbMatch {
+  id: string;
+  event_id: string;
+  tenant_id: string;
+  user_a_id: string;
+  user_b_id: string;
+  direction: MatchDirection;
+  status: MatchStatus;
+  created_at: string;
+  notified_at: string | null;
+  responded_at: string | null;
+  unlocked_at: string | null;
+}
+
+export interface DbMatchSuggestion {
+  id: string;
+  event_id: string;
+  user_a_id: string;
+  user_b_id: string;
+  status: SuggestionStatus;
+  created_at: string;
+}
+
+export interface DbActivityLog {
+  id: string;
+  event_id: string;
+  user_id: string;
+  action: string;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface DbEmailLog {
+  id: string;
+  user_id: string;
+  match_id: string | null;
+  email_type: string;
+  sent_at: string;
+  status: string;
+}

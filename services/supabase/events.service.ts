@@ -1,0 +1,110 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { DbEvent } from '@/types/database';
+import {
+  toEvent,
+  type Event,
+  type CreateEventInput,
+  type UpdateEventInput,
+} from '@/types/entities';
+
+import type { ServiceResult } from './users.service';
+
+export const eventsService = {
+  async getEvent(
+    supabase: SupabaseClient,
+    id: string
+  ): Promise<ServiceResult<Event>> {
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .eq('id', id)
+      .single<DbEvent>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toEvent(data), error: null };
+  },
+
+  async getEventsByTenant(
+    supabase: SupabaseClient,
+    tenantId: string
+  ): Promise<ServiceResult<Event[]>> {
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .eq('tenant_id', tenantId)
+      .order('created_at', { ascending: false })
+      .returns<DbEvent[]>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: data.map(toEvent), error: null };
+  },
+
+  async getEventsByOrganizer(
+    supabase: SupabaseClient,
+    organizerId: string
+  ): Promise<ServiceResult<Event[]>> {
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .eq('organizer_id', organizerId)
+      .order('created_at', { ascending: false })
+      .returns<DbEvent[]>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: data.map(toEvent), error: null };
+  },
+
+  async createEvent(
+    supabase: SupabaseClient,
+    input: CreateEventInput
+  ): Promise<ServiceResult<Event>> {
+    const { data, error } = await supabase
+      .from('events')
+      .insert({
+        tenant_id: input.tenantId,
+        organizer_id: input.organizerId,
+        name: input.name,
+        description: input.description ?? null,
+        category: input.category ?? null,
+        attendee_cap: input.attendeeCap ?? null,
+        status: input.status ?? 'draft',
+      })
+      .select()
+      .single<DbEvent>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toEvent(data), error: null };
+  },
+
+  async updateEvent(
+    supabase: SupabaseClient,
+    id: string,
+    input: UpdateEventInput
+  ): Promise<ServiceResult<Event>> {
+    const { data, error } = await supabase
+      .from('events')
+      .update({
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.description !== undefined && { description: input.description }),
+        ...(input.category !== undefined && { category: input.category }),
+        ...(input.attendeeCap !== undefined && { attendee_cap: input.attendeeCap }),
+        ...(input.status !== undefined && { status: input.status }),
+      })
+      .eq('id', id)
+      .select()
+      .single<DbEvent>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toEvent(data), error: null };
+  },
+
+  async deleteEvent(
+    supabase: SupabaseClient,
+    id: string
+  ): Promise<ServiceResult<null>> {
+    const { error } = await supabase.from('events').delete().eq('id', id);
+    if (error) return { data: null, error: error.message };
+    return { data: null, error: null };
+  },
+};

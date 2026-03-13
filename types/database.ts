@@ -15,8 +15,13 @@ export interface DbUser {
   photo_url: string | null;
   occupation: string | null;
   personal_link: string | null;
-  tenant_id: string;
+  tenant_id: string | null;
+  user_role: string;
+  is_active: boolean;
+  is_deleted: boolean;
+  deleted_at: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 export interface DbEvent {

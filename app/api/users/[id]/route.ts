@@ -1,11 +1,11 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createClient } from '@/lib/supabase/server';
-import { usersService } from '@/services/supabase';
+import { createClient } from "@/lib/supabase/server";
+import { usersService } from "@/services/supabase";
 
-import type { ApiResponse } from '@/types';
-import type { User, UpdateUserInput } from '@/types/entities';
+import type { ApiResponse } from "@/types";
+import type { User, UpdateUserInput } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -13,7 +13,7 @@ interface RouteParams {
 
 export async function GET(
   _request: NextRequest,
-  { params }: RouteParams
+  { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<User>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
@@ -21,8 +21,12 @@ export async function GET(
 
   if (error || !data) {
     return NextResponse.json(
-      { data: null as unknown as User, success: false, message: error ?? 'Not found' },
-      { status: 404 }
+      {
+        data: null as unknown as User,
+        success: false,
+        message: error ?? "Not found",
+      },
+      { status: 404 },
     );
   }
 
@@ -31,7 +35,7 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: RouteParams
+  { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<User>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
@@ -41,8 +45,12 @@ export async function PATCH(
 
   if (error || !data) {
     return NextResponse.json(
-      { data: null as unknown as User, success: false, message: error ?? 'Update failed' },
-      { status: 500 }
+      {
+        data: null as unknown as User,
+        success: false,
+        message: error ?? "Update failed",
+      },
+      { status: 500 },
     );
   }
 
@@ -51,14 +59,17 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: RouteParams
+  { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<null>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
   const { error } = await usersService.deleteUser(supabase, id);
 
   if (error) {
-    return NextResponse.json({ data: null, success: false, message: error }, { status: 500 });
+    return NextResponse.json(
+      { data: null, success: false, message: error },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json({ data: null, success: true });

@@ -1,6 +1,6 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# Dependencies
+# dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,85 +10,36 @@
 !.yarn/releases
 !.yarn/versions
 
-# Testing
+# testing
 /coverage
 
-# Next.js
+# next.js
 /.next/
 /out/
 
-# Production
+# production
 /build
-/dist
 
-# Environment files
-.env
-.env.*
-!.env.example
+# misc
+.DS_Store
+*.pem
 
-# Vercel
-.vercel
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
-
-# Debug logs
+# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-*.log
 
-# OS files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-Desktop.ini
+# env files (can opt-in for committing if needed)
+.env*
 
-# IDE / Editor
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json.example
-*.swp
-*.swo
-*.swn
-*~
-*.sublime-workspace
-*.sublime-project
+# vercel
+.vercel
 
-# AI / Claude
-.claude/
-CLAUDE.md
-.agents/
+# typescript
+*.tsbuildinfo
+next-env.d.ts
 
-# Temporary files
-*.tmp
-*.temp
-.cache/
-*.bak
 
-# Secrets / Credentials
-*.pem
-*.key
-*.crt
-credentials.json
-secrets.json
-*.secret
-
-# Local config
-*.local
-.env.local
-.env.*.local
-
-# Misc
-*.orig
-*.rej
-.eslintcache
-.stylelintcache
-.prettiercache
+.agents/*
+skills-lock.json

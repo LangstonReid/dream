@@ -30,8 +30,13 @@ export interface User {
   photoUrl: string | null;
   occupation: string | null;
   personalLink: string | null;
-  tenantId: string;
+  tenantId: string | null;
+  userRole: string;
+  isActive: boolean;
+  isDeleted: boolean;
+  deletedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface Event {
@@ -213,7 +218,12 @@ export const toUser = (db: DbUser): User => ({
   occupation: db.occupation,
   personalLink: db.personal_link,
   tenantId: db.tenant_id,
+  userRole: db.user_role,
+  isActive: db.is_active,
+  isDeleted: db.is_deleted,
+  deletedAt: db.deleted_at,
   createdAt: db.created_at,
+  updatedAt: db.updated_at,
 });
 
 export const toEvent = (db: DbEvent): Event => ({

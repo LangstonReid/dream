@@ -1,3 +1,2 @@
 // Templates - Page-level layouts
-// Add template exports here as they are created
-export {};
+export { DashboardLayout } from './dashboard-layout/dashboard-layout';

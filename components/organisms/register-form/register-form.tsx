@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -17,8 +18,8 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterForm(): React.ReactElement {
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const router = useRouter();
 
   const {
     register,
@@ -36,26 +37,11 @@ export function RegisterForm(): React.ReactElement {
       setServerError(result.error);
       return;
     }
-    setIsSubmitted(true);
+    if (result?.successUrl) {
+      router.push(result.successUrl);
+    }
   };
 
-  if (isSubmitted) {
-    return (
-      <div className="flex flex-col items-center text-center py-8">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 text-primary">
-          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none">
-            <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-        <h3 className="text-[28px] font-semibold text-foreground mb-3 tracking-tight">
-          Check your email
-        </h3>
-        <p className="text-base text-muted-foreground leading-relaxed">
-          We sent a confirmation link to your email. Click it to activate your account.
-        </p>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col w-full animate-[slideUp_0.6s_cubic-bezier(0.16,1,0.3,1)]">

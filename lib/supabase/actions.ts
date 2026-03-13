@@ -9,6 +9,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 export interface AuthResult {
   error?: string;
+  successUrl?: string;
 }
 
 /**
@@ -34,12 +35,12 @@ export async function registerWithPassword(
     return { error: error.message };
   }
 
-  return {};
+  return { successUrl: '/dashboard' };
 }
 
 /**
  * Sign in an existing user with email + password.
- * Redirects to /dashboard on success.
+ * Evaluates user role and returns appropriate dashboard path or access denied.
  */
 export async function signInWithPassword(
   email: string,
@@ -48,13 +49,28 @@ export async function signInWithPassword(
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return { error: error.message };
+    return { error: 'Invalid email or password. Please try again.' };
   }
 
-  redirect('/dashboard');
+  const { data: profile } = await supabase
+    .from('users_profiles')
+    .select('user_role')
+    .eq('id', authData.user.id)
+    .single();
+
+  const role = profile?.user_role || 'user';
+
+  if (role === 'attendee' || role === 'user') {
+    await supabase.auth.signOut();
+    return { error: 'Access denied. This login is for Organizers and Admins only.' };
+  }
+
+  const successUrl = role === 'super_admin' ? '/admin' : '/dashboard';
+  
+  return { successUrl };
 }
 
 /**

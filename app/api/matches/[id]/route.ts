@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { matchesService } from "@/services/supabase";
+import { matchesService } from "@/lib/services/supabase";
 import type { ApiResponse } from "@/types";
 import type { Match, MatchStatus } from "@/types/entities";
 

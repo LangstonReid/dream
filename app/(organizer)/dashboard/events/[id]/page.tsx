@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/services/supabase";
+import { eventsService } from "@/lib/services/supabase";
 
 interface EventDetailPageProps {
   params: Promise<{
@@ -20,10 +20,7 @@ export default async function EventDetailPage({
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
 
-  const { data: event, error } = await eventsService.getEvent(
-    supabase,
-    id,
-  );
+  const { data: event, error } = await eventsService.getEvent(supabase, id);
 
   if (error || !event) {
     notFound();

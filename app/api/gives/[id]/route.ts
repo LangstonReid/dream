@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { givesService } from "@/services/supabase";
+import { givesService } from "@/lib/services/supabase";
 import type { ApiResponse } from "@/types";
 import type { Give, UpdateGiveInput } from "@/types/entities";
 

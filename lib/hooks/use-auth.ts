@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 
 import { createClient } from '@/lib/supabase/client';
 
@@ -34,26 +34,37 @@ export function useAuth(): UseAuthReturn {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
-  const supabase = createClient();
+  
+  // Use a ref to ensure we use the same supabase client instance
+  const supabase = useRef(createClient()).current;
 
   const fetchProfile = useCallback(
     async (userId: string) => {
-      const { data, error } = await supabase
-        .from('users_profiles')
-        .select('id, email, name, photo_url, tenant_id, user_role')
-        .eq('id', userId)
-        .single();
+      try {
+        const { data, error } = await supabase
+          .from('users_profiles')
+          .select('id, email, name, photo_url, tenant_id, user_role')
+          .eq('id', userId)
+          .single();
 
-      if (!error && data) {
-        setProfile({
-          id: data.id,
-          email: data.email,
-          name: data.name ?? null,
-          photoUrl: data.photo_url ?? null,
-          tenantId: data.tenant_id ?? null,
-          userRole: data.user_role,
-        });
-      } else {
+        if (error) {
+          console.error('[useAuth] Error fetching profile:', error.message);
+          setProfile(null);
+          return;
+        }
+
+        if (data) {
+          setProfile({
+            id: data.id,
+            email: data.email,
+            name: data.name ?? null,
+            photoUrl: data.photo_url ?? null,
+            tenantId: data.tenant_id ?? null,
+            userRole: data.user_role,
+          });
+        }
+      } catch (err) {
+        console.error('[useAuth] Unexpected error fetching profile:', err);
         setProfile(null);
       }
     },
@@ -61,35 +72,67 @@ export function useAuth(): UseAuthReturn {
   );
 
   useEffect(() => {
-    // Fetch the current session on mount
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      setUser(user);
-      if (user) await fetchProfile(user.id);
-      setLoading(false);
-    });
+    let mounted = true;
 
-    // Subscribe to auth state changes (sign in, sign out, token refresh)
+    const initAuth = async () => {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        
+        if (error) {
+           console.warn('[useAuth] getUser error (expected if not logged in):', error.message);
+        }
+
+        if (mounted) {
+          setUser(user);
+          if (user) {
+            await fetchProfile(user.id);
+          }
+        }
+      } catch (err) {
+        console.error('[useAuth] initAuth error:', err);
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    initAuth();
+
+    // Subscribe to auth state changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('[useAuth] Auth state changed:', event);
       const authUser = session?.user ?? null;
-      setUser(authUser);
-      if (authUser) {
-        await fetchProfile(authUser.id);
-      } else {
-        setProfile(null);
+      
+      if (mounted) {
+        setUser(authUser);
+        if (authUser) {
+          await fetchProfile(authUser.id);
+        } else {
+          setProfile(null);
+        }
+        setLoading(false);
       }
-      setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
-  }, [supabase.auth, fetchProfile]);
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase, fetchProfile]);
 
   const signOut = useCallback(async (): Promise<void> => {
-    await supabase.auth.signOut();
-    setProfile(null);
-    router.push('/login');
-  }, [supabase.auth, router]);
+    try {
+      await supabase.auth.signOut();
+      setProfile(null);
+      setUser(null);
+      router.push('/login');
+    } catch (err) {
+      console.error('[useAuth] Sign out error:', err);
+    }
+  }, [supabase, router]);
 
   return { user, profile, loading, signOut };
 }

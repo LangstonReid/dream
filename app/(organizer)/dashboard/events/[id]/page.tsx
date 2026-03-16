@@ -8,20 +8,21 @@ import { createClient } from "@/lib/supabase/server";
 import { eventsService } from "@/services/supabase";
 
 interface EventDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default async function EventDetailPage({
   params,
 }: EventDetailPageProps): Promise<React.ReactElement> {
+  const { id } = await params;
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
 
   const { data: event, error } = await eventsService.getEvent(
     supabase,
-    params.id,
+    id,
   );
 
   if (error || !event) {

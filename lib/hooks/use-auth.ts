@@ -1,8 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 
+import { signOut as serverSignOut } from '@/lib/supabase/actions';
 import { createClient } from '@/lib/supabase/client';
 
 import type { User } from '@supabase/supabase-js';
@@ -33,8 +33,6 @@ export function useAuth(): UseAuthReturn {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
-  
   // Use a ref to ensure we use the same supabase client instance
   const supabase = useRef(createClient()).current;
 
@@ -125,14 +123,11 @@ export function useAuth(): UseAuthReturn {
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
-      await supabase.auth.signOut();
-      setProfile(null);
-      setUser(null);
-      router.push('/login');
+      await serverSignOut();
     } catch (err) {
       console.error('[useAuth] Sign out error:', err);
     }
-  }, [supabase, router]);
+  }, []);
 
   return { user, profile, loading, signOut };
 }

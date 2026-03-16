@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services/supabase";
+import { eventsService } from "@/lib/services/modules";
 
 interface EventDetailPageProps {
   params: Promise<{

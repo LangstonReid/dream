@@ -6,7 +6,7 @@ import { Button } from "@/components/atoms/button/button";
 import { EventsTable } from "@/components/organisms/events-table/events-table";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { createClient } from "@/lib/supabase/client";
-import { eventsService } from "@/lib/services/supabase";
+import { eventsService } from "@/lib/services/modules";
 import type { Event } from "@/types/entities";
 
 export default function EventsPage(): React.ReactElement {

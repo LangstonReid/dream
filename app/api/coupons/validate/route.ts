@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { couponsService } from "@/lib/services/supabase/coupons.service";
-import { eventsService } from "@/lib/services/supabase";
+import { couponsService } from "@/lib/services/modules/coupons.service";
+import { eventsService } from "@/lib/services/modules";
 import type { ApiResponse } from "@/types";
 
 interface CouponValidateBody {

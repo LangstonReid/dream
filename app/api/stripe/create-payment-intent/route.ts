@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { stripe } from "@/lib/clients/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services/supabase";
+import { eventsService } from "@/lib/services/modules";
 import type { ApiResponse } from "@/types";
 
 const PLATFORM_FEE_CENTS = 4900; // $49.00 — adjust as needed

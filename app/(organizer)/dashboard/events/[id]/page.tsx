@@ -1,16 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { useEvent } from "@/lib/hooks/use-events";
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const { data: event, isLoading, isError } = useEvent(id);
+  const [editOpen, setEditOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -64,7 +67,7 @@ export default function EventDetailPage(): React.ReactElement {
           </div>
         </div>
         <div className='flex gap-3'>
-          <Button variant='outline'>Edit Event</Button>
+          <Button variant='outline' onClick={() => setEditOpen(true)}>Edit Event</Button>
           {event.status === "draft" && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
@@ -72,6 +75,12 @@ export default function EventDetailPage(): React.ReactElement {
           )}
         </div>
       </div>
+
+      <EditEventModal
+        event={event}
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+      />
 
       {/* Content Grid */}
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>

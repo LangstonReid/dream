@@ -1,0 +1,34 @@
+/**
+ * Centralized React Query key factory.
+ * All hooks and cache invalidations reference these keys.
+ */
+export const queryKeys = {
+  events: {
+    all: ['events'] as const,
+    byOrganizer: (id: string) => ['events', 'organizer', id] as const,
+    byTenant: (id: string) => ['events', 'tenant', id] as const,
+    detail: (id: string) => ['events', id] as const,
+  },
+  dreams: {
+    all: ['dreams'] as const,
+    byEvent: (eventId: string) => ['dreams', 'event', eventId] as const,
+    byUser: (userId: string) => ['dreams', 'user', userId] as const,
+    detail: (id: string) => ['dreams', id] as const,
+  },
+  gives: {
+    all: ['gives'] as const,
+    byEvent: (eventId: string) => ['gives', 'event', eventId] as const,
+    byUser: (userId: string) => ['gives', 'user', userId] as const,
+    detail: (id: string) => ['gives', id] as const,
+  },
+  matches: {
+    all: ['matches'] as const,
+    byEvent: (eventId: string) => ['matches', 'event', eventId] as const,
+    byUser: (userId: string) => ['matches', 'user', userId] as const,
+    detail: (id: string) => ['matches', id] as const,
+  },
+  users: {
+    detail: (id: string) => ['users', id] as const,
+    byTenant: (id: string) => ['users', 'tenant', id] as const,
+  },
+} as const;

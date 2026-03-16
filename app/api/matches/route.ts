@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { matchesService } from "@/services/supabase";
+import { matchesService } from "@/lib/services";
 
 import type { ApiResponse } from "@/types";
 import type { Match, CreateMatchInput } from "@/types/entities";
@@ -11,6 +11,16 @@ export async function GET(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Match[]>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: [], success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("eventId");
   const userId = searchParams.get("userId");
@@ -51,6 +61,16 @@ export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Match>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const body = (await request.json()) as CreateMatchInput;
 
   if (
@@ -62,7 +82,7 @@ export async function POST(
   ) {
     return NextResponse.json(
       {
-        data: null as unknown as Match,
+        data: null,
         success: false,
         message:
           "eventId, tenantId, userAId, userBId and direction are required",
@@ -75,7 +95,7 @@ export async function POST(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as Match,
+        data: null,
         success: false,
         message: error ?? "Error",
       },

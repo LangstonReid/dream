@@ -57,9 +57,14 @@ export async function signInWithPassword(
 
   const { data: profile } = await supabase
     .from('users_profiles')
-    .select('user_role')
+    .select('user_role, is_deleted')
     .eq('id', authData.user.id)
     .single();
+
+  if (profile?.is_deleted) {
+    await supabase.auth.signOut();
+    return { error: 'This account has been deactivated.' };
+  }
 
   // If no profile exists yet, allow through as organizer (profile created on first login)
   const role = profile?.user_role ?? 'organizer';

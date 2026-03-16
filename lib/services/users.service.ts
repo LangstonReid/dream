@@ -61,8 +61,6 @@ export const usersService = {
         ...(input.photoUrl !== undefined && { photo_url: input.photoUrl }),
         ...(input.occupation !== undefined && { occupation: input.occupation }),
         ...(input.personalLink !== undefined && { personal_link: input.personalLink }),
-        // update updated_at naturally
-        updated_at: new Date().toISOString(),
       })
       .eq('id', id)
       .select()

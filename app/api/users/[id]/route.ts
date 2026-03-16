@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { usersService } from "@/services/supabase";
+import { usersService } from "@/lib/services";
 
 import type { ApiResponse } from "@/types";
 import type { User, UpdateUserInput } from "@/types/entities";
@@ -22,7 +22,7 @@ export async function GET(
   if (error || !data) {
     return NextResponse.json(
       {
-        data: null as unknown as User,
+        data: null,
         success: false,
         message: error ?? "Not found",
       },
@@ -46,7 +46,7 @@ export async function PATCH(
   if (error || !data) {
     return NextResponse.json(
       {
-        data: null as unknown as User,
+        data: null,
         success: false,
         message: error ?? "Update failed",
       },

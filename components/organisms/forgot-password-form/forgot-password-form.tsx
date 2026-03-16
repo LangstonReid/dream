@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
+import { Mail } from 'lucide-react';
 
 import { Button } from '@/components/atoms/button/button';
 import { FormField } from '@/components/molecules/form-field/form-field';
@@ -43,9 +44,7 @@ export function ForgotPasswordForm(): React.ReactElement {
     return (
       <div className="flex flex-col items-center text-center py-8">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 text-primary">
-          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none">
-            <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Mail size={32} />
         </div>
         <h3 className="text-[24px] font-semibold text-foreground mb-3 tracking-tight">
           Check your email

@@ -18,6 +18,8 @@ import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useCreateEvent } from "@/lib/hooks/use-events";
+import { EVENT_CATEGORIES } from "@/lib/constants";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -43,35 +45,23 @@ const stripeAppearance = {
 const createEventSchema = z.object({
   name: z
     .string()
-    .min(3, { message: "Minimum 3 characters." })
-    .max(100, { message: "Maximum 100 characters." }),
+    .min(1, { message: "Required." })
+    .min(3, { message: "Event name must be at least 3 characters." })
+    .max(100, { message: "Event name cannot exceed 100 characters." }),
   description: z
     .string()
     .min(1, { message: "Required." })
-    .max(1000, { message: "Maximum 1000 characters." }),
-  category: z.string().min(1, { message: "Please select a category." }),
+    .max(1000, { message: "Description cannot exceed 1000 characters." }),
+  category: z.string().min(1, { message: "Please select an event category." }),
   attendeeCap: z
     .string()
     .min(1, { message: "Required." })
-    .refine(
-      (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) >= 1,
-      {
-        message: "Required a positive whole number.",
-      },
-    ),
+    .refine((v) => !isNaN(Number(v)), { message: "Please enter a valid whole number." })
+    .refine((v) => Number.isInteger(Number(v)), { message: "Please enter a valid whole number." })
+    .refine((v) => Number(v) >= 1, { message: "Attendee cap must be at least 1." }),
 });
 
 type FormData = z.infer<typeof createEventSchema>;
-
-const CATEGORIES = [
-  { value: "networking", label: "Networking" },
-  { value: "conference", label: "Conference" },
-  { value: "workshop", label: "Workshop" },
-  { value: "social", label: "Social" },
-  { value: "hackathon", label: "Hackathon" },
-  { value: "summit", label: "Summit" },
-  { value: "other", label: "Other" },
-];
 
 // ─── Step 3: Payment Flow Components ───────────────────────────────────────────
 
@@ -116,7 +106,7 @@ function PaymentStep({
     if (res.ok && result.success) {
       onActivated();
     } else {
-      setError("Invalid or expired coupon.");
+      setError("This coupon code is invalid or has expired.");
     }
   };
 
@@ -215,7 +205,7 @@ function StripeForm({
       redirect: "if_required",
     });
     setProcessing(false);
-    if (error) setErr(error.message || "Payment failed.");
+    if (error) setErr("Payment failed. Please check your card details and try again. Your event has been saved as a draft.");
     else onSuccess();
   };
 
@@ -253,6 +243,7 @@ export function CreateEventModal({
   const [createdEvent, setCreatedEvent] = useState<Event | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const { profile } = useAuth();
+  const createEvent = useCreateEvent();
 
   const {
     register,
@@ -270,33 +261,22 @@ export function CreateEventModal({
   const onSubmitInfo = async (data: FormData) => {
     if (!profile) return;
     setServerError(null);
-    setStep(2); // Loading step
+    setStep(2);
 
     try {
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          organizerId: profile.id,
-          tenantId: profile.tenantId,
-          name: data.name,
-          description: data.description,
-          category: data.category,
-          attendeeCap: Number(data.attendeeCap),
-          status: "draft",
-        }),
+      const event = await createEvent.mutateAsync({
+        organizerId: profile.id,
+        tenantId: profile.tenantId ?? '',
+        name: data.name,
+        description: data.description,
+        category: data.category,
+        attendeeCap: Number(data.attendeeCap),
+        status: 'draft',
       });
-
-      const result = await res.json();
-      if (res.ok && result.success) {
-        setCreatedEvent(result.data);
-        setStep(3);
-      } else {
-        setServerError(result.message || "Creation failed.");
-        setStep(1);
-      }
+      setCreatedEvent(event);
+      setStep(3);
     } catch (err) {
-      setServerError("Network error.");
+      setServerError(err instanceof Error ? err.message : 'Creation failed.');
       setStep(1);
     }
   };
@@ -343,7 +323,7 @@ export function CreateEventModal({
           <div className='grid grid-cols-2 gap-4'>
             <FormFieldSelect
               label='Category'
-              options={CATEGORIES}
+              options={EVENT_CATEGORIES}
               error={errors.category?.message}
               {...register("category")}
             />

@@ -1,0 +1,58 @@
+import type { ApiResponse } from '@/types';
+import type {
+  Event,
+  CreateEventInput,
+  UpdateEventInput,
+} from '@/types/entities';
+
+async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, options);
+  const json: ApiResponse<T> = await res.json();
+  if (!json.success) throw new Error(json.message ?? 'Request failed');
+  return json.data;
+}
+
+export const eventsApi = {
+  getEvent: (id: string) =>
+    apiFetch<Event>(`/api/events/${id}`),
+
+  getEventsByOrganizer: (organizerId: string) =>
+    apiFetch<Event[]>(`/api/events?organizerId=${organizerId}`),
+
+  getEventsByTenant: (tenantId: string) =>
+    apiFetch<Event[]>(`/api/events?tenantId=${tenantId}`),
+
+  createEvent: (input: CreateEventInput) =>
+    apiFetch<Event>('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+
+  updateEvent: ({ id, input }: { id: string; input: UpdateEventInput }) =>
+    apiFetch<Event>(`/api/events/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+
+  deleteEvent: (id: string) =>
+    apiFetch<null>(`/api/events/${id}`, { method: 'DELETE' }),
+
+  activateEvent: (id: string) =>
+    apiFetch<Event>(`/api/events/${id}/activate`, { method: 'POST' }),
+
+  createPaymentIntent: (eventId: string) =>
+    apiFetch<{ clientSecret: string }>('/api/stripe/create-payment-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId }),
+    }),
+
+  validateCoupon: ({ code, eventId }: { code: string; eventId: string }) =>
+    apiFetch<{ activated: boolean }>('/api/coupons/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, eventId }),
+    }),
+};

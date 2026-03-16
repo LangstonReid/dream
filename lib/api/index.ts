@@ -87,3 +87,9 @@ export async function patch<T>(endpoint: string, body: unknown): Promise<ApiResp
 export async function del<T>(endpoint: string): Promise<ApiResponse<T>> {
   return request<T>(endpoint, { method: 'DELETE' });
 }
+
+// ─── Domain API modules ────────────────────────────────────────────────────────
+export { eventsApi } from './events';
+export { dreamsApi } from './dreams';
+export { givesApi } from './gives';
+export { matchesApi } from './matches';

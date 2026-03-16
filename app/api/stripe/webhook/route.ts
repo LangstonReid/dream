@@ -1,15 +1,13 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import Stripe from 'stripe';
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createClient } from '@/lib/supabase/server';
-import { eventsService } from '@/services/supabase';
-import { cookies } from 'next/headers';
+import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? '', {
-  apiVersion: '2026-02-25.clover',
-});
+import { stripe } from "@/lib/clients/stripe";
+import { createClient } from "@/lib/supabase/server";
+import { eventsService } from "@/lib/services";
 
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? '';
+const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "";
 
 /**
  * Stripe webhook endpoint.
@@ -22,18 +20,24 @@ const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? '';
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const rawBody = await request.text();
-  const signature = request.headers.get('stripe-signature');
+  const signature = request.headers.get("stripe-signature");
 
   if (!signature) {
-    return NextResponse.json({ error: 'Missing Stripe signature' }, { status: 400 });
+    return NextResponse.json(
+      { error: "Missing Stripe signature" },
+      { status: 400 },
+    );
   }
 
   let event: Stripe.Event;
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, WEBHOOK_SECRET);
   } catch (err) {
-    console.error('Stripe webhook signature verification failed:', err);
-    return NextResponse.json({ error: 'Webhook signature verification failed' }, { status: 400 });
+    console.error("Stripe webhook signature verification failed:", err);
+    return NextResponse.json(
+      { error: "Webhook signature verification failed" },
+      { status: 400 },
+    );
   }
 
   // Use a service-role equivalent — the webhook runs outside user session
@@ -41,7 +45,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // For now, use server client with auth.admin capabilities via Supabase service key.
   const supabase = createClient(cookies());
 
-  if (event.type === 'payment_intent.succeeded') {
+  if (event.type === "payment_intent.succeeded") {
     const paymentIntent = event.data.object as Stripe.PaymentIntent;
     const eventId = paymentIntent.metadata?.eventId;
 
@@ -49,13 +53,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const { error } = await eventsService.activateEvent(supabase, eventId);
       if (error) {
         console.error(`Failed to activate event ${eventId}:`, error);
-        return NextResponse.json({ error: 'Failed to activate event' }, { status: 500 });
+        return NextResponse.json(
+          { error: "Failed to activate event" },
+          { status: 500 },
+        );
       }
       console.log(`Event ${eventId} activated via Stripe webhook`);
     }
   }
 
-  if (event.type === 'payment_intent.payment_failed') {
+  if (event.type === "payment_intent.payment_failed") {
     const paymentIntent = event.data.object as Stripe.PaymentIntent;
     const eventId = paymentIntent.metadata?.eventId;
     // Event stays in draft — log for observability

@@ -1,31 +1,41 @@
-import { cookies } from "next/headers";
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams, useSearchParams, notFound } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/services/supabase";
+import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
+import { queryKeys } from "@/lib/query-keys";
+import { useEvent } from "@/lib/hooks/use-events";
 
-interface EventDetailPageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
+export default function EventDetailPage(): React.ReactElement {
+  const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const { data: event, isLoading, isError } = useEvent(id);
+  const [editOpen, setEditOpen] = useState(false);
 
-export default async function EventDetailPage({
-  params,
-}: EventDetailPageProps): Promise<React.ReactElement> {
-  const { id } = await params;
-  const cookieStore = cookies();
-  const supabase = createClient(cookieStore);
+  useEffect(() => {
+    if (searchParams.get('payment') === 'success') {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) });
+    }
+  }, [id, searchParams, queryClient]);
 
-  const { data: event, error } = await eventsService.getEvent(
-    supabase,
-    id,
-  );
+  if (isLoading) {
+    return (
+      <div className='max-w-5xl mx-auto animate-pulse'>
+        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
+        <div className='h-4 w-1/3 bg-white/5 rounded' />
+      </div>
+    );
+  }
 
-  if (error || !event) {
+  if (isError || !event) {
     notFound();
   }
 
@@ -67,14 +77,20 @@ export default async function EventDetailPage({
           </div>
         </div>
         <div className='flex gap-3'>
+          <Button variant='outline' onClick={() => setEditOpen(true)}>Edit Event</Button>
           {event.status === "draft" && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
             </Link>
           )}
-          <Button variant='secondary'>Edit Event</Button>
         </div>
       </div>
+
+      <EditEventModal
+        event={event}
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+      />
 
       {/* Content Grid */}
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>

@@ -14,7 +14,8 @@ interface ButtonProps {
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:opacity-90",
   secondary: "bg-[#0076ff] text-white hover:opacity-80",
-  outline: "bg-transparent border border-border text-foreground hover:bg-card",
+  outline:
+    "bg-transparent border border-1 border-border border-[#e5e5e5] text-foreground hover:bg-card",
   link: "bg-transparent text-primary hover:underline",
 };
 

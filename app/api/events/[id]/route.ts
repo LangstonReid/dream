@@ -56,6 +56,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await eventsService.getEvent(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as Event, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as Event, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const body = (await request.json()) as UpdateEventInput;
 
   const { data, error } = await eventsService.updateEvent(supabase, id, body);
@@ -87,6 +102,21 @@ export async function DELETE(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await eventsService.getEvent(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const { error } = await eventsService.deleteEvent(supabase, id);
 
   if (error)

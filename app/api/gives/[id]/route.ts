@@ -56,6 +56,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await givesService.getGive(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as Give, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as Give, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const body = (await request.json()) as UpdateGiveInput;
 
   const { data, error } = await givesService.updateGive(supabase, id, body);
@@ -87,6 +102,21 @@ export async function DELETE(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await givesService.getGive(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const { error } = await givesService.deleteGive(supabase, id);
 
   if (error)

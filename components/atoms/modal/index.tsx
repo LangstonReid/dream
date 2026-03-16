@@ -50,6 +50,7 @@ export function Modal({
       {/* Modal Content */}
       <div
         className={`relative w-full ${maxWidth} bg-[#141414] border border-border rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 overflow-hidden flex flex-col max-h-[90vh]`}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         {title && (

@@ -56,6 +56,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await dreamsService.getDream(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as Dream, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as Dream, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const body = (await request.json()) as UpdateDreamInput;
 
   const { data, error } = await dreamsService.updateDream(supabase, id, body);
@@ -87,6 +102,21 @@ export async function DELETE(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await dreamsService.getDream(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const { error } = await dreamsService.deleteDream(supabase, id);
 
   if (error)

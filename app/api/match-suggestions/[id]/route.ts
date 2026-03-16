@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { matchSuggestionsService } from "@/lib/services";
+import { matchSuggestionsService, eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
 import type { MatchSuggestion, SuggestionStatus } from "@/types/entities";
 
@@ -59,6 +59,24 @@ export async function PATCH(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await matchSuggestionsService.getSuggestion(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as MatchSuggestion, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+
+  // Only the event organizer can approve/reject suggestions
+  const { data: event } = await eventsService.getEvent(supabase, existing.eventId);
+  if (!event || event.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as MatchSuggestion, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const { status } = (await request.json()) as { status: SuggestionStatus };
 
   if (!status) {

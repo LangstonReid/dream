@@ -56,6 +56,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await matchesService.getMatch(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userAId !== user.id && existing.userBId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   const { status } = (await request.json()) as { status: MatchStatus };
 
   if (!status) {
@@ -102,6 +117,21 @@ export async function DELETE(
   }
 
   const { id } = await params;
+
+  const { data: existing, error: fetchError } = await matchesService.getMatch(supabase, id);
+  if (fetchError || !existing) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Not found" },
+      { status: 404 },
+    );
+  }
+  if (existing.userAId !== user.id && existing.userBId !== user.id) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Forbidden" },
+      { status: 403 },
+    );
+  }
+
   // Soft delete — sets status to 'deleted'
   const { data, error } = await matchesService.deleteMatch(supabase, id);
 

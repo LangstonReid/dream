@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import Stripe from "stripe";
+
 import { stripe } from "@/lib/clients/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services/modules";
+import { eventsService } from "@/lib/services";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "";
 

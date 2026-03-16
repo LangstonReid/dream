@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LayoutGrid, Users, Calendar, Building2, Settings } from 'lucide-react';
 
 import { Button } from '@/components/atoms/button/button';
 import { useAuth } from '@/lib/hooks/use-auth';
@@ -31,59 +32,12 @@ const RECENT_EVENTS = [
 ];
 
 const NAV_ITEMS = [
-  { label: 'Overview', icon: GridIcon, id: 'overview' },
-  { label: 'Users', icon: UsersIcon, id: 'users' },
-  { label: 'Events', icon: CalendarIcon, id: 'events' },
-  { label: 'Tenants', icon: BuildingIcon, id: 'tenants' },
-  { label: 'Settings', icon: SettingsIcon, id: 'settings' },
+  { label: 'Overview', icon: LayoutGrid, id: 'overview' },
+  { label: 'Users', icon: Users, id: 'users' },
+  { label: 'Events', icon: Calendar, id: 'events' },
+  { label: 'Tenants', icon: Building2, id: 'tenants' },
+  { label: 'Settings', icon: Settings, id: 'settings' },
 ];
-
-// ─── Icon components ────────────────────────────────────────────────────────
-
-function GridIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
-      <rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
-    </svg>
-  );
-}
-
-function UsersIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-function BuildingIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-    </svg>
-  );
-}
-
-function SettingsIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" />
-      <path d="M12 2v2M12 20v2M2 12H4m16 0h2" />
-    </svg>
-  );
-}
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
 
@@ -152,7 +106,7 @@ export default function AdminPage(): React.ReactElement {
                   : 'text-muted-foreground hover:text-foreground hover:bg-white/5',
               ].join(' ')}
             >
-              <Icon />
+              <Icon size={18} />
               {label}
             </button>
           ))}

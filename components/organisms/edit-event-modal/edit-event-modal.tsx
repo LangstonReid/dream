@@ -11,6 +11,7 @@ import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useUpdateEvent } from "@/lib/hooks/use-events";
+import { EVENT_CATEGORIES } from "@/lib/constants";
 import type { Event, EventStatus } from "@/types/entities";
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
@@ -36,16 +37,6 @@ const editEventSchema = z.object({
 });
 
 type FormData = z.infer<typeof editEventSchema>;
-
-const CATEGORIES = [
-  { value: "networking", label: "Networking" },
-  { value: "conference", label: "Conference" },
-  { value: "workshop", label: "Workshop" },
-  { value: "social", label: "Social" },
-  { value: "hackathon", label: "Hackathon" },
-  { value: "summit", label: "Summit" },
-  { value: "other", label: "Other" },
-];
 
 const STATUSES = [
   { value: "draft", label: "Draft" },
@@ -129,7 +120,7 @@ export function EditEventModal({
         <div className='grid grid-cols-2 gap-4'>
           <FormFieldSelect
             label='Category'
-            options={CATEGORIES}
+            options={EVENT_CATEGORIES}
             error={errors.category?.message}
             {...register("category")}
           />

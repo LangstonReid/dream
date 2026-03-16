@@ -20,7 +20,7 @@ export async function GET(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as Give, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -31,7 +31,7 @@ export async function GET(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as Give,
+        data: null,
         success: false,
         message: error ?? "Not found",
       },
@@ -50,7 +50,7 @@ export async function PATCH(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as Give, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -60,13 +60,13 @@ export async function PATCH(
   const { data: existing, error: fetchError } = await givesService.getGive(supabase, id);
   if (fetchError || !existing) {
     return NextResponse.json(
-      { data: null as unknown as Give, success: false, message: "Not found" },
+      { data: null, success: false, message: "Not found" },
       { status: 404 },
     );
   }
   if (existing.userId !== user.id) {
     return NextResponse.json(
-      { data: null as unknown as Give, success: false, message: "Forbidden" },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -77,7 +77,7 @@ export async function PATCH(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as Give,
+        data: null,
         success: false,
         message: error ?? "Update failed",
       },

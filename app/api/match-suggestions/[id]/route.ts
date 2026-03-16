@@ -20,7 +20,7 @@ export async function GET(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as MatchSuggestion, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -34,7 +34,7 @@ export async function GET(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as MatchSuggestion,
+        data: null,
         success: false,
         message: error ?? "Not found",
       },
@@ -53,7 +53,7 @@ export async function PATCH(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as MatchSuggestion, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -63,7 +63,7 @@ export async function PATCH(
   const { data: existing, error: fetchError } = await matchSuggestionsService.getSuggestion(supabase, id);
   if (fetchError || !existing) {
     return NextResponse.json(
-      { data: null as unknown as MatchSuggestion, success: false, message: "Not found" },
+      { data: null, success: false, message: "Not found" },
       { status: 404 },
     );
   }
@@ -72,7 +72,7 @@ export async function PATCH(
   const { data: event } = await eventsService.getEvent(supabase, existing.eventId);
   if (!event || event.organizerId !== user.id) {
     return NextResponse.json(
-      { data: null as unknown as MatchSuggestion, success: false, message: "Forbidden" },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -82,7 +82,7 @@ export async function PATCH(
   if (!status) {
     return NextResponse.json(
       {
-        data: null as unknown as MatchSuggestion,
+        data: null,
         success: false,
         message: "status is required",
       },
@@ -98,7 +98,7 @@ export async function PATCH(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as MatchSuggestion,
+        data: null,
         success: false,
         message: error ?? "Update failed",
       },

@@ -11,6 +11,7 @@ import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { EVENT_CATEGORIES } from "@/lib/constants";
 
 // ─── Validation schema ─────────────────────────────────────────────────────────
 
@@ -41,16 +42,6 @@ const createEventSchema = z.object({
 
 type CreateEventFormValues = z.infer<typeof createEventSchema>;
 
-const EVENT_CATEGORIES = [
-  { value: "networking", label: "Networking" },
-  { value: "conference", label: "Conference" },
-  { value: "workshop", label: "Workshop" },
-  { value: "social", label: "Social" },
-  { value: "hackathon", label: "Hackathon" },
-  { value: "summit", label: "Summit" },
-  { value: "other", label: "Other" },
-];
-
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function CreateEventForm(): React.ReactElement {
@@ -73,7 +64,6 @@ export function CreateEventForm(): React.ReactElement {
   const descriptionValue = watch("description");
 
   const onSubmit = async (data: CreateEventFormValues) => {
-    console.log(profile);
     setServerError(null);
 
     if (!profile) {

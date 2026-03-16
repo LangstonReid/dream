@@ -26,7 +26,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json(
       {
-        data: null as unknown as CouponValidateResponse,
+        data: null,
         success: false,
         message: "Unauthorized",
       },
@@ -40,7 +40,7 @@ export async function POST(
   if (!code || !eventId) {
     return NextResponse.json(
       {
-        data: null as unknown as CouponValidateResponse,
+        data: null,
         success: false,
         message: "code and eventId are required",
       },
@@ -54,7 +54,7 @@ export async function POST(
   if (couponError || !coupon) {
     return NextResponse.json(
       {
-        data: null as unknown as CouponValidateResponse,
+        data: null,
         success: false,
         message: "This coupon code is invalid or has expired.",
       },
@@ -70,7 +70,7 @@ export async function POST(
   if (activateError) {
     return NextResponse.json(
       {
-        data: null as unknown as CouponValidateResponse,
+        data: null,
         success: false,
         message: "Failed to activate event.",
       },

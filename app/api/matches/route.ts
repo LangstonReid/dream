@@ -66,7 +66,7 @@ export async function POST(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as Match, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -82,7 +82,7 @@ export async function POST(
   ) {
     return NextResponse.json(
       {
-        data: null as unknown as Match,
+        data: null,
         success: false,
         message:
           "eventId, tenantId, userAId, userBId and direction are required",
@@ -95,7 +95,7 @@ export async function POST(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as Match,
+        data: null,
         success: false,
         message: error ?? "Error",
       },

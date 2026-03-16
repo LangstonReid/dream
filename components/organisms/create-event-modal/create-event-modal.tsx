@@ -19,6 +19,7 @@ import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/fo
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useCreateEvent } from "@/lib/hooks/use-events";
+import { EVENT_CATEGORIES } from "@/lib/constants";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -63,16 +64,6 @@ const createEventSchema = z.object({
 });
 
 type FormData = z.infer<typeof createEventSchema>;
-
-const CATEGORIES = [
-  { value: "networking", label: "Networking" },
-  { value: "conference", label: "Conference" },
-  { value: "workshop", label: "Workshop" },
-  { value: "social", label: "Social" },
-  { value: "hackathon", label: "Hackathon" },
-  { value: "summit", label: "Summit" },
-  { value: "other", label: "Other" },
-];
 
 // ─── Step 3: Payment Flow Components ───────────────────────────────────────────
 
@@ -334,7 +325,7 @@ export function CreateEventModal({
           <div className='grid grid-cols-2 gap-4'>
             <FormFieldSelect
               label='Category'
-              options={CATEGORIES}
+              options={EVENT_CATEGORIES}
               error={errors.category?.message}
               {...register("category")}
             />

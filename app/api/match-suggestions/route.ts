@@ -58,7 +58,7 @@ export async function POST(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as MatchSuggestion, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -68,7 +68,7 @@ export async function POST(
   if (!body.eventId || !body.userAId || !body.userBId) {
     return NextResponse.json(
       {
-        data: null as unknown as MatchSuggestion,
+        data: null,
         success: false,
         message: "eventId, userAId and userBId are required",
       },
@@ -83,7 +83,7 @@ export async function POST(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as MatchSuggestion,
+        data: null,
         success: false,
         message: error ?? "Error",
       },

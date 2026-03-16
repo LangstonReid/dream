@@ -22,7 +22,7 @@ export async function GET(
   if (error || !data) {
     return NextResponse.json(
       {
-        data: null as unknown as User,
+        data: null,
         success: false,
         message: error ?? "Not found",
       },
@@ -46,7 +46,7 @@ export async function PATCH(
   if (error || !data) {
     return NextResponse.json(
       {
-        data: null as unknown as User,
+        data: null,
         success: false,
         message: error ?? "Update failed",
       },

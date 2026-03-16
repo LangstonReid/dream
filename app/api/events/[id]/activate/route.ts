@@ -20,7 +20,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json(
       {
-        data: null as unknown as Event,
+        data: null,
         success: false,
         message: "Unauthorized",
       },
@@ -36,7 +36,7 @@ export async function POST(
   if (fetchError || !event) {
     return NextResponse.json(
       {
-        data: null as unknown as Event,
+        data: null,
         success: false,
         message: fetchError ?? "Event not found",
       },
@@ -46,7 +46,7 @@ export async function POST(
 
   if (event.organizerId !== user.id) {
     return NextResponse.json(
-      { data: null as unknown as Event, success: false, message: "Forbidden" },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -55,7 +55,7 @@ export async function POST(
   if (error || !data) {
     return NextResponse.json(
       {
-        data: null as unknown as Event,
+        data: null,
         success: false,
         message: error ?? "Activation failed",
       },

@@ -27,7 +27,7 @@ export async function POST(
   if (!user) {
     return NextResponse.json(
       {
-        data: null as unknown as CreatePaymentIntentResponse,
+        data: null,
         success: false,
         message: "Unauthorized",
       },
@@ -39,7 +39,7 @@ export async function POST(
   if (!eventId) {
     return NextResponse.json(
       {
-        data: null as unknown as CreatePaymentIntentResponse,
+        data: null,
         success: false,
         message: "eventId is required",
       },
@@ -55,7 +55,7 @@ export async function POST(
   if (fetchError || !event) {
     return NextResponse.json(
       {
-        data: null as unknown as CreatePaymentIntentResponse,
+        data: null,
         success: false,
         message: "Event not found",
       },
@@ -65,7 +65,7 @@ export async function POST(
   if (event.organizerId !== user.id) {
     return NextResponse.json(
       {
-        data: null as unknown as CreatePaymentIntentResponse,
+        data: null,
         success: false,
         message: "Forbidden",
       },

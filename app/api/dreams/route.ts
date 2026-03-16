@@ -66,7 +66,7 @@ export async function POST(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null as unknown as Dream, success: false, message: "Unauthorized" },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -76,7 +76,7 @@ export async function POST(
   if (!body.userId || !body.eventId || !body.tenantId || !body.description) {
     return NextResponse.json(
       {
-        data: null as unknown as Dream,
+        data: null,
         success: false,
         message: "userId, eventId, tenantId and description are required",
       },
@@ -88,7 +88,7 @@ export async function POST(
   if (error || !data)
     return NextResponse.json(
       {
-        data: null as unknown as Dream,
+        data: null,
         success: false,
         message: error ?? "Error",
       },

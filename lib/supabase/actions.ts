@@ -61,9 +61,10 @@ export async function signInWithPassword(
     .eq('id', authData.user.id)
     .single();
 
-  const role = profile?.user_role || 'user';
+  // If no profile exists yet, allow through as organizer (profile created on first login)
+  const role = profile?.user_role ?? 'organizer';
 
-  if (role === 'attendee' || role === 'user') {
+  if (role === 'attendee') {
     await supabase.auth.signOut();
     return { error: 'Access denied. This login is for Organizers and Admins only.' };
   }

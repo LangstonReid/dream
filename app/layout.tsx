@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { Toaster } from "sonner";
+
 import { ThemeProvider } from "@/lib/providers/theme-provider";
 
 import type { Metadata } from "next";
@@ -68,8 +70,7 @@ export default function RootLayout({
           defaultTheme='light'
           disableTransitionOnChange
         >
-          {/* <Toaster position="top-center" />
-          <TooltipProvider>{children}</TooltipProvider> */}
+          <Toaster position="top-center" richColors />
           {children}
         </ThemeProvider>
       </body>

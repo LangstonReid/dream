@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import * as z from 'zod';
 
 import { Button } from '@/components/atoms/button/button';
@@ -33,9 +34,11 @@ export function MagicLinkForm(): React.ReactElement {
     setServerError(null);
     const result = await signInWithMagicLink(data.email);
     if (result?.error) {
+      toast.error(result.error);
       setServerError(result.error);
       return;
     }
+    toast.success('Magic link sent! Check your email.');
     setIsSubmitted(true);
   };
 

@@ -1,14 +1,10 @@
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import Stripe from 'stripe';
 
+import { stripe } from '@/lib/clients/stripe';
 import { createClient } from '@/lib/supabase/server';
 import { eventsService } from '@/services/supabase';
 import type { ApiResponse } from '@/types';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? '', {
-  apiVersion: '2026-02-25.clover',
-});
 
 const PLATFORM_FEE_CENTS = 4900; // $49.00 — adjust as needed
 

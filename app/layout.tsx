@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Toaster } from "sonner";
 
+import { QueryProvider } from "@/lib/providers/query-provider";
 import { ThemeProvider } from "@/lib/providers/theme-provider";
 
 import type { Metadata } from "next";
@@ -65,14 +66,16 @@ export default function RootLayout({
         />
       </head>
       <body className='antialiased'>
-        <ThemeProvider
-          attribute='class'
-          defaultTheme='light'
-          disableTransitionOnChange
-        >
-          <Toaster position="top-center" richColors />
-          {children}
-        </ThemeProvider>
+        <QueryProvider>
+          <ThemeProvider
+            attribute='class'
+            defaultTheme='light'
+            disableTransitionOnChange
+          >
+            <Toaster position="top-center" richColors />
+            {children}
+          </ThemeProvider>
+        </QueryProvider>
       </body>
     </html>
   );

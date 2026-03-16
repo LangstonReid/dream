@@ -1,9 +1,86 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { createClient } from '@/lib/supabase/client';
-import type { Event } from '@/types/entities';
+import { eventsApi } from '@/lib/api/events';
+import { queryKeys } from '@/lib/query-keys';
+import type { Event, CreateEventInput, UpdateEventInput } from '@/types/entities';
+
+// ─── Queries ──────────────────────────────────────────────────────────────────
+
+export function useEvent(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.detail(id!),
+    queryFn: () => eventsApi.getEvent(id!),
+    enabled: !!id,
+  });
+}
+
+export function useEventsByOrganizer(organizerId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.byOrganizer(organizerId!),
+    queryFn: () => eventsApi.getEventsByOrganizer(organizerId!),
+    enabled: !!organizerId,
+  });
+}
+
+export function useEventsByTenant(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.byTenant(tenantId!),
+    queryFn: () => eventsApi.getEventsByTenant(tenantId!),
+    enabled: !!tenantId,
+  });
+}
+
+// ─── Mutations ────────────────────────────────────────────────────────────────
+
+export function useCreateEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateEventInput) => eventsApi.createEvent(input),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(variables.organizerId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+  });
+}
+
+export function useUpdateEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateEventInput }) =>
+      eventsApi.updateEvent({ id, input }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(updated.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(updated.organizerId) });
+    },
+  });
+}
+
+export function useActivateEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventsApi.activateEvent(id),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(updated.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(updated.organizerId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+  });
+}
+
+export function useDeleteEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventsApi.deleteEvent(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+  });
+}
+
+// ─── Sidebar event selector (UI state + server state combined) ─────────────────
 
 interface UseEventsReturn {
   events: Event[];
@@ -13,58 +90,34 @@ interface UseEventsReturn {
 }
 
 /**
- * Fetches events for the currently authenticated organizer and persists the
- * selected event in sessionStorage so the selection survives page navigations.
+ * Convenience hook for the sidebar event selector.
+ * Wraps useEventsByOrganizer and persists the selected event to sessionStorage.
  */
-export function useEvents(): UseEventsReturn {
-  const [events, setEvents] = useState<Event[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedEvent, setSelectedEventState] = useState<Event | null>(null);
+export function useEvents(organizerId: string | undefined): UseEventsReturn {
+  const { data: events = [], isLoading } = useEventsByOrganizer(organizerId);
 
-  useEffect(() => {
-    const supabase = createClient();
+  const getInitialSelected = (): Event | null => {
+    if (events.length === 0) return null;
+    if (typeof window === 'undefined') return events[0];
+    const savedId = sessionStorage.getItem('selectedEventId');
+    return events.find((e) => e.id === savedId) ?? events[0];
+  };
 
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setLoading(false); return; }
+  const [selectedEvent, setSelectedEventState] = useState<Event | null>(getInitialSelected);
 
-      const { data, error } = await supabase
-        .from('events')
-        .select('*')
-        .eq('organizer_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        // Map raw db rows to camelCase entities
-        const mapped: Event[] = data.map((e) => ({
-          id: e.id,
-          tenantId: e.tenant_id,
-          organizerId: e.organizer_id,
-          name: e.name,
-          description: e.description,
-          category: e.category,
-          attendeeCap: e.attendee_cap,
-          status: e.status,
-          createdAt: e.created_at,
-        }));
-        setEvents(mapped);
-
-        // Restore previously selected event from session storage
-        const savedId = sessionStorage.getItem('selectedEventId');
-        const restored = savedId ? mapped.find((ev) => ev.id === savedId) : null;
-        setSelectedEventState(restored ?? mapped[0]);
-      }
-
-      setLoading(false);
-    }
-
-    load();
-  }, []);
+  // Sync selection when events load
+  if (!selectedEvent && events.length > 0) {
+    const savedId = typeof window !== 'undefined' ? sessionStorage.getItem('selectedEventId') : null;
+    const initial = events.find((e) => e.id === savedId) ?? events[0];
+    setSelectedEventState(initial);
+  }
 
   const setSelectedEvent = useCallback((event: Event) => {
     setSelectedEventState(event);
-    sessionStorage.setItem('selectedEventId', event.id);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('selectedEventId', event.id);
+    }
   }, []);
 
-  return { events, loading, selectedEvent, setSelectedEvent };
+  return { events, loading: isLoading, selectedEvent, setSelectedEvent };
 }

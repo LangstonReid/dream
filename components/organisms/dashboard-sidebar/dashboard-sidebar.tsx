@@ -202,7 +202,7 @@ export function DashboardSidebar({
     loading: eventsLoading,
     selectedEvent,
     setSelectedEvent,
-  } = useEvents();
+  } = useEvents(user?.id);
 
   const eventNavItems = selectedEvent ? buildEventNav(selectedEvent.id) : [];
 

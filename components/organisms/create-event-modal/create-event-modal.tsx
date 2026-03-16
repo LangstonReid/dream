@@ -18,6 +18,7 @@ import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useCreateEvent } from "@/lib/hooks/use-events";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -253,6 +254,7 @@ export function CreateEventModal({
   const [createdEvent, setCreatedEvent] = useState<Event | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const { profile } = useAuth();
+  const createEvent = useCreateEvent();
 
   const {
     register,
@@ -270,33 +272,22 @@ export function CreateEventModal({
   const onSubmitInfo = async (data: FormData) => {
     if (!profile) return;
     setServerError(null);
-    setStep(2); // Loading step
+    setStep(2);
 
     try {
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          organizerId: profile.id,
-          tenantId: profile.tenantId,
-          name: data.name,
-          description: data.description,
-          category: data.category,
-          attendeeCap: Number(data.attendeeCap),
-          status: "draft",
-        }),
+      const event = await createEvent.mutateAsync({
+        organizerId: profile.id,
+        tenantId: profile.tenantId ?? '',
+        name: data.name,
+        description: data.description,
+        category: data.category,
+        attendeeCap: Number(data.attendeeCap),
+        status: 'draft',
       });
-
-      const result = await res.json();
-      if (res.ok && result.success) {
-        setCreatedEvent(result.data);
-        setStep(3);
-      } else {
-        setServerError(result.message || "Creation failed.");
-        setStep(1);
-      }
+      setCreatedEvent(event);
+      setStep(3);
     } catch (err) {
-      setServerError("Network error.");
+      setServerError(err instanceof Error ? err.message : 'Creation failed.');
       setStep(1);
     }
   };

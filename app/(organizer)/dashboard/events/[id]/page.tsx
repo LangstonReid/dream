@@ -1,28 +1,28 @@
-import { cookies } from "next/headers";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
+
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services/modules";
+import { useEvent } from "@/lib/hooks/use-events";
 
-interface EventDetailPageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
+export default function EventDetailPage(): React.ReactElement {
+  const { id } = useParams<{ id: string }>();
+  const { data: event, isLoading, isError } = useEvent(id);
 
-export default async function EventDetailPage({
-  params,
-}: EventDetailPageProps): Promise<React.ReactElement> {
-  const { id } = await params;
-  const cookieStore = cookies();
-  const supabase = createClient(cookieStore);
+  if (isLoading) {
+    return (
+      <div className='max-w-5xl mx-auto animate-pulse'>
+        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
+        <div className='h-4 w-1/3 bg-white/5 rounded' />
+      </div>
+    );
+  }
 
-  const { data: event, error } = await eventsService.getEvent(supabase, id);
-
-  if (error || !event) {
+  if (isError || !event) {
     notFound();
   }
 
@@ -64,12 +64,12 @@ export default async function EventDetailPage({
           </div>
         </div>
         <div className='flex gap-3'>
+          <Button variant='outline'>Edit Event</Button>
           {event.status === "draft" && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
             </Link>
           )}
-          <Button variant='secondary'>Edit Event</Button>
         </div>
       </div>
 

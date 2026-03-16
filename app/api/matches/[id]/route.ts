@@ -15,6 +15,16 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Match>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { data, error } = await matchesService.getMatch(supabase, id);
 
@@ -35,6 +45,16 @@ export async function PATCH(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Match>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { status } = (await request.json()) as { status: MatchStatus };
 
@@ -71,6 +91,16 @@ export async function DELETE(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Match>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Match, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   // Soft delete — sets status to 'deleted'
   const { data, error } = await matchesService.deleteMatch(supabase, id);

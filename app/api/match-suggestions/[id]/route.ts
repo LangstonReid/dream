@@ -15,6 +15,16 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<MatchSuggestion>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as MatchSuggestion, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { data, error } = await matchSuggestionsService.getSuggestion(
     supabase,
@@ -38,6 +48,16 @@ export async function PATCH(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<MatchSuggestion>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as MatchSuggestion, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { status } = (await request.json()) as { status: SuggestionStatus };
 

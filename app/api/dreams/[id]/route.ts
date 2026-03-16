@@ -15,6 +15,16 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Dream>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Dream, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { data, error } = await dreamsService.getDream(supabase, id);
 
@@ -35,6 +45,16 @@ export async function PATCH(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Dream>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Dream, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const body = (await request.json()) as UpdateDreamInput;
 
@@ -56,6 +76,16 @@ export async function DELETE(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<null>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { id } = await params;
   const { error } = await dreamsService.deleteDream(supabase, id);
 

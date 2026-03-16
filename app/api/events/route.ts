@@ -10,6 +10,16 @@ export async function GET(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Event[]>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: [], success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const tenantId = searchParams.get("tenantId");
   const organizerId = searchParams.get("organizerId");
@@ -54,9 +64,17 @@ export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Event>>> {
   const supabase = createClient(cookies());
-  const body = (await request.json()) as CreateEventInput;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Event, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
 
-  console.log(body);
+  const body = (await request.json()) as CreateEventInput;
 
   if (!body.tenantId || !body.organizerId || !body.name) {
     return NextResponse.json(

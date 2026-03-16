@@ -10,6 +10,16 @@ export async function GET(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Dream[]>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: [], success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("eventId");
   const userId = searchParams.get("userId");
@@ -51,6 +61,16 @@ export async function POST(
   request: NextRequest,
 ): Promise<NextResponse<ApiResponse<Dream>>> {
   const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null as unknown as Dream, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   const body = (await request.json()) as CreateDreamInput;
 
   if (!body.userId || !body.eventId || !body.tenantId || !body.description) {

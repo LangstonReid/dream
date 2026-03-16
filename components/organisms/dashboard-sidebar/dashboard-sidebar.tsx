@@ -18,6 +18,7 @@ export interface NavItem {
 interface DashboardSidebarProps {
   brandName?: string;
   collapsed?: boolean;
+  onCreateEvent?: () => void;
 }
 
 /** Event-scoped nav: links built dynamically from the selected event */
@@ -192,6 +193,7 @@ const TOP_NAV: NavItem[] = [
 export function DashboardSidebar({
   brandName = "Dreams",
   collapsed = false,
+  onCreateEvent,
 }: DashboardSidebarProps): React.ReactElement {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
@@ -270,8 +272,9 @@ export function DashboardSidebar({
               loading={eventsLoading}
             />
           </div>
-          <Link
-            href='/dashboard/events/new'
+          <button
+            type='button'
+            onClick={onCreateEvent}
             title='Create new event'
             className='shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all duration-200'
           >
@@ -288,7 +291,7 @@ export function DashboardSidebar({
               <line x1='12' y1='5' x2='12' y2='19' />
               <line x1='5' y1='12' x2='19' y2='12' />
             </svg>
-          </Link>
+          </button>
         </div>
       )}
 

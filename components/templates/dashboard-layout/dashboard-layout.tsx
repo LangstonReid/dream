@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 
+import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { DashboardNavbar } from "@/components/organisms/dashboard-navbar/dashboard-navbar";
 import { DashboardSidebar } from "@/components/organisms/dashboard-sidebar/dashboard-sidebar";
 
@@ -17,6 +18,7 @@ export function DashboardLayout({
   brandName,
 }: DashboardLayoutProps): React.ReactElement {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   const handleMenuToggle = useCallback(() => {
     setMobileSidebarOpen((prev) => !prev);
@@ -30,7 +32,7 @@ export function DashboardLayout({
     <div className='flex min-h-screen bg-[#0b0b0b] text-foreground'>
       {/* ── Desktop Sidebar (always visible >= lg) ───────────── */}
       <div className='hidden lg:flex'>
-        <DashboardSidebar brandName={brandName} />
+        <DashboardSidebar brandName={brandName} onCreateEvent={() => setCreateModalOpen(true)} />
       </div>
 
       {/* ── Mobile Sidebar Drawer ────────────────────────────── */}
@@ -44,7 +46,7 @@ export function DashboardLayout({
           />
           {/* Drawer */}
           <div className='fixed left-0 top-0 z-50 h-full lg:hidden animate-[slideInLeft_0.25s_ease-out_both]'>
-            <DashboardSidebar brandName={brandName} />
+            <DashboardSidebar brandName={brandName} onCreateEvent={() => setCreateModalOpen(true)} />
           </div>
         </>
       )}
@@ -57,6 +59,12 @@ export function DashboardLayout({
           {children}
         </main>
       </div>
+
+      <CreateEventModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onSuccess={() => setCreateModalOpen(false)}
+      />
     </div>
   );
 }

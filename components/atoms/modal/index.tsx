@@ -43,7 +43,7 @@ export function Modal({
       {/* Backdrop */}
       <div
         ref={overlayRef}
-        className='fixed inset-0 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200'
+        className='fixed inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-200'
         onClick={onClose}
       />
 

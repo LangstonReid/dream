@@ -45,22 +45,20 @@ const stripeAppearance = {
 const createEventSchema = z.object({
   name: z
     .string()
-    .min(3, { message: "Minimum 3 characters." })
-    .max(100, { message: "Maximum 100 characters." }),
+    .min(1, { message: "Required." })
+    .min(3, { message: "Event name must be at least 3 characters." })
+    .max(100, { message: "Event name cannot exceed 100 characters." }),
   description: z
     .string()
     .min(1, { message: "Required." })
-    .max(1000, { message: "Maximum 1000 characters." }),
-  category: z.string().min(1, { message: "Please select a category." }),
+    .max(1000, { message: "Description cannot exceed 1000 characters." }),
+  category: z.string().min(1, { message: "Please select an event category." }),
   attendeeCap: z
     .string()
     .min(1, { message: "Required." })
-    .refine(
-      (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) >= 1,
-      {
-        message: "Required a positive whole number.",
-      },
-    ),
+    .refine((v) => !isNaN(Number(v)), { message: "Please enter a valid whole number." })
+    .refine((v) => Number.isInteger(Number(v)), { message: "Please enter a valid whole number." })
+    .refine((v) => Number(v) >= 1, { message: "Attendee cap must be at least 1." }),
 });
 
 type FormData = z.infer<typeof createEventSchema>;
@@ -108,7 +106,7 @@ function PaymentStep({
     if (res.ok && result.success) {
       onActivated();
     } else {
-      setError("Invalid or expired coupon.");
+      setError("This coupon code is invalid or has expired.");
     }
   };
 
@@ -207,7 +205,7 @@ function StripeForm({
       redirect: "if_required",
     });
     setProcessing(false);
-    if (error) setErr(error.message || "Payment failed.");
+    if (error) setErr("Payment failed. Please check your card details and try again. Your event has been saved as a draft.");
     else onSuccess();
   };
 

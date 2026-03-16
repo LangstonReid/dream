@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -163,8 +163,10 @@ interface EventPaymentScreenProps {
 
 export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.ReactElement {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const justCreated = searchParams.get('created') === 'true';
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activated, setActivated] = useState(false);
@@ -207,11 +209,18 @@ export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.Re
   };
 
   const handleBack = () => {
-    router.push('/dashboard/events/new');
+    router.push('/dashboard/events');
   };
 
   return (
     <div className="max-w-lg w-full mx-auto">
+      {/* Event created banner */}
+      {justCreated && (
+        <div className="mb-6 px-4 py-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-400 text-sm">
+          Event created. Complete payment to make it live.
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">Complete Payment</h2>

@@ -64,6 +64,7 @@ export function EditEventModal({
     register,
     handleSubmit,
     watch,
+    setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(editEventSchema),
@@ -79,6 +80,17 @@ export function EditEventModal({
   const descriptionValue = watch("description");
 
   const onSubmit = async (data: FormData) => {
+    if (
+      event.status === 'active' &&
+      event.attendeeCap !== null &&
+      Number(data.attendeeCap) < event.attendeeCap
+    ) {
+      setError('attendeeCap', {
+        message: 'Attendee cap cannot be reduced for an active event.',
+      });
+      return;
+    }
+
     try {
       await updateEvent.mutateAsync({
         id: event.id,

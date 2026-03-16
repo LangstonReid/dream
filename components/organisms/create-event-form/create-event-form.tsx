@@ -97,7 +97,7 @@ export function CreateEventForm(): React.ReactElement {
     }
 
     // Navigate to payment screen with the new event id
-    router.push(`/dashboard/events/${result.data.id}/payment`);
+    router.push(`/dashboard/events/${result.data.id}/payment?created=true`);
   };
 
   const handleCancel = () => {

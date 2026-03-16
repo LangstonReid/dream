@@ -73,6 +73,18 @@ export async function PATCH(
 
   const body = (await request.json()) as UpdateEventInput;
 
+  if (
+    body.attendeeCap !== undefined &&
+    existing.attendeeCap !== null &&
+    body.attendeeCap < existing.attendeeCap &&
+    existing.status === 'active'
+  ) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Attendee cap cannot be reduced for an active event.' },
+      { status: 422 },
+    );
+  }
+
   const { data, error } = await eventsService.updateEvent(supabase, id, body);
   if (error || !data)
     return NextResponse.json(

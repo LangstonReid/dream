@@ -8,16 +8,15 @@ import type { Event } from "@/types/entities";
 
 interface EventsTableProps {
   events: Event[];
+  onCreateClick?: () => void;
 }
 
-export function EventsTable({ events }: EventsTableProps): React.ReactElement {
+export function EventsTable({ events, onCreateClick }: EventsTableProps): React.ReactElement {
   if (events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-[#141414]">
         <p className="text-muted-foreground mb-4">No events found.</p>
-        <Link href="/dashboard/events/new">
-          <Button variant="primary">Create your first event</Button>
-        </Link>
+        <Button variant="primary" onClick={onCreateClick}>Create your first event</Button>
       </div>
     );
   }

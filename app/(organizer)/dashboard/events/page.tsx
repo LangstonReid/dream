@@ -1,38 +1,48 @@
-import { cookies } from "next/headers";
+"use client";
+
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
-import { Button } from "@/components/atoms/button";
+import { Button } from "@/components/atoms/button/button";
 import { EventsTable } from "@/components/organisms/events-table/events-table";
-import { createClient } from "@/lib/supabase/server";
+import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
+import { createClient } from "@/lib/supabase/client";
 import { eventsService } from "@/services/supabase";
+import type { Event } from "@/types/entities";
 
-export default async function EventsPage(): Promise<React.ReactElement> {
-  const cookieStore = cookies();
-  const supabase = createClient(cookieStore);
+export default function EventsPage(): React.ReactElement {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  const supabase = createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) {
-    return (
-      <div className="p-10 text-center">
-        <p>Please sign in to view your events.</p>
-      </div>
+    if (!user) {
+      setError("Please sign in to view your events.");
+      setLoading(false);
+      return;
+    }
+
+    const { data, error } = await eventsService.getEventsByOrganizer(
+      supabase,
+      user.id
     );
-  }
 
-  const { data: events, error } = await eventsService.getEventsByOrganizer(
-    supabase,
-    user.id
-  );
+    if (error) {
+      setError(error);
+    } else {
+      setEvents(data || []);
+    }
+    setLoading(false);
+  }, [supabase]);
 
-  if (error) {
-    return (
-      <div className="p-10 text-center">
-        <p className="text-red-500">Error loading events: {error}</p>
-      </div>
-    );
-  }
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -45,14 +55,30 @@ export default async function EventsPage(): Promise<React.ReactElement> {
             Manage your upcoming and past events.
           </p>
         </div>
-        <Link href="/dashboard/events/new">
-          <Button variant="primary">Create Event</Button>
-        </Link>
+        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+          Create Event
+        </Button>
       </div>
 
       <div className="bg-[#141414] border border-border rounded-xl overflow-hidden">
-        <EventsTable events={events || []} />
+        {loading ? (
+          <div className="p-12 text-center text-muted-foreground animate-pulse">
+            Loading events...
+          </div>
+        ) : error ? (
+          <div className="p-12 text-center text-red-500">
+            {error}
+          </div>
+        ) : (
+          <EventsTable events={events} onCreateClick={() => setIsModalOpen(true)} />
+        )}
       </div>
+
+      <CreateEventModal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        onSuccess={fetchEvents}
+      />
     </div>
   );
 }

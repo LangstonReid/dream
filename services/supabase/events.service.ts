@@ -107,4 +107,33 @@ export const eventsService = {
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
   },
+
+  async activateEvent(
+    supabase: SupabaseClient,
+    id: string
+  ): Promise<ServiceResult<Event>> {
+    const { data, error } = await supabase
+      .from('events')
+      .update({ status: 'active' })
+      .eq('id', id)
+      .select()
+      .single<DbEvent>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toEvent(data), error: null };
+  },
+
+  async storePaymentIntentId(
+    supabase: SupabaseClient,
+    id: string,
+    paymentIntentId: string
+  ): Promise<ServiceResult<null>> {
+    const { error } = await supabase
+      .from('events')
+      .update({ stripe_payment_intent_id: paymentIntentId })
+      .eq('id', id);
+    if (error) return { data: null, error: error.message };
+    return { data: null, error: null };
+  },
 };
+

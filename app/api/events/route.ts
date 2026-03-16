@@ -56,6 +56,8 @@ export async function POST(
   const supabase = createClient(cookies());
   const body = (await request.json()) as CreateEventInput;
 
+  console.log(body);
+
   if (!body.tenantId || !body.organizerId || !body.name) {
     return NextResponse.json(
       {

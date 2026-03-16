@@ -1,14 +1,14 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono } from "next/font/google";
 
-import { ThemeProvider } from '@/providers/theme-provider';
+import { ThemeProvider } from "@/lib/providers/theme-provider";
 
-import type { Metadata } from 'next';
+import type { Metadata } from "next";
 
-import './globals.css';
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: 'Dream',
-  description: 'Dream AI Event Matching Platform',
+  title: "Dream",
+  description: "Dream AI Event Matching Platform",
 };
 
 export const viewport = {
@@ -16,18 +16,18 @@ export const viewport = {
 };
 
 const geist = Geist({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-geist',
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist",
 });
 
 const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-geist-mono',
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-geist-mono",
 });
 
-const LIGHT_THEME_COLOR = 'hsl(0 0% 100%)';
+const LIGHT_THEME_COLOR = "hsl(0 0% 100%)";
 const THEME_COLOR_SCRIPT = `\
 (function() {
   var meta = document.querySelector('meta[name="theme-color"]');
@@ -51,7 +51,7 @@ export default function RootLayout({
       // visual flicker before hydration. Hence the `suppressHydrationWarning`
       // prop is necessary to avoid the React hydration mismatch warning.
       // https://github.com/pacocoursey/next-themes?tab=readme-ov-file#with-app
-      lang="en"
+      lang='en'
       suppressHydrationWarning
     >
       <head>
@@ -62,8 +62,12 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased">
-        <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
+      <body className='antialiased'>
+        <ThemeProvider
+          attribute='class'
+          defaultTheme='light'
+          disableTransitionOnChange
+        >
           {/* <Toaster position="top-center" />
           <TooltipProvider>{children}</TooltipProvider> */}
           {children}

@@ -13,6 +13,9 @@ interface InputProps {
   error?: boolean;
   autoComplete?: string;
   spellCheck?: boolean;
+  min?: number | string;
+  max?: number | string;
+  step?: number | string;
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
@@ -30,6 +33,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     error = false,
     autoComplete,
     spellCheck,
+    min,
+    max,
+    step,
     onChange,
     onBlur,
     onKeyDown,
@@ -59,6 +65,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       required={required}
       name={name}
       id={id}
+      min={min}
+      max={max}
+      step={step}
       autoComplete={autoComplete}
       spellCheck={spellCheck}
       onChange={onChange}

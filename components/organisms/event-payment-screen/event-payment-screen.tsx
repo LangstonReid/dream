@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
 import {
   Elements,
@@ -12,6 +13,8 @@ import {
 
 import { Button } from '@/components/atoms/button/button';
 import { FormField } from '@/components/molecules/form-field/form-field';
+import { useAuth } from '@/lib/hooks/use-auth';
+import { queryKeys } from '@/lib/query-keys';
 import type { Event } from '@/types/entities';
 
 // Load Stripe once outside of the component
@@ -160,9 +163,19 @@ interface EventPaymentScreenProps {
 
 export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.ReactElement {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activated, setActivated] = useState(false);
+
+  const invalidateEventCache = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(event.id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+    if (user?.id) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(user.id) });
+    }
+  };
 
   useEffect(() => {
     fetch('/api/stripe/create-payment-intent', {
@@ -182,11 +195,13 @@ export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.Re
   }, [event.id]);
 
   const handleSuccess = () => {
+    invalidateEventCache();
     setActivated(true);
     setTimeout(() => router.push(`/dashboard/events/${event.id}`), 2000);
   };
 
   const handleCouponActivated = () => {
+    invalidateEventCache();
     setActivated(true);
     setTimeout(() => router.push(`/dashboard/events/${event.id}`), 1500);
   };

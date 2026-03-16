@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { DashboardSidebar } from "@/components/organisms/dashboard-sidebar/dashboard-sidebar";
+import { useAuth } from "@/lib/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
 
 interface DashboardLayoutProps {
@@ -19,6 +20,7 @@ export function DashboardLayout({
   brandName,
 }: DashboardLayoutProps): React.ReactElement {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
@@ -33,7 +35,10 @@ export function DashboardLayout({
   const handleModalSuccess = useCallback(() => {
     setCreateModalOpen(false);
     queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
-  }, [queryClient]);
+    if (user?.id) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(user.id) });
+    }
+  }, [queryClient, user?.id]);
 
   return (
     <div className='flex max-h-screen bg-[#0b0b0b] text-foreground'>

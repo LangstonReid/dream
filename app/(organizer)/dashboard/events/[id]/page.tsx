@@ -1,19 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
+import { useParams, useSearchParams, notFound } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
+import { queryKeys } from "@/lib/query-keys";
 import { useEvent } from "@/lib/hooks/use-events";
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const { data: event, isLoading, isError } = useEvent(id);
   const [editOpen, setEditOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('payment') === 'success') {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) });
+    }
+  }, [id, searchParams, queryClient]);
 
   if (isLoading) {
     return (

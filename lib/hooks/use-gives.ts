@@ -40,7 +40,9 @@ export function useCreateGive() {
     mutationFn: (input: CreateGiveInput) => givesApi.createGive(input),
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.gives.byEvent(created.eventId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.gives.byUser(created.userId) });
+      if (created.userId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.gives.byUser(created.userId) });
+      }
     },
   });
 }

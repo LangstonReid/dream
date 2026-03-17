@@ -13,6 +13,7 @@ import type {
   DbActivityLog,
   DbEmailLog,
   DbAttendee,
+  DbAttendeeProfile,
   EventStatus,
   MatchDirection,
   MatchStatus,
@@ -54,7 +55,8 @@ export interface Event {
 
 export interface Dream {
   id: string;
-  userId: string;
+  userId: string | null;
+  attendeeId: string | null;
   eventId: string;
   tenantId: string;
   description: string;
@@ -65,12 +67,24 @@ export interface Dream {
 
 export interface Give {
   id: string;
-  userId: string;
+  userId: string | null;
+  attendeeId: string | null;
   eventId: string;
   tenantId: string;
   description: string;
   category: string | null;
   tags: string[];
+  createdAt: string;
+}
+
+export interface AttendeeProfile {
+  id: string;
+  attendeeId: string;
+  eventId: string;
+  fullName: string;
+  occupation: string;
+  photoUrl: string | null;
+  personalLink: string | null;
   createdAt: string;
 }
 
@@ -152,7 +166,8 @@ export interface UpdateEventInput {
 }
 
 export interface CreateDreamInput {
-  userId: string;
+  userId?: string;
+  attendeeId?: string;
   eventId: string;
   tenantId: string;
   description: string;
@@ -167,7 +182,8 @@ export interface UpdateDreamInput {
 }
 
 export interface CreateGiveInput {
-  userId: string;
+  userId?: string;
+  attendeeId?: string;
   eventId: string;
   tenantId: string;
   description: string;
@@ -242,6 +258,7 @@ export const toEvent = (db: DbEvent): Event => ({
 export const toDream = (db: DbDream): Dream => ({
   id: db.id,
   userId: db.user_id,
+  attendeeId: db.attendee_id,
   eventId: db.event_id,
   tenantId: db.tenant_id,
   description: db.description,
@@ -253,11 +270,23 @@ export const toDream = (db: DbDream): Dream => ({
 export const toGive = (db: DbGive): Give => ({
   id: db.id,
   userId: db.user_id,
+  attendeeId: db.attendee_id,
   eventId: db.event_id,
   tenantId: db.tenant_id,
   description: db.description,
   category: db.category,
   tags: db.tags ?? [],
+  createdAt: db.created_at,
+});
+
+export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
+  id: db.id,
+  attendeeId: db.attendee_id,
+  eventId: db.event_id,
+  fullName: db.full_name,
+  occupation: db.occupation,
+  photoUrl: db.photo_url,
+  personalLink: db.personal_link,
   createdAt: db.created_at,
 });
 

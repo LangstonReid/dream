@@ -38,7 +38,8 @@ export interface DbEvent {
 
 export interface DbDream {
   id: string;
-  user_id: string;
+  user_id: string | null;
+  attendee_id: string | null;
   event_id: string;
   tenant_id: string;
   description: string;
@@ -49,12 +50,24 @@ export interface DbDream {
 
 export interface DbGive {
   id: string;
-  user_id: string;
+  user_id: string | null;
+  attendee_id: string | null;
   event_id: string;
   tenant_id: string;
   description: string;
   category: string | null;
   tags: string[] | null;
+  created_at: string;
+}
+
+export interface DbAttendeeProfile {
+  id: string;
+  attendee_id: string;
+  event_id: string;
+  full_name: string;
+  occupation: string;
+  photo_url: string | null;
+  personal_link: string | null;
   created_at: string;
 }
 

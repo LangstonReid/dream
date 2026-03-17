@@ -40,7 +40,9 @@ export function useCreateDream() {
     mutationFn: (input: CreateDreamInput) => dreamsApi.createDream(input),
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byEvent(created.eventId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byUser(created.userId) });
+      if (created.userId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byUser(created.userId) });
+      }
     },
   });
 }

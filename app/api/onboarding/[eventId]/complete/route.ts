@@ -1,0 +1,162 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import { createAdminClient } from '@/lib/supabase/admin';
+import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
+
+interface RouteParams {
+  params: Promise<{ eventId: string }>;
+}
+
+export async function POST(req: NextRequest, { params }: RouteParams) {
+  const { eventId } = await params;
+  const supabase = createAdminClient();
+
+  // ── 1. Parse multipart form data ───────────────────────────────────────────
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ success: false, message: 'Invalid form data.' }, { status: 400 });
+  }
+
+  const token = formData.get('token') as string | null;
+  const profileRaw = formData.get('profile') as string | null;
+  const dreamsRaw = formData.get('dreams') as string | null;
+  const givesRaw = formData.get('gives') as string | null;
+  const photo = formData.get('photo') as File | null;
+
+  if (!token || !profileRaw || !dreamsRaw || !givesRaw) {
+    return NextResponse.json({ success: false, message: 'Missing required fields.' }, { status: 400 });
+  }
+
+  let profile: { fullName: string; occupation: string; personalLink: string };
+  let dreams: { description: string; category: string; tags: string[] }[];
+  let gives:  { description: string; category: string; tags: string[] }[];
+  try {
+    profile = JSON.parse(profileRaw);
+    dreams  = JSON.parse(dreamsRaw);
+    gives   = JSON.parse(givesRaw);
+  } catch {
+    return NextResponse.json({ success: false, message: 'Malformed JSON fields.' }, { status: 400 });
+  }
+
+  // ── 2. Validate token → fetch attendee ─────────────────────────────────────
+  const { data: attendee } = await supabase
+    .from('event_attendees')
+    .select('*')
+    .eq('event_id', eventId)
+    .eq('token', token)
+    .single<DbAttendee>();
+
+  if (!attendee) {
+    return NextResponse.json({ success: false, message: 'Invalid or expired token.' }, { status: 401 });
+  }
+  if (attendee.onboarding_completed) {
+    return NextResponse.json({ success: false, message: 'Onboarding already completed.' }, { status: 409 });
+  }
+  if (attendee.token_expires_at && new Date(attendee.token_expires_at) < new Date()) {
+    return NextResponse.json({ success: false, message: 'Invitation link has expired.' }, { status: 401 });
+  }
+
+  // ── 3. Upload photo if provided ────────────────────────────────────────────
+  let photoUrl: string | null = null;
+  if (photo && photo.size > 0) {
+    const ext = photo.name.split('.').pop() ?? 'jpg';
+    const path = `${attendee.id}/${Date.now()}.${ext}`;
+    const buffer = Buffer.from(await photo.arrayBuffer());
+
+    const { error: uploadError } = await supabase.storage
+      .from('attendee-photos')
+      .upload(path, buffer, { contentType: photo.type, upsert: true });
+
+    if (!uploadError) {
+      const { data: urlData } = supabase.storage
+        .from('attendee-photos')
+        .getPublicUrl(path);
+      photoUrl = urlData.publicUrl;
+    }
+    // Photo upload failure is non-fatal — proceed without photo
+  }
+
+  // ── 4. Insert attendee_profiles ────────────────────────────────────────────
+  const { error: profileError } = await supabase
+    .from('attendee_profiles')
+    .insert({
+      attendee_id:   attendee.id,
+      event_id:      eventId,
+      full_name:     profile.fullName,
+      occupation:    profile.occupation,
+      photo_url:     photoUrl,
+      personal_link: profile.personalLink || null,
+    })
+    .select()
+    .single<DbAttendeeProfile>();
+
+  if (profileError) {
+    return NextResponse.json(
+      { success: false, message: 'Failed to save profile.' },
+      { status: 500 }
+    );
+  }
+
+  // ── 5. Insert dreams ───────────────────────────────────────────────────────
+  if (dreams.length > 0) {
+    const dreamRows = dreams.map((d) => ({
+      attendee_id: attendee.id,
+      event_id:    eventId,
+      tenant_id:   attendee.tenant_id,
+      user_id:     null,
+      description: d.description,
+      category:    d.category || null,
+      tags:        d.tags,
+    }));
+    const { error: dreamsError } = await supabase.from('dreams').insert(dreamRows);
+    if (dreamsError) {
+      return NextResponse.json(
+        { success: false, message: 'Failed to save Dreams.' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // ── 6. Insert gives ────────────────────────────────────────────────────────
+  if (gives.length > 0) {
+    const giveRows = gives.map((g) => ({
+      attendee_id: attendee.id,
+      event_id:    eventId,
+      tenant_id:   attendee.tenant_id,
+      user_id:     null,
+      description: g.description,
+      category:    g.category || null,
+      tags:        g.tags,
+    }));
+    const { error: givesError } = await supabase.from('gives').insert(giveRows);
+    if (givesError) {
+      return NextResponse.json(
+        { success: false, message: 'Failed to save Gives.' },
+        { status: 500 }
+      );
+    }
+  }
+
+  // ── 7. Mark onboarding complete ────────────────────────────────────────────
+  const { error: updateError } = await supabase
+    .from('event_attendees')
+    .update({
+      onboarding_completed:    true,
+      onboarding_completed_at: new Date().toISOString(),
+    })
+    .eq('id', attendee.id);
+
+  if (updateError) {
+    return NextResponse.json(
+      { success: false, message: 'Failed to complete onboarding.' },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    success: true,
+    message: "You're all set! Your profile is live.",
+  });
+}

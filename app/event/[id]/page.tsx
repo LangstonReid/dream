@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
-import type { DbAttendee } from '@/types/database';
+import { OnboardingFlow } from '@/components/organisms/onboarding-flow';
+import type { DbAttendee, DbDream } from '@/types/database';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -21,6 +23,7 @@ export default async function EventJoinPage({
   }
 
   const supabase = createClient(cookies());
+  const admin = createAdminClient();
 
   // Look up attendee by event + token (RLS allows public read with the token)
   const { data: attendee } = await supabase
@@ -51,49 +54,37 @@ export default async function EventJoinPage({
     );
   }
 
-  // Fetch event name for the welcome screen
+  // Fetch event name
   const { data: event } = await supabase
     .from('events')
     .select('name')
     .eq('id', eventId)
     .single<{ name: string }>();
 
+  // Fetch up to 5 anonymous dream previews for Step 3 inspiration
+  const { data: sampleDreamsRaw } = await admin
+    .from('dreams')
+    .select('description, category')
+    .eq('event_id', eventId)
+    .neq('attendee_id', attendee.id)
+    .limit(5)
+    .returns<Pick<DbDream, 'description' | 'category'>[]>();
+
+  const sampleDreams = (sampleDreamsRaw ?? []).map((d) => ({
+    description: d.description,
+    category: d.category,
+  }));
+
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-primary text-xl font-bold">D</span>
-        </div>
-
-        <h1 className="text-2xl font-bold text-foreground mb-2">
-          Welcome, {attendee.name}!
-        </h1>
-        <p className="text-muted-foreground mb-6">
-          You've been invited to <span className="text-foreground font-medium">{event?.name ?? 'this event'}</span>.
-        </p>
-
-        <div className="bg-white/5 rounded-xl p-4 text-left mb-6 space-y-3">
-          <p className="text-sm text-muted-foreground">During onboarding you will:</p>
-          <div className="flex items-start gap-2 text-sm text-foreground">
-            <span className="text-primary mt-0.5">✦</span>
-            <span>Share up to 3 <strong>Dreams</strong> — things you are looking for or hoping to receive</span>
-          </div>
-          <div className="flex items-start gap-2 text-sm text-foreground">
-            <span className="text-primary mt-0.5">✦</span>
-            <span>Share up to 3 <strong>Gives</strong> — things you can offer to others</span>
-          </div>
-        </div>
-
-        <p className="text-xs text-muted-foreground mb-6">
-          Your matches will be revealed after the event organizer reviews and confirms them.
-        </p>
-
-        {/* Onboarding flow placeholder — will be built in the next ticket */}
-        <div className="bg-primary/10 border border-primary/20 rounded-lg px-4 py-3 text-sm text-primary">
-          Onboarding coming soon. Your invitation has been verified successfully.
-        </div>
-      </div>
-    </div>
+    <OnboardingFlow
+      attendeeId={attendee.id}
+      token={token}
+      eventId={eventId}
+      attendeeName={attendee.name}
+      attendeeEmail={attendee.email}
+      eventName={event?.name ?? 'this event'}
+      sampleDreams={sampleDreams}
+    />
   );
 }
 

@@ -22,3 +22,22 @@ export const EVENT_CATEGORIES = [
   { value: "summit", label: "Summit" },
   { value: "other", label: "Other" },
 ];
+
+export const DREAM_GIVE_CATEGORIES = [
+  { value: "travel", label: "Travel" },
+  { value: "mentorship", label: "Mentorship" },
+  { value: "career", label: "Career" },
+  { value: "introductions", label: "Introductions" },
+  { value: "funding", label: "Funding" },
+  { value: "collaboration", label: "Collaboration" },
+  { value: "other", label: "Other" },
+];
+
+export const OCCUPATION_OPTIONS = [
+  { value: "founder", label: "Founder" },
+  { value: "engineer", label: "Engineer" },
+  { value: "student", label: "Student" },
+  { value: "product_developer", label: "Product Developer" },
+  { value: "designer", label: "Designer" },
+  { value: "other", label: "Other" },
+];

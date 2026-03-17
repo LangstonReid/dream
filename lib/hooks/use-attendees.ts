@@ -26,3 +26,15 @@ export function useAddAttendee(eventId: string) {
     },
   });
 }
+
+export function useResendInvite(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attendeeId: string) => attendeesApi.resend(eventId, attendeeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.attendees.byEvent(eventId),
+      });
+    },
+  });
+}

@@ -4,19 +4,31 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
-import { UserPlus, Users } from "lucide-react";
+import { UserPlus, Users, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/atoms/button";
+import { Badge } from "@/components/atoms/badge";
 import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-attendee-modal";
 import { useEvent } from "@/lib/hooks/use-events";
-import { useAttendees } from "@/lib/hooks/use-attendees";
+import { useAttendees, useResendInvite } from "@/lib/hooks/use-attendees";
 
 export default function EventMembersPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const { data: event, isLoading: eventLoading, isError } = useEvent(id);
   const { data: attendees = [], isLoading: attendeesLoading } = useAttendees(id);
+  const resendInvite = useResendInvite(id);
   const [addOpen, setAddOpen] = useState(false);
+
+  const handleResend = async (attendeeId: string, email: string) => {
+    try {
+      const result = await resendInvite.mutateAsync(attendeeId);
+      toast.success(result.message ?? `Invitation resent to ${email}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to resend invitation.');
+    }
+  };
 
   if (eventLoading || attendeesLoading) {
     return (
@@ -69,6 +81,14 @@ export default function EventMembersPage(): React.ReactElement {
             {event.attendeeCap ? ` / ${event.attendeeCap}` : ''} invited
           </span>
         </div>
+        {attendees.length > 0 && (
+          <span className='text-sm text-muted-foreground'>
+            <span className='font-semibold text-foreground'>
+              {attendees.filter((a) => a.onboardingCompleted).length}
+            </span>{' '}
+            joined
+          </span>
+        )}
       </div>
 
       {/* Table */}
@@ -90,6 +110,8 @@ export default function EventMembersPage(): React.ReactElement {
                   <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Name</th>
                   <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Email</th>
                   <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Invited</th>
+                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Status</th>
+                  <th className='px-6 py-3' />
                 </tr>
               </thead>
               <tbody className='divide-y divide-border/50'>
@@ -98,6 +120,27 @@ export default function EventMembersPage(): React.ReactElement {
                     <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>
+                    <td className='px-6 py-4'>
+                      {a.onboardingCompleted ? (
+                        <Badge variant='success'>Joined</Badge>
+                      ) : (
+                        <Badge variant='warning'>Invited</Badge>
+                      )}
+                    </td>
+                    <td className='px-6 py-4 text-right'>
+                      {!a.onboardingCompleted && (
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          className='flex items-center gap-1.5'
+                          disabled={resendInvite.isPending}
+                          onClick={() => handleResend(a.id, a.email)}
+                        >
+                          <RefreshCw size={13} />
+                          Resend
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -9,6 +9,8 @@ import {
 
 import type { ServiceResult } from './users.service';
 
+const TOKEN_EXPIRY_MS = 12 * 60 * 60 * 1000; // 12 hours
+
 export const attendeesService = {
   async getAttendeesByEvent(
     supabase: SupabaseClient,
@@ -30,6 +32,7 @@ export const attendeesService = {
     input: CreateAttendeeInput
   ): Promise<ServiceResult<Attendee>> {
     const token = crypto.randomUUID();
+    const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
 
     const { data, error } = await supabase
       .from('event_attendees')
@@ -39,7 +42,44 @@ export const attendeesService = {
         name: input.name,
         email: input.email,
         token,
+        token_expires_at: tokenExpiresAt,
       })
+      .select()
+      .single<DbAttendee>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toAttendee(data), error: null };
+  },
+
+  async resendInvite(
+    supabase: SupabaseClient,
+    attendeeId: string,
+    eventId: string
+  ): Promise<ServiceResult<Attendee>> {
+    // Fetch the attendee first to check onboarding status
+    const { data: existing, error: fetchError } = await supabase
+      .from('event_attendees')
+      .select('*')
+      .eq('id', attendeeId)
+      .eq('event_id', eventId)
+      .single<DbAttendee>();
+
+    if (fetchError || !existing) {
+      return { data: null, error: 'Attendee not found.' };
+    }
+
+    if (existing.onboarding_completed) {
+      return { data: null, error: 'This attendee has already completed onboarding.' };
+    }
+
+    const token = crypto.randomUUID();
+    const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
+
+    const { data, error } = await supabase
+      .from('event_attendees')
+      .update({ token, token_expires_at: tokenExpiresAt })
+      .eq('id', attendeeId)
+      .eq('event_id', eventId)
       .select()
       .single<DbAttendee>();
 

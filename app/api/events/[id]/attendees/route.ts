@@ -66,6 +66,16 @@ export async function POST(
     );
   }
 
+  // Fetch organizer profile for email
+  const { data: organizerProfile } = await supabase
+    .from('users_profiles')
+    .select('name, email')
+    .eq('id', user.id)
+    .single();
+
+  const organizerName = organizerProfile?.name ?? organizerProfile?.email ?? 'The Organizer';
+  const organizerEmail = organizerProfile?.email ?? user.email ?? '';
+
   const body = (await request.json()) as { name: string; email: string };
 
   // Add attendee — service returns unique constraint error on duplicate email
@@ -77,7 +87,6 @@ export async function POST(
   });
 
   if (insertError) {
-    // Postgres unique violation code
     if (insertError.includes('event_attendees_unique_email_per_event') || insertError.includes('23505')) {
       return NextResponse.json(
         { data: null, success: false, message: 'This attendee has already been added to this event.' },
@@ -95,13 +104,16 @@ export async function POST(
     to: attendee!.email,
     name: attendee!.name,
     eventName: event.name,
+    eventId,
     token: attendee!.token,
+    organizerName,
+    organizerEmail,
   });
 
   // Log the email attempt
   await emailLogService.logEmail(supabase, {
     userId: user.id,
-    emailType: 'attendee_invite',
+    emailType: 'attendee_invitation',
     status: emailResult.success ? 'sent' : 'failed',
   });
 

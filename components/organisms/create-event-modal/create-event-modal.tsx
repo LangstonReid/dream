@@ -231,7 +231,7 @@ function StripeForm({
 interface CreateEventModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (event: Event) => void;
 }
 
 export function CreateEventModal({
@@ -282,14 +282,14 @@ export function CreateEventModal({
   };
 
   const handleActivated = () => {
-    onSuccess();
+    onSuccess(createdEvent!);
     onClose();
     reset();
     setStep(1);
   };
 
   const handleClose = () => {
-    if (step === 3) onSuccess(); // If they cancel at payment, event is already draft, refresh list
+    if (step === 3) onSuccess(createdEvent!); // If they cancel at payment, event is already draft, refresh list
     onClose();
     setTimeout(() => {
       setStep(1);

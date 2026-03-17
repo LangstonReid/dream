@@ -18,4 +18,9 @@ export const attendeesApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     }),
+
+  resend: (eventId: string, attendeeId: string) =>
+    apiFetch<Attendee>(`/api/events/${eventId}/attendees/${attendeeId}/resend`, {
+      method: 'POST',
+    }),
 };

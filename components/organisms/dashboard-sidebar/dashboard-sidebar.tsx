@@ -38,7 +38,7 @@ function buildEventNav(eventId: string): NavItem[] {
   const base = `/dashboard/events/${eventId}`;
   return [
     { label: "Details",  href: base,                  icon: <Info size={17} /> },
-    { label: "Members",  href: `${base}/members`,     icon: <Users size={17} /> },
+    { label: "Attendees",  href: `${base}/members`,     icon: <Users size={17} /> },
     { label: "Dreams",   href: `${base}/dreams`,      icon: <Sparkles size={17} /> },
     { label: "Gives",    href: `${base}/gives`,       icon: <Heart size={17} /> },
     { label: "Matches",  href: `${base}/matches`,     icon: <ArrowLeftRight size={17} /> },
@@ -68,10 +68,10 @@ export function DashboardSidebar({
 
   const eventNavItems = selectedEvent ? buildEventNav(selectedEvent.id) : [];
 
-  const renderNavItem = (item: NavItem) => {
-    const isActive =
-      pathname === item.href ||
-      (item.href !== "/dashboard" && pathname.startsWith(item.href));
+  const renderNavItem = (item: NavItem, exact = false) => {
+    const isActive = exact
+      ? pathname === item.href
+      : pathname === item.href || pathname === `${item.href}/`;
     return (
       <Link
         key={item.href}
@@ -143,7 +143,7 @@ export function DashboardSidebar({
         aria-label='Sidebar navigation'
       >
         {/* Top-level nav */}
-        {TOP_NAV.map(renderNavItem)}
+        {TOP_NAV.map((item) => renderNavItem(item, true))}
 
         {/* Event-scoped section */}
         {!collapsed && selectedEvent && (
@@ -153,7 +153,7 @@ export function DashboardSidebar({
                 Event
               </p>
             </div>
-            {eventNavItems.map(renderNavItem)}
+            {eventNavItems.map((item) => renderNavItem(item, true))}
           </>
         )}
       </nav>

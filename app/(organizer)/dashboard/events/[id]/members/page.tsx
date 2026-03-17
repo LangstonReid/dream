@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams, notFound } from "next/navigation";
+import { format } from "date-fns";
+
+import { UserPlus, Users } from "lucide-react";
+
+import { Button } from "@/components/atoms/button";
+import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-attendee-modal";
+import { useEvent } from "@/lib/hooks/use-events";
+import { useAttendees } from "@/lib/hooks/use-attendees";
+
+export default function EventMembersPage(): React.ReactElement {
+  const { id } = useParams<{ id: string }>();
+  const { data: event, isLoading: eventLoading, isError } = useEvent(id);
+  const { data: attendees = [], isLoading: attendeesLoading } = useAttendees(id);
+  const [addOpen, setAddOpen] = useState(false);
+
+  if (eventLoading || attendeesLoading) {
+    return (
+      <div className='max-w-5xl mx-auto animate-pulse'>
+        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
+        <div className='h-64 bg-white/5 rounded' />
+      </div>
+    );
+  }
+
+  if (isError || !event) {
+    notFound();
+  }
+
+  return (
+    <div className='max-w-5xl mx-auto'>
+      {/* Back */}
+      <div className='mb-6'>
+        <Link
+          href={`/dashboard/events/${id}`}
+          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+        >
+          ← Back to Event
+        </Link>
+      </div>
+
+      {/* Header */}
+      <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight text-foreground'>Attendees</h1>
+          <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
+        </div>
+        <Button
+          variant='primary'
+          onClick={() => setAddOpen(true)}
+          className='flex items-center gap-2'
+        >
+          <UserPlus size={16} />
+          Invite Attendee
+        </Button>
+      </div>
+
+      {/* Stats bar */}
+      <div className='flex items-center gap-6 mb-6'>
+        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+          <Users size={15} />
+          <span>
+            <span className='font-semibold text-foreground'>{attendees.length}</span>
+            {event.attendeeCap ? ` / ${event.attendeeCap}` : ''} invited
+          </span>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className='bg-[#141414] border border-border rounded-xl'>
+        {attendees.length === 0 ? (
+          <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
+            <Users size={32} className='opacity-30' />
+            <p className='text-sm italic'>No attendees yet.</p>
+            <Button variant='outline' size='sm' onClick={() => setAddOpen(true)} className='flex items-center gap-1.5 mt-1'>
+              <UserPlus size={14} />
+              Invite your first attendee
+            </Button>
+          </div>
+        ) : (
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm'>
+              <thead>
+                <tr className='border-b border-border'>
+                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Name</th>
+                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Email</th>
+                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>Invited</th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-border/50'>
+                {attendees.map((a) => (
+                  <tr key={a.id} className='hover:bg-white/[0.02] transition-colors'>
+                    <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
+                    <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
+                    <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <AddAttendeeModal
+        event={event}
+        isOpen={addOpen}
+        onClose={() => setAddOpen(false)}
+      />
+    </div>
+  );
+}

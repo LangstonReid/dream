@@ -6,17 +6,21 @@ import { useParams, useSearchParams, notFound } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 
+import { Users } from "lucide-react";
+
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { queryKeys } from "@/lib/query-keys";
 import { useEvent } from "@/lib/hooks/use-events";
+import { useAttendees } from "@/lib/hooks/use-attendees";
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { data: event, isLoading, isError } = useEvent(id);
+  const { data: attendees = [] } = useAttendees(id);
   const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
@@ -114,6 +118,51 @@ export default function EventDetailPage(): React.ReactElement {
                 No activity yet. This event is still in the setup phase.
               </p>
             </div>
+          </section>
+
+          {/* Attendees Overview */}
+          <section className='bg-[#141414] border border-border rounded-xl p-6'>
+            <div className='flex items-center justify-between mb-4'>
+              <div>
+                <h2 className='text-lg font-semibold text-foreground'>Attendees</h2>
+                <p className='text-xs text-muted-foreground mt-0.5'>
+                  {attendees.length === 0
+                    ? 'No attendees yet'
+                    : `${attendees.length} invited`}
+                </p>
+              </div>
+              <Link href={`/dashboard/events/${id}/members`}>
+                <Button variant='outline' size='sm' className='flex items-center gap-1.5'>
+                  <Users size={15} />
+                  {attendees.length === 0 ? 'Manage Attendees' : 'View All'}
+                </Button>
+              </Link>
+            </div>
+
+            {attendees.length === 0 ? (
+              <div className='text-center py-6 text-muted-foreground'>
+                <p className='text-sm italic'>No attendees yet.</p>
+              </div>
+            ) : (
+              <div className='space-y-2'>
+                {attendees.slice(0, 4).map((a) => (
+                  <div key={a.id} className='flex items-center justify-between py-2 border-b border-border/50 last:border-0'>
+                    <div>
+                      <p className='text-sm font-medium text-foreground'>{a.name}</p>
+                      <p className='text-xs text-muted-foreground'>{a.email}</p>
+                    </div>
+                    <span className='text-xs text-muted-foreground'>{format(new Date(a.invitedAt), 'MMM d')}</span>
+                  </div>
+                ))}
+                {attendees.length > 4 && (
+                  <Link href={`/dashboard/events/${id}/members`} className='block pt-2'>
+                    <p className='text-xs text-primary hover:underline text-center'>
+                      +{attendees.length - 4} more — View all attendees
+                    </p>
+                  </Link>
+                )}
+              </div>
+            )}
           </section>
         </div>
 

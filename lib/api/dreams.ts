@@ -5,7 +5,7 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
   const json: ApiResponse<T> = await res.json();
   if (!json.success) throw new Error(json.message ?? 'Request failed');
-  return json.data;
+  return json.data as T;
 }
 
 export const dreamsApi = {

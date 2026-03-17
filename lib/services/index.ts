@@ -16,6 +16,7 @@ export { matchesService } from './matches.service';
 export { matchSuggestionsService } from './match-suggestions.service';
 export { activityLogService } from './activity-log.service';
 export { emailLogService } from './email-log.service';
+export { attendeesService } from './attendees.service';
 
 // Re-export the ServiceResult type
 export type { ServiceResult } from './users.service';

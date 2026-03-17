@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Toaster } from "sonner";
 
+import { AuthProvider } from "@/lib/providers/auth-provider";
 import { QueryProvider } from "@/lib/providers/query-provider";
 import { ThemeProvider } from "@/lib/providers/theme-provider";
 
@@ -67,6 +68,7 @@ export default function RootLayout({
       </head>
       <body className='antialiased'>
         <QueryProvider>
+          <AuthProvider>
           <ThemeProvider
             attribute='class'
             defaultTheme='light'
@@ -75,6 +77,7 @@ export default function RootLayout({
             <Toaster position="top-center" richColors />
             {children}
           </ThemeProvider>
+          </AuthProvider>
         </QueryProvider>
       </body>
     </html>

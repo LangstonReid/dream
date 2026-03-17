@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -27,7 +26,6 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function PasswordLoginForm(): React.ReactElement {
   const [showPassword, setShowPassword] = useState(false);
-  const router = useRouter();
 
   const {
     register,
@@ -44,7 +42,7 @@ export function PasswordLoginForm(): React.ReactElement {
       toast.error(result.error);
     } else if (result?.successUrl) {
       toast.success("Login successful. Welcome back!");
-      router.push(result.successUrl);
+      window.location.href = result.successUrl;
     }
   };
 

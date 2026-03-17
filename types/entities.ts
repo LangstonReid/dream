@@ -12,6 +12,7 @@ import type {
   DbMatchSuggestion,
   DbActivityLog,
   DbEmailLog,
+  DbAttendee,
   EventStatus,
   MatchDirection,
   MatchStatus,
@@ -299,4 +300,33 @@ export const toEmailLog = (db: DbEmailLog): EmailLog => ({
   emailType: db.email_type,
   sentAt: db.sent_at,
   status: db.status,
+});
+
+export interface Attendee {
+  id: string;
+  eventId: string;
+  tenantId: string;
+  name: string;
+  email: string;
+  token: string;
+  invitedAt: string;
+  createdAt: string;
+}
+
+export interface CreateAttendeeInput {
+  eventId: string;
+  tenantId: string;
+  name: string;
+  email: string;
+}
+
+export const toAttendee = (db: DbAttendee): Attendee => ({
+  id: db.id,
+  eventId: db.event_id,
+  tenantId: db.tenant_id,
+  name: db.name,
+  email: db.email,
+  token: db.token,
+  invitedAt: db.invited_at,
+  createdAt: db.created_at,
 });

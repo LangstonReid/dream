@@ -31,4 +31,7 @@ export const queryKeys = {
     detail: (id: string) => ['users', id] as const,
     byTenant: (id: string) => ['users', 'tenant', id] as const,
   },
+  attendees: {
+    byEvent: (eventId: string) => ['attendees', 'event', eventId] as const,
+  },
 } as const;

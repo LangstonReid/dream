@@ -1,0 +1,124 @@
+import { cookies } from 'next/headers';
+import { NextResponse, type NextRequest } from 'next/server';
+
+import { createClient } from '@/lib/supabase/server';
+import { attendeesService, eventsService, emailLogService } from '@/lib/services';
+import { sendInviteEmail } from '@/lib/email/send-invite';
+import type { ApiResponse } from '@/types';
+import type { Attendee } from '@/types/entities';
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(
+  _request: NextRequest,
+  { params }: RouteParams
+): Promise<NextResponse<ApiResponse<Attendee[]>>> {
+  const supabase = createClient(cookies());
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
+
+  const { id } = await params;
+  const { data, error } = await attendeesService.getAttendeesByEvent(supabase, id);
+
+  if (error) {
+    return NextResponse.json(
+      { data: null, success: false, message: error },
+      { status: 500 }
+    );
+  }
+  return NextResponse.json({ data, success: true });
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: RouteParams
+): Promise<NextResponse<ApiResponse<Attendee>>> {
+  const supabase = createClient(cookies());
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
+
+  const { id: eventId } = await params;
+
+  // Verify event exists and caller is the organizer
+  const { data: event, error: eventError } = await eventsService.getEvent(supabase, eventId);
+  if (eventError || !event) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Event not found' },
+      { status: 404 }
+    );
+  }
+  if (event.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Forbidden' },
+      { status: 403 }
+    );
+  }
+
+  const body = (await request.json()) as { name: string; email: string };
+
+  // Add attendee — service returns unique constraint error on duplicate email
+  const { data: attendee, error: insertError } = await attendeesService.addAttendee(supabase, {
+    eventId,
+    tenantId: event.tenantId,
+    name: body.name,
+    email: body.email,
+  });
+
+  if (insertError) {
+    // Postgres unique violation code
+    if (insertError.includes('event_attendees_unique_email_per_event') || insertError.includes('23505')) {
+      return NextResponse.json(
+        { data: null, success: false, message: 'This attendee has already been added to this event.' },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json(
+      { data: null, success: false, message: insertError },
+      { status: 500 }
+    );
+  }
+
+  // Send invitation email
+  const emailResult = await sendInviteEmail({
+    to: attendee!.email,
+    name: attendee!.name,
+    eventName: event.name,
+    token: attendee!.token,
+  });
+
+  // Log the email attempt
+  await emailLogService.logEmail(supabase, {
+    userId: user.id,
+    emailType: 'attendee_invite',
+    status: emailResult.success ? 'sent' : 'failed',
+  });
+
+  if (!emailResult.success) {
+    return NextResponse.json(
+      {
+        data: attendee,
+        success: true,
+        message: 'Attendee added, but the invitation email could not be sent. Please use the Resend option to try again.',
+      },
+      { status: 207 }
+    );
+  }
+
+  return NextResponse.json({
+    data: attendee,
+    success: true,
+    message: 'Attendee added successfully. An invitation email has been sent to their registered email address.',
+  });
+}

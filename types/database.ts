@@ -98,3 +98,14 @@ export interface DbEmailLog {
   sent_at: string;
   status: string;
 }
+
+export interface DbAttendee {
+  id: string;
+  event_id: string;
+  tenant_id: string;
+  name: string;
+  email: string;
+  token: string;
+  invited_at: string;
+  created_at: string;
+}

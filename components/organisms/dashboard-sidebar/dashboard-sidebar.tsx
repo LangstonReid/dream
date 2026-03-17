@@ -19,7 +19,7 @@ import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button/button";
 import { EventSelector } from "@/components/molecules/event-selector/event-selector";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { useEvents } from "@/lib/hooks/use-events";
+import type { Event } from "@/types/entities";
 
 export interface NavItem {
   label: string;
@@ -31,6 +31,10 @@ interface DashboardSidebarProps {
   brandName?: string;
   collapsed?: boolean;
   onCreateEvent?: () => void;
+  events: Event[];
+  eventsLoading: boolean;
+  selectedEvent: Event | null;
+  onSelectEvent: (event: Event) => void;
 }
 
 /** Event-scoped nav: links built dynamically from the selected event */
@@ -56,15 +60,13 @@ export function DashboardSidebar({
   brandName = "Dreams",
   collapsed = false,
   onCreateEvent,
+  events,
+  eventsLoading,
+  selectedEvent,
+  onSelectEvent,
 }: DashboardSidebarProps): React.ReactElement {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-  const {
-    events,
-    loading: eventsLoading,
-    selectedEvent,
-    setSelectedEvent,
-  } = useEvents(user?.id);
 
   const eventNavItems = selectedEvent ? buildEventNav(selectedEvent.id) : [];
 
@@ -122,7 +124,7 @@ export function DashboardSidebar({
             <EventSelector
               events={events}
               selectedEvent={selectedEvent}
-              onSelect={setSelectedEvent}
+              onSelect={onSelectEvent}
               loading={eventsLoading}
             />
           </div>

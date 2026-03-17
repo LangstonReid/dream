@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { DashboardSidebar } from "@/components/organisms/dashboard-sidebar/dashboard-sidebar";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useEvents } from "@/lib/hooks/use-events";
 import { queryKeys } from "@/lib/query-keys";
+import type { Event } from "@/types/entities";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -21,6 +24,9 @@ export function DashboardLayout({
 }: DashboardLayoutProps): React.ReactElement {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { events, selectedEvent, setSelectedEvent, loading: eventsLoading } = useEvents(user?.id);
+  const router = useRouter();
+  const pathname = usePathname();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
@@ -32,13 +38,24 @@ export function DashboardLayout({
     setMobileSidebarOpen(false);
   }, []);
 
-  const handleModalSuccess = useCallback(() => {
+  const handleSelectEvent = useCallback((event: Event) => {
+    setSelectedEvent(event);
+    const match = pathname.match(/^\/dashboard\/events\/[^/]+(\/[^?#]*)?/);
+    if (match) {
+      const subPath = match[1] ?? '';
+      router.push(`/dashboard/events/${event.id}${subPath}`);
+    }
+  }, [setSelectedEvent, pathname, router]);
+
+  const handleModalSuccess = useCallback((event: Event) => {
     setCreateModalOpen(false);
     queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
     if (user?.id) {
       queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(user.id) });
     }
-  }, [queryClient, user?.id]);
+    setSelectedEvent(event);
+    router.push(`/dashboard/events/${event.id}`);
+  }, [queryClient, user?.id, setSelectedEvent, router]);
 
   return (
     <div className='flex max-h-screen bg-[#0b0b0b] text-foreground'>
@@ -47,6 +64,10 @@ export function DashboardLayout({
         <DashboardSidebar
           brandName={brandName}
           onCreateEvent={() => setCreateModalOpen(true)}
+          events={events}
+          eventsLoading={eventsLoading}
+          selectedEvent={selectedEvent}
+          onSelectEvent={handleSelectEvent}
         />
       </div>
 
@@ -64,6 +85,10 @@ export function DashboardLayout({
             <DashboardSidebar
               brandName={brandName}
               onCreateEvent={() => setCreateModalOpen(true)}
+              events={events}
+              eventsLoading={eventsLoading}
+              selectedEvent={selectedEvent}
+              onSelectEvent={handleSelectEvent}
             />
           </div>
         </>

@@ -9,6 +9,11 @@ import { StepDreams, type DreamEntry } from "./step-dreams";
 import { StepGives, type GiveEntry } from "./step-gives";
 import { StepReview } from "./step-review";
 
+export interface AISuggestion {
+  description: string;
+  category: string;
+}
+
 interface SampleDream {
   description: string;
   category: string | null;
@@ -32,6 +37,8 @@ const defaultProfile: ProfileData = {
   photoPreview: null,
 };
 
+const SUGGESTIONS_ERROR = "Suggestions could not be loaded at this time. You can continue without them.";
+
 export function OnboardingFlow({
   attendeeId,
   token,
@@ -49,9 +56,22 @@ export function OnboardingFlow({
   });
   const [dreams, setDreams] = useState<DreamEntry[]>([]);
   const [gives, setGives] = useState<GiveEntry[]>([]);
+
+  // Step 4 tag suggestions (existing)
   const [suggestedDreamTags, setSuggestedDreamTags] = useState<string[][]>([]);
   const [suggestedGiveTags, setSuggestedGiveTags] = useState<string[][]>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(false);
+
+  // Step 2 Dream suggestions
+  const [suggestedDreams, setSuggestedDreams] = useState<AISuggestion[]>([]);
+  const [isLoadingDreamSuggestions, setIsLoadingDreamSuggestions] = useState(false);
+  const [dreamSuggestionsError, setDreamSuggestionsError] = useState<string | null>(null);
+
+  // Step 3 Give suggestions
+  const [suggestedGives, setSuggestedGives] = useState<AISuggestion[]>([]);
+  const [isLoadingGiveSuggestions, setIsLoadingGiveSuggestions] = useState(false);
+  const [giveSuggestionsError, setGiveSuggestionsError] = useState<string | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -89,6 +109,49 @@ export function OnboardingFlow({
     );
   };
 
+  // ── Step 1 → 2: fetch Dream suggestions in background ──────────────────────
+  const handleProfileNext = (data: ProfileData) => {
+    setProfile(data);
+    setStep(2);
+    setIsLoadingDreamSuggestions(true);
+    setDreamSuggestionsError(null);
+    fetch(`/api/onboarding/${eventId}/suggest-dreams`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, occupation: data.occupation }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) setSuggestedDreams(json.data ?? []);
+        else setDreamSuggestionsError(SUGGESTIONS_ERROR);
+      })
+      .catch(() => setDreamSuggestionsError(SUGGESTIONS_ERROR))
+      .finally(() => setIsLoadingDreamSuggestions(false));
+  };
+
+  // ── Step 2 → 3: fetch Give suggestions in background ───────────────────────
+  const handleDreamsNext = () => {
+    setStep(3);
+    setIsLoadingGiveSuggestions(true);
+    setGiveSuggestionsError(null);
+    fetch(`/api/onboarding/${eventId}/suggest-gives`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token,
+        occupation: profile.occupation,
+        dreams: dreams.map((d) => ({ description: d.description, category: d.category })),
+      }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) setSuggestedGives(json.data ?? []);
+        else setGiveSuggestionsError(SUGGESTIONS_ERROR);
+      })
+      .catch(() => setGiveSuggestionsError(SUGGESTIONS_ERROR))
+      .finally(() => setIsLoadingGiveSuggestions(false));
+  };
+
   // ── Step 3 → 4: fetch AI tag suggestions ───────────────────────────────────
   const handleGoToReview = async () => {
     setStep(4);
@@ -109,7 +172,7 @@ export function OnboardingFlow({
         setSuggestedGiveTags(json.data.giveTags ?? []);
       }
     } catch {
-      // Non-blocking — proceed without suggestions
+      // Non-blocking — proceed without tag suggestions
     } finally {
       setIsLoadingTags(false);
     }
@@ -163,10 +226,7 @@ export function OnboardingFlow({
       <StepProfile
         attendeeEmail={attendeeEmail}
         initial={profile}
-        onNext={(data) => {
-          setProfile(data);
-          setStep(2);
-        }}
+        onNext={handleProfileNext}
       />
     );
   }
@@ -177,8 +237,11 @@ export function OnboardingFlow({
         dreams={dreams}
         onAddDream={handleAddDream}
         onRemoveDream={handleRemoveDream}
-        onNext={() => setStep(3)}
+        onNext={handleDreamsNext}
         onBack={() => setStep(1)}
+        aiSuggestions={suggestedDreams}
+        isLoadingSuggestions={isLoadingDreamSuggestions}
+        suggestionsError={dreamSuggestionsError}
       />
     );
   }
@@ -192,6 +255,9 @@ export function OnboardingFlow({
         onRemoveGive={handleRemoveGive}
         onNext={handleGoToReview}
         onBack={() => setStep(2)}
+        aiSuggestions={suggestedGives}
+        isLoadingSuggestions={isLoadingGiveSuggestions}
+        suggestionsError={giveSuggestionsError}
       />
     );
   }

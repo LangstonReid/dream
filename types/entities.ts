@@ -309,6 +309,9 @@ export interface Attendee {
   name: string;
   email: string;
   token: string;
+  tokenExpiresAt: string | null;
+  onboardingCompleted: boolean;
+  onboardingCompletedAt: string | null;
   invitedAt: string;
   createdAt: string;
 }
@@ -327,6 +330,9 @@ export const toAttendee = (db: DbAttendee): Attendee => ({
   name: db.name,
   email: db.email,
   token: db.token,
+  tokenExpiresAt: db.token_expires_at,
+  onboardingCompleted: db.onboarding_completed,
+  onboardingCompletedAt: db.onboarding_completed_at,
   invitedAt: db.invited_at,
   createdAt: db.created_at,
 });

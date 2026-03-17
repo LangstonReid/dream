@@ -106,6 +106,9 @@ export interface DbAttendee {
   name: string;
   email: string;
   token: string;
+  token_expires_at: string | null;
+  onboarding_completed: boolean;
+  onboarding_completed_at: string | null;
   invited_at: string;
   created_at: string;
 }

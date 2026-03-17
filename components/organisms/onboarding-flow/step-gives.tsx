@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X, Heart } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { Badge } from "@/components/atoms/badge";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { StepIndicator } from "./step-indicator";
+import type { AISuggestion } from "./index";
 
 export interface GiveEntry {
   description: string;
@@ -26,6 +27,9 @@ interface StepGivesProps {
   onRemoveGive: (index: number) => void;
   onNext: () => void;
   onBack: () => void;
+  aiSuggestions: AISuggestion[];
+  isLoadingSuggestions: boolean;
+  suggestionsError: string | null;
 }
 
 function parseTags(raw: string): string[] {
@@ -42,7 +46,11 @@ export function StepGives({
   onRemoveGive,
   onNext,
   onBack,
+  aiSuggestions,
+  isLoadingSuggestions,
+  suggestionsError,
 }: StepGivesProps) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [descInput, setDescInput] = useState("");
   const [categoryInput, setCategoryInput] = useState("");
   const [tagsInput, setTagsInput] = useState("");
@@ -50,6 +58,18 @@ export function StepGives({
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [limitError, setLimitError] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<string | null>(null);
+  const [usedSuggestionIndexes, setUsedSuggestionIndexes] = useState<Set<number>>(new Set());
+
+  const visibleSuggestions = aiSuggestions.filter((_, i) => !usedSuggestionIndexes.has(i));
+
+  const handleUseSuggestion = (index: number, suggestion: AISuggestion) => {
+    setDescInput(suggestion.description);
+    setCategoryInput(suggestion.category);
+    setDescError(null);
+    setCategoryError(null);
+    setUsedSuggestionIndexes((prev) => new Set([...prev, index]));
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  };
 
   const handleAdd = () => {
     setLimitError(null);
@@ -86,6 +106,8 @@ export function StepGives({
     onNext();
   };
 
+  const showSuggestionsSection = gives.length < 3;
+
   return (
     <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
       <div className="max-w-lg w-full">
@@ -101,7 +123,7 @@ export function StepGives({
 
         {/* Inspiration: anonymous dream previews */}
         {sampleDreams.length > 0 && (
-          <div className="mb-6">
+          <div className="mb-5">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               What others are looking for
             </p>
@@ -119,6 +141,65 @@ export function StepGives({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* AI Suggestions section */}
+        {showSuggestionsSection && (
+          <div className="mb-6">
+            <div className="flex items-center gap-1.5 mb-2">
+              <Heart size={12} className="text-primary/70" />
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                AI suggestions based on your role
+              </p>
+            </div>
+
+            {isLoadingSuggestions && (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-14 bg-white/[0.03] border border-border rounded-xl animate-pulse"
+                  />
+                ))}
+              </div>
+            )}
+
+            {suggestionsError && !isLoadingSuggestions && (
+              <div className="flex items-center gap-2 px-3 py-2.5 bg-white/[0.02] border border-border rounded-lg">
+                <span className="text-xs text-muted-foreground">{suggestionsError}</span>
+              </div>
+            )}
+
+            {!isLoadingSuggestions && !suggestionsError && visibleSuggestions.length > 0 && (
+              <div className="space-y-2">
+                {aiSuggestions.map((suggestion, originalIndex) => {
+                  if (usedSuggestionIndexes.has(originalIndex)) return null;
+                  return (
+                    <div
+                      key={originalIndex}
+                      className="flex items-start justify-between gap-3 bg-primary/[0.04] border border-primary/15 rounded-xl px-4 py-3"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-foreground leading-snug">{suggestion.description}</p>
+                        <Badge variant="primary" className="text-[10px] mt-1.5">{suggestion.category}</Badge>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleUseSuggestion(originalIndex, suggestion)}
+                        className="shrink-0 text-xs text-primary font-medium hover:underline whitespace-nowrap mt-0.5"
+                      >
+                        Use this →
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!isLoadingSuggestions && !suggestionsError && visibleSuggestions.length === 0 && aiSuggestions.length > 0 && (
+              <p className="text-xs text-muted-foreground">All suggestions used. You can still write your own below.</p>
+            )}
           </div>
         )}
 
@@ -161,6 +242,7 @@ export function StepGives({
                 Give Description *
               </label>
               <textarea
+                ref={textareaRef}
                 value={descInput}
                 onChange={(e) => { setDescInput(e.target.value); setDescError(null); }}
                 placeholder="I can make introductions to VCs in Southeast Asia..."

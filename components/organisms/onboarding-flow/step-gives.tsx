@@ -57,24 +57,18 @@ export function StepGives({
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [limitError, setLimitError] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<string | null>(null);
-  const [usedSuggestionIndexes, setUsedSuggestionIndexes] = useState<Set<number>>(new Set());
-  const [usedDreamIndexes, setUsedDreamIndexes] = useState<Set<number>>(new Set());
 
-  const visibleSuggestions = aiSuggestions.filter((_, i) => !usedSuggestionIndexes.has(i));
-
-  const handleUseInspiration = (index: number, dream: { description: string }) => {
+  const handleUseInspiration = (dream: { description: string }) => {
     setDescInput(dream.description);
     setDescError(null);
-    setUsedDreamIndexes((prev) => new Set([...prev, index]));
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
-  const handleUseSuggestion = (index: number, suggestion: AISuggestion) => {
+  const handleUseSuggestion = (suggestion: AISuggestion) => {
     setDescInput(suggestion.description);
     setCategoryInput(suggestion.category);
     setDescError(null);
     setCategoryError(null);
-    setUsedSuggestionIndexes((prev) => new Set([...prev, index]));
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
@@ -98,7 +92,11 @@ export function StepGives({
     }
     if (!valid) return;
 
-    onAddGive({ description: descInput.trim(), category: categoryInput, tags: parseTags(tagsInput) });
+    onAddGive({
+      description: descInput.trim(),
+      category: categoryInput,
+      tags: parseTags(tagsInput),
+    });
     setDescInput("");
     setCategoryInput("");
     setTagsInput("");
@@ -113,242 +111,297 @@ export function StepGives({
     onNext();
   };
 
-  const showSuggestionsSection = gives.length < 3;
-
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-lg w-full">
-        <StepIndicator currentStep={3} />
+    <div className='min-h-screen bg-[#0b0b0b] py-10 px-6'>
+      <div className='max-w-6xl mx-auto'>
+        <div className='grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start'>
+          {/* ── Left panel — What others are looking for ──────────── */}
 
-        <div className="flex items-center gap-2 mb-1">
-          <Heart size={20} className="text-primary" />
-          <h1 className="text-2xl font-bold text-foreground">Your Gives</h1>
-        </div>
-        <p className="text-sm text-muted-foreground mb-6">
-          What can you offer to others? Add up to 3.
-        </p>
+          {/* ── Center column ─────────────────────────────────────── */}
+          <div>
+            <StepIndicator currentStep={3} />
 
-        {/* Inspiration: anonymous dream previews */}
-        {(isLoadingInspirationDreams || inspirationDreamsError || inspirationDreams.length > 0) && (
-          <div className="mb-5">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              What others are looking for
+            <div className='flex items-center gap-2 mb-1'>
+              <Heart size={20} className='text-primary' />
+              <h1 className='text-2xl font-bold text-foreground'>Your Gives</h1>
+            </div>
+            <p className='text-sm text-muted-foreground mb-6'>
+              What can you offer to others? Add up to 3.
             </p>
 
-            {isLoadingInspirationDreams && (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
+            {/* Added gives list */}
+            {gives.length > 0 && (
+              <div className='space-y-2 mb-6'>
+                {gives.map((g, i) => (
                   <div
                     key={i}
-                    className="h-14 bg-white/[0.03] border border-border rounded-lg animate-pulse"
-                  />
+                    className='flex items-start justify-between gap-3 bg-white/5 border border-border rounded-xl px-4 py-3'
+                  >
+                    <div className='flex-1 min-w-0'>
+                      <p className='text-sm text-foreground leading-snug'>
+                        {g.description}
+                      </p>
+                      <div className='flex flex-wrap items-center gap-1.5 mt-1.5'>
+                        <Badge variant='primary' className='text-[10px]'>
+                          {g.category}
+                        </Badge>
+                        {g.tags.map((t) => (
+                          <span
+                            key={t}
+                            className='text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded'
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => onRemoveGive(i)}
+                      className='shrink-0 text-muted-foreground hover:text-destructive transition-colors mt-0.5'
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
 
-            {inspirationDreamsError && !isLoadingInspirationDreams && (
-              <div className="flex items-center gap-2 px-3 py-2.5 bg-white/[0.02] border border-border rounded-lg">
-                <span className="text-xs text-muted-foreground">{inspirationDreamsError}</span>
-              </div>
-            )}
-
-            {!isLoadingInspirationDreams && !inspirationDreamsError && inspirationDreams.length > 0 && (
-              <div className="space-y-2">
-                {inspirationDreams.map((dream, originalIndex) => {
-                  if (usedDreamIndexes.has(originalIndex)) return null;
-                  return (
-                    <div
-                      key={originalIndex}
-                      className="flex items-start justify-between gap-3 bg-white/[0.03] border border-border rounded-lg px-3 py-2.5"
-                    >
-                      <div className="flex items-start gap-2 flex-1 min-w-0">
-                        <span className="text-primary/60 shrink-0 mt-0.5">✦</span>
-                        <span className="text-sm text-muted-foreground leading-snug">{dream.description}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleUseInspiration(originalIndex, dream)}
-                        className="shrink-0 text-xs text-primary font-medium hover:underline whitespace-nowrap mt-0.5"
-                      >
-                        Use as inspiration →
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* AI Suggestions section */}
-        {showSuggestionsSection && (
-          <div className="mb-6">
-            <div className="flex items-center gap-1.5 mb-2">
-              <Heart size={12} className="text-primary/70" />
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                AI suggestions based on your role
-              </p>
-            </div>
-
-            {isLoadingSuggestions && (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-14 bg-white/[0.03] border border-border rounded-xl animate-pulse"
+            {/* Add give form — hidden at limit */}
+            {gives.length < 3 && (
+              <div className='bg-[#141414] border border-border rounded-xl p-4 space-y-3 mb-4'>
+                <div className='space-y-1'>
+                  <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
+                    Give Description *
+                  </label>
+                  <textarea
+                    ref={textareaRef}
+                    value={descInput}
+                    onChange={(e) => {
+                      setDescInput(e.target.value);
+                      setDescError(null);
+                    }}
+                    placeholder='I can make introductions to VCs in Southeast Asia...'
+                    rows={3}
+                    className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none'
                   />
-                ))}
-              </div>
-            )}
+                  {descError && (
+                    <p className='text-xs text-destructive'>{descError}</p>
+                  )}
+                </div>
 
-            {suggestionsError && !isLoadingSuggestions && (
-              <div className="flex items-center gap-2 px-3 py-2.5 bg-white/[0.02] border border-border rounded-lg">
-                <span className="text-xs text-muted-foreground">{suggestionsError}</span>
-              </div>
-            )}
-
-            {!isLoadingSuggestions && !suggestionsError && visibleSuggestions.length > 0 && (
-              <div className="space-y-2">
-                {aiSuggestions.map((suggestion, originalIndex) => {
-                  if (usedSuggestionIndexes.has(originalIndex)) return null;
-                  return (
-                    <div
-                      key={originalIndex}
-                      className="flex items-start justify-between gap-3 bg-primary/[0.04] border border-primary/15 rounded-xl px-4 py-3"
+                <div className='grid grid-cols-2 gap-3'>
+                  <div className='space-y-1'>
+                    <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
+                      Category *
+                    </label>
+                    <select
+                      value={categoryInput}
+                      onChange={(e) => {
+                        setCategoryInput(e.target.value);
+                        setCategoryError(null);
+                      }}
+                      className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none'
                     >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-foreground leading-snug">{suggestion.description}</p>
-                        <Badge variant="primary" className="text-[10px] mt-1.5">{suggestion.category}</Badge>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleUseSuggestion(originalIndex, suggestion)}
-                        className="shrink-0 text-xs text-primary font-medium hover:underline whitespace-nowrap mt-0.5"
-                      >
-                        Use this →
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                      <option value=''>Select...</option>
+                      {DREAM_GIVE_CATEGORIES.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                    {categoryError && (
+                      <p className='text-xs text-destructive'>
+                        {categoryError}
+                      </p>
+                    )}
+                  </div>
 
-            {!isLoadingSuggestions && !suggestionsError && visibleSuggestions.length === 0 && aiSuggestions.length > 0 && (
-              <p className="text-xs text-muted-foreground">All suggestions used. You can still write your own below.</p>
-            )}
-          </div>
-        )}
-
-        {/* Added gives list */}
-        {gives.length > 0 && (
-          <div className="space-y-2 mb-6">
-            {gives.map((g, i) => (
-              <div
-                key={i}
-                className="flex items-start justify-between gap-3 bg-white/5 border border-border rounded-xl px-4 py-3"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground leading-snug">{g.description}</p>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <Badge variant="primary" className="text-[10px]">{g.category}</Badge>
-                    {g.tags.map((t) => (
-                      <span key={t} className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded">
-                        {t}
+                  <div className='space-y-1'>
+                    <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
+                      Tags{" "}
+                      <span className='normal-case font-normal'>
+                        (optional)
                       </span>
-                    ))}
+                    </label>
+                    <input
+                      type='text'
+                      value={tagsInput}
+                      onChange={(e) => setTagsInput(e.target.value)}
+                      placeholder='vc, network, asia'
+                      className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors'
+                    />
+                    <p className='text-[10px] text-muted-foreground'>
+                      Separate with commas
+                    </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onRemoveGive(i)}
-                  className="shrink-0 text-muted-foreground hover:text-destructive transition-colors mt-0.5"
+
+                {limitError && (
+                  <p className='text-xs text-destructive'>{limitError}</p>
+                )}
+
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={handleAdd}
+                  className='w-full'
                 >
-                  <X size={15} />
-                </button>
+                  + Add Give
+                </Button>
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {/* Add give form — hidden at limit */}
-        {gives.length < 3 && (
-          <div className="bg-[#141414] border border-border rounded-xl p-4 space-y-3 mb-4">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Give Description *
-              </label>
-              <textarea
-                ref={textareaRef}
-                value={descInput}
-                onChange={(e) => { setDescInput(e.target.value); setDescError(null); }}
-                placeholder="I can make introductions to VCs in Southeast Asia..."
-                rows={3}
-                className="w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
-              />
-              {descError && <p className="text-xs text-destructive">{descError}</p>}
+            {limitError && gives.length >= 3 && (
+              <p className='text-xs text-destructive mb-4'>{limitError}</p>
+            )}
+            {sectionError && (
+              <p className='text-xs text-destructive mb-4'>{sectionError}</p>
+            )}
+
+            <div className='flex gap-3'>
+              <Button variant='outline' onClick={onBack} className='flex-1'>
+                ← Back
+              </Button>
+              <Button variant='primary' onClick={handleNext} className='flex-1'>
+                Next →
+              </Button>
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Category *
-                </label>
-                <select
-                  value={categoryInput}
-                  onChange={(e) => { setCategoryInput(e.target.value); setCategoryError(null); }}
-                  className="w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
-                >
-                  <option value="">Select...</option>
-                  {DREAM_GIVE_CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
+          {/* ── Right panel — AI suggestions ──────────────────────── */}
+          <div className='flex flex-col gap-4'>
+            <div className='bg-[#111111] border border-primary/10 rounded-2xl p-5 sticky top-6'>
+              <div className='flex items-center gap-2 mb-1'>
+                <Heart size={13} className='text-primary/70' />
+                <p className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
+                  AI suggestions
+                </p>
+              </div>
+              <p className='text-[11px] text-muted-foreground/60 mb-4'>
+                Based on your role — click to prefill the form.
+              </p>
+
+              {isLoadingSuggestions && (
+                <div className='space-y-2'>
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className='h-16 bg-white/[0.03] border border-border rounded-xl animate-pulse'
+                    />
                   ))}
-                </select>
-                {categoryError && <p className="text-xs text-destructive">{categoryError}</p>}
-              </div>
+                </div>
+              )}
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Tags <span className="normal-case font-normal">(optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder="vc, network, asia"
-                  className="w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
-                />
-                <p className="text-[10px] text-muted-foreground">Separate with commas</p>
+              {suggestionsError && !isLoadingSuggestions && (
+                <p className='text-xs text-muted-foreground leading-relaxed'>
+                  {suggestionsError}
+                </p>
+              )}
+
+              {!isLoadingSuggestions &&
+                !suggestionsError &&
+                aiSuggestions.length > 0 && (
+                  <div className='space-y-2'>
+                    {aiSuggestions.map((suggestion, i) => (
+                      <div
+                        key={i}
+                        className='bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3'
+                      >
+                        <p className='text-sm text-foreground leading-snug mb-2'>
+                          {suggestion.description}
+                        </p>
+                        <div className='flex items-center justify-between gap-2'>
+                          <Badge variant='primary' className='text-[10px]'>
+                            {suggestion.category}
+                          </Badge>
+                          <button
+                            type='button'
+                            onClick={() => handleUseSuggestion(suggestion)}
+                            className='text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0'
+                          >
+                            Use this →
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+              {!isLoadingSuggestions &&
+                !suggestionsError &&
+                aiSuggestions.length === 0 && (
+                  <p className='text-xs text-muted-foreground/60'>
+                    No suggestions available.
+                  </p>
+                )}
+            </div>
+            <div className='bg-[#111111] border border-primary/10 rounded-2xl p-5 sticky top-6'>
+              <div className='flex  flex-col gap-2 mb-1'>
+                <p className='text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1'>
+                  What others are looking for
+                </p>
+                <p className='text-[11px] text-muted-foreground/60 mb-4'>
+                  Click to use as inspiration for your Give.
+                </p>
+
+                {isLoadingInspirationDreams && (
+                  <div className='space-y-2'>
+                    {[1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className='h-14 bg-white/[0.02] border border-white/[0.05] rounded-lg animate-pulse'
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {inspirationDreamsError && !isLoadingInspirationDreams && (
+                  <p className='text-xs text-muted-foreground/60 leading-relaxed'>
+                    {inspirationDreamsError}
+                  </p>
+                )}
+
+                {!isLoadingInspirationDreams &&
+                  !inspirationDreamsError &&
+                  inspirationDreams.length > 0 && (
+                    <div className='space-y-2'>
+                      {inspirationDreams.map((dream, i) => (
+                        <div
+                          key={i}
+                          className='bg-primary/[0.01] border border-primary/15 rounded-xl px-3 py-3'
+                        >
+                          <div className='flex items-start gap-2 mb-2'>
+                            <span className='text-primary/90 shrink-0 mt-0.5 text-xs leading-none'>
+                              ✦
+                            </span>
+                            <p className='text-xs text-muted-foreground leading-snug'>
+                              {dream.description}
+                            </p>
+                          </div>
+                          <button
+                            type='button'
+                            onClick={() => handleUseInspiration(dream)}
+                            className='text-[11px] text-muted-foreground/60 hover:text-foreground transition-colors font-medium'
+                          >
+                            Use as inspiration →
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                {!isLoadingInspirationDreams &&
+                  !inspirationDreamsError &&
+                  inspirationDreams.length === 0 && (
+                    <p className='text-xs text-muted-foreground/40'>
+                      No dreams from others yet.
+                    </p>
+                  )}
               </div>
             </div>
-
-            {limitError && <p className="text-xs text-destructive">{limitError}</p>}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleAdd}
-              className="w-full"
-            >
-              + Add Give
-            </Button>
           </div>
-        )}
-
-        {limitError && gives.length >= 3 && (
-          <p className="text-xs text-destructive mb-4">{limitError}</p>
-        )}
-        {sectionError && (
-          <p className="text-xs text-destructive mb-4">{sectionError}</p>
-        )}
-
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={onBack} className="flex-1">
-            ← Back
-          </Button>
-          <Button variant="primary" onClick={handleNext} className="flex-1">
-            Next →
-          </Button>
         </div>
       </div>
     </div>

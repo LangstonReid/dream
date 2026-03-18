@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { StepProfile, type ProfileData } from "./step-profile";
 import { StepDreams, type DreamEntry } from "./step-dreams";
@@ -14,11 +12,6 @@ export interface AISuggestion {
   category: string;
 }
 
-interface SampleDream {
-  description: string;
-  category: string | null;
-}
-
 interface OnboardingFlowProps {
   attendeeId: string;
   token: string;
@@ -26,7 +19,6 @@ interface OnboardingFlowProps {
   attendeeName: string;
   attendeeEmail: string;
   eventName: string;
-  sampleDreams: SampleDream[];
 }
 
 const defaultProfile: ProfileData = {
@@ -46,10 +38,9 @@ export function OnboardingFlow({
   attendeeName,
   attendeeEmail,
   eventName,
-  sampleDreams,
 }: OnboardingFlowProps) {
-  const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [isComplete, setIsComplete] = useState(false);
   const [profile, setProfile] = useState<ProfileData>({
     ...defaultProfile,
     fullName: attendeeName,
@@ -71,6 +62,11 @@ export function OnboardingFlow({
   const [suggestedGives, setSuggestedGives] = useState<AISuggestion[]>([]);
   const [isLoadingGiveSuggestions, setIsLoadingGiveSuggestions] = useState(false);
   const [giveSuggestionsError, setGiveSuggestionsError] = useState<string | null>(null);
+
+  // Step 3 inspiration dreams (anonymous)
+  const [inspirationDreams, setInspirationDreams] = useState<{ description: string }[]>([]);
+  const [isLoadingInspirationDreams, setIsLoadingInspirationDreams] = useState(false);
+  const [inspirationDreamsError, setInspirationDreamsError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -129,9 +125,11 @@ export function OnboardingFlow({
       .finally(() => setIsLoadingDreamSuggestions(false));
   };
 
-  // ── Step 2 → 3: fetch Give suggestions in background ───────────────────────
+  // ── Step 2 → 3: fetch Give suggestions + inspiration dreams in background ──
   const handleDreamsNext = () => {
     setStep(3);
+
+    // Fetch Give suggestions
     setIsLoadingGiveSuggestions(true);
     setGiveSuggestionsError(null);
     fetch(`/api/onboarding/${eventId}/suggest-gives`, {
@@ -150,6 +148,18 @@ export function OnboardingFlow({
       })
       .catch(() => setGiveSuggestionsError(SUGGESTIONS_ERROR))
       .finally(() => setIsLoadingGiveSuggestions(false));
+
+    // Fetch anonymous inspiration dreams
+    setIsLoadingInspirationDreams(true);
+    setInspirationDreamsError(null);
+    fetch(`/api/onboarding/${eventId}/inspiration-dreams?token=${token}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) setInspirationDreams(json.data ?? []);
+        else setInspirationDreamsError(json.message ?? 'Inspiration Dreams could not be loaded. You can still write your own Give below.');
+      })
+      .catch(() => setInspirationDreamsError('Inspiration Dreams could not be loaded. You can still write your own Give below.'))
+      .finally(() => setIsLoadingInspirationDreams(false));
   };
 
   // ── Step 3 → 4: fetch AI tag suggestions ───────────────────────────────────
@@ -211,14 +221,31 @@ export function OnboardingFlow({
         return;
       }
 
-      toast.success("You're all set! Your profile is live.");
-      router.push(`/event/${eventId}/dashboard?token=${token}`);
+      setIsComplete(true);
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // ── Post-submit screen ──────────────────────────────────────────────────────
+  if (isComplete) {
+    return (
+      <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto mb-6">
+            <span className="text-primary text-2xl">✦</span>
+          </div>
+          <h1 className="text-xl font-bold text-foreground mb-3">You're all set!</h1>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            We've sent a link to <strong>{attendeeEmail}</strong>.<br />
+            Open it to access your personal dashboard.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // ── Render steps ────────────────────────────────────────────────────────────
   if (step === 1) {
@@ -250,7 +277,9 @@ export function OnboardingFlow({
     return (
       <StepGives
         gives={gives}
-        sampleDreams={sampleDreams}
+        inspirationDreams={inspirationDreams}
+        isLoadingInspirationDreams={isLoadingInspirationDreams}
+        inspirationDreamsError={inspirationDreamsError}
         onAddGive={handleAddGive}
         onRemoveGive={handleRemoveGive}
         onNext={handleGoToReview}

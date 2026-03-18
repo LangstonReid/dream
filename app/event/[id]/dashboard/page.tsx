@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Sparkles, Heart } from 'lucide-react';
+import { Sparkles, Heart, ExternalLink, Mail, Briefcase } from 'lucide-react';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Avatar } from '@/components/atoms/avatar';
@@ -36,7 +36,7 @@ export default async function AttendeeDashboardPage({
     redirect(`/event/${eventId}?token=${token}`);
   }
 
-  // Fetch profile, dreams, gives in parallel
+  // Fetch all data in parallel
   const [profileRes, eventRes, dreamsRes, givesRes] = await Promise.all([
     admin
       .from('attendee_profiles')
@@ -45,9 +45,9 @@ export default async function AttendeeDashboardPage({
       .single<DbAttendeeProfile>(),
     admin
       .from('events')
-      .select('name')
+      .select('name, description, category')
       .eq('id', eventId)
-      .single<{ name: string }>(),
+      .single<{ name: string; description: string | null; category: string | null }>(),
     admin
       .from('dreams')
       .select('*')
@@ -63,102 +63,210 @@ export default async function AttendeeDashboardPage({
   ]);
 
   const profile = profileRes.data;
-  const eventName = eventRes.data?.name ?? 'this event';
+  const event = eventRes.data;
   const dreams = dreamsRes.data ?? [];
   const gives = givesRes.data ?? [];
 
-  return (
-    <div className="min-h-screen bg-[#0b0b0b] p-6">
-      <div className="max-w-2xl mx-auto">
+  const displayName = profile?.full_name ?? attendee.name;
+  const occupation = profile?.occupation
+    ? profile.occupation.replace(/_/g, ' ')
+    : null;
 
-        {/* Header */}
-        <div className="bg-[#141414] border border-border rounded-2xl p-6 mb-6 flex items-center gap-4">
-          {profile?.photo_url ? (
-            <img
-              src={profile.photo_url}
-              alt={profile.full_name}
-              className="w-16 h-16 rounded-xl object-cover border border-border shrink-0"
-            />
-          ) : (
-            <Avatar email={attendee.email} size="lg" />
-          )}
-          <div>
-            <h1 className="text-xl font-bold text-foreground">
-              {profile?.full_name ?? attendee.name}
-            </h1>
-            {profile?.occupation && (
-              <p className="text-sm text-muted-foreground capitalize">{profile.occupation.replace('_', ' ')}</p>
+  return (
+    <div className="min-h-screen bg-[#0b0b0b]">
+
+      {/* ── Top nav ───────────────────────────────────────────────── */}
+      <div className="border-b border-border/50 bg-[#0e0e0e]">
+        <div className="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between">
+          <span className="text-sm font-bold text-foreground tracking-tight">Dream</span>
+          <span className="text-xs text-muted-foreground">Your Dashboard</span>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-6 py-8 space-y-4">
+
+        {/* ── Event card ────────────────────────────────────────────── */}
+        <div className="bg-[#141414] border border-border rounded-2xl px-6 py-5 flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mb-1">
+              Event
+            </p>
+            <h2 className="text-lg font-bold text-foreground leading-tight">
+              {event?.name ?? 'Your Event'}
+            </h2>
+            {event?.description && (
+              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
+                {event.description}
+              </p>
             )}
-            {profile?.personal_link && (
-              <a
-                href={profile.personal_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline mt-0.5 block"
-              >
-                {profile.personal_link}
-              </a>
+          </div>
+          <div className="shrink-0 flex flex-col items-end gap-2">
+            {event?.category && (
+              <Badge variant="primary" className="text-[10px]">{event.category}</Badge>
             )}
-            <p className="text-xs text-muted-foreground mt-1">{eventName}</p>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
+              <span className="text-[11px] text-muted-foreground">Onboarding complete</span>
+            </div>
           </div>
         </div>
 
-        {/* Dreams */}
-        <section className="mb-6">
-          <div className="flex items-center gap-1.5 mb-3">
-            <Sparkles size={15} className="text-primary" />
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              My Dreams
-            </h2>
-          </div>
-          <div className="space-y-3">
-            {dreams.map((d) => (
-              <div key={d.id} className="bg-[#141414] border border-border rounded-xl px-4 py-3">
-                <p className="text-sm text-foreground leading-snug mb-2">{d.description}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {d.category && <Badge variant="primary" className="text-[10px]">{d.category}</Badge>}
-                  {(d.tags ?? []).map((t) => (
-                    <span key={t} className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Gives */}
-        <section className="mb-8">
-          <div className="flex items-center gap-1.5 mb-3">
-            <Heart size={15} className="text-primary" />
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              My Gives
-            </h2>
-          </div>
-          <div className="space-y-3">
-            {gives.map((g) => (
-              <div key={g.id} className="bg-[#141414] border border-border rounded-xl px-4 py-3">
-                <p className="text-sm text-foreground leading-snug mb-2">{g.description}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.category && <Badge variant="success" className="text-[10px]">{g.category}</Badge>}
-                  {(g.tags ?? []).map((t) => (
-                    <span key={t} className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Awaiting matches banner */}
-        <div className="bg-primary/5 border border-primary/20 rounded-xl px-5 py-4 text-center">
-          <p className="text-sm text-foreground font-medium mb-1">You're all set! ✦</p>
-          <p className="text-xs text-muted-foreground">
-            Your matches will be revealed after the organizer reviews and confirms them.
+        {/* ── Attendee profile card ─────────────────────────────────── */}
+        <div className="bg-[#141414] border border-border rounded-2xl p-6">
+          <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mb-4">
+            Your Profile
           </p>
+          <div className="flex items-start gap-5">
+            {/* Photo */}
+            <div className="shrink-0">
+              {profile?.photo_url ? (
+                <img
+                  src={profile.photo_url}
+                  alt={displayName}
+                  className="w-20 h-20 rounded-2xl object-cover border border-border"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-2xl overflow-hidden">
+                  <Avatar email={attendee.email} size="lg" className="w-full h-full" />
+                </div>
+              )}
+            </div>
+
+            {/* Details */}
+            <div className="flex-1 min-w-0 space-y-2.5">
+              <div>
+                <h1 className="text-xl font-bold text-foreground leading-tight">{displayName}</h1>
+                {occupation && (
+                  <p className="text-sm text-muted-foreground capitalize mt-0.5">{occupation}</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Mail size={12} className="text-muted-foreground/50 shrink-0" />
+                  <span className="text-xs text-muted-foreground">{attendee.email}</span>
+                </div>
+                {profile?.personal_link && (
+                  <a
+                    href={profile.personal_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                  >
+                    <ExternalLink size={11} className="shrink-0" />
+                    {profile.personal_link.replace(/^https?:\/\//, '')}
+                  </a>
+                )}
+                {occupation && (
+                  <div className="flex items-center gap-1.5">
+                    <Briefcase size={12} className="text-muted-foreground/50 shrink-0" />
+                    <span className="text-xs text-muted-foreground capitalize">{occupation}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Dreams + Gives ────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          {/* Dreams */}
+          <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden flex flex-col">
+            <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2 shrink-0">
+              <Sparkles size={14} className="text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">Dreams</h2>
+              <span className="ml-auto text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+                {dreams.length}
+              </span>
+            </div>
+            <div className="overflow-y-auto max-h-72 p-4 space-y-3">
+              {dreams.length === 0 ? (
+                <p className="text-xs text-muted-foreground/50 italic text-center py-6">No dreams added.</p>
+              ) : (
+                dreams.map((d) => (
+                  <div
+                    key={d.id}
+                    className="bg-white/[0.03] border border-border/50 rounded-xl px-4 py-3"
+                  >
+                    <p className="text-sm text-foreground leading-snug mb-2">{d.description}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {d.category && (
+                        <Badge variant="primary" className="text-[10px]">{d.category}</Badge>
+                      )}
+                      {(d.tags ?? []).map((t) => (
+                        <span
+                          key={t}
+                          className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Gives */}
+          <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden flex flex-col">
+            <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2 shrink-0">
+              <Heart size={14} className="text-primary" />
+              <h2 className="text-sm font-semibold text-foreground">Gives</h2>
+              <span className="ml-auto text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+                {gives.length}
+              </span>
+            </div>
+            <div className="overflow-y-auto max-h-72 p-4 space-y-3">
+              {gives.length === 0 ? (
+                <p className="text-xs text-muted-foreground/50 italic text-center py-6">No gives added.</p>
+              ) : (
+                gives.map((g) => (
+                  <div
+                    key={g.id}
+                    className="bg-white/[0.03] border border-border/50 rounded-xl px-4 py-3"
+                  >
+                    <p className="text-sm text-foreground leading-snug mb-2">{g.description}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {g.category && (
+                        <Badge variant="primary" className="text-[10px]">{g.category}</Badge>
+                      )}
+                      {(g.tags ?? []).map((t) => (
+                        <span
+                          key={t}
+                          className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Matches ───────────────────────────────────────────────── */}
+        <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2">
+            <span className="text-primary text-sm leading-none">✦</span>
+            <h2 className="text-sm font-semibold text-foreground">Matches</h2>
+            <span className="ml-auto text-[10px] font-medium text-muted-foreground/50 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded-full uppercase tracking-wider">
+              Coming soon
+            </span>
+          </div>
+          <div className="px-6 py-12 text-center">
+            <div className="w-12 h-12 rounded-xl bg-primary/[0.08] border border-primary/10 flex items-center justify-center mx-auto mb-4">
+              <span className="text-primary text-xl leading-none">✦</span>
+            </div>
+            <p className="text-sm font-medium text-foreground mb-1.5">Your matches will appear here</p>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+              Once the organizer reviews all submissions and confirms the pairings,
+              your matches with other attendees will be revealed here.
+            </p>
+          </div>
         </div>
 
       </div>

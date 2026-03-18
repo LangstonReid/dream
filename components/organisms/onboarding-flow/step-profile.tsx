@@ -110,8 +110,8 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-lg w-full">
+    <div className="min-h-screen bg-[#0b0b0b] flex items-start justify-center py-12 px-6">
+      <div className="max-w-3xl w-full">
         <StepIndicator currentStep={1} />
 
         <h1 className="text-2xl font-bold text-foreground mb-1">Personal Profile</h1>
@@ -119,92 +119,102 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
           Tell us a bit about yourself so others can connect with you.
         </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          {/* Full Name */}
-          <FormField
-            label="Full Name"
-            placeholder="Jane Smith"
-            error={errors.fullName?.message}
-            {...register("fullName")}
-          />
+        <form onSubmit={handleSubmit(onSubmit)}>
+          {/* Card */}
+          <div className="bg-[#141414] border border-border rounded-2xl p-8">
+            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8 items-start">
 
-          {/* Email — read-only */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">Email Address</label>
-            <input
-              type="email"
-              value={attendeeEmail}
-              readOnly
-              className="w-full px-4 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-muted-foreground cursor-not-allowed"
-            />
-          </div>
-
-          {/* Profile Photo */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Profile Photo <span className="text-muted-foreground font-normal">(optional)</span>
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-            {photoPreview ? (
-              <div className="flex items-center gap-3">
-                <img
-                  src={photoPreview}
-                  alt="Preview"
-                  className="w-16 h-16 rounded-xl object-cover border border-border"
+              {/* Left: photo upload */}
+              <div className="flex flex-col items-center gap-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp"
+                  onChange={handleFileChange}
+                  className="hidden"
                 />
-                <button
-                  type="button"
-                  onClick={removePhoto}
-                  className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive transition-colors"
-                >
-                  <X size={14} /> Remove
-                </button>
+                {photoPreview ? (
+                  <div className="w-full aspect-square max-w-[200px] relative">
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="w-full h-full rounded-2xl object-cover border border-border"
+                    />
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/60 flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full aspect-square max-w-[200px] flex flex-col items-center justify-center gap-3 border border-dashed border-white/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
+                      <Upload size={20} />
+                    </div>
+                    <span className="text-xs">Upload photo</span>
+                  </button>
+                )}
+                {photoError ? (
+                  <p className="text-xs text-destructive text-center">{photoError}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
+                    Optional<br />JPG, PNG, WEBP · max 5 MB
+                  </p>
+                )}
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-white/20 rounded-lg text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
-              >
-                <Upload size={16} />
-                Upload photo
-              </button>
-            )}
-            {photoError && (
-              <p className="text-xs text-destructive mt-1">{photoError}</p>
-            )}
+
+              {/* Right: form fields */}
+              <div className="space-y-5">
+                <FormField
+                  label="Full Name"
+                  placeholder="Jane Smith"
+                  error={errors.fullName?.message}
+                  {...register("fullName")}
+                />
+
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-foreground">Email Address</label>
+                  <input
+                    type="email"
+                    value={attendeeEmail}
+                    readOnly
+                    className="w-full px-4 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-muted-foreground cursor-not-allowed"
+                  />
+                </div>
+
+                <FormFieldSelect
+                  label="Occupation"
+                  options={OCCUPATION_OPTIONS}
+                  error={errors.occupation?.message}
+                  {...register("occupation")}
+                />
+
+                <div>
+                  <FormField
+                    label="Personal Link"
+                    placeholder="https://linkedin.com/in/yourname"
+                    error={errors.personalLink?.message}
+                    {...register("personalLink")}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Optional — LinkedIn, website, or any public profile.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-
-          {/* Personal Link */}
-          <FormField
-            label="Personal Link"
-            placeholder="https://linkedin.com/in/yourname"
-            error={errors.personalLink?.message}
-            {...register("personalLink")}
-          />
-          <p className="text-xs text-muted-foreground -mt-3">
-            Optional — LinkedIn, website, or any public profile.
-          </p>
-
-          {/* Occupation */}
-          <FormFieldSelect
-            label="Occupation"
-            options={OCCUPATION_OPTIONS}
-            error={errors.occupation?.message}
-            {...register("occupation")}
-          />
 
           <Button
             type="submit"
             variant="primary"
             size="lg"
-            className="w-full mt-2"
+            className="w-full mt-6"
             disabled={!isNextEnabled}
           >
             Next →

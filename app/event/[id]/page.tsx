@@ -1,10 +1,9 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { OnboardingFlow } from '@/components/organisms/onboarding-flow';
-import type { DbAttendee, DbDream } from '@/types/database';
+import type { DbAttendee } from '@/types/database';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -23,7 +22,6 @@ export default async function EventJoinPage({
   }
 
   const supabase = createClient(cookies());
-  const admin = createAdminClient();
 
   // Look up attendee by event + token (RLS allows public read with the token)
   const { data: attendee } = await supabase
@@ -54,26 +52,18 @@ export default async function EventJoinPage({
     );
   }
 
-  // Fetch event name
+  // Fetch event name + status
   const { data: event } = await supabase
     .from('events')
-    .select('name')
+    .select('name, status')
     .eq('id', eventId)
-    .single<{ name: string }>();
+    .single<{ name: string; status: string }>();
 
-  // Fetch up to 5 anonymous dream previews for Step 3 inspiration
-  const { data: sampleDreamsRaw } = await admin
-    .from('dreams')
-    .select('description, category')
-    .eq('event_id', eventId)
-    .neq('attendee_id', attendee.id)
-    .limit(5)
-    .returns<Pick<DbDream, 'description' | 'category'>[]>();
-
-  const sampleDreams = (sampleDreamsRaw ?? []).map((d) => ({
-    description: d.description,
-    category: d.category,
-  }));
+  if (event?.status !== 'active') {
+    return (
+      <BlockedState message="This event is not currently accepting registrations. Please contact your event organizer." />
+    );
+  }
 
   return (
     <OnboardingFlow
@@ -83,8 +73,21 @@ export default async function EventJoinPage({
       attendeeName={attendee.name}
       attendeeEmail={attendee.email}
       eventName={event?.name ?? 'this event'}
-      sampleDreams={sampleDreams}
     />
+  );
+}
+
+function BlockedState({ message }: { message: string }): React.ReactElement {
+  return (
+    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
+          <span className="text-amber-400 text-xl">⊘</span>
+        </div>
+        <h1 className="text-xl font-bold text-foreground mb-3">Event Not Available</h1>
+        <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
+      </div>
+    </div>
   );
 }
 

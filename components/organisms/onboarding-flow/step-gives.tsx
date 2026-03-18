@@ -15,14 +15,11 @@ export interface GiveEntry {
   tags: string[];
 }
 
-interface SampleDream {
-  description: string;
-  category: string | null;
-}
-
 interface StepGivesProps {
   gives: GiveEntry[];
-  sampleDreams: SampleDream[];
+  inspirationDreams: { description: string }[];
+  isLoadingInspirationDreams: boolean;
+  inspirationDreamsError: string | null;
   onAddGive: (give: GiveEntry) => void;
   onRemoveGive: (index: number) => void;
   onNext: () => void;
@@ -41,7 +38,9 @@ function parseTags(raw: string): string[] {
 
 export function StepGives({
   gives,
-  sampleDreams,
+  inspirationDreams,
+  isLoadingInspirationDreams,
+  inspirationDreamsError,
   onAddGive,
   onRemoveGive,
   onNext,
@@ -59,8 +58,16 @@ export function StepGives({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<string | null>(null);
   const [usedSuggestionIndexes, setUsedSuggestionIndexes] = useState<Set<number>>(new Set());
+  const [usedDreamIndexes, setUsedDreamIndexes] = useState<Set<number>>(new Set());
 
   const visibleSuggestions = aiSuggestions.filter((_, i) => !usedSuggestionIndexes.has(i));
+
+  const handleUseInspiration = (index: number, dream: { description: string }) => {
+    setDescInput(dream.description);
+    setDescError(null);
+    setUsedDreamIndexes((prev) => new Set([...prev, index]));
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  };
 
   const handleUseSuggestion = (index: number, suggestion: AISuggestion) => {
     setDescInput(suggestion.description);
@@ -122,25 +129,54 @@ export function StepGives({
         </p>
 
         {/* Inspiration: anonymous dream previews */}
-        {sampleDreams.length > 0 && (
+        {(isLoadingInspirationDreams || inspirationDreamsError || inspirationDreams.length > 0) && (
           <div className="mb-5">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               What others are looking for
             </p>
-            <div className="space-y-2">
-              {sampleDreams.slice(0, 5).map((d, i) => (
-                <div
-                  key={i}
-                  className="bg-white/[0.03] border border-border rounded-lg px-3 py-2.5 text-sm text-muted-foreground flex items-start gap-2"
-                >
-                  <span className="text-primary/60 shrink-0 mt-0.5">✦</span>
-                  <span className="flex-1">{d.description}</span>
-                  {d.category && (
-                    <Badge variant="default" className="text-[10px] shrink-0">{d.category}</Badge>
-                  )}
-                </div>
-              ))}
-            </div>
+
+            {isLoadingInspirationDreams && (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-14 bg-white/[0.03] border border-border rounded-lg animate-pulse"
+                  />
+                ))}
+              </div>
+            )}
+
+            {inspirationDreamsError && !isLoadingInspirationDreams && (
+              <div className="flex items-center gap-2 px-3 py-2.5 bg-white/[0.02] border border-border rounded-lg">
+                <span className="text-xs text-muted-foreground">{inspirationDreamsError}</span>
+              </div>
+            )}
+
+            {!isLoadingInspirationDreams && !inspirationDreamsError && inspirationDreams.length > 0 && (
+              <div className="space-y-2">
+                {inspirationDreams.map((dream, originalIndex) => {
+                  if (usedDreamIndexes.has(originalIndex)) return null;
+                  return (
+                    <div
+                      key={originalIndex}
+                      className="flex items-start justify-between gap-3 bg-white/[0.03] border border-border rounded-lg px-3 py-2.5"
+                    >
+                      <div className="flex items-start gap-2 flex-1 min-w-0">
+                        <span className="text-primary/60 shrink-0 mt-0.5">✦</span>
+                        <span className="text-sm text-muted-foreground leading-snug">{dream.description}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleUseInspiration(originalIndex, dream)}
+                        className="shrink-0 text-xs text-primary font-medium hover:underline whitespace-nowrap mt-0.5"
+                      >
+                        Use as inspiration →
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

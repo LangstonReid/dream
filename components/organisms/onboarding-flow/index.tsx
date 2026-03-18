@@ -14,11 +14,6 @@ export interface AISuggestion {
   category: string;
 }
 
-interface SampleDream {
-  description: string;
-  category: string | null;
-}
-
 interface OnboardingFlowProps {
   attendeeId: string;
   token: string;
@@ -26,7 +21,6 @@ interface OnboardingFlowProps {
   attendeeName: string;
   attendeeEmail: string;
   eventName: string;
-  sampleDreams: SampleDream[];
 }
 
 const defaultProfile: ProfileData = {
@@ -46,7 +40,6 @@ export function OnboardingFlow({
   attendeeName,
   attendeeEmail,
   eventName,
-  sampleDreams,
 }: OnboardingFlowProps) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -71,6 +64,11 @@ export function OnboardingFlow({
   const [suggestedGives, setSuggestedGives] = useState<AISuggestion[]>([]);
   const [isLoadingGiveSuggestions, setIsLoadingGiveSuggestions] = useState(false);
   const [giveSuggestionsError, setGiveSuggestionsError] = useState<string | null>(null);
+
+  // Step 3 inspiration dreams (anonymous)
+  const [inspirationDreams, setInspirationDreams] = useState<{ description: string }[]>([]);
+  const [isLoadingInspirationDreams, setIsLoadingInspirationDreams] = useState(false);
+  const [inspirationDreamsError, setInspirationDreamsError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -129,9 +127,11 @@ export function OnboardingFlow({
       .finally(() => setIsLoadingDreamSuggestions(false));
   };
 
-  // ── Step 2 → 3: fetch Give suggestions in background ───────────────────────
+  // ── Step 2 → 3: fetch Give suggestions + inspiration dreams in background ──
   const handleDreamsNext = () => {
     setStep(3);
+
+    // Fetch Give suggestions
     setIsLoadingGiveSuggestions(true);
     setGiveSuggestionsError(null);
     fetch(`/api/onboarding/${eventId}/suggest-gives`, {
@@ -150,6 +150,18 @@ export function OnboardingFlow({
       })
       .catch(() => setGiveSuggestionsError(SUGGESTIONS_ERROR))
       .finally(() => setIsLoadingGiveSuggestions(false));
+
+    // Fetch anonymous inspiration dreams
+    setIsLoadingInspirationDreams(true);
+    setInspirationDreamsError(null);
+    fetch(`/api/onboarding/${eventId}/inspiration-dreams?token=${token}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) setInspirationDreams(json.data ?? []);
+        else setInspirationDreamsError(json.message ?? 'Inspiration Dreams could not be loaded. You can still write your own Give below.');
+      })
+      .catch(() => setInspirationDreamsError('Inspiration Dreams could not be loaded. You can still write your own Give below.'))
+      .finally(() => setIsLoadingInspirationDreams(false));
   };
 
   // ── Step 3 → 4: fetch AI tag suggestions ───────────────────────────────────
@@ -250,7 +262,9 @@ export function OnboardingFlow({
     return (
       <StepGives
         gives={gives}
-        sampleDreams={sampleDreams}
+        inspirationDreams={inspirationDreams}
+        isLoadingInspirationDreams={isLoadingInspirationDreams}
+        inspirationDreamsError={inspirationDreamsError}
         onAddGive={handleAddGive}
         onRemoveGive={handleRemoveGive}
         onNext={handleGoToReview}

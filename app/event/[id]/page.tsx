@@ -1,10 +1,9 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { OnboardingFlow } from '@/components/organisms/onboarding-flow';
-import type { DbAttendee, DbDream } from '@/types/database';
+import type { DbAttendee } from '@/types/database';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -23,7 +22,6 @@ export default async function EventJoinPage({
   }
 
   const supabase = createClient(cookies());
-  const admin = createAdminClient();
 
   // Look up attendee by event + token (RLS allows public read with the token)
   const { data: attendee } = await supabase
@@ -61,20 +59,6 @@ export default async function EventJoinPage({
     .eq('id', eventId)
     .single<{ name: string }>();
 
-  // Fetch up to 5 anonymous dream previews for Step 3 inspiration
-  const { data: sampleDreamsRaw } = await admin
-    .from('dreams')
-    .select('description, category')
-    .eq('event_id', eventId)
-    .neq('attendee_id', attendee.id)
-    .limit(5)
-    .returns<Pick<DbDream, 'description' | 'category'>[]>();
-
-  const sampleDreams = (sampleDreamsRaw ?? []).map((d) => ({
-    description: d.description,
-    category: d.category,
-  }));
-
   return (
     <OnboardingFlow
       attendeeId={attendee.id}
@@ -83,7 +67,6 @@ export default async function EventJoinPage({
       attendeeName={attendee.name}
       attendeeEmail={attendee.email}
       eventName={event?.name ?? 'this event'}
-      sampleDreams={sampleDreams}
     />
   );
 }

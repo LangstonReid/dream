@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { sendDashboardEmail } from '@/lib/email/send-dashboard';
 import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
 
 interface RouteParams {
@@ -154,6 +155,27 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       { status: 500 }
     );
   }
+
+  // ── 8. Expire invite token (non-fatal) ─────────────────────────────────────
+  await supabase
+    .from('event_attendees')
+    .update({ token_expires_at: new Date().toISOString() })
+    .eq('id', attendee.id);
+
+  // ── 9. Send dashboard email (non-fatal) ─────────────────────────────────────
+  const { data: eventRow } = await supabase
+    .from('events')
+    .select('name')
+    .eq('id', eventId)
+    .single<{ name: string }>();
+
+  await sendDashboardEmail({
+    to:        attendee.email,
+    name:      attendee.name,
+    eventName: eventRow?.name ?? 'your event',
+    eventId,
+    token:     attendee.token,
+  });
 
   return NextResponse.json({
     success: true,

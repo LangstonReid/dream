@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { StepProfile, type ProfileData } from "./step-profile";
 import { StepDreams, type DreamEntry } from "./step-dreams";
@@ -41,8 +39,8 @@ export function OnboardingFlow({
   attendeeEmail,
   eventName,
 }: OnboardingFlowProps) {
-  const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [isComplete, setIsComplete] = useState(false);
   const [profile, setProfile] = useState<ProfileData>({
     ...defaultProfile,
     fullName: attendeeName,
@@ -223,14 +221,31 @@ export function OnboardingFlow({
         return;
       }
 
-      toast.success("You're all set! Your profile is live.");
-      router.push(`/event/${eventId}/dashboard?token=${token}`);
+      setIsComplete(true);
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // ── Post-submit screen ──────────────────────────────────────────────────────
+  if (isComplete) {
+    return (
+      <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto mb-6">
+            <span className="text-primary text-2xl">✦</span>
+          </div>
+          <h1 className="text-xl font-bold text-foreground mb-3">You're all set!</h1>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            We've sent a link to <strong>{attendeeEmail}</strong>.<br />
+            Open it to access your personal dashboard.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // ── Render steps ────────────────────────────────────────────────────────────
   if (step === 1) {

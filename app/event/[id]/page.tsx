@@ -52,12 +52,18 @@ export default async function EventJoinPage({
     );
   }
 
-  // Fetch event name
+  // Fetch event name + status
   const { data: event } = await supabase
     .from('events')
-    .select('name')
+    .select('name, status')
     .eq('id', eventId)
-    .single<{ name: string }>();
+    .single<{ name: string; status: string }>();
+
+  if (event?.status !== 'active') {
+    return (
+      <BlockedState message="This event is not currently accepting registrations. Please contact your event organizer." />
+    );
+  }
 
   return (
     <OnboardingFlow
@@ -68,6 +74,20 @@ export default async function EventJoinPage({
       attendeeEmail={attendee.email}
       eventName={event?.name ?? 'this event'}
     />
+  );
+}
+
+function BlockedState({ message }: { message: string }): React.ReactElement {
+  return (
+    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
+          <span className="text-amber-400 text-xl">⊘</span>
+        </div>
+        <h1 className="text-xl font-bold text-foreground mb-3">Event Not Available</h1>
+        <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
+      </div>
+    </div>
   );
 }
 

@@ -17,6 +17,7 @@ export interface AuthResult {
  * Supabase sends a confirmation email; user must click it before signing in.
  */
 export async function registerWithPassword(
+  fullName: string,
   email: string,
   password: string
 ): Promise<AuthResult> {
@@ -28,10 +29,14 @@ export async function registerWithPassword(
     password,
     options: {
       emailRedirectTo: `${APP_URL}/auth/callback`,
+      data: { full_name: fullName },
     },
   });
 
   if (error) {
+    if (error.message.toLowerCase().includes('already registered') || error.message.toLowerCase().includes('already exists')) {
+      return { error: 'An account with this email already exists. Please sign in instead.' };
+    }
     return { error: error.message };
   }
 
@@ -52,7 +57,7 @@ export async function signInWithPassword(
   const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return { error: 'Invalid email or password. Please try again.' };
+    return { error: 'Invalid email or password. Please check your details and try again.' };
   }
 
   const { data: profile } = await supabase

@@ -83,7 +83,7 @@ export function DashboardSidebar({
           collapsed ? "justify-center" : "",
           isActive
             ? "bg-primary/15 text-primary border border-primary/20"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent",
+            : "text-muted-foreground hover:text-foreground hover:bg-black/5 border border-transparent",
         ].join(" ")}
         title={collapsed ? item.label : undefined}
       >
@@ -96,7 +96,7 @@ export function DashboardSidebar({
   return (
     <aside
       className={[
-        "flex flex-col min-h-screen border-r border-border bg-[#0f0f0f] transition-all duration-300",
+        "flex flex-col min-h-screen border-r border-border bg-white transition-all duration-300",
         collapsed ? "w-[68px]" : "w-64",
       ].join(" ")}
     >
@@ -111,7 +111,7 @@ export function DashboardSidebar({
           <Layers size={16} />
         </span>
         {!collapsed && (
-          <span className='text-lg font-bold tracking-tight bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent'>
+          <span className='text-lg font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
             {brandName}
           </span>
         )}

@@ -6,7 +6,7 @@ import type { ThemeProviderProps } from 'next-themes';
 
 export function ThemeProvider({ children, ...props }: ThemeProviderProps): React.ReactElement {
   return (
-    <NextThemesProvider defaultTheme="light" disableTransitionOnChange {...props}>
+    <NextThemesProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange {...props}>
       {children}
     </NextThemesProvider>
   );

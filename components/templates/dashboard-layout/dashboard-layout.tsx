@@ -58,7 +58,7 @@ export function DashboardLayout({
   }, [queryClient, user?.id, setSelectedEvent, router]);
 
   return (
-    <div className='flex max-h-screen bg-[#0b0b0b] text-foreground'>
+    <div className='flex max-h-screen bg-background text-foreground'>
       {/* ── Desktop Sidebar (always visible >= lg) ───────────── */}
       <div className='hidden lg:flex'>
         <DashboardSidebar

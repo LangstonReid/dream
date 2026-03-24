@@ -66,7 +66,7 @@ export async function sendDashboardEmail({
                       <!-- CTA Button -->
                       <table cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
                         <tr>
-                          <td style="border-radius:8px;background:#ed295d;">
+                          <td style="border-radius:8px;background:#f97316;">
                             <a href="${dashboardUrl}"
                                style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
                               View My Dashboard →

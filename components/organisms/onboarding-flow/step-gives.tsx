@@ -112,7 +112,7 @@ export function StepGives({
   };
 
   return (
-    <div className='min-h-screen bg-[#0b0b0b] py-10 px-6'>
+    <div className='min-h-screen bg-background py-10 px-6'>
       <div className='max-w-6xl mx-auto'>
         <div className='grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start'>
           {/* ── Left panel — What others are looking for ──────────── */}
@@ -123,7 +123,7 @@ export function StepGives({
 
             <div className='flex items-center gap-2 mb-1'>
               <Heart size={20} className='text-primary' />
-              <h1 className='text-2xl font-bold text-foreground'>Your Gives</h1>
+              <h1 className='text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Your Gives</h1>
             </div>
             <p className='text-sm text-muted-foreground mb-6'>
               What can you offer to others? Add up to 3.
@@ -135,7 +135,7 @@ export function StepGives({
                 {gives.map((g, i) => (
                   <div
                     key={i}
-                    className='flex items-start justify-between gap-3 bg-white/5 border border-border rounded-xl px-4 py-3'
+                    className='flex items-start justify-between gap-3 bg-black/5 border border-border rounded-xl px-4 py-3'
                   >
                     <div className='flex-1 min-w-0'>
                       <p className='text-sm text-foreground leading-snug'>
@@ -148,7 +148,7 @@ export function StepGives({
                         {g.tags.map((t) => (
                           <span
                             key={t}
-                            className='text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded'
+                            className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
                           >
                             {t}
                           </span>
@@ -169,7 +169,7 @@ export function StepGives({
 
             {/* Add give form — hidden at limit */}
             {gives.length < 3 && (
-              <div className='bg-[#141414] border border-border rounded-xl p-4 space-y-3 mb-4'>
+              <div className='bg-white border border-border rounded-xl p-4 space-y-3 mb-4'>
                 <div className='space-y-1'>
                   <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
                     Give Description *
@@ -183,7 +183,7 @@ export function StepGives({
                     }}
                     placeholder='I can make introductions to VCs in Southeast Asia...'
                     rows={3}
-                    className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none'
+                    className='w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none'
                   />
                   {descError && (
                     <p className='text-xs text-destructive'>{descError}</p>
@@ -201,7 +201,7 @@ export function StepGives({
                         setCategoryInput(e.target.value);
                         setCategoryError(null);
                       }}
-                      className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none'
+                      className='w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none'
                     >
                       <option value=''>Select...</option>
                       {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -229,7 +229,7 @@ export function StepGives({
                       value={tagsInput}
                       onChange={(e) => setTagsInput(e.target.value)}
                       placeholder='vc, network, asia'
-                      className='w-full px-3 py-2.5 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors'
+                      className='w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors'
                     />
                     <p className='text-[10px] text-muted-foreground'>
                       Separate with commas
@@ -272,7 +272,7 @@ export function StepGives({
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
           <div className='flex flex-col gap-4'>
-            <div className='bg-[#111111] border border-primary/10 rounded-2xl p-5 sticky top-6'>
+            <div className='bg-gray-50 border border-primary/10 rounded-2xl p-5 sticky top-6'>
               <div className='flex items-center gap-2 mb-1'>
                 <Heart size={13} className='text-primary/70' />
                 <p className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
@@ -288,7 +288,7 @@ export function StepGives({
                   {[1, 2, 3].map((i) => (
                     <div
                       key={i}
-                      className='h-16 bg-white/[0.03] border border-border rounded-xl animate-pulse'
+                      className='h-16 bg-black/[0.03] border border-border rounded-xl animate-pulse'
                     />
                   ))}
                 </div>
@@ -337,7 +337,7 @@ export function StepGives({
                   </p>
                 )}
             </div>
-            <div className='bg-[#111111] border border-primary/10 rounded-2xl p-5 sticky top-6'>
+            <div className='bg-gray-50 border border-primary/10 rounded-2xl p-5 sticky top-6'>
               <div className='flex  flex-col gap-2 mb-1'>
                 <p className='text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1'>
                   What others are looking for
@@ -351,7 +351,7 @@ export function StepGives({
                     {[1, 2, 3].map((i) => (
                       <div
                         key={i}
-                        className='h-14 bg-white/[0.02] border border-white/[0.05] rounded-lg animate-pulse'
+                        className='h-14 bg-black/[0.02] border border-black/[0.05] rounded-lg animate-pulse'
                       />
                     ))}
                   </div>

@@ -1,57 +1,50 @@
 @import 'tailwindcss';
 
-/* EBAS Color Scheme */
+/* Light theme — white base, black text, orange accents */
 :root {
-  /* #0B0B0B - Procreate Dreams Background */
-  --background: #0b0b0b;
-  --foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
 
-  /* #141414 - Elevated Cards/Containers */
-  --card: #202020;
-  --card-foreground: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
 
-  --popover: #202020;
-  --popover-foreground: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
 
-  /* #F22A2A - Dreams Red (Main Branding/CTA) */
-  --primary: #ed295d;
+  --primary: #f97316;
   --primary-foreground: #ffffff;
 
-  /* #0076FF - Action Blue */
-  --secondary: #ffdc2f;
-  --secondary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #0a0a0a;
 
-  /* #242424 / #787878 - Muted UI Elements & Captions */
-  --muted: #a8a8a8;
-  --muted-foreground: #787878;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
 
-  /* Accent mapping for hovers and soft highlights */
-  --accent: #a8a8a8;
-  --accent-foreground: #ed295d;
+  --accent: #f3f4f6;
+  --accent-foreground: #f97316;
 
-  --destructive: hsl(0 84.2% 60.2%);
-  --destructive-foreground: hsl(0 0% 98%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: #ffffff;
 
-  /* Borders and Dividers */
-  --border: #232323;
-  --input: #232323;
-  --ring: #0076ff;
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: #f97316;
 
-  --chart-1: #ed295d;
+  --chart-1: #f97316;
   --chart-2: #0076ff;
   --chart-4: hsl(280 2% 63%);
   --chart-5: hsl(257 47% 3%);
 
   --sidebar-background: var(--background);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: #ed295d;
+  --sidebar-primary: #f97316;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #242424;
-  --sidebar-accent-foreground: #0076ff;
-  --sidebar-border: #232323;
-  --sidebar-ring: #0076ff;
+  --sidebar-accent: #f3f4f6;
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #f97316;
 
-  --radius: 12px; /* 12px border radius for buttons */
+  --radius: 12px;
   --sidebar: var(--background);
 }
 
@@ -164,13 +157,6 @@
   overscroll-behavior: contain;
 }
 
-@layer utilities {
-  :root {
-    --foreground-rgb: 0, 0, 0;
-    --background-start-rgb: 214, 219, 220;
-    --background-end-rgb: 255, 255, 255;
-  }
-}
 
 @layer base {
   * {

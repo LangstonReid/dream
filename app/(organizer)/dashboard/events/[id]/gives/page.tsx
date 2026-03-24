@@ -17,9 +17,9 @@ export default function EventGivesPage(): React.ReactElement {
   if (eventLoading || givesLoading) {
     return (
       <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
-        <div className='h-64 bg-white/5 rounded' />
+        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
+        <div className='h-64 bg-black/5 rounded' />
       </div>
     );
   }
@@ -43,7 +43,7 @@ export default function EventGivesPage(): React.ReactElement {
       {/* Header */}
       <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight text-foreground'>Gives</h1>
+          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Gives</h1>
           <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function EventGivesPage(): React.ReactElement {
       </div>
 
       {/* List */}
-      <div className='bg-[#141414] border border-border rounded-xl'>
+      <div className='bg-white border border-border rounded-xl'>
         {gives.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
             <Heart size={32} className='opacity-30' />
@@ -82,7 +82,7 @@ export default function EventGivesPage(): React.ReactElement {
                   {give.tags.map((tag) => (
                     <span
                       key={tag}
-                      className='text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded'
+                      className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
                     >
                       {tag}
                     </span>

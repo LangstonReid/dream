@@ -21,11 +21,11 @@ import type { Event } from '@/types/entities';
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '');
 
 const stripeAppearance = {
-  theme: 'night' as const,
+  theme: 'stripe' as const,
   variables: {
-    colorPrimary: '#ed295d',
-    colorBackground: '#141414',
-    colorText: '#ffffff',
+    colorPrimary: '#f97316',
+    colorBackground: '#ffffff',
+    colorText: '#0a0a0a',
     colorDanger: '#ef4444',
     fontFamily: 'system-ui, sans-serif',
     borderRadius: '8px',
@@ -223,12 +223,12 @@ export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.Re
 
       {/* Header */}
       <div className="mb-8">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">Complete Payment</h2>
+        <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">Complete Payment</h2>
         <p className="text-sm text-muted-foreground mt-1">Activate your event to start accepting attendees.</p>
       </div>
 
       {/* Event Summary Card */}
-      <div className="bg-[#141414] border border-border rounded-xl p-5 mb-6">
+      <div className="bg-white border border-border rounded-xl p-5 mb-6">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Event Summary</p>
         <p className="text-base font-semibold text-foreground">{event.name}</p>
         <div className="flex items-center gap-4 mt-2">
@@ -269,7 +269,7 @@ export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.Re
             <p className="text-sm text-destructive mb-4">{loadError}</p>
           )}
           {!clientSecret && !loadError && (
-            <div className="h-32 bg-white/5 animate-pulse rounded-lg mb-4" />
+            <div className="h-32 bg-black/5 animate-pulse rounded-lg mb-4" />
           )}
           {clientSecret && (
             <Elements

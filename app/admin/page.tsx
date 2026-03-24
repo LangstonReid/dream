@@ -113,7 +113,7 @@ export default function AdminPage(): React.ReactElement {
 
   if (loading) {
     return (
-      <div className='min-h-screen bg-[#0b0b0b] flex items-center justify-center'>
+      <div className='min-h-screen bg-background flex items-center justify-center'>
         <span className='text-muted-foreground text-sm animate-pulse'>
           Loading…
         </span>
@@ -127,12 +127,12 @@ export default function AdminPage(): React.ReactElement {
   }
 
   return (
-    <div className='min-h-screen bg-[#0b0b0b] text-foreground flex'>
+    <div className='min-h-screen bg-background text-foreground flex'>
       {/* ── Sidebar ─────────────────────────────────────────────── */}
-      <aside className='w-64 shrink-0 border-r border-border flex flex-col min-h-screen bg-[#0f0f0f]'>
+      <aside className='w-64 shrink-0 border-r border-border flex flex-col min-h-screen bg-white'>
         {/* Logo */}
         <div className='px-6 py-5 border-b border-border'>
-          <span className='text-xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent'>
+          <span className='text-xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
             Dreams
           </span>
           <span className='ml-2 text-[11px] font-semibold uppercase tracking-widest text-primary/70 bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded'>
@@ -150,7 +150,7 @@ export default function AdminPage(): React.ReactElement {
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
                 activeNav === id
                   ? "bg-primary/15 text-primary border border-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5",
+                  : "text-muted-foreground hover:text-foreground hover:bg-black/5",
               ].join(" ")}
             >
               <Icon size={18} />
@@ -186,7 +186,7 @@ export default function AdminPage(): React.ReactElement {
       {/* ── Main ────────────────────────────────────────────────── */}
       <div className='flex-1 flex flex-col overflow-hidden'>
         {/* Top bar */}
-        <header className='border-b border-border px-8 py-4 flex items-center justify-between bg-[#0f0f0f]/60 backdrop-blur-sm sticky top-0 z-10'>
+        <header className='border-b border-border px-8 py-4 flex items-center justify-between bg-white/60 backdrop-blur-sm sticky top-0 z-10'>
           <div>
             <h1 className='text-lg font-semibold text-foreground'>
               {NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? "Overview"}
@@ -211,7 +211,7 @@ export default function AdminPage(): React.ReactElement {
             {STATS.map((s) => (
               <div
                 key={s.label}
-                className='bg-[#141414] border border-border rounded-xl p-5 flex flex-col gap-1'
+                className='bg-white border border-border rounded-xl p-5 flex flex-col gap-1'
               >
                 <span className='text-xs text-muted-foreground uppercase tracking-widest'>
                   {s.label}
@@ -234,7 +234,7 @@ export default function AdminPage(): React.ReactElement {
           {/* ── Two column grid ─────────────────────────────────── */}
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
             {/* Recent Users */}
-            <section className='bg-[#141414] border border-border rounded-xl overflow-hidden'>
+            <section className='bg-white border border-border rounded-xl overflow-hidden'>
               <div className='px-6 py-4 border-b border-border flex items-center justify-between'>
                 <h2 className='text-sm font-semibold text-foreground'>
                   Recent Users
@@ -285,7 +285,7 @@ export default function AdminPage(): React.ReactElement {
             </section>
 
             {/* Recent Events */}
-            <section className='bg-[#141414] border border-border rounded-xl overflow-hidden'>
+            <section className='bg-white border border-border rounded-xl overflow-hidden'>
               <div className='px-6 py-4 border-b border-border flex items-center justify-between'>
                 <h2 className='text-sm font-semibold text-foreground'>
                   Recent Events
@@ -341,7 +341,7 @@ export default function AdminPage(): React.ReactElement {
           </div>
 
           {/* ── Activity chart placeholder ─────────────────────── */}
-          <section className='mt-6 bg-[#141414] border border-border rounded-xl p-6'>
+          <section className='mt-6 bg-white border border-border rounded-xl p-6'>
             <div className='flex items-center justify-between mb-6'>
               <h2 className='text-sm font-semibold text-foreground'>
                 Platform Activity

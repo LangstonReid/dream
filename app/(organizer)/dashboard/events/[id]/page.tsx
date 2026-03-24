@@ -32,9 +32,9 @@ export default function EventDetailPage(): React.ReactElement {
   if (isLoading) {
     return (
       <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
-        <div className='h-4 w-1/3 bg-white/5 rounded' />
+        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
+        <div className='h-4 w-1/3 bg-black/5 rounded' />
       </div>
     );
   }
@@ -68,7 +68,7 @@ export default function EventDetailPage(): React.ReactElement {
       {/* Header */}
       <div className='flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10 pb-8 border-b border-border'>
         <div>
-          <h1 className='text-4xl font-bold tracking-tight text-foreground mb-4'>
+          <h1 className='text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-4'>
             {event.name}
           </h1>
           <div className='flex flex-wrap gap-3'>
@@ -100,7 +100,7 @@ export default function EventDetailPage(): React.ReactElement {
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
         {/* Left Column: Details */}
         <div className='lg:col-span-2 space-y-8'>
-          <section className='bg-[#141414] border border-border rounded-xl p-6'>
+          <section className='bg-white border border-border rounded-xl p-6'>
             <h2 className='text-lg font-semibold mb-4 text-foreground'>
               About this Event
             </h2>
@@ -109,7 +109,7 @@ export default function EventDetailPage(): React.ReactElement {
             </p>
           </section>
 
-          <section className='bg-[#141414] border border-border rounded-xl p-6'>
+          <section className='bg-white border border-border rounded-xl p-6'>
             <h2 className='text-lg font-semibold mb-4 text-foreground'>
               Recent Activity
             </h2>
@@ -121,7 +121,7 @@ export default function EventDetailPage(): React.ReactElement {
           </section>
 
           {/* Attendees Overview */}
-          <section className='bg-[#141414] border border-border rounded-xl p-6'>
+          <section className='bg-white border border-border rounded-xl p-6'>
             <div className='flex items-center justify-between mb-4'>
               <div>
                 <h2 className='text-lg font-semibold text-foreground'>Attendees</h2>
@@ -168,7 +168,7 @@ export default function EventDetailPage(): React.ReactElement {
 
         {/* Right Column: Stats & Meta */}
         <div className='space-y-6'>
-          <div className='bg-[#141414] border border-border rounded-xl p-6'>
+          <div className='bg-white border border-border rounded-xl p-6'>
             <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4'>
               Event Details
             </h2>
@@ -199,7 +199,7 @@ export default function EventDetailPage(): React.ReactElement {
             </dl>
           </div>
 
-          <div className='bg-[#141414] border border-border rounded-xl p-6'>
+          <div className='bg-white border border-border rounded-xl p-6'>
             <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4'>
               Quick Actions
             </h2>

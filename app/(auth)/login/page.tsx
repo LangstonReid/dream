@@ -7,7 +7,7 @@ export default function LoginPage(): React.ReactElement {
     <div className="flex flex-col w-full">
       {/* Header */}
       <div className="mb-9">
-        <h1 className="text-[36px] font-bold tracking-[-0.04em] leading-[1.1] mb-2 bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent">
+        <h1 className="text-[36px] font-bold tracking-[-0.04em] leading-[1.1] mb-2 bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
           Welcome Back
         </h1>
         <p className="text-[15px] text-muted-foreground tracking-tight">

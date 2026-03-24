@@ -29,11 +29,11 @@ const stripePromise = loadStripe(
 );
 
 const stripeAppearance = {
-  theme: "night" as const,
+  theme: "stripe" as const,
   variables: {
-    colorPrimary: "#ed295d",
-    colorBackground: "#1a1a1a",
-    colorText: "#ffffff",
+    colorPrimary: "#f97316",
+    colorBackground: "#ffffff",
+    colorText: "#0a0a0a",
     colorDanger: "#ef4444",
     fontFamily: "system-ui, sans-serif",
     borderRadius: "12px",
@@ -131,7 +131,7 @@ function PaymentStep({
             value={coupon}
             onChange={(e) => setCoupon(e.target.value.toUpperCase())}
             placeholder='DREAMFREE'
-            className='flex-1 px-4 py-2 text-sm bg-white/5 border border-white/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-all'
+            className='flex-1 px-4 py-2 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-all'
           />
           <Button
             variant='outline'
@@ -146,10 +146,10 @@ function PaymentStep({
 
       <div className='relative py-2'>
         <div className='absolute inset-0 flex items-center'>
-          <span className='w-full border-t border-white/10' />
+          <span className='w-full border-t border-black/10' />
         </div>
         <div className='relative flex justify-center text-xs uppercase'>
-          <span className='bg-[#141414] px-2 text-muted-foreground'>
+          <span className='bg-white px-2 text-muted-foreground'>
             or pay with card
           </span>
         </div>
@@ -167,7 +167,7 @@ function PaymentStep({
           {error}
         </p>
       ) : (
-        <div className='h-48 bg-white/5 animate-pulse rounded-xl' />
+        <div className='h-48 bg-black/5 animate-pulse rounded-xl' />
       )}
 
       <Button

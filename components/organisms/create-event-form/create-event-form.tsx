@@ -108,12 +108,12 @@ export function CreateEventForm(): React.ReactElement {
   if (authLoading || !profile) {
     return (
       <div className='max-w-xl w-full mx-auto'>
-        <div className='h-8 bg-white/5 rounded w-48 mb-2 animate-pulse' />
-        <div className='h-4 bg-white/5 rounded w-64 mb-8 animate-pulse' />
+        <div className='h-8 bg-black/5 rounded w-48 mb-2 animate-pulse' />
+        <div className='h-4 bg-black/5 rounded w-64 mb-8 animate-pulse' />
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className='h-14 bg-white/5 rounded-lg mb-6 animate-pulse'
+            className='h-14 bg-black/5 rounded-lg mb-6 animate-pulse'
           />
         ))}
       </div>
@@ -125,7 +125,7 @@ export function CreateEventForm(): React.ReactElement {
       {/* Header */}
       <div className='flex items-center justify-between mb-8'>
         <div>
-          <h2 className='text-2xl font-bold tracking-tight text-foreground'>
+          <h2 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
             Create a New Event
           </h2>
           <p className='text-sm text-muted-foreground mt-1'>

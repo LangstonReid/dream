@@ -73,10 +73,10 @@ export default async function AttendeeDashboardPage({
     : null;
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b]">
+    <div className="min-h-screen bg-background">
 
       {/* ── Top nav ───────────────────────────────────────────────── */}
-      <div className="border-b border-border/50 bg-[#0e0e0e]">
+      <div className="border-b border-border/50 bg-background">
         <div className="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <span className="text-sm font-bold text-foreground tracking-tight">Dream</span>
           <span className="text-xs text-muted-foreground">Your Dashboard</span>
@@ -86,7 +86,7 @@ export default async function AttendeeDashboardPage({
       <div className="max-w-5xl mx-auto px-6 py-8 space-y-4">
 
         {/* ── Event card ────────────────────────────────────────────── */}
-        <div className="bg-[#141414] border border-border rounded-2xl px-6 py-5 flex items-start justify-between gap-4">
+        <div className="bg-white border border-border rounded-2xl px-6 py-5 flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mb-1">
               Event
@@ -112,7 +112,7 @@ export default async function AttendeeDashboardPage({
         </div>
 
         {/* ── Attendee profile card ─────────────────────────────────── */}
-        <div className="bg-[#141414] border border-border rounded-2xl p-6">
+        <div className="bg-white border border-border rounded-2xl p-6">
           <p className="text-[10px] font-semibold text-muted-foreground/60 uppercase tracking-widest mb-4">
             Your Profile
           </p>
@@ -172,11 +172,11 @@ export default async function AttendeeDashboardPage({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {/* Dreams */}
-          <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden flex flex-col">
+          <div className="bg-white border border-border rounded-2xl overflow-hidden flex flex-col">
             <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2 shrink-0">
               <Sparkles size={14} className="text-primary" />
               <h2 className="text-sm font-semibold text-foreground">Dreams</h2>
-              <span className="ml-auto text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+              <span className="ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full">
                 {dreams.length}
               </span>
             </div>
@@ -187,7 +187,7 @@ export default async function AttendeeDashboardPage({
                 dreams.map((d) => (
                   <div
                     key={d.id}
-                    className="bg-white/[0.03] border border-border/50 rounded-xl px-4 py-3"
+                    className="bg-black/[0.03] border border-border/50 rounded-xl px-4 py-3"
                   >
                     <p className="text-sm text-foreground leading-snug mb-2">{d.description}</p>
                     <div className="flex flex-wrap gap-1.5">
@@ -197,7 +197,7 @@ export default async function AttendeeDashboardPage({
                       {(d.tags ?? []).map((t) => (
                         <span
                           key={t}
-                          className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded"
+                          className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
                         >
                           {t}
                         </span>
@@ -210,11 +210,11 @@ export default async function AttendeeDashboardPage({
           </div>
 
           {/* Gives */}
-          <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden flex flex-col">
+          <div className="bg-white border border-border rounded-2xl overflow-hidden flex flex-col">
             <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2 shrink-0">
               <Heart size={14} className="text-primary" />
               <h2 className="text-sm font-semibold text-foreground">Gives</h2>
-              <span className="ml-auto text-xs text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+              <span className="ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full">
                 {gives.length}
               </span>
             </div>
@@ -225,7 +225,7 @@ export default async function AttendeeDashboardPage({
                 gives.map((g) => (
                   <div
                     key={g.id}
-                    className="bg-white/[0.03] border border-border/50 rounded-xl px-4 py-3"
+                    className="bg-black/[0.03] border border-border/50 rounded-xl px-4 py-3"
                   >
                     <p className="text-sm text-foreground leading-snug mb-2">{g.description}</p>
                     <div className="flex flex-wrap gap-1.5">
@@ -235,7 +235,7 @@ export default async function AttendeeDashboardPage({
                       {(g.tags ?? []).map((t) => (
                         <span
                           key={t}
-                          className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded"
+                          className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
                         >
                           {t}
                         </span>
@@ -249,11 +249,11 @@ export default async function AttendeeDashboardPage({
         </div>
 
         {/* ── Matches ───────────────────────────────────────────────── */}
-        <div className="bg-[#141414] border border-border rounded-2xl overflow-hidden">
+        <div className="bg-white border border-border rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2">
             <span className="text-primary text-sm leading-none">✦</span>
             <h2 className="text-sm font-semibold text-foreground">Matches</h2>
-            <span className="ml-auto text-[10px] font-medium text-muted-foreground/50 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded-full uppercase tracking-wider">
+            <span className="ml-auto text-[10px] font-medium text-muted-foreground/50 bg-black/[0.04] border border-black/[0.08] px-2 py-0.5 rounded-full uppercase tracking-wider">
               Coming soon
             </span>
           </div>

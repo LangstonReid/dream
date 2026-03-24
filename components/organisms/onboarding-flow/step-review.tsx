@@ -36,7 +36,7 @@ function ItemCard({
   const unselectedSuggestions = suggestedTags.filter((t) => !item.tags.includes(t));
 
   return (
-    <div className="bg-[#141414] border border-border rounded-xl p-4">
+    <div className="bg-white border border-border rounded-xl p-4">
       <div className="flex items-start justify-between gap-2 mb-2">
         <p className="text-sm text-foreground leading-snug flex-1">{item.description}</p>
         <Badge variant={label === "Dream" ? "primary" : "success"} className="text-[10px] shrink-0">
@@ -68,7 +68,7 @@ function ItemCard({
                 key={tag}
                 type="button"
                 onClick={() => onToggleTag(tag)}
-                className="text-[11px] border border-dashed border-white/20 text-muted-foreground px-2 py-0.5 rounded-full hover:border-primary/40 hover:text-primary transition-colors"
+                className="text-[11px] border border-dashed border-black/20 text-muted-foreground px-2 py-0.5 rounded-full hover:border-primary/40 hover:text-primary transition-colors"
               >
                 + {tag}
               </button>
@@ -94,11 +94,11 @@ export function StepReview({
   isLoadingTags,
 }: StepReviewProps) {
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="max-w-lg w-full">
         <StepIndicator currentStep={4} />
 
-        <h1 className="text-2xl font-bold text-foreground mb-1">Review & Submit</h1>
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">Review & Submit</h1>
         <p className="text-sm text-muted-foreground mb-8">
           Confirm your Dreams and Gives. You can add AI-suggested tags below each card.
         </p>

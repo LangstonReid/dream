@@ -232,12 +232,12 @@ export function OnboardingFlow({
   // ── Post-submit screen ──────────────────────────────────────────────────────
   if (isComplete) {
     return (
-      <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
           <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto mb-6">
             <span className="text-primary text-2xl">✦</span>
           </div>
-          <h1 className="text-xl font-bold text-foreground mb-3">You're all set!</h1>
+          <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">You're all set!</h1>
           <p className="text-muted-foreground text-sm leading-relaxed">
             We've sent a link to <strong>{attendeeEmail}</strong>.<br />
             Open it to access your personal dashboard.

@@ -33,9 +33,9 @@ export default function EventMembersPage(): React.ReactElement {
   if (eventLoading || attendeesLoading) {
     return (
       <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
-        <div className='h-64 bg-white/5 rounded' />
+        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
+        <div className='h-64 bg-black/5 rounded' />
       </div>
     );
   }
@@ -59,7 +59,7 @@ export default function EventMembersPage(): React.ReactElement {
       {/* Header */}
       <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight text-foreground'>Attendees</h1>
+          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Attendees</h1>
           <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
         </div>
         <Button
@@ -92,7 +92,7 @@ export default function EventMembersPage(): React.ReactElement {
       </div>
 
       {/* Table */}
-      <div className='bg-[#141414] border border-border rounded-xl'>
+      <div className='bg-white border border-border rounded-xl'>
         {attendees.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
             <Users size={32} className='opacity-30' />
@@ -116,7 +116,7 @@ export default function EventMembersPage(): React.ReactElement {
               </thead>
               <tbody className='divide-y divide-border/50'>
                 {attendees.map((a) => (
-                  <tr key={a.id} className='hover:bg-white/[0.02] transition-colors'>
+                  <tr key={a.id} className='hover:bg-black/[0.02] transition-colors'>
                     <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>

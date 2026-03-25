@@ -38,3 +38,16 @@ export function useResendInvite(eventId: string) {
     },
   });
 }
+
+export function useBulkInvite(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attendees: { name: string; email: string }[]) =>
+      attendeesApi.bulkAdd(eventId, attendees),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.attendees.byEvent(eventId),
+      });
+    },
+  });
+}

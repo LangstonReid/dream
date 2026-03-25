@@ -6,11 +6,12 @@ import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
-import { UserPlus, Users, RefreshCw } from "lucide-react";
+import { UserPlus, Users, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/atoms/button";
 import { Badge } from "@/components/atoms/badge";
 import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-attendee-modal";
+import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useAttendees, useResendInvite } from "@/lib/hooks/use-attendees";
 
@@ -20,6 +21,7 @@ export default function EventMembersPage(): React.ReactElement {
   const { data: attendees = [], isLoading: attendeesLoading } = useAttendees(id);
   const resendInvite = useResendInvite(id);
   const [addOpen, setAddOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const handleResend = async (attendeeId: string, email: string) => {
     try {
@@ -62,14 +64,24 @@ export default function EventMembersPage(): React.ReactElement {
           <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Attendees</h1>
           <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
         </div>
-        <Button
-          variant='primary'
-          onClick={() => setAddOpen(true)}
-          className='flex items-center gap-2'
-        >
-          <UserPlus size={16} />
-          Invite Attendee
-        </Button>
+        <div className='flex items-center gap-2'>
+          <Button
+            variant='outline'
+            onClick={() => setBulkOpen(true)}
+            className='flex items-center gap-2'
+          >
+            <Upload size={16} />
+            Bulk Invite
+          </Button>
+          <Button
+            variant='primary'
+            onClick={() => setAddOpen(true)}
+            className='flex items-center gap-2'
+          >
+            <UserPlus size={16} />
+            Invite Attendee
+          </Button>
+        </div>
       </div>
 
       {/* Stats bar */}
@@ -153,6 +165,11 @@ export default function EventMembersPage(): React.ReactElement {
         event={event}
         isOpen={addOpen}
         onClose={() => setAddOpen(false)}
+      />
+      <BulkInviteModal
+        event={event}
+        isOpen={bulkOpen}
+        onClose={() => setBulkOpen(false)}
       />
     </div>
   );

@@ -12,6 +12,7 @@ import { Button } from "@/components/atoms/button";
 import { Badge } from "@/components/atoms/badge";
 import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-attendee-modal";
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
+import { AttendeeDetailModal } from "@/components/organisms/attendee-detail-modal/attendee-detail-modal";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useAttendees, useResendInvite } from "@/lib/hooks/use-attendees";
 
@@ -22,6 +23,7 @@ export default function EventMembersPage(): React.ReactElement {
   const resendInvite = useResendInvite(id);
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [managingAttendeeId, setManagingAttendeeId] = useState<string | null>(null);
 
   const handleResend = async (attendeeId: string, email: string) => {
     try {
@@ -140,18 +142,27 @@ export default function EventMembersPage(): React.ReactElement {
                       )}
                     </td>
                     <td className='px-6 py-4 text-right'>
-                      {!a.onboardingCompleted && (
+                      <div className='flex items-center justify-end gap-2'>
                         <Button
                           variant='outline'
                           size='sm'
-                          className='flex items-center gap-1.5'
-                          disabled={resendInvite.isPending}
-                          onClick={() => handleResend(a.id, a.email)}
+                          onClick={() => setManagingAttendeeId(a.id)}
                         >
-                          <RefreshCw size={13} />
-                          Resend
+                          Manage
                         </Button>
-                      )}
+                        {!a.onboardingCompleted && (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            className='flex items-center gap-1.5'
+                            disabled={resendInvite.isPending}
+                            onClick={() => handleResend(a.id, a.email)}
+                          >
+                            <RefreshCw size={13} />
+                            Resend
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -170,6 +181,11 @@ export default function EventMembersPage(): React.ReactElement {
         event={event}
         isOpen={bulkOpen}
         onClose={() => setBulkOpen(false)}
+      />
+      <AttendeeDetailModal
+        attendeeId={managingAttendeeId}
+        eventId={id}
+        onClose={() => setManagingAttendeeId(null)}
       />
     </div>
   );

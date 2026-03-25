@@ -34,6 +34,11 @@ export interface DbEvent {
   attendee_cap: number | null;
   status: EventStatus;
   created_at: string;
+  host_name: string | null;
+  cover_image_url: string | null;
+  accent_color: string | null;
+  event_date: string | null;
+  location: string | null;
 }
 
 export interface DbDream {

@@ -23,6 +23,17 @@ export const EVENT_CATEGORIES = [
   { value: "other", label: "Other" },
 ];
 
+export const EVENT_TYPES = [
+  { value: "co_work_session",      label: "Co-Work Session" },
+  { value: "founder_dinner",       label: "Founder Dinner" },
+  { value: "conference",           label: "Conference" },
+  { value: "hackathon",            label: "Hackathon" },
+  { value: "community_gathering",  label: "Community Gathering" },
+  { value: "accelerator_demo_day", label: "Accelerator Demo Day" },
+  { value: "hacker_house",         label: "Hacker House" },
+  { value: "other",                label: "Other" },
+];
+
 export const DREAM_GIVE_CATEGORIES = [
   { value: "travel", label: "Travel" },
   { value: "mentorship", label: "Mentorship" },

@@ -51,6 +51,11 @@ export interface Event {
   attendeeCap: number | null;
   status: EventStatus;
   createdAt: string;
+  hostName: string | null;
+  coverImageUrl: string | null;
+  accentColor: string | null;
+  eventDate: string | null;
+  location: string | null;
 }
 
 export interface Dream {
@@ -155,6 +160,11 @@ export interface CreateEventInput {
   category?: string;
   attendeeCap?: number;
   status?: EventStatus;
+  hostName?: string;
+  coverImageUrl?: string;
+  accentColor?: string;
+  eventDate?: string;
+  location?: string;
 }
 
 export interface UpdateEventInput {
@@ -163,6 +173,11 @@ export interface UpdateEventInput {
   category?: string;
   attendeeCap?: number;
   status?: EventStatus;
+  hostName?: string;
+  coverImageUrl?: string;
+  accentColor?: string;
+  eventDate?: string;
+  location?: string;
 }
 
 export interface CreateDreamInput {
@@ -253,6 +268,11 @@ export const toEvent = (db: DbEvent): Event => ({
   attendeeCap: db.attendee_cap,
   status: db.status,
   createdAt: db.created_at,
+  hostName: db.host_name ?? null,
+  coverImageUrl: db.cover_image_url ?? null,
+  accentColor: db.accent_color ?? null,
+  eventDate: db.event_date ?? null,
+  location: db.location ?? null,
 });
 
 export const toDream = (db: DbDream): Dream => ({

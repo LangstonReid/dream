@@ -27,11 +27,13 @@ function ItemCard({
   item,
   suggestedTags,
   onToggleTag,
+  isLoadingTags,
 }: {
   label: "Dream" | "Give";
   item: DreamEntry | GiveEntry;
   suggestedTags: string[];
   onToggleTag: (tag: string) => void;
+  isLoadingTags: boolean;
 }) {
   const unselectedSuggestions = suggestedTags.filter((t) => !item.tags.includes(t));
 
@@ -58,10 +60,19 @@ function ItemCard({
         </div>
       )}
 
-      {/* AI suggested tags (not yet added) */}
-      {unselectedSuggestions.length > 0 && (
-        <div className="mt-2">
-          <p className="text-[10px] text-muted-foreground mb-1.5">✦ AI suggested — click to add:</p>
+      {/* Tag area: skeleton while loading, real buttons once ready */}
+      <div className="mt-2">
+        {isLoadingTags ? (
+          <div className="flex flex-wrap gap-1.5">
+            {[48, 36, 56].map((w) => (
+              <span
+                key={w}
+                style={{ width: w }}
+                className="h-5 bg-black/[0.06] rounded-full animate-pulse inline-block"
+              />
+            ))}
+          </div>
+        ) : unselectedSuggestions.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {unselectedSuggestions.map((tag) => (
               <button
@@ -74,8 +85,8 @@ function ItemCard({
               </button>
             ))}
           </div>
-        </div>
-      )}
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -100,7 +111,7 @@ export function StepReview({
 
         <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">Review & Submit</h1>
         <p className="text-sm text-muted-foreground mb-8">
-          Confirm your Dreams and Gives. You can add AI-suggested tags below each card.
+          Take a look at what you've added. You can include tags on each entry to help describe it further.
         </p>
 
         {/* Dreams */}
@@ -111,24 +122,18 @@ export function StepReview({
               Dreams
             </p>
           </div>
-          {isLoadingTags ? (
-            <div className="flex items-center gap-2 text-muted-foreground text-sm py-4">
-              <Loader2 size={15} className="animate-spin" />
-              Generating tag suggestions...
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {dreams.map((d, i) => (
-                <ItemCard
-                  key={i}
-                  label="Dream"
-                  item={d}
-                  suggestedTags={suggestedDreamTags[i] ?? []}
-                  onToggleTag={(tag) => onToggleDreamTag(i, tag)}
-                />
-              ))}
-            </div>
-          )}
+          <div className="space-y-3">
+            {dreams.map((d, i) => (
+              <ItemCard
+                key={i}
+                label="Dream"
+                item={d}
+                suggestedTags={suggestedDreamTags[i] ?? []}
+                onToggleTag={(tag) => onToggleDreamTag(i, tag)}
+                isLoadingTags={isLoadingTags}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Gives */}
@@ -139,21 +144,18 @@ export function StepReview({
               Gives
             </p>
           </div>
-          {isLoadingTags ? (
-            <div className="h-4" />
-          ) : (
-            <div className="space-y-3">
-              {gives.map((g, i) => (
-                <ItemCard
-                  key={i}
-                  label="Give"
-                  item={g}
-                  suggestedTags={suggestedGiveTags[i] ?? []}
-                  onToggleTag={(tag) => onToggleGiveTag(i, tag)}
-                />
-              ))}
-            </div>
-          )}
+          <div className="space-y-3">
+            {gives.map((g, i) => (
+              <ItemCard
+                key={i}
+                label="Give"
+                item={g}
+                suggestedTags={suggestedGiveTags[i] ?? []}
+                onToggleTag={(tag) => onToggleGiveTag(i, tag)}
+                isLoadingTags={isLoadingTags}
+              />
+            ))}
+          </div>
         </div>
 
         {submitError && (
@@ -169,7 +171,7 @@ export function StepReview({
           <Button
             variant="primary"
             onClick={onSubmit}
-            disabled={isSubmitting || isLoadingTags}
+            disabled={isSubmitting}
             className="flex-1 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (

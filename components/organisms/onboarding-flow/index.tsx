@@ -6,6 +6,7 @@ import { StepProfile, type ProfileData } from "./step-profile";
 import { StepDreams, type DreamEntry } from "./step-dreams";
 import { StepGives, type GiveEntry } from "./step-gives";
 import { StepReview } from "./step-review";
+import { StepComplete } from "./step-complete";
 
 export interface AISuggestion {
   description: string;
@@ -78,6 +79,9 @@ export function OnboardingFlow({
   const handleRemoveDream = (index: number) =>
     setDreams((prev) => prev.filter((_, i) => i !== index));
 
+  const handleUpdateDream = (index: number, updated: DreamEntry) =>
+    setDreams((prev) => prev.map((d, i) => (i === index ? updated : d)));
+
   const handleToggleDreamTag = (dreamIndex: number, tag: string) => {
     setDreams((prev) =>
       prev.map((d, i) => {
@@ -94,6 +98,9 @@ export function OnboardingFlow({
 
   const handleRemoveGive = (index: number) =>
     setGives((prev) => prev.filter((_, i) => i !== index));
+
+  const handleUpdateGive = (index: number, updated: GiveEntry) =>
+    setGives((prev) => prev.map((g, i) => (i === index ? updated : g)));
 
   const handleToggleGiveTag = (giveIndex: number, tag: string) => {
     setGives((prev) =>
@@ -232,18 +239,12 @@ export function OnboardingFlow({
   // ── Post-submit screen ──────────────────────────────────────────────────────
   if (isComplete) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center mx-auto mb-6">
-            <span className="text-primary text-2xl">✦</span>
-          </div>
-          <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">You're all set!</h1>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            We've sent a link to <strong>{attendeeEmail}</strong>.<br />
-            Open it to access your personal dashboard.
-          </p>
-        </div>
-      </div>
+      <StepComplete
+        attendeeEmail={attendeeEmail}
+        dreamCount={dreams.length}
+        giveCount={gives.length}
+        eventName={eventName}
+      />
     );
   }
 
@@ -264,6 +265,7 @@ export function OnboardingFlow({
         dreams={dreams}
         onAddDream={handleAddDream}
         onRemoveDream={handleRemoveDream}
+        onUpdateDream={handleUpdateDream}
         onNext={handleDreamsNext}
         onBack={() => setStep(1)}
         aiSuggestions={suggestedDreams}
@@ -282,6 +284,7 @@ export function OnboardingFlow({
         inspirationDreamsError={inspirationDreamsError}
         onAddGive={handleAddGive}
         onRemoveGive={handleRemoveGive}
+        onUpdateGive={handleUpdateGive}
         onNext={handleGoToReview}
         onBack={() => setStep(2)}
         aiSuggestions={suggestedGives}

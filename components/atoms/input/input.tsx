@@ -3,7 +3,7 @@
 import { forwardRef } from 'react';
 
 interface InputProps {
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url';
+  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'date';
   placeholder?: string;
   value?: string;
   disabled?: boolean;

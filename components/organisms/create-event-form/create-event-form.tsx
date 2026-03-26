@@ -32,7 +32,7 @@ const createEventSchema = z.object({
     .min(1, { message: "Required." })
     .max(1000, { message: "Description cannot exceed 1000 characters." }),
   category: z.string().min(1, { message: "Please select an event type." }),
-  accentColor: z.string().default("#f97316"),
+  accentColor: z.string(),
   eventDate: z.string().optional(),
   location: z
     .string()
@@ -61,6 +61,7 @@ export function CreateEventForm(): React.ReactElement {
   const [coverImageUrl, setCoverImageUrl] = useState("");
   const [coverPreview, setCoverPreview] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { profile, loading: authLoading } = useAuth();
@@ -90,21 +91,33 @@ export function CreateEventForm(): React.ReactElement {
   const accentColorValue = watch("accentColor");
 
   const handleCoverImage = async (file: File) => {
-    setUploading(true);
-    const supabase = createClient();
-    const ext = file.name.split(".").pop();
-    const path = `events/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage
-      .from("cover-images")
-      .upload(path, file);
-    if (!error) {
-      const { data } = supabase.storage
-        .from("cover-images")
-        .getPublicUrl(path);
-      setCoverImageUrl(data.publicUrl);
-      setCoverPreview(URL.createObjectURL(file));
+    setUploadError(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Image must be under 5 MB.");
+      return;
     }
-    setUploading(false);
+    setUploading(true);
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop();
+      const path = `events/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage
+        .from("cover-images")
+        .upload(path, file);
+      if (error) {
+        setUploadError("Upload failed. Please try again.");
+      } else {
+        const { data } = supabase.storage
+          .from("cover-images")
+          .getPublicUrl(path);
+        setCoverImageUrl(data.publicUrl);
+        setCoverPreview(URL.createObjectURL(file));
+      }
+    } catch {
+      setUploadError("Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const onSubmit = async (data: CreateEventFormValues) => {
@@ -154,21 +167,20 @@ export function CreateEventForm(): React.ReactElement {
 
   if (authLoading || !profile) {
     return (
-      <div className='max-w-xl w-full mx-auto'>
+      <div className='max-w-3xl w-full mx-auto'>
         <div className='h-8 bg-black/5 rounded w-48 mb-2 animate-pulse' />
         <div className='h-4 bg-black/5 rounded w-64 mb-8 animate-pulse' />
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className='h-14 bg-black/5 rounded-lg mb-6 animate-pulse'
-          />
-        ))}
+        <div className='grid grid-cols-2 gap-5'>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className='h-14 bg-black/5 rounded-lg animate-pulse' />
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className='max-w-xl w-full mx-auto'>
+    <div className='max-w-3xl w-full mx-auto'>
       {/* Header */}
       <div className='flex items-center justify-between mb-8'>
         <div>
@@ -185,150 +197,153 @@ export function CreateEventForm(): React.ReactElement {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className='flex flex-col'>
-        {/* 1. Event Name */}
-        <FormField
-          label='Event Name'
-          id='event-name'
-          type='text'
-          placeholder='e.g. Dream Summit 2026'
-          error={errors.name?.message}
-          {...register("name")}
-        />
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <div className='grid grid-cols-2 gap-x-5 gap-y-0'>
 
-        {/* 2. Organization / Host Name */}
-        <FormField
-          label='Organization / Host Name'
-          id='event-host-name'
-          type='text'
-          placeholder='e.g. Buildspace, YC, Acme Corp'
-          error={errors.hostName?.message}
-          {...register("hostName")}
-        />
+          {/* Row 1: Event Name | Host Name */}
+          <FormField
+            label='Event Name'
+            id='event-name'
+            type='text'
+            placeholder='e.g. Dream Summit 2026'
+            error={errors.name?.message}
+            {...register("name")}
+          />
+          <FormField
+            label='Organization / Host Name'
+            id='event-host-name'
+            type='text'
+            placeholder='e.g. Buildspace, YC, Acme Corp'
+            error={errors.hostName?.message}
+            {...register("hostName")}
+          />
 
-        {/* 3. Event Description */}
-        <FormFieldTextarea
-          label='Event Description'
-          id='event-description'
-          placeholder='Describe your event…'
-          rows={4}
-          maxLength={1000}
-          currentLength={descriptionValue?.length ?? 0}
-          error={errors.description?.message}
-          {...register("description")}
-        />
+          {/* Row 2: Description (full width) */}
+          <div className='col-span-2'>
+            <FormFieldTextarea
+              label='Event Description'
+              id='event-description'
+              placeholder='Describe your event…'
+              rows={3}
+              maxLength={1000}
+              currentLength={descriptionValue?.length ?? 0}
+              error={errors.description?.message}
+              {...register("description")}
+            />
+          </div>
 
-        {/* 4. Event Type */}
-        <FormFieldSelect
-          label='Event Type'
-          id='event-type'
-          placeholder='Select an event type…'
-          options={EVENT_TYPES}
-          error={errors.category?.message}
-          {...register("category")}
-        />
+          {/* Row 3: Event Type | Attendee Count */}
+          <FormFieldSelect
+            label='Event Type'
+            id='event-type'
+            placeholder='Select an event type…'
+            options={EVENT_TYPES}
+            error={errors.category?.message}
+            {...register("category")}
+          />
+          <FormField
+            label='Expected Attendee Count'
+            id='event-attendee-cap'
+            type='number'
+            placeholder='e.g. 100'
+            min={1}
+            step={1}
+            error={errors.attendeeCap?.message}
+            {...register("attendeeCap")}
+          />
 
-        {/* 5. Cover Image (optional) */}
-        <div className='mb-6'>
-          <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
-            Cover Image{" "}
-            <span className='normal-case font-normal text-muted-foreground/60'>
-              (optional)
-            </span>
-          </label>
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className={[
-              "relative flex items-center gap-4 border-2 border-dashed rounded-xl p-4 cursor-pointer transition-colors",
-              coverPreview
-                ? "border-primary/30 bg-primary/[0.02]"
-                : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
-            ].join(" ")}
-          >
-            {coverPreview ? (
-              <img
-                src={coverPreview}
-                alt='Cover preview'
-                className='w-16 h-16 object-cover rounded-lg shrink-0'
-              />
-            ) : (
-              <div className='w-16 h-16 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
-                <ImageIcon size={20} className='text-muted-foreground/50' />
+          {/* Row 4: Event Date | Location */}
+          <FormField
+            label='Event Date (optional)'
+            id='event-date'
+            type='date'
+            error={errors.eventDate?.message}
+            {...register("eventDate")}
+          />
+          <FormField
+            label='Location'
+            id='event-location'
+            type='text'
+            placeholder='e.g. San Francisco — Pier 39, or Virtual'
+            error={errors.location?.message}
+            {...register("location")}
+          />
+
+          {/* Row 5: Cover Image (full width) */}
+          <div className='col-span-2 mb-6'>
+            <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+              Cover Image{" "}
+              <span className='normal-case font-normal text-muted-foreground/60'>
+                (optional)
+              </span>
+            </label>
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className={[
+                "flex items-center gap-4 border-2 border-dashed rounded-xl p-4 cursor-pointer transition-colors",
+                coverPreview
+                  ? "border-primary/30 bg-primary/[0.02]"
+                  : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+              ].join(" ")}
+            >
+              {coverPreview ? (
+                <img
+                  src={coverPreview}
+                  alt='Cover preview'
+                  className='w-16 h-16 object-cover rounded-lg shrink-0'
+                />
+              ) : (
+                <div className='w-16 h-16 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
+                  <ImageIcon size={20} className='text-muted-foreground/50' />
+                </div>
+              )}
+              <div>
+                <p className='text-sm font-medium text-foreground'>
+                  {uploading
+                    ? "Uploading…"
+                    : coverPreview
+                      ? "Click to replace"
+                      : "Click to upload"}
+                </p>
+                <p className='text-xs text-muted-foreground mt-0.5'>
+                  PNG, JPG, WEBP · recommended 1200×630 · max 5 MB
+                </p>
               </div>
-            )}
-            <div>
-              <p className='text-sm font-medium text-foreground'>
-                {uploading
-                  ? "Uploading…"
-                  : coverPreview
-                    ? "Click to replace"
-                    : "Click to upload"}
-              </p>
-              <p className='text-xs text-muted-foreground mt-0.5'>
-                PNG, JPG, WEBP · recommended 1200×630
-              </p>
+              <input
+                ref={fileInputRef}
+                type='file'
+                accept='image/png,image/jpeg,image/webp'
+                className='hidden'
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleCoverImage(file);
+                  e.target.value = "";
+                }}
+              />
             </div>
-            <input
-              ref={fileInputRef}
-              type='file'
-              accept='image/png,image/jpeg,image/webp'
-              className='hidden'
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleCoverImage(file);
-                e.target.value = "";
-              }}
-            />
+            {uploadError && (
+              <p className='text-xs text-destructive mt-1.5'>{uploadError}</p>
+            )}
           </div>
-        </div>
 
-        {/* 6. Brand Accent Color */}
-        <div className='mb-6'>
-          <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
-            Brand Accent Color
-          </label>
-          <div className='flex items-center gap-3'>
-            <input
-              type='color'
-              className='w-10 h-10 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
-              {...register("accentColor")}
-            />
-            <span className='text-sm text-muted-foreground font-mono'>
-              {accentColorValue || "#f97316"}
-            </span>
+          {/* Row 6: Brand Accent Color (full width, inline) */}
+          <div className='col-span-2 mb-6'>
+            <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+              Brand Accent Color
+            </label>
+            <div className='flex items-center gap-3'>
+              <input
+                type='color'
+                className='w-10 h-10 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
+                {...register("accentColor")}
+              />
+              <span className='text-sm text-muted-foreground font-mono'>
+                {accentColorValue || "#f97316"}
+              </span>
+            </div>
           </div>
+
         </div>
-
-        {/* 7. Event Date (optional) */}
-        <FormField
-          label='Event Date (optional)'
-          id='event-date'
-          type='date'
-          error={errors.eventDate?.message}
-          {...register("eventDate")}
-        />
-
-        {/* 8. Location */}
-        <FormField
-          label='Location'
-          id='event-location'
-          type='text'
-          placeholder='e.g. San Francisco — Pier 39, or Virtual'
-          error={errors.location?.message}
-          {...register("location")}
-        />
-
-        {/* 9. Expected Attendee Count */}
-        <FormField
-          label='Expected Attendee Count'
-          id='event-attendee-cap'
-          type='number'
-          placeholder='e.g. 100'
-          min={1}
-          step={1}
-          error={errors.attendeeCap?.message}
-          {...register("attendeeCap")}
-        />
 
         {/* Server error */}
         {serverError && (

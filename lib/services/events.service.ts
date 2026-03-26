@@ -124,7 +124,7 @@ export const eventsService = {
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
       .from('events')
-      .update({ status: 'active' })
+      .update({ status: 'active', payment_completed: true })
       .eq('id', id)
       .select()
       .single<DbEvent>();

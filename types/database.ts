@@ -39,6 +39,7 @@ export interface DbEvent {
   accent_color: string | null;
   event_date: string | null;
   location: string | null;
+  payment_completed: boolean;
 }
 
 export interface DbDream {

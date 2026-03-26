@@ -51,11 +51,13 @@ const editEventSchema = z.object({
 
 type FormData = z.infer<typeof editEventSchema>;
 
-const STATUSES = [
-  { value: "draft", label: "Draft" },
-  { value: "active", label: "Active" },
-  { value: "archived", label: "Archived" },
-];
+function getStatuses(paymentCompleted: boolean) {
+  return [
+    { value: "draft", label: "Draft" },
+    ...(paymentCompleted ? [{ value: "active", label: "Active" }] : []),
+    { value: "archived", label: "Archived" },
+  ];
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -236,7 +238,7 @@ export function EditEventModal({
           <div className='col-span-2 grid grid-cols-2 gap-x-4'>
             <FormFieldSelect
               label='Status'
-              options={STATUSES}
+              options={getStatuses(event.paymentCompleted)}
               error={errors.status?.message}
               {...register("status")}
             />

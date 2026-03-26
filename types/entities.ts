@@ -56,6 +56,7 @@ export interface Event {
   accentColor: string | null;
   eventDate: string | null;
   location: string | null;
+  paymentCompleted: boolean;
 }
 
 export interface Dream {
@@ -273,6 +274,7 @@ export const toEvent = (db: DbEvent): Event => ({
   accentColor: db.accent_color ?? null,
   eventDate: db.event_date ?? null,
   location: db.location ?? null,
+  paymentCompleted: db.payment_completed ?? false,
 });
 
 export const toDream = (db: DbDream): Dream => ({

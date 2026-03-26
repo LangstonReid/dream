@@ -75,6 +75,9 @@ export default function EventDetailPage(): React.ReactElement {
             <Badge variant={event.status === "active" ? "success" : "warning"}>
               {event.status}
             </Badge>
+            <Badge variant={event.paymentCompleted ? "success" : "warning"}>
+              {event.paymentCompleted ? "Payment: Paid" : "Payment: Pending"}
+            </Badge>
             {event.category && (
               <Badge variant='secondary'>{event.category}</Badge>
             )}
@@ -82,7 +85,7 @@ export default function EventDetailPage(): React.ReactElement {
         </div>
         <div className='flex gap-3'>
           <Button variant='outline' onClick={() => setEditOpen(true)}>Edit Event</Button>
-          {event.status === "draft" && (
+          {!event.paymentCompleted && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
             </Link>

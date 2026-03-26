@@ -17,6 +17,9 @@ const schema = z.object({
   name: z
     .string()
     .min(1, { message: 'Required.' })
+    .refine((v) => v.trim().length > 0, {
+      message: 'Spaces are not accepted as an attendee name.',
+    })
     .min(2, { message: 'Full name must be at least 2 characters.' }),
   email: z
     .string()

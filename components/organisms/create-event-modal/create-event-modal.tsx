@@ -59,7 +59,7 @@ const createEventSchema = z.object({
     .min(1, { message: "Required." })
     .max(1000, { message: "Description cannot exceed 1000 characters." }),
   category: z.string().min(1, { message: "Please select an event type." }),
-  accentColor: z.string().default("#f97316"),
+  accentColor: z.string(),
   eventDate: z.string().optional(),
   location: z
     .string()

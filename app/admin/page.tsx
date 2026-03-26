@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LayoutGrid, Users, Calendar, Building2, Settings } from "lucide-react";
+import { LayoutGrid, Users, Calendar, Building2, Settings, Mail } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -76,6 +76,15 @@ const RECENT_EVENTS = [
   },
 ];
 
+const RECENT_ACTIVITY = [
+  { actor: "Alice Johnson", action: "created event", target: "Dream Summit 2026", time: "2m ago", type: "event" },
+  { actor: "Carlos Mendes", action: "sent 14 invites to", target: "Startup Mixer", time: "18m ago", type: "invite" },
+  { actor: "Alice Johnson", action: "sent 3 invites to", target: "Dream Summit 2026", time: "1h ago", type: "invite" },
+  { actor: "Diana Prince", action: "created event", target: "Creative Minds", time: "3h ago", type: "event" },
+  { actor: "Ethan Zhao", action: "created event", target: "Tech Catalyst", time: "5h ago", type: "event" },
+  { actor: "Bob Smith", action: "sent 7 invites to", target: "Tech Catalyst", time: "6h ago", type: "invite" },
+];
+
 const NAV_ITEMS = [
   { label: "Overview", icon: LayoutGrid, id: "overview" },
   { label: "Users", icon: Users, id: "users" },
@@ -113,7 +122,7 @@ export default function AdminPage(): React.ReactElement {
 
   if (loading) {
     return (
-      <div className='min-h-screen bg-[#0b0b0b] flex items-center justify-center'>
+      <div className='min-h-screen bg-background flex items-center justify-center'>
         <span className='text-muted-foreground text-sm animate-pulse'>
           Loading…
         </span>
@@ -127,12 +136,12 @@ export default function AdminPage(): React.ReactElement {
   }
 
   return (
-    <div className='min-h-screen bg-[#0b0b0b] text-foreground flex'>
+    <div className='min-h-screen bg-background text-foreground flex'>
       {/* ── Sidebar ─────────────────────────────────────────────── */}
-      <aside className='w-64 shrink-0 border-r border-border flex flex-col min-h-screen bg-[#0f0f0f]'>
+      <aside className='w-64 shrink-0 border-r border-border flex flex-col min-h-screen bg-white'>
         {/* Logo */}
         <div className='px-6 py-5 border-b border-border'>
-          <span className='text-xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent'>
+          <span className='text-xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
             Dreams
           </span>
           <span className='ml-2 text-[11px] font-semibold uppercase tracking-widest text-primary/70 bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded'>
@@ -150,7 +159,7 @@ export default function AdminPage(): React.ReactElement {
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer",
                 activeNav === id
                   ? "bg-primary/15 text-primary border border-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/5",
+                  : "text-muted-foreground hover:text-foreground hover:bg-black/5",
               ].join(" ")}
             >
               <Icon size={18} />
@@ -186,7 +195,7 @@ export default function AdminPage(): React.ReactElement {
       {/* ── Main ────────────────────────────────────────────────── */}
       <div className='flex-1 flex flex-col overflow-hidden'>
         {/* Top bar */}
-        <header className='border-b border-border px-8 py-4 flex items-center justify-between bg-[#0f0f0f]/60 backdrop-blur-sm sticky top-0 z-10'>
+        <header className='border-b border-border px-8 py-4 flex items-center justify-between bg-white/60 backdrop-blur-sm sticky top-0 z-10'>
           <div>
             <h1 className='text-lg font-semibold text-foreground'>
               {NAV_ITEMS.find((n) => n.id === activeNav)?.label ?? "Overview"}
@@ -211,7 +220,7 @@ export default function AdminPage(): React.ReactElement {
             {STATS.map((s) => (
               <div
                 key={s.label}
-                className='bg-[#141414] border border-border rounded-xl p-5 flex flex-col gap-1'
+                className='bg-white border border-border rounded-xl p-5 flex flex-col gap-1'
               >
                 <span className='text-xs text-muted-foreground uppercase tracking-widest'>
                   {s.label}
@@ -234,7 +243,7 @@ export default function AdminPage(): React.ReactElement {
           {/* ── Two column grid ─────────────────────────────────── */}
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
             {/* Recent Users */}
-            <section className='bg-[#141414] border border-border rounded-xl overflow-hidden'>
+            <section className='bg-white border border-border rounded-xl overflow-hidden'>
               <div className='px-6 py-4 border-b border-border flex items-center justify-between'>
                 <h2 className='text-sm font-semibold text-foreground'>
                   Recent Users
@@ -285,7 +294,7 @@ export default function AdminPage(): React.ReactElement {
             </section>
 
             {/* Recent Events */}
-            <section className='bg-[#141414] border border-border rounded-xl overflow-hidden'>
+            <section className='bg-white border border-border rounded-xl overflow-hidden'>
               <div className='px-6 py-4 border-b border-border flex items-center justify-between'>
                 <h2 className='text-sm font-semibold text-foreground'>
                   Recent Events
@@ -340,33 +349,73 @@ export default function AdminPage(): React.ReactElement {
             </section>
           </div>
 
-          {/* ── Activity chart placeholder ─────────────────────── */}
-          <section className='mt-6 bg-[#141414] border border-border rounded-xl p-6'>
-            <div className='flex items-center justify-between mb-6'>
-              <h2 className='text-sm font-semibold text-foreground'>
-                Platform Activity
-              </h2>
-              <span className='text-xs text-muted-foreground'>
-                Last 30 days
-              </span>
-            </div>
-            <div className='flex items-end gap-1.5 h-32'>
-              {[
-                40, 65, 45, 80, 55, 70, 90, 60, 75, 50, 85, 95, 70, 60, 80, 55,
-                65, 90, 75, 85, 70, 60, 55, 80, 95, 75, 85, 65, 90, 100,
-              ].map((h, i) => (
-                <div
-                  key={i}
-                  className='flex-1 rounded-t bg-primary/30 hover:bg-primary/60 transition-colors duration-150 cursor-pointer'
-                  style={{ height: `${h}%` }}
-                />
-              ))}
-            </div>
-            <div className='flex justify-between mt-2'>
-              <span className='text-[11px] text-muted-foreground'>Mar 1</span>
-              <span className='text-[11px] text-muted-foreground'>Mar 30</span>
-            </div>
-          </section>
+          {/* ── Bottom row: chart + activity ────────────────────── */}
+          <div className='mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6'>
+            {/* Platform Activity chart */}
+            <section className='bg-white border border-border rounded-xl p-6'>
+              <div className='flex items-center justify-between mb-6'>
+                <h2 className='text-sm font-semibold text-foreground'>
+                  Platform Activity
+                </h2>
+                <span className='text-xs text-muted-foreground'>
+                  Last 30 days
+                </span>
+              </div>
+              <div className='flex items-end gap-1.5 h-32'>
+                {[
+                  40, 65, 45, 80, 55, 70, 90, 60, 75, 50, 85, 95, 70, 60, 80, 55,
+                  65, 90, 75, 85, 70, 60, 55, 80, 95, 75, 85, 65, 90, 100,
+                ].map((h, i) => (
+                  <div
+                    key={i}
+                    className='flex-1 rounded-t bg-primary/30 hover:bg-primary/60 transition-colors duration-150 cursor-pointer'
+                    style={{ height: `${h}%` }}
+                  />
+                ))}
+              </div>
+              <div className='flex justify-between mt-2'>
+                <span className='text-[11px] text-muted-foreground'>Mar 1</span>
+                <span className='text-[11px] text-muted-foreground'>Mar 30</span>
+              </div>
+            </section>
+
+            {/* Recent Activity */}
+            <section className='bg-white border border-border rounded-xl overflow-hidden'>
+              <div className='px-6 py-4 border-b border-border flex items-center justify-between'>
+                <h2 className='text-sm font-semibold text-foreground'>
+                  Recent Activity
+                </h2>
+                <span className='text-xs text-muted-foreground'>Organizers</span>
+              </div>
+              <ul>
+                {RECENT_ACTIVITY.map((item, i) => (
+                  <li
+                    key={i}
+                    className={[
+                      "flex items-center gap-3 px-6 py-3",
+                      i !== RECENT_ACTIVITY.length - 1 ? "border-b border-border/60" : "",
+                    ].join(" ")}
+                  >
+                    <div className='w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0'>
+                      {item.type === "invite" ? (
+                        <Mail size={13} className='text-primary' />
+                      ) : (
+                        <Calendar size={13} className='text-primary' />
+                      )}
+                    </div>
+                    <p className='flex-1 text-xs text-foreground leading-snug min-w-0'>
+                      <span className='font-semibold'>{item.actor}</span>
+                      <span className='text-muted-foreground'> {item.action} </span>
+                      <span className='text-primary font-medium'>{item.target}</span>
+                    </p>
+                    <span className='text-[11px] text-muted-foreground shrink-0'>
+                      {item.time}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </main>
       </div>
     </div>

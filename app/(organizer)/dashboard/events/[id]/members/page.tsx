@@ -6,11 +6,13 @@ import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
-import { UserPlus, Users, RefreshCw } from "lucide-react";
+import { UserPlus, Users, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/atoms/button";
 import { Badge } from "@/components/atoms/badge";
 import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-attendee-modal";
+import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
+import { AttendeeDetailModal } from "@/components/organisms/attendee-detail-modal/attendee-detail-modal";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useAttendees, useResendInvite } from "@/lib/hooks/use-attendees";
 
@@ -20,6 +22,8 @@ export default function EventMembersPage(): React.ReactElement {
   const { data: attendees = [], isLoading: attendeesLoading } = useAttendees(id);
   const resendInvite = useResendInvite(id);
   const [addOpen, setAddOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [managingAttendeeId, setManagingAttendeeId] = useState<string | null>(null);
 
   const handleResend = async (attendeeId: string, email: string) => {
     try {
@@ -33,9 +37,9 @@ export default function EventMembersPage(): React.ReactElement {
   if (eventLoading || attendeesLoading) {
     return (
       <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-white/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-white/5 rounded mb-4' />
-        <div className='h-64 bg-white/5 rounded' />
+        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
+        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
+        <div className='h-64 bg-black/5 rounded' />
       </div>
     );
   }
@@ -59,17 +63,27 @@ export default function EventMembersPage(): React.ReactElement {
       {/* Header */}
       <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
         <div>
-          <h1 className='text-2xl font-bold tracking-tight text-foreground'>Attendees</h1>
+          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Attendees</h1>
           <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
         </div>
-        <Button
-          variant='primary'
-          onClick={() => setAddOpen(true)}
-          className='flex items-center gap-2'
-        >
-          <UserPlus size={16} />
-          Invite Attendee
-        </Button>
+        <div className='flex items-center gap-2'>
+          <Button
+            variant='outline'
+            onClick={() => setBulkOpen(true)}
+            className='flex items-center gap-2'
+          >
+            <Upload size={16} />
+            Bulk Invite
+          </Button>
+          <Button
+            variant='primary'
+            onClick={() => setAddOpen(true)}
+            className='flex items-center gap-2'
+          >
+            <UserPlus size={16} />
+            Invite Attendee
+          </Button>
+        </div>
       </div>
 
       {/* Stats bar */}
@@ -92,7 +106,7 @@ export default function EventMembersPage(): React.ReactElement {
       </div>
 
       {/* Table */}
-      <div className='bg-[#141414] border border-border rounded-xl'>
+      <div className='bg-white border border-border rounded-xl'>
         {attendees.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
             <Users size={32} className='opacity-30' />
@@ -116,7 +130,7 @@ export default function EventMembersPage(): React.ReactElement {
               </thead>
               <tbody className='divide-y divide-border/50'>
                 {attendees.map((a) => (
-                  <tr key={a.id} className='hover:bg-white/[0.02] transition-colors'>
+                  <tr key={a.id} className='hover:bg-black/[0.02] transition-colors'>
                     <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
                     <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>
@@ -128,18 +142,27 @@ export default function EventMembersPage(): React.ReactElement {
                       )}
                     </td>
                     <td className='px-6 py-4 text-right'>
-                      {!a.onboardingCompleted && (
+                      <div className='flex items-center justify-end gap-2'>
                         <Button
                           variant='outline'
                           size='sm'
-                          className='flex items-center gap-1.5'
-                          disabled={resendInvite.isPending}
-                          onClick={() => handleResend(a.id, a.email)}
+                          onClick={() => setManagingAttendeeId(a.id)}
                         >
-                          <RefreshCw size={13} />
-                          Resend
+                          Manage
                         </Button>
-                      )}
+                        {!a.onboardingCompleted && (
+                          <Button
+                            variant='outline'
+                            size='sm'
+                            className='flex items-center gap-1.5'
+                            disabled={resendInvite.isPending}
+                            onClick={() => handleResend(a.id, a.email)}
+                          >
+                            <RefreshCw size={13} />
+                            Resend
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -153,6 +176,16 @@ export default function EventMembersPage(): React.ReactElement {
         event={event}
         isOpen={addOpen}
         onClose={() => setAddOpen(false)}
+      />
+      <BulkInviteModal
+        event={event}
+        isOpen={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+      />
+      <AttendeeDetailModal
+        attendeeId={managingAttendeeId}
+        eventId={id}
+        onClose={() => setManagingAttendeeId(null)}
       />
     </div>
   );

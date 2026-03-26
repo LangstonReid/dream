@@ -23,4 +23,14 @@ export const attendeesApi = {
     apiFetch<Attendee>(`/api/events/${eventId}/attendees/${attendeeId}/resend`, {
       method: 'POST',
     }),
+
+  bulkAdd: (eventId: string, attendees: { name: string; email: string }[]) =>
+    apiFetch<{ added: number; skipped: number; total: number }>(
+      `/api/events/${eventId}/attendees/bulk`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ attendees }),
+      }
+    ),
 };

@@ -13,7 +13,7 @@ export default function GlobalError({ error, reset }: ErrorPageProps): React.Rea
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex flex-col items-center justify-center text-center px-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center px-4">
       <p className="text-5xl font-bold text-primary mb-4">!</p>
       <h1 className="text-2xl font-semibold text-foreground mb-2">Something went wrong</h1>
       <p className="text-sm text-muted-foreground mb-8">

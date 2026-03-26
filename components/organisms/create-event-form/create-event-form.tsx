@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import * as z from "zod";
+import { ImageIcon } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { EVENT_CATEGORIES } from "@/lib/constants";
+import { EVENT_TYPES } from "@/lib/constants";
+import { createClient } from "@/lib/supabase/client";
 
 // ─── Validation schema ─────────────────────────────────────────────────────────
 
@@ -21,11 +23,21 @@ const createEventSchema = z.object({
     .min(1, { message: "Required." })
     .min(3, { message: "Event name must be at least 3 characters." })
     .max(100, { message: "Event name cannot exceed 100 characters." }),
+  hostName: z
+    .string()
+    .min(1, { message: "Required." })
+    .max(100, { message: "Cannot exceed 100 characters." }),
   description: z
     .string()
     .min(1, { message: "Required." })
     .max(1000, { message: "Description cannot exceed 1000 characters." }),
-  category: z.string().min(1, { message: "Please select an event category." }),
+  category: z.string().min(1, { message: "Please select an event type." }),
+  accentColor: z.string().default("#f97316"),
+  eventDate: z.string().optional(),
+  location: z
+    .string()
+    .min(1, { message: "Required." })
+    .max(200, { message: "Cannot exceed 200 characters." }),
   attendeeCap: z
     .string()
     .min(1, { message: "Required." })
@@ -36,7 +48,7 @@ const createEventSchema = z.object({
       message: "Please enter a valid whole number.",
     })
     .refine((v) => Number(v) >= 1, {
-      message: "Attendee cap must be at least 1.",
+      message: "Must be at least 1.",
     }),
 });
 
@@ -46,6 +58,10 @@ type CreateEventFormValues = z.infer<typeof createEventSchema>;
 
 export function CreateEventForm(): React.ReactElement {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [coverPreview, setCoverPreview] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { profile, loading: authLoading } = useAuth();
 
@@ -56,12 +72,40 @@ export function CreateEventForm(): React.ReactElement {
     formState: { errors, isSubmitting },
   } = useForm<CreateEventFormValues>({
     resolver: zodResolver(createEventSchema),
-    defaultValues: { name: "", description: "", category: "", attendeeCap: "" },
-    mode: "onSubmit", // Only validate on submit, not on every keystroke
+    defaultValues: {
+      name: "",
+      hostName: "",
+      description: "",
+      category: "",
+      accentColor: "#f97316",
+      eventDate: "",
+      location: "",
+      attendeeCap: "",
+    },
+    mode: "onSubmit",
     reValidateMode: "onSubmit",
   });
 
   const descriptionValue = watch("description");
+  const accentColorValue = watch("accentColor");
+
+  const handleCoverImage = async (file: File) => {
+    setUploading(true);
+    const supabase = createClient();
+    const ext = file.name.split(".").pop();
+    const path = `events/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage
+      .from("cover-images")
+      .upload(path, file);
+    if (!error) {
+      const { data } = supabase.storage
+        .from("cover-images")
+        .getPublicUrl(path);
+      setCoverImageUrl(data.publicUrl);
+      setCoverPreview(URL.createObjectURL(file));
+    }
+    setUploading(false);
+  };
 
   const onSubmit = async (data: CreateEventFormValues) => {
     setServerError(null);
@@ -80,8 +124,13 @@ export function CreateEventForm(): React.ReactElement {
         organizerId: profile.id,
         tenantId: profile.tenantId,
         name: data.name,
+        hostName: data.hostName,
         description: data.description,
         category: data.category,
+        coverImageUrl: coverImageUrl || undefined,
+        accentColor: data.accentColor,
+        eventDate: data.eventDate || undefined,
+        location: data.location,
         attendeeCap: Number(data.attendeeCap),
         status: "draft",
       }),
@@ -96,7 +145,6 @@ export function CreateEventForm(): React.ReactElement {
       return;
     }
 
-    // Navigate to payment screen with the new event id
     router.push(`/dashboard/events/${result.data.id}/payment?created=true`);
   };
 
@@ -104,16 +152,15 @@ export function CreateEventForm(): React.ReactElement {
     router.push("/dashboard");
   };
 
-  // Wait for profile to be ready before rendering the form
   if (authLoading || !profile) {
     return (
       <div className='max-w-xl w-full mx-auto'>
-        <div className='h-8 bg-white/5 rounded w-48 mb-2 animate-pulse' />
-        <div className='h-4 bg-white/5 rounded w-64 mb-8 animate-pulse' />
-        {[1, 2, 3, 4].map((i) => (
+        <div className='h-8 bg-black/5 rounded w-48 mb-2 animate-pulse' />
+        <div className='h-4 bg-black/5 rounded w-64 mb-8 animate-pulse' />
+        {[1, 2, 3, 4, 5, 6].map((i) => (
           <div
             key={i}
-            className='h-14 bg-white/5 rounded-lg mb-6 animate-pulse'
+            className='h-14 bg-black/5 rounded-lg mb-6 animate-pulse'
           />
         ))}
       </div>
@@ -125,26 +172,21 @@ export function CreateEventForm(): React.ReactElement {
       {/* Header */}
       <div className='flex items-center justify-between mb-8'>
         <div>
-          <h2 className='text-2xl font-bold tracking-tight text-foreground'>
+          <h2 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
             Create a New Event
           </h2>
           <p className='text-sm text-muted-foreground mt-1'>
             Fill in the details — your event saves as a draft.
           </p>
         </div>
-        {/* Saving as draft indicator */}
         <span className='flex items-center gap-1.5 text-xs font-medium text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2.5 py-1 rounded-full'>
           <span className='w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse' />
           Saving as Draft
         </span>
       </div>
 
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        noValidate
-        className='flex flex-col'
-      >
-        {/* Event Name */}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className='flex flex-col'>
+        {/* 1. Event Name */}
         <FormField
           label='Event Name'
           id='event-name'
@@ -154,9 +196,19 @@ export function CreateEventForm(): React.ReactElement {
           {...register("name")}
         />
 
-        {/* Description */}
+        {/* 2. Organization / Host Name */}
+        <FormField
+          label='Organization / Host Name'
+          id='event-host-name'
+          type='text'
+          placeholder='e.g. Buildspace, YC, Acme Corp'
+          error={errors.hostName?.message}
+          {...register("hostName")}
+        />
+
+        {/* 3. Event Description */}
         <FormFieldTextarea
-          label='Description'
+          label='Event Description'
           id='event-description'
           placeholder='Describe your event…'
           rows={4}
@@ -166,19 +218,109 @@ export function CreateEventForm(): React.ReactElement {
           {...register("description")}
         />
 
-        {/* Category */}
+        {/* 4. Event Type */}
         <FormFieldSelect
-          label='Category'
-          id='event-category'
-          placeholder='Select a category…'
-          options={EVENT_CATEGORIES}
+          label='Event Type'
+          id='event-type'
+          placeholder='Select an event type…'
+          options={EVENT_TYPES}
           error={errors.category?.message}
           {...register("category")}
         />
 
-        {/* Attendee Cap */}
+        {/* 5. Cover Image (optional) */}
+        <div className='mb-6'>
+          <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+            Cover Image{" "}
+            <span className='normal-case font-normal text-muted-foreground/60'>
+              (optional)
+            </span>
+          </label>
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className={[
+              "relative flex items-center gap-4 border-2 border-dashed rounded-xl p-4 cursor-pointer transition-colors",
+              coverPreview
+                ? "border-primary/30 bg-primary/[0.02]"
+                : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+            ].join(" ")}
+          >
+            {coverPreview ? (
+              <img
+                src={coverPreview}
+                alt='Cover preview'
+                className='w-16 h-16 object-cover rounded-lg shrink-0'
+              />
+            ) : (
+              <div className='w-16 h-16 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
+                <ImageIcon size={20} className='text-muted-foreground/50' />
+              </div>
+            )}
+            <div>
+              <p className='text-sm font-medium text-foreground'>
+                {uploading
+                  ? "Uploading…"
+                  : coverPreview
+                    ? "Click to replace"
+                    : "Click to upload"}
+              </p>
+              <p className='text-xs text-muted-foreground mt-0.5'>
+                PNG, JPG, WEBP · recommended 1200×630
+              </p>
+            </div>
+            <input
+              ref={fileInputRef}
+              type='file'
+              accept='image/png,image/jpeg,image/webp'
+              className='hidden'
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleCoverImage(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
+        </div>
+
+        {/* 6. Brand Accent Color */}
+        <div className='mb-6'>
+          <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+            Brand Accent Color
+          </label>
+          <div className='flex items-center gap-3'>
+            <input
+              type='color'
+              className='w-10 h-10 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
+              {...register("accentColor")}
+            />
+            <span className='text-sm text-muted-foreground font-mono'>
+              {accentColorValue || "#f97316"}
+            </span>
+          </div>
+        </div>
+
+        {/* 7. Event Date (optional) */}
         <FormField
-          label='Attendee Cap'
+          label='Event Date (optional)'
+          id='event-date'
+          type='date'
+          error={errors.eventDate?.message}
+          {...register("eventDate")}
+        />
+
+        {/* 8. Location */}
+        <FormField
+          label='Location'
+          id='event-location'
+          type='text'
+          placeholder='e.g. San Francisco — Pier 39, or Virtual'
+          error={errors.location?.message}
+          {...register("location")}
+        />
+
+        {/* 9. Expected Attendee Count */}
+        <FormField
+          label='Expected Attendee Count'
           id='event-attendee-cap'
           type='number'
           placeholder='e.g. 100'
@@ -211,7 +353,7 @@ export function CreateEventForm(): React.ReactElement {
             type='submit'
             variant='primary'
             size='lg'
-            disabled={isSubmitting}
+            disabled={isSubmitting || uploading}
             className='flex-1'
           >
             {isSubmitting ? "Saving…" : "Continue to Payment"}

@@ -79,8 +79,8 @@ export default async function EventJoinPage({
 
 function BlockedState({ message }: { message: string }): React.ReactElement {
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
         <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-amber-400 text-xl">⊘</span>
         </div>
@@ -93,8 +93,8 @@ function BlockedState({ message }: { message: string }): React.ReactElement {
 
 function ErrorState({ message }: { message: string }): React.ReactElement {
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
         <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-red-400 text-xl">✕</span>
         </div>
@@ -113,12 +113,12 @@ function ErrorState({ message }: { message: string }): React.ReactElement {
 
 function InfoState({ title, message }: { title: string; message: string }): React.ReactElement {
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-[#141414] border border-border rounded-2xl p-8 text-center">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
         <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-green-400 text-xl">✓</span>
         </div>
-        <h1 className="text-xl font-bold text-foreground mb-3">{title}</h1>
+        <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">{title}</h1>
         <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
       </div>
     </div>

@@ -14,7 +14,7 @@ interface EventsTableProps {
 export function EventsTable({ events, onCreateClick }: EventsTableProps): React.ReactElement {
   if (events.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-[#141414]">
+      <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-white">
         <p className="text-muted-foreground mb-4">No events found.</p>
         <Button variant="primary" onClick={onCreateClick}>Create your first event</Button>
       </div>
@@ -25,7 +25,7 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b border-border bg-[#141414]">
+          <tr className="border-b border-border bg-white">
             <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Event Name
             </th>
@@ -44,7 +44,7 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
           {events.map((event) => (
             <tr
               key={event.id}
-              className="group hover:bg-[#1a1a1a] transition-colors"
+              className="group hover:bg-white transition-colors"
             >
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="text-sm font-medium text-foreground">

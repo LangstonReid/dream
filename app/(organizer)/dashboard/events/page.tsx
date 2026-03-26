@@ -16,7 +16,7 @@ export default function EventsPage(): React.ReactElement {
     <div className='max-w-6xl mx-auto'>
       <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
         <div>
-          <h1 className='text-3xl font-bold tracking-tight text-foreground mb-1'>
+          <h1 className='text-3xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1'>
             Events
           </h1>
           <p className='text-muted-foreground'>
@@ -28,7 +28,7 @@ export default function EventsPage(): React.ReactElement {
         </Button>
       </div>
 
-      <div className='bg-[#141414] border border-border rounded-xl overflow-hidden'>
+      <div className='bg-white border border-border rounded-xl overflow-hidden'>
         {isLoading ? (
           <div className='p-12 text-center text-muted-foreground animate-pulse'>
             Loading events...

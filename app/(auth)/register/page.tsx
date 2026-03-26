@@ -7,11 +7,11 @@ export default function RegisterPage(): React.ReactElement {
     <div className="flex flex-col w-full">
       {/* Header */}
       <div className="mb-9">
-        <h1 className="text-[36px] font-bold tracking-[-0.04em] leading-[1.1] mb-2 bg-gradient-to-r from-primary via-[#ff7a9e] to-white bg-clip-text text-transparent">
-          Create Account
+        <h1 className="text-[36px] font-bold tracking-[-0.04em] leading-[1.1] mb-2 bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+          Create your Organizer Account
         </h1>
         <p className="text-[15px] text-muted-foreground tracking-tight">
-          Join and start your creative journey.
+          Sign up to start managing your events.
         </p>
       </div>
 

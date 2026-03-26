@@ -71,7 +71,7 @@ export async function sendInviteEmail({
                       <!-- CTA Button -->
                       <table cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
                         <tr>
-                          <td style="border-radius:8px;background:#ed295d;">
+                          <td style="border-radius:8px;background:#f97316;">
                             <a href="${entryUrl}"
                                style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
                               Join the Event →
@@ -103,7 +103,7 @@ export async function sendInviteEmail({
                       <p style="margin:0 0 32px;font-size:14px;color:#444444;line-height:1.6;">
                         If you have any questions, reach out to
                         <strong>${organizerName}</strong> at
-                        <a href="mailto:${organizerEmail}" style="color:#ed295d;text-decoration:none;">${organizerEmail}</a>.
+                        <a href="mailto:${organizerEmail}" style="color:#f97316;text-decoration:none;">${organizerEmail}</a>.
                       </p>
 
                       <p style="margin:0;font-size:15px;color:#1a1a1a;line-height:1.6;">

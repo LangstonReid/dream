@@ -1,24 +1,24 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { DbEvent } from '@/types/database';
+import type { DbEvent } from "@/types/database";
 import {
   toEvent,
   type Event,
   type CreateEventInput,
   type UpdateEventInput,
-} from '@/types/entities';
+} from "@/types/entities";
 
-import type { ServiceResult } from './users.service';
+import type { ServiceResult } from "./users.service";
 
 export const eventsService = {
   async getEvent(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
-      .from('events')
-      .select('*')
-      .eq('id', id)
+      .from("events")
+      .select("*")
+      .eq("id", id)
       .single<DbEvent>();
 
     if (error) return { data: null, error: error.message };
@@ -27,13 +27,13 @@ export const eventsService = {
 
   async getEventsByTenant(
     supabase: SupabaseClient,
-    tenantId: string
+    tenantId: string,
   ): Promise<ServiceResult<Event[]>> {
     const { data, error } = await supabase
-      .from('events')
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .order('created_at', { ascending: false })
+      .from("events")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
       .returns<DbEvent[]>();
 
     if (error) return { data: null, error: error.message };
@@ -42,13 +42,13 @@ export const eventsService = {
 
   async getEventsByOrganizer(
     supabase: SupabaseClient,
-    organizerId: string
+    organizerId: string,
   ): Promise<ServiceResult<Event[]>> {
     const { data, error } = await supabase
-      .from('events')
-      .select('*')
-      .eq('organizer_id', organizerId)
-      .order('created_at', { ascending: false })
+      .from("events")
+      .select("*")
+      .eq("organizer_id", organizerId)
+      .order("created_at", { ascending: false })
       .returns<DbEvent[]>();
 
     if (error) return { data: null, error: error.message };
@@ -57,10 +57,10 @@ export const eventsService = {
 
   async createEvent(
     supabase: SupabaseClient,
-    input: CreateEventInput
+    input: CreateEventInput,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
-      .from('events')
+      .from("events")
       .insert({
         tenant_id: input.tenantId,
         organizer_id: input.organizerId,
@@ -68,7 +68,7 @@ export const eventsService = {
         description: input.description ?? null,
         category: input.category ?? null,
         attendee_cap: input.attendeeCap ?? null,
-        status: input.status ?? 'draft',
+        status: input.status ?? "draft",
         host_name: input.hostName ?? null,
         cover_image_url: input.coverImageUrl ?? null,
         accent_color: input.accentColor ?? null,
@@ -85,23 +85,31 @@ export const eventsService = {
   async updateEvent(
     supabase: SupabaseClient,
     id: string,
-    input: UpdateEventInput
+    input: UpdateEventInput,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
-      .from('events')
+      .from("events")
       .update({
         ...(input.name !== undefined && { name: input.name }),
-        ...(input.description !== undefined && { description: input.description }),
+        ...(input.description !== undefined && {
+          description: input.description,
+        }),
         ...(input.category !== undefined && { category: input.category }),
-        ...(input.attendeeCap !== undefined && { attendee_cap: input.attendeeCap }),
+        ...(input.attendeeCap !== undefined && {
+          attendee_cap: input.attendeeCap,
+        }),
         ...(input.status !== undefined && { status: input.status }),
         ...(input.hostName !== undefined && { host_name: input.hostName }),
-        ...(input.coverImageUrl !== undefined && { cover_image_url: input.coverImageUrl }),
-        ...(input.accentColor !== undefined && { accent_color: input.accentColor }),
+        ...(input.coverImageUrl !== undefined && {
+          cover_image_url: input.coverImageUrl,
+        }),
+        ...(input.accentColor !== undefined && {
+          accent_color: input.accentColor,
+        }),
         ...(input.eventDate !== undefined && { event_date: input.eventDate }),
         ...(input.location !== undefined && { location: input.location }),
       })
-      .eq('id', id)
+      .eq("id", id)
       .select()
       .single<DbEvent>();
 
@@ -111,21 +119,21 @@ export const eventsService = {
 
   async deleteEvent(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<null>> {
-    const { error } = await supabase.from('events').delete().eq('id', id);
+    const { error } = await supabase.from("events").delete().eq("id", id);
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
   },
 
   async activateEvent(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
-      .from('events')
-      .update({ status: 'active', payment_completed: true })
-      .eq('id', id)
+      .from("events")
+      .update({ status: "active", payment_completed: true })
+      .eq("id", id)
       .select()
       .single<DbEvent>();
 
@@ -136,14 +144,13 @@ export const eventsService = {
   async storePaymentIntentId(
     supabase: SupabaseClient,
     id: string,
-    paymentIntentId: string
+    paymentIntentId: string,
   ): Promise<ServiceResult<null>> {
     const { error } = await supabase
-      .from('events')
+      .from("events")
       .update({ stripe_payment_intent_id: paymentIntentId })
-      .eq('id', id);
+      .eq("id", id);
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
   },
 };
-

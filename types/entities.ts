@@ -18,7 +18,7 @@ import type {
   MatchDirection,
   MatchStatus,
   SuggestionStatus,
-} from './database';
+} from "./database";
 
 // ─── Re-export enums ───────────────────────────────────────────────────────────
 export type { EventStatus, MatchDirection, MatchStatus, SuggestionStatus };

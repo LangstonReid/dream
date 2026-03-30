@@ -3,10 +3,15 @@
  * Do NOT use these in the UI. Convert via entity mappers in types/entities.ts.
  */
 
-export type EventStatus = 'draft' | 'active' | 'archived';
-export type MatchDirection = 'a_gives_b' | 'b_gives_a';
-export type MatchStatus = 'pending' | 'notified' | 'accepted' | 'declined' | 'deleted';
-export type SuggestionStatus = 'pending_review' | 'approved' | 'rejected';
+export type EventStatus = "draft" | "active" | "archived";
+export type MatchDirection = "a_gives_b" | "b_gives_a";
+export type MatchStatus =
+  | "pending"
+  | "notified"
+  | "accepted"
+  | "declined"
+  | "deleted";
+export type SuggestionStatus = "pending_review" | "approved" | "rejected";
 
 export interface DbUser {
   id: string;

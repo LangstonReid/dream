@@ -86,10 +86,8 @@ export interface DbMatch {
   id: string;
   event_id: string;
   tenant_id: string;
-  user_a_id: string | null;
-  user_b_id: string | null;
-  attendee_a_id: string | null;
-  attendee_b_id: string | null;
+  user_a_id: string;
+  user_b_id: string;
   direction: MatchDirection;
   status: MatchStatus;
   created_at: string;

@@ -98,8 +98,10 @@ export interface Match {
   id: string;
   eventId: string;
   tenantId: string;
-  userAId: string;
-  userBId: string;
+  userAId: string | null;
+  userBId: string | null;
+  attendeeAId: string | null;
+  attendeeBId: string | null;
   direction: MatchDirection;
   status: MatchStatus;
   createdAt: string;
@@ -221,6 +223,20 @@ export interface CreateMatchInput {
   direction: MatchDirection;
 }
 
+export interface CreateAttendeeMatchInput {
+  eventId: string;
+  tenantId: string;
+  attendeeAId: string;
+  attendeeBId: string;
+  direction: MatchDirection;
+}
+
+export interface AttendeeWithDetails {
+  attendee: Attendee;
+  dreams: Dream[];
+  gives: Give[];
+}
+
 export interface CreateMatchSuggestionInput {
   eventId: string;
   userAId: string;
@@ -318,6 +334,8 @@ export const toMatch = (db: DbMatch): Match => ({
   tenantId: db.tenant_id,
   userAId: db.user_a_id,
   userBId: db.user_b_id,
+  attendeeAId: db.attendee_a_id ?? null,
+  attendeeBId: db.attendee_b_id ?? null,
   direction: db.direction,
   status: db.status,
   createdAt: db.created_at,

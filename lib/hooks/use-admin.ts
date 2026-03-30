@@ -1,0 +1,108 @@
+'use client';
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { queryKeys } from '@/lib/query-keys';
+import type { AttendeeWithDetails, Match, MatchStatus } from '@/types/entities';
+import type { ApiResponse } from '@/types';
+import type { MatchDirection } from '@/types/entities';
+
+// ─── Admin Attendees (with dreams + gives) ────────────────────────────────────
+
+export function useAdminAttendees(eventId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.attendees(eventId!),
+    queryFn: async (): Promise<AttendeeWithDetails[]> => {
+      const res = await fetch(`/api/events/${eventId}/admin/attendees`);
+      const json = (await res.json()) as ApiResponse<AttendeeWithDetails[]>;
+      if (!json.success) throw new Error(json.message ?? 'Failed to fetch attendees');
+      return json.data ?? [];
+    },
+    enabled: !!eventId,
+  });
+}
+
+// ─── Admin Matches (attendee matches for an event) ────────────────────────────
+
+export function useAdminMatches(eventId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.matches(eventId!),
+    queryFn: async (): Promise<Match[]> => {
+      const res = await fetch(`/api/matches?eventId=${eventId}`);
+      const json = (await res.json()) as ApiResponse<Match[]>;
+      if (!json.success) throw new Error(json.message ?? 'Failed to fetch matches');
+      // Filter to attendee-based matches only
+      return (json.data ?? []).filter((m) => m.attendeeAId !== null);
+    },
+    enabled: !!eventId,
+  });
+}
+
+// ─── Create Attendee Match ────────────────────────────────────────────────────
+
+interface CreateAttendeeMatchBody {
+  attendeeAId: string;
+  attendeeBId: string;
+  direction: MatchDirection;
+}
+
+// ─── Update Admin Match Status ────────────────────────────────────────────────
+
+export function useUpdateAdminMatch(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ matchId, status }: { matchId: string; status: MatchStatus }): Promise<Match> => {
+      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const json = (await res.json()) as ApiResponse<Match>;
+      if (!json.success) throw new Error(json.message ?? 'Failed to update match');
+      return json.data!;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+    },
+  });
+}
+
+// ─── Delete Admin Match ───────────────────────────────────────────────────────
+
+export function useDeleteAdminMatch(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (matchId: string): Promise<Match> => {
+      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}`, {
+        method: 'DELETE',
+      });
+      const json = (await res.json()) as ApiResponse<Match>;
+      if (!json.success) throw new Error(json.message ?? 'Failed to delete match');
+      return json.data!;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+    },
+  });
+}
+
+// ─── Create Attendee Match ────────────────────────────────────────────────────
+
+export function useCreateAttendeeMatch(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreateAttendeeMatchBody): Promise<Match> => {
+      const res = await fetch(`/api/events/${eventId}/admin/matches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      const json = (await res.json()) as ApiResponse<Match>;
+      if (!json.success) throw new Error(json.message ?? 'Failed to create match');
+      return json.data!;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+    },
+  });
+}

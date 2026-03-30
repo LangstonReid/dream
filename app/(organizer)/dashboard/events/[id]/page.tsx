@@ -85,6 +85,9 @@ export default function EventDetailPage(): React.ReactElement {
         </div>
         <div className='flex gap-3'>
           <Button variant='outline' onClick={() => setEditOpen(true)}>Edit Event</Button>
+          <Link href={`/dashboard/events/${event.id}/admin`}>
+            <Button variant='outline'>Match Panel</Button>
+          </Link>
           {!event.paymentCompleted && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>

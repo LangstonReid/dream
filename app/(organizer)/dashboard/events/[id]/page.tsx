@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams, notFound } from "next/navigation";
+import { useParams, useSearchParams, useRouter, notFound } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -12,16 +12,25 @@ import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { queryKeys } from "@/lib/query-keys";
-import { useEvent } from "@/lib/hooks/use-events";
+import { useEvent, useDeleteEvent } from "@/lib/hooks/use-events";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { data: event, isLoading, isError } = useEvent(id);
   const { data: attendees = [] } = useAttendees(id);
+  const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
   const [editOpen, setEditOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  function handleDelete() {
+    deleteEvent(id, {
+      onSuccess: () => router.push('/dashboard/events'),
+    });
+  }
 
   useEffect(() => {
     if (searchParams.get("payment") === "success") {
@@ -87,6 +96,33 @@ export default function EventDetailPage(): React.ReactElement {
           <Button variant='outline' onClick={() => setEditOpen(true)}>
             Edit Event
           </Button>
+          {confirmDelete ? (
+            <>
+              <Button
+                variant='outline'
+                onClick={() => setConfirmDelete(false)}
+                disabled={isDeleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='outline'
+                className='text-red-600 border-red-200 hover:bg-red-50'
+                onClick={handleDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? 'Deleting…' : 'Confirm Delete'}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant='outline'
+              className='text-red-500 hover:bg-red-50 hover:border-red-200'
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete Event
+            </Button>
+          )}
           {!event.paymentCompleted && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
@@ -220,25 +256,6 @@ export default function EventDetailPage(): React.ReactElement {
             </dl>
           </div>
 
-          <div className='bg-white border border-border rounded-xl p-6'>
-            <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4'>
-              Quick Actions
-            </h2>
-            <div className='flex flex-col gap-3'>
-              <Button
-                variant='secondary'
-                className='w-full text-left justify-start'
-              >
-                Duplicate Event
-              </Button>
-              <Button
-                variant='secondary'
-                className='w-full text-left justify-start text-red-500 hover:bg-red-500/10'
-              >
-                Archive Event
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

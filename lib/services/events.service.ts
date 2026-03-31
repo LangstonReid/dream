@@ -44,15 +44,23 @@ export const eventsService = {
     supabase: SupabaseClient,
     organizerId: string,
   ): Promise<ServiceResult<Event[]>> {
+    type RawEventWithCount = DbEvent & { event_attendees?: Array<{ count: number }> };
+
     const { data, error } = await supabase
       .from("events")
-      .select("*")
+      .select("*, event_attendees(count)")
       .eq("organizer_id", organizerId)
       .order("created_at", { ascending: false })
-      .returns<DbEvent[]>();
+      .returns<RawEventWithCount[]>();
 
     if (error) return { data: null, error: error.message };
-    return { data: data.map(toEvent), error: null };
+    return {
+      data: data.map((row) => ({
+        ...toEvent(row),
+        attendeeCount: row.event_attendees?.[0]?.count ?? 0,
+      })),
+      error: null,
+    };
   },
 
   async createEvent(

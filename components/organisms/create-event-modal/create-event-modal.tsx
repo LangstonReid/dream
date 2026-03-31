@@ -21,7 +21,6 @@ import { FormFieldSelect } from "@/components/molecules/form-field-select/form-f
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useCreateEvent } from "@/lib/hooks/use-events";
 import { EVENT_TYPES } from "@/lib/constants";
-import { createClient } from "@/lib/supabase/client";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -293,19 +292,14 @@ export function CreateEventModal({
     }
     setUploading(true);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop();
-      const path = `events/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage
-        .from("cover-images")
-        .upload(path, file);
-      if (error) {
-        setUploadError("Upload failed. Please try again.");
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const json = await res.json();
+      if (!json.success) {
+        setUploadError(json.message ?? "Upload failed. Please try again.");
       } else {
-        const { data } = supabase.storage
-          .from("cover-images")
-          .getPublicUrl(path);
-        setCoverImageUrl(data.publicUrl);
+        setCoverImageUrl(json.data.url);
         setCoverPreview(URL.createObjectURL(file));
       }
     } catch {

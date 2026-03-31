@@ -14,8 +14,7 @@ import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/fo
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useUpdateEvent } from "@/lib/hooks/use-events";
 import { EVENT_TYPES } from "@/lib/constants";
-import { createClient } from "@/lib/supabase/client";
-import type { Event, EventStatus } from "@/types/entities";
+import type { Event } from "@/types/entities";
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -46,18 +45,9 @@ const editEventSchema = z.object({
       (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) >= 1,
       { message: "Must be a positive whole number." },
     ),
-  status: z.enum(["draft", "active", "archived"]),
 });
 
 type FormData = z.infer<typeof editEventSchema>;
-
-function getStatuses(paymentCompleted: boolean) {
-  return [
-    { value: "draft", label: "Draft" },
-    ...(paymentCompleted ? [{ value: "active", label: "Active" }] : []),
-    { value: "archived", label: "Archived" },
-  ];
-}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -98,7 +88,6 @@ export function EditEventModal({
       eventDate: event.eventDate ?? "",
       location: event.location ?? "",
       attendeeCap: event.attendeeCap?.toString() ?? "",
-      status: event.status,
     },
   });
 
@@ -113,19 +102,14 @@ export function EditEventModal({
     }
     setUploading(true);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop();
-      const path = `events/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage
-        .from("cover-images")
-        .upload(path, file);
-      if (error) {
-        setUploadError("Upload failed. Please try again.");
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const json = await res.json();
+      if (!json.success) {
+        setUploadError(json.message ?? "Upload failed. Please try again.");
       } else {
-        const { data } = supabase.storage
-          .from("cover-images")
-          .getPublicUrl(path);
-        setCoverImageUrl(data.publicUrl);
+        setCoverImageUrl(json.data.url);
         setCoverPreview(URL.createObjectURL(file));
       }
     } catch {
@@ -160,7 +144,6 @@ export function EditEventModal({
           eventDate: data.eventDate || undefined,
           location: data.location,
           attendeeCap: Number(data.attendeeCap),
-          status: data.status as EventStatus,
         },
       });
       toast.success("Event updated successfully.");
@@ -233,17 +216,7 @@ export function EditEventModal({
             {...register("location")}
           />
 
-          {/* Row 5: Status (half width) */}
-          <div className='col-span-2 grid grid-cols-2 gap-x-4'>
-            <FormFieldSelect
-              label='Status'
-              options={getStatuses(event.paymentCompleted)}
-              error={errors.status?.message}
-              {...register("status")}
-            />
-          </div>
-
-          {/* Row 6: Cover Image (full width) */}
+          {/* Row 5: Cover Image (full width) */}
           <div className='col-span-2 mb-3'>
             <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
               Cover Image{" "}
@@ -331,7 +304,7 @@ export function EditEventModal({
             variant='primary'
             type='submit'
             className='flex-1'
-            disabled={isSubmitting || uploading || !isDirty}
+            disabled={isSubmitting || uploading || (!isDirty && coverImageUrl === (event.coverImageUrl ?? ""))}
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </Button>

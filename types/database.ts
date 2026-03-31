@@ -96,6 +96,8 @@ export interface DbMatch {
   notified_at: string | null;
   responded_at: string | null;
   unlocked_at: string | null;
+  give_id: string | null;
+  dream_id: string | null;
 }
 
 export interface DbMatchSuggestion {

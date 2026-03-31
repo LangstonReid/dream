@@ -108,6 +108,8 @@ export interface Match {
   notifiedAt: string | null;
   respondedAt: string | null;
   unlockedAt: string | null;
+  giveId: string | null;
+  dreamId: string | null;
 }
 
 export interface MatchSuggestion {
@@ -235,6 +237,8 @@ export interface CreateAttendeeMatchInput {
   attendeeAId: string;
   attendeeBId: string;
   direction: MatchDirection;
+  giveId?: string;
+  dreamId?: string;
 }
 
 export interface CreateMatchSuggestionInput {
@@ -342,6 +346,8 @@ export const toMatch = (db: DbMatch): Match => ({
   notifiedAt: db.notified_at,
   respondedAt: db.responded_at,
   unlockedAt: db.unlocked_at,
+  giveId: db.give_id ?? null,
+  dreamId: db.dream_id ?? null,
 });
 
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({

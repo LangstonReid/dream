@@ -18,6 +18,51 @@ interface RouteParams {
   params: Promise<{ id: string; attendeeId: string }>;
 }
 
+export async function DELETE(
+  _request: NextRequest,
+  { params }: RouteParams
+): Promise<NextResponse<ApiResponse<null>>> {
+  const supabase = createClient(cookies());
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
+
+  const { id: eventId, attendeeId } = await params;
+
+  const { data: event, error: eventError } = await eventsService.getEvent(supabase, eventId);
+  if (eventError || !event) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Event not found' },
+      { status: 404 }
+    );
+  }
+  if (event.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Forbidden' },
+      { status: 403 }
+    );
+  }
+
+  const { error } = await supabase
+    .from('event_attendees')
+    .delete()
+    .eq('id', attendeeId)
+    .eq('event_id', eventId);
+
+  if (error) {
+    return NextResponse.json(
+      { data: null, success: false, message: error.message },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ data: null, success: true });
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: RouteParams

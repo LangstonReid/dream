@@ -7,25 +7,41 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
-import { useUpdateAdminMatch, useDeleteAdminMatch } from "@/lib/hooks/use-admin";
+import {
+  useUpdateAdminMatch,
+  useDeleteAdminMatch,
+} from "@/lib/hooks/use-admin";
 import type { Match, Attendee, MatchStatus } from "@/types/entities";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const STATUS_OPTIONS: { value: MatchStatus; label: string; description: string }[] = [
-  { value: "pending",  label: "Pending",  description: "Awaiting notification" },
-  { value: "notified", label: "Notified", description: "Attendees have been notified" },
+const STATUS_OPTIONS: {
+  value: MatchStatus;
+  label: string;
+  description: string;
+}[] = [
+  { value: "pending", label: "Pending", description: "Awaiting notification" },
+  {
+    value: "notified",
+    label: "Notified",
+    description: "Attendees have been notified",
+  },
   { value: "accepted", label: "Accepted", description: "Match was accepted" },
   { value: "declined", label: "Declined", description: "Match was declined" },
 ];
 
 function statusVariant(status: MatchStatus) {
   switch (status) {
-    case "pending":  return "warning" as const;
-    case "notified": return "info" as const;
-    case "accepted": return "success" as const;
-    case "declined": return "danger" as const;
-    default:         return "secondary" as const;
+    case "pending":
+      return "warning" as const;
+    case "notified":
+      return "info" as const;
+    case "accepted":
+      return "success" as const;
+    case "declined":
+      return "danger" as const;
+    default:
+      return "secondary" as const;
   }
 }
 
@@ -53,7 +69,7 @@ export function MatchDetailPanel({
   const deleteMatch = useDeleteAdminMatch(eventId);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const giver    = attendees.find((a) => a.id === match?.attendeeAId);
+  const giver = attendees.find((a) => a.id === match?.attendeeAId);
   const receiver = attendees.find((a) => a.id === match?.attendeeBId);
 
   const handleStatusChange = async (status: MatchStatus) => {
@@ -62,7 +78,9 @@ export function MatchDetailPanel({
       await updateMatch.mutateAsync({ matchId: match.id, status });
       toast.success(`Status updated to ${status}.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update status.");
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update status.",
+      );
     }
   };
 
@@ -74,7 +92,9 @@ export function MatchDetailPanel({
       setConfirmDelete(false);
       onDeleted();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete match.");
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete match.",
+      );
     }
   };
 
@@ -88,7 +108,7 @@ export function MatchDetailPanel({
       {/* Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
+          className='fixed inset-0 z-40 bg-black/20 backdrop-blur-sm'
           onClick={handleClose}
         />
       )}
@@ -96,129 +116,140 @@ export function MatchDetailPanel({
       {/* Slide-over */}
       <div
         className={[
-          "fixed top-0 right-0 h-full w-[420px] z-50 bg-white shadow-2xl border-l border-border flex flex-col transition-transform duration-300 ease-out",
+          "fixed top-0 right-0 h-full w-[620px] z-50 bg-white shadow-2xl border-l border-border flex flex-col transition-transform duration-300 ease-out",
           isOpen ? "translate-x-0" : "translate-x-full",
         ].join(" ")}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-border shrink-0">
-          <div className="flex items-center gap-2">
-            <Zap size={16} className="text-primary" />
-            <h2 className="text-base font-semibold text-foreground">Match Detail</h2>
+        <div className='flex items-center justify-between px-6 py-5 border-b border-border shrink-0'>
+          <div className='flex items-center gap-2'>
+            <Zap size={16} className='text-primary' />
+            <h2 className='text-base font-semibold text-foreground'>
+              Match Detail
+            </h2>
           </div>
           <button
-            type="button"
+            type='button'
             onClick={handleClose}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            className='text-muted-foreground hover:text-foreground transition-colors'
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+        <div className='flex-1 overflow-y-auto px-6 py-6 space-y-6'>
           {match && (
             <>
               {/* Participants */}
               <section>
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+                <p className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
                   Participants
                 </p>
-                <div className="flex items-center gap-3">
+                <div className='flex items-center gap-3'>
                   {/* Giver */}
-                  <div className="flex-1 bg-blue-50 border border-blue-100 rounded-xl p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-500 mb-1">
+                  <div className='flex-1 bg-blue-50 border border-blue-100 rounded-xl p-3'>
+                    <p className='text-[10px] font-semibold uppercase tracking-wider text-blue-500 mb-1'>
                       Giver
                     </p>
-                    <p className="text-sm font-semibold text-foreground leading-tight">
+                    <p className='text-sm font-semibold text-foreground leading-tight'>
                       {giver?.name ?? "Unknown"}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                    <p className='text-xs text-muted-foreground truncate mt-0.5'>
                       {giver?.email ?? "—"}
                     </p>
-                    <div className="mt-2">
+                    <div className='mt-2'>
                       {giver?.onboardingCompleted ? (
-                        <Badge variant="success">Joined</Badge>
+                        <Badge variant='success'>Joined</Badge>
                       ) : (
-                        <Badge variant="warning">Invited</Badge>
+                        <Badge variant='warning'>Invited</Badge>
                       )}
                     </div>
                   </div>
 
-                  <ArrowRight size={18} className="text-muted-foreground shrink-0" />
+                  <ArrowRight
+                    size={18}
+                    className='text-muted-foreground shrink-0'
+                  />
 
                   {/* Receiver */}
-                  <div className="flex-1 bg-green-50 border border-green-100 rounded-xl p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-green-600 mb-1">
+                  <div className='flex-1 bg-green-50 border border-green-100 rounded-xl p-3'>
+                    <p className='text-[10px] font-semibold uppercase tracking-wider text-green-600 mb-1'>
                       Receiver
                     </p>
-                    <p className="text-sm font-semibold text-foreground leading-tight">
+                    <p className='text-sm font-semibold text-foreground leading-tight'>
                       {receiver?.name ?? "Unknown"}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                    <p className='text-xs text-muted-foreground truncate mt-0.5'>
                       {receiver?.email ?? "—"}
                     </p>
-                    <div className="mt-2">
+                    <div className='mt-2'>
                       {receiver?.onboardingCompleted ? (
-                        <Badge variant="success">Joined</Badge>
+                        <Badge variant='success'>Joined</Badge>
                       ) : (
-                        <Badge variant="warning">Invited</Badge>
+                        <Badge variant='warning'>Invited</Badge>
                       )}
                     </div>
                   </div>
                 </div>
 
                 {/* Direction label */}
-                <p className="text-xs text-center text-muted-foreground mt-3">
-                  <span className="font-medium text-foreground">{giver?.name ?? "Giver"}</span>
+                <p className='text-xs text-center text-muted-foreground mt-3'>
+                  <span className='font-medium text-foreground'>
+                    {giver?.name ?? "Giver"}
+                  </span>
                   {" gives to "}
-                  <span className="font-medium text-foreground">{receiver?.name ?? "Receiver"}</span>
+                  <span className='font-medium text-foreground'>
+                    {receiver?.name ?? "Receiver"}
+                  </span>
                 </p>
               </section>
 
               {/* Match info */}
-              <section className="bg-black/[0.02] rounded-xl px-4 py-3 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Created</span>
-                  <span className="font-medium text-foreground">
+              <section className='bg-black/[0.02] rounded-xl px-4 py-3 space-y-2'>
+                <div className='flex items-center justify-between text-sm'>
+                  <span className='text-muted-foreground'>Created</span>
+                  <span className='font-medium text-foreground'>
                     {format(new Date(match.createdAt), "PPP")}
                   </span>
                 </div>
                 {match.notifiedAt && (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Notified</span>
-                    <span className="font-medium text-foreground">
+                  <div className='flex items-center justify-between text-sm'>
+                    <span className='text-muted-foreground'>Notified</span>
+                    <span className='font-medium text-foreground'>
                       {format(new Date(match.notifiedAt), "PPP")}
                     </span>
                   </div>
                 )}
                 {match.respondedAt && (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Responded</span>
-                    <span className="font-medium text-foreground">
+                  <div className='flex items-center justify-between text-sm'>
+                    <span className='text-muted-foreground'>Responded</span>
+                    <span className='font-medium text-foreground'>
                       {format(new Date(match.respondedAt), "PPP")}
                     </span>
                   </div>
                 )}
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Current status</span>
-                  <Badge variant={statusVariant(match.status)}>{match.status}</Badge>
+                <div className='flex items-center justify-between text-sm'>
+                  <span className='text-muted-foreground'>Current status</span>
+                  <Badge variant={statusVariant(match.status)}>
+                    {match.status}
+                  </Badge>
                 </div>
               </section>
 
               {/* Status buttons */}
               <section>
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+                <p className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
                   Change Status
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className='grid grid-cols-2 gap-2'>
                   {STATUS_OPTIONS.map((opt) => {
                     const isActive = match.status === opt.value;
                     const isPending = updateMatch.isPending;
                     return (
                       <button
                         key={opt.value}
-                        type="button"
+                        type='button'
                         disabled={isActive || isPending}
                         onClick={() => handleStatusChange(opt.value)}
                         className={[
@@ -226,14 +257,21 @@ export function MatchDetailPanel({
                           isActive
                             ? "border-primary bg-primary/5 cursor-default"
                             : "border-border hover:border-primary/40 hover:bg-black/[0.02] cursor-pointer",
-                          isPending && !isActive ? "opacity-50 cursor-not-allowed" : "",
+                          isPending && !isActive
+                            ? "opacity-50 cursor-not-allowed"
+                            : "",
                         ].join(" ")}
                       >
-                        <span className={["text-xs font-semibold", isActive ? "text-primary" : "text-foreground"].join(" ")}>
+                        <span
+                          className={[
+                            "text-xs font-semibold",
+                            isActive ? "text-primary" : "text-foreground",
+                          ].join(" ")}
+                        >
                           {opt.label}
                           {isActive && " ✓"}
                         </span>
-                        <span className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
+                        <span className='text-[11px] text-muted-foreground mt-0.5 leading-tight'>
                           {opt.description}
                         </span>
                       </button>
@@ -243,29 +281,29 @@ export function MatchDetailPanel({
               </section>
 
               {/* Danger zone */}
-              <section className="border border-red-100 rounded-xl p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-red-500 mb-3">
+              <section className='border border-red-100 rounded-xl p-4'>
+                <p className='text-xs font-semibold uppercase tracking-widest text-red-500 mb-3'>
                   Danger Zone
                 </p>
                 {confirmDelete ? (
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">
+                  <div className='space-y-2'>
+                    <p className='text-xs text-muted-foreground'>
                       This will permanently remove the match. Are you sure?
                     </p>
-                    <div className="flex gap-2">
+                    <div className='flex gap-2'>
                       <Button
-                        variant="outline"
-                        type="button"
-                        className="flex-1 text-xs"
+                        variant='outline'
+                        type='button'
+                        className='flex-1 text-xs'
                         onClick={() => setConfirmDelete(false)}
                       >
                         Cancel
                       </Button>
                       <button
-                        type="button"
+                        type='button'
                         disabled={deleteMatch.isPending}
                         onClick={handleDelete}
-                        className="flex-1 text-xs px-3 py-2 rounded-lg bg-red-500 text-white font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
+                        className='flex-1 text-xs px-3 py-2 rounded-lg bg-red-500 text-white font-medium hover:bg-red-600 transition-colors disabled:opacity-50'
                       >
                         {deleteMatch.isPending ? "Deleting…" : "Yes, delete"}
                       </button>
@@ -273,9 +311,9 @@ export function MatchDetailPanel({
                   </div>
                 ) : (
                   <button
-                    type="button"
+                    type='button'
                     onClick={() => setConfirmDelete(true)}
-                    className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600 font-medium transition-colors"
+                    className='flex items-center gap-2 text-sm text-red-500 hover:text-red-600 font-medium transition-colors'
                   >
                     <Trash2 size={14} />
                     Delete Match

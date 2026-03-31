@@ -74,8 +74,9 @@ export function useDeleteEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => eventsApi.deleteEvent(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+      queryClient.removeQueries({ queryKey: queryKeys.events.detail(id) });
     },
   });
 }

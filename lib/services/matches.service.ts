@@ -90,12 +90,32 @@ export const matchesService = {
         attendee_b_id: input.attendeeBId,
         direction: input.direction,
         status: 'pending',
+        give_id: input.giveId ?? null,
+        dream_id: input.dreamId ?? null,
       })
       .select()
       .single<DbMatch>();
 
     if (error) return { data: null, error: error.message };
     return { data: toMatch(data), error: null };
+  },
+
+  async getMatchesByAttendee(
+    supabase: SupabaseClient,
+    attendeeId: string,
+    eventId: string
+  ): Promise<ServiceResult<Match[]>> {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('event_id', eventId)
+      .or(`attendee_a_id.eq.${attendeeId},attendee_b_id.eq.${attendeeId}`)
+      .neq('status', 'deleted')
+      .order('created_at', { ascending: false })
+      .returns<DbMatch[]>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: data.map(toMatch), error: null };
   },
 
   async getAttendeeMatchesByEvent(

@@ -39,6 +39,18 @@ export function useResendInvite(eventId: string) {
   });
 }
 
+export function useDeleteAttendee(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attendeeId: string) => attendeesApi.remove(eventId, attendeeId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.attendees.byEvent(eventId),
+      });
+    },
+  });
+}
+
 export function useBulkInvite(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({

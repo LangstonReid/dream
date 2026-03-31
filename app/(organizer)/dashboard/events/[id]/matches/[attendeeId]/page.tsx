@@ -1,0 +1,314 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams, notFound } from "next/navigation";
+import { format } from "date-fns";
+import { ArrowRight, Trash2, Check, X, RotateCcw } from "lucide-react";
+
+import { Badge } from "@/components/atoms/badge";
+import { useEvent } from "@/lib/hooks/use-events";
+import { useAdminAttendees, useAdminMatches, useUpdateAdminMatch, useDeleteAdminMatch } from "@/lib/hooks/use-admin";
+import type { Match } from "@/types/entities";
+
+const STATUS_VARIANTS: Record<string, "success" | "danger" | "info" | "warning"> = {
+  accepted: "success",
+  declined: "danger",
+  notified: "info",
+  pending: "warning",
+};
+
+export default function AttendeeMatchDetailPage(): React.ReactElement {
+  const { id: eventId, attendeeId } = useParams<{ id: string; attendeeId: string }>();
+  const { data: event, isLoading: eventLoading, isError } = useEvent(eventId);
+  const { data: adminAttendees = [], isLoading: attendeesLoading } = useAdminAttendees(eventId);
+  const { data: allMatches = [], isLoading: matchesLoading } = useAdminMatches(eventId);
+  const { mutate: updateMatch, isPending: isUpdating } = useUpdateAdminMatch(eventId);
+  const { mutate: deleteMatch, isPending: isDeleting } = useDeleteAdminMatch(eventId);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const isLoading = eventLoading || attendeesLoading || matchesLoading;
+
+  if (isLoading) {
+    return (
+      <div className='max-w-4xl mx-auto animate-pulse space-y-4'>
+        <div className='h-6 w-28 bg-black/5 rounded' />
+        <div className='h-10 w-1/2 bg-black/5 rounded' />
+        <div className='h-32 bg-black/5 rounded-xl' />
+        <div className='h-48 bg-black/5 rounded-xl' />
+      </div>
+    );
+  }
+
+  if (isError || !event) {
+    notFound();
+  }
+
+  // Find this attendee's entry
+  const entry = adminAttendees.find((e) => e.attendee.id === attendeeId);
+  if (!entry) {
+    notFound();
+  }
+
+  const { attendee, dreams, gives } = entry;
+
+  // Matches involving this attendee
+  const matches = allMatches.filter(
+    (m) => m.attendeeAId === attendeeId || m.attendeeBId === attendeeId,
+  );
+
+  function getMatchContext(m: Match) {
+    const isGiver = m.attendeeAId === attendeeId;
+    const otherId = isGiver ? m.attendeeBId : m.attendeeAId;
+    const otherEntry = adminAttendees.find((e) => e.attendee.id === otherId);
+
+    const giverEntry = adminAttendees.find((e) => e.attendee.id === m.attendeeAId);
+    const receiverEntry = adminAttendees.find((e) => e.attendee.id === m.attendeeBId);
+
+    const giveText = m.giveId
+      ? (giverEntry?.gives.find((g) => g.id === m.giveId)?.description ?? "—")
+      : "—";
+    const dreamText = m.dreamId
+      ? (receiverEntry?.dreams.find((d) => d.id === m.dreamId)?.description ?? "—")
+      : "—";
+
+    return { isGiver, otherEntry, giveText, dreamText };
+  }
+
+  return (
+    <div className='max-w-4xl mx-auto'>
+      {/* Back */}
+      <div className='mb-6'>
+        <Link
+          href={`/dashboard/events/${eventId}/matches`}
+          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+        >
+          ← Back to Match Panel
+        </Link>
+      </div>
+
+      {/* Attendee Header */}
+      <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
+            {attendee.name}
+          </h1>
+          <p className='text-sm text-muted-foreground mt-1'>{attendee.email}</p>
+          {attendee.invitedAt && (
+            <p className='text-xs text-muted-foreground/60 mt-0.5'>
+              Invited {format(new Date(attendee.invitedAt), "PPP")}
+            </p>
+          )}
+        </div>
+        {attendee.onboardingCompleted ? (
+          <Badge variant='success'>Joined</Badge>
+        ) : (
+          <Badge variant='warning'>Invited</Badge>
+        )}
+      </div>
+
+      <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mb-8'>
+        {/* Dreams */}
+        <div className='bg-white border border-border rounded-xl p-5'>
+          <h2 className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
+            Dreams
+          </h2>
+          {dreams.length === 0 ? (
+            <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+          ) : (
+            <div className='flex flex-wrap gap-1.5'>
+              {dreams.map((d) => (
+                <span
+                  key={d.id}
+                  className='inline-block text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100'
+                  title={d.description}
+                >
+                  {d.description.length > 55 ? d.description.slice(0, 55) + "…" : d.description}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Gives */}
+        <div className='bg-white border border-border rounded-xl p-5'>
+          <h2 className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
+            Gives
+          </h2>
+          {gives.length === 0 ? (
+            <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+          ) : (
+            <div className='flex flex-wrap gap-1.5'>
+              {gives.map((g) => (
+                <span
+                  key={g.id}
+                  className='inline-block text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100'
+                  title={g.description}
+                >
+                  {g.description.length > 55 ? g.description.slice(0, 55) + "…" : g.description}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Matches Table */}
+      <div className='bg-white border border-border rounded-xl'>
+        <div className='px-6 py-4 border-b border-border/60'>
+          <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground'>
+            Matches
+            {matches.length > 0 && (
+              <span className='ml-2 normal-case font-normal text-muted-foreground/60'>
+                ({matches.length})
+              </span>
+            )}
+          </h2>
+        </div>
+
+        {matches.length === 0 ? (
+          <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
+            <p className='text-sm italic'>No matches yet for this attendee.</p>
+          </div>
+        ) : (
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm'>
+              <thead>
+                <tr className='border-b border-border/60 bg-black/[0.01]'>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Role</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>With</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Give → Dream</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Status</th>
+                  <th className='px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Actions</th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-border/50'>
+                {matches.map((m) => {
+                  const { isGiver, otherEntry, giveText, dreamText } = getMatchContext(m);
+                  const isConfirmingDelete = confirmDeleteId === m.id;
+
+                  return (
+                    <tr key={m.id} className='hover:bg-black/[0.01] transition-colors'>
+                      {/* Role */}
+                      <td className='px-5 py-4 whitespace-nowrap'>
+                        {isGiver ? (
+                          <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700'>
+                            Giver
+                          </span>
+                        ) : (
+                          <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700'>
+                            Receiver
+                          </span>
+                        )}
+                      </td>
+
+                      {/* With */}
+                      <td className='px-5 py-4'>
+                        <p className='font-medium text-foreground text-sm'>
+                          {otherEntry?.attendee.name ?? "Unknown"}
+                        </p>
+                        <p className='text-xs text-muted-foreground'>
+                          {otherEntry?.attendee.email ?? ""}
+                        </p>
+                      </td>
+
+                      {/* Give → Dream */}
+                      <td className='px-5 py-4 max-w-xs'>
+                        <div className='flex items-start gap-1.5 flex-wrap'>
+                          <span className='inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100 max-w-[140px] truncate' title={giveText}>
+                            {giveText}
+                          </span>
+                          <ArrowRight size={12} className='text-muted-foreground shrink-0 mt-1' />
+                          <span className='inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 max-w-[140px] truncate' title={dreamText}>
+                            {dreamText}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className='px-5 py-4 whitespace-nowrap'>
+                        <Badge variant={STATUS_VARIANTS[m.status] ?? "warning"}>
+                          {m.status}
+                        </Badge>
+                      </td>
+
+                      {/* Actions */}
+                      <td className='px-5 py-4 whitespace-nowrap text-right'>
+                        {isConfirmingDelete ? (
+                          <div className='flex items-center justify-end gap-2'>
+                            <button
+                              type='button'
+                              onClick={() => setConfirmDeleteId(null)}
+                              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+                              disabled={isDeleting}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() =>
+                                deleteMatch(m.id, { onSuccess: () => setConfirmDeleteId(null) })
+                              }
+                              disabled={isDeleting}
+                              className='text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50'
+                            >
+                              {isDeleting ? "Removing…" : "Confirm"}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className='flex items-center justify-end gap-1'>
+                            {m.status !== "accepted" && (
+                              <button
+                                type='button'
+                                onClick={() => updateMatch({ matchId: m.id, status: "accepted" })}
+                                disabled={isUpdating}
+                                className='p-1.5 text-muted-foreground hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-40'
+                                title='Accept'
+                              >
+                                <Check size={15} />
+                              </button>
+                            )}
+                            {m.status !== "declined" && (
+                              <button
+                                type='button'
+                                onClick={() => updateMatch({ matchId: m.id, status: "declined" })}
+                                disabled={isUpdating}
+                                className='p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40'
+                                title='Reject'
+                              >
+                                <X size={15} />
+                              </button>
+                            )}
+                            {m.status !== "pending" && (
+                              <button
+                                type='button'
+                                onClick={() => updateMatch({ matchId: m.id, status: "pending" })}
+                                disabled={isUpdating}
+                                className='p-1.5 text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-lg transition-colors disabled:opacity-40'
+                                title='Reset to pending'
+                              >
+                                <RotateCcw size={14} />
+                              </button>
+                            )}
+                            <button
+                              type='button'
+                              onClick={() => setConfirmDeleteId(m.id)}
+                              className='p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-0.5'
+                              title='Delete match'
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

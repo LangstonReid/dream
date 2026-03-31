@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { eventsService, matchesService } from '@/lib/services';
 import type { ApiResponse } from '@/types';
 import type { Match } from '@/types/entities';
-import type { DbAttendee, DbMatch } from '@/types/database';
+import type { DbMatch } from '@/types/database';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -40,56 +40,75 @@ export async function POST(
     );
   }
 
-  const body = (await request.json()) as {
-    attendeeAId: string;
-    attendeeBId: string;
-    direction: string;
-  };
+  const body = (await request.json()) as { giveId: string; dreamId: string };
 
-  if (!body.attendeeAId || !body.attendeeBId || !body.direction) {
+  if (!body.giveId || !body.dreamId) {
     return NextResponse.json(
-      { data: null, success: false, message: 'attendeeAId, attendeeBId and direction are required' },
+      { data: null, success: false, message: 'giveId and dreamId are required' },
       { status: 400 }
     );
   }
 
-  if (body.attendeeAId === body.attendeeBId) {
+  // Fetch the give to get the giver attendee
+  const { data: giveRow, error: giveError } = await supabase
+    .from('gives')
+    .select('id, attendee_id, event_id')
+    .eq('id', body.giveId)
+    .eq('event_id', eventId)
+    .single();
+
+  if (giveError || !giveRow) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Give not found in this event.' },
+      { status: 400 }
+    );
+  }
+
+  // Fetch the dream to get the receiver attendee
+  const { data: dreamRow, error: dreamError } = await supabase
+    .from('dreams')
+    .select('id, attendee_id, event_id')
+    .eq('id', body.dreamId)
+    .eq('event_id', eventId)
+    .single();
+
+  if (dreamError || !dreamRow) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Dream not found in this event.' },
+      { status: 400 }
+    );
+  }
+
+  const attendeeAId = giveRow.attendee_id as string;
+  const attendeeBId = dreamRow.attendee_id as string;
+
+  if (!attendeeAId || !attendeeBId) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Give and Dream must belong to attendees.' },
+      { status: 400 }
+    );
+  }
+
+  if (attendeeAId === attendeeBId) {
     return NextResponse.json(
       { data: null, success: false, message: 'Giver and Receiver must be different attendees.' },
       { status: 400 }
     );
   }
 
-  // Validate both attendees belong to this event
-  const { data: attendeeRows } = await supabase
-    .from('event_attendees')
-    .select('id')
-    .eq('event_id', eventId)
-    .in('id', [body.attendeeAId, body.attendeeBId])
-    .returns<Pick<DbAttendee, 'id'>[]>();
-
-  if (!attendeeRows || attendeeRows.length < 2) {
-    return NextResponse.json(
-      { data: null, success: false, message: 'One or both attendees not found in this event.' },
-      { status: 400 }
-    );
-  }
-
-  // Duplicate check: same pair (either order), non-deleted
+  // Duplicate check: same give+dream pair already matched (non-deleted)
   const { data: existingMatches } = await supabase
     .from('matches')
     .select('id')
     .eq('event_id', eventId)
+    .eq('give_id', body.giveId)
+    .eq('dream_id', body.dreamId)
     .neq('status', 'deleted')
-    .or(
-      `and(attendee_a_id.eq.${body.attendeeAId},attendee_b_id.eq.${body.attendeeBId}),` +
-      `and(attendee_a_id.eq.${body.attendeeBId},attendee_b_id.eq.${body.attendeeAId})`
-    )
     .returns<Pick<DbMatch, 'id'>[]>();
 
   if (existingMatches && existingMatches.length > 0) {
     return NextResponse.json(
-      { data: null, success: false, message: 'A match between these attendees already exists.' },
+      { data: null, success: false, message: 'A match for this Give and Dream already exists.' },
       { status: 409 }
     );
   }
@@ -97,9 +116,11 @@ export async function POST(
   const { data, error } = await matchesService.createAttendeeMatch(supabase, {
     eventId,
     tenantId: event.tenantId,
-    attendeeAId: body.attendeeAId,
-    attendeeBId: body.attendeeBId,
-    direction: body.direction as 'a_gives_b' | 'b_gives_a',
+    attendeeAId,
+    attendeeBId,
+    direction: 'a_gives_b',
+    giveId: body.giveId,
+    dreamId: body.dreamId,
   });
 
   if (error || !data) {

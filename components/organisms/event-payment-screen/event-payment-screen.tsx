@@ -209,7 +209,7 @@ export function EventPaymentScreen({ event }: EventPaymentScreenProps): React.Re
   };
 
   const handleBack = () => {
-    router.push('/dashboard/events');
+    router.push('/dashboard');
   };
 
   return (

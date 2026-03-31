@@ -10,7 +10,6 @@ import {
   ArrowLeftRight,
   Activity,
   LayoutGrid,
-  Calendar,
   Layers,
   Plus,
 } from "lucide-react";
@@ -61,11 +60,6 @@ function buildEventNav(eventId: string): NavItem[] {
 /** Top-level nav items always visible */
 const TOP_NAV: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: <LayoutGrid size={17} /> },
-  {
-    label: "All Events",
-    href: "/dashboard/events",
-    icon: <Calendar size={17} />,
-  },
 ];
 
 export function DashboardSidebar({

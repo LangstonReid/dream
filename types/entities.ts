@@ -57,6 +57,7 @@ export interface Event {
   eventDate: string | null;
   location: string | null;
   paymentCompleted: boolean;
+  attendeeCount: number;
 }
 
 export interface Dream {
@@ -295,6 +296,7 @@ export const toEvent = (db: DbEvent): Event => ({
   eventDate: db.event_date ?? null,
   location: db.location ?? null,
   paymentCompleted: db.payment_completed ?? false,
+  attendeeCount: 0,
 });
 
 export const toDream = (db: DbDream): Dream => ({

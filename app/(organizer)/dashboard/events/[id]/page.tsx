@@ -27,7 +27,7 @@ export default function EventDetailPage(): React.ReactElement {
 
   function handleDelete() {
     deleteEvent(id, {
-      onSuccess: () => router.push('/dashboard/events'),
+      onSuccess: () => router.push('/dashboard'),
     });
   }
 
@@ -58,7 +58,7 @@ export default function EventDetailPage(): React.ReactElement {
       {/* ── Breadcrumbs ────────────────────────────────────────────────── */}
       <div className='mb-5'>
         <Link
-          href='/dashboard/events'
+          href='/dashboard'
           className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
         >
           ← Back to Events

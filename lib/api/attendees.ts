@@ -24,6 +24,11 @@ export const attendeesApi = {
       method: 'POST',
     }),
 
+  remove: (eventId: string, attendeeId: string) =>
+    apiFetch<null>(`/api/events/${eventId}/attendees/${attendeeId}`, {
+      method: 'DELETE',
+    }),
+
   bulkAdd: (eventId: string, attendees: { name: string; email: string }[]) =>
     apiFetch<{ added: number; skipped: number; total: number }>(
       `/api/events/${eventId}/attendees/bulk`,

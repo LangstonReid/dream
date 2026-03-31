@@ -6,7 +6,7 @@ import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
-import { UserPlus, Users, RefreshCw, Upload } from "lucide-react";
+import { UserPlus, Users, RefreshCw, Upload, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/atoms/button";
 import { Badge } from "@/components/atoms/badge";
@@ -14,16 +14,18 @@ import { AddAttendeeModal } from "@/components/organisms/add-attendee-modal/add-
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
 import { AttendeeDetailModal } from "@/components/organisms/attendee-detail-modal/attendee-detail-modal";
 import { useEvent } from "@/lib/hooks/use-events";
-import { useAttendees, useResendInvite } from "@/lib/hooks/use-attendees";
+import { useAttendees, useResendInvite, useDeleteAttendee } from "@/lib/hooks/use-attendees";
 
 export default function EventMembersPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const { data: event, isLoading: eventLoading, isError } = useEvent(id);
   const { data: attendees = [], isLoading: attendeesLoading } = useAttendees(id);
   const resendInvite = useResendInvite(id);
+  const { mutate: deleteAttendee, isPending: isDeleting } = useDeleteAttendee(id);
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [managingAttendeeId, setManagingAttendeeId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
   const handleResend = async (attendeeId: string, email: string) => {
     try {
@@ -129,43 +131,78 @@ export default function EventMembersPage(): React.ReactElement {
                 </tr>
               </thead>
               <tbody className='divide-y divide-border/50'>
-                {attendees.map((a) => (
-                  <tr key={a.id} className='hover:bg-black/[0.02] transition-colors'>
-                    <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
-                    <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
-                    <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>
-                    <td className='px-6 py-4'>
-                      {a.onboardingCompleted ? (
-                        <Badge variant='success'>Joined</Badge>
-                      ) : (
-                        <Badge variant='warning'>Invited</Badge>
-                      )}
-                    </td>
-                    <td className='px-6 py-4 text-right'>
-                      <div className='flex items-center justify-end gap-2'>
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          onClick={() => setManagingAttendeeId(a.id)}
-                        >
-                          Manage
-                        </Button>
-                        {!a.onboardingCompleted && (
-                          <Button
-                            variant='outline'
-                            size='sm'
-                            className='flex items-center gap-1.5'
-                            disabled={resendInvite.isPending}
-                            onClick={() => handleResend(a.id, a.email)}
-                          >
-                            <RefreshCw size={13} />
-                            Resend
-                          </Button>
+                {attendees.map((a) => {
+                  const isConfirming = confirmingDeleteId === a.id;
+                  const isDeletingThis = isDeleting && isConfirming;
+                  return (
+                    <tr key={a.id} className='group hover:bg-black/[0.02] transition-colors'>
+                      <td className='px-6 py-4 font-medium text-foreground'>{a.name}</td>
+                      <td className='px-6 py-4 text-muted-foreground'>{a.email}</td>
+                      <td className='px-6 py-4 text-muted-foreground'>{format(new Date(a.invitedAt), 'PPP')}</td>
+                      <td className='px-6 py-4'>
+                        {a.onboardingCompleted ? (
+                          <Badge variant='success'>Joined</Badge>
+                        ) : (
+                          <Badge variant='warning'>Invited</Badge>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className='px-6 py-4 text-right'>
+                        <div className='flex items-center justify-end gap-2'>
+                          {isConfirming ? (
+                            <>
+                              <button
+                                type='button'
+                                onClick={() => setConfirmingDeleteId(null)}
+                                className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+                                disabled={isDeletingThis}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type='button'
+                                onClick={() => deleteAttendee(a.id, { onSuccess: () => setConfirmingDeleteId(null) })}
+                                disabled={isDeletingThis}
+                                className='text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50'
+                              >
+                                {isDeletingThis ? 'Removing…' : 'Confirm Remove'}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                variant='outline'
+                                size='sm'
+                                onClick={() => setManagingAttendeeId(a.id)}
+                              >
+                                Manage
+                              </Button>
+                              {!a.onboardingCompleted && (
+                                <Button
+                                  variant='outline'
+                                  size='sm'
+                                  className='flex items-center gap-1.5'
+                                  disabled={resendInvite.isPending}
+                                  onClick={() => handleResend(a.id, a.email)}
+                                >
+                                  <RefreshCw size={13} />
+                                  Resend
+                                </Button>
+                              )}
+                              <button
+                                type='button'
+                                onClick={() => setConfirmingDeleteId(a.id)}
+                                className='text-muted-foreground hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100'
+                                title='Remove attendee'
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

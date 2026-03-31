@@ -90,6 +90,8 @@ export const matchesService = {
         attendee_b_id: input.attendeeBId,
         direction: input.direction,
         status: 'pending',
+        give_id: input.giveId ?? null,
+        dream_id: input.dreamId ?? null,
       })
       .select()
       .single<DbMatch>();

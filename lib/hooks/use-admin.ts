@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import type { AttendeeWithDetails, Match, MatchStatus } from '@/types/entities';
 import type { ApiResponse } from '@/types';
-import type { MatchDirection } from '@/types/entities';
 
 // ─── Admin Attendees (with dreams + gives) ────────────────────────────────────
 
@@ -41,9 +40,8 @@ export function useAdminMatches(eventId: string | undefined) {
 // ─── Create Attendee Match ────────────────────────────────────────────────────
 
 interface CreateAttendeeMatchBody {
-  attendeeAId: string;
-  attendeeBId: string;
-  direction: MatchDirection;
+  giveId: string;
+  dreamId: string;
 }
 
 // ─── Update Admin Match Status ────────────────────────────────────────────────

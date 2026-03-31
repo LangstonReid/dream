@@ -1,18 +1,41 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
-import { Heart } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useGivesByEvent } from "@/lib/hooks/use-gives";
+import { useAttendees } from "@/lib/hooks/use-attendees";
 
 export default function EventGivesPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const { data: event, isLoading: eventLoading, isError } = useEvent(id);
   const { data: gives = [], isLoading: givesLoading } = useGivesByEvent(id);
+  const { data: attendees = [] } = useAttendees(id);
+  const [search, setSearch] = useState("");
+
+  const attendeeMap = useMemo(
+    () => Object.fromEntries(attendees.map((a) => [a.id, a])),
+    [attendees],
+  );
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return gives;
+    const q = search.toLowerCase();
+    return gives.filter((g) => {
+      const attendee = g.attendeeId ? attendeeMap[g.attendeeId] : null;
+      return (
+        g.description.toLowerCase().includes(q) ||
+        (g.category ?? "").toLowerCase().includes(q) ||
+        (attendee?.name ?? "").toLowerCase().includes(q) ||
+        (attendee?.email ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [gives, search, attendeeMap]);
 
   if (eventLoading || givesLoading) {
     return (
@@ -46,53 +69,92 @@ export default function EventGivesPage(): React.ReactElement {
           <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>Gives</h1>
           <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
         </div>
+        <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+          <Heart size={15} className='text-primary/60' />
+          <span><span className='font-semibold text-foreground'>{gives.length}</span> total</span>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className='flex items-center gap-2 mb-6 text-sm text-muted-foreground'>
-        <Heart size={15} className='text-primary/60' />
-        <span>
-          <span className='font-semibold text-foreground'>{gives.length}</span> total
-        </span>
+      {/* Search */}
+      <div className='relative mb-4'>
+        <Search size={15} className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground' />
+        <input
+          type='text'
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder='Search by attendee, description, or category…'
+          className='w-full pl-9 pr-4 py-2.5 text-sm border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors'
+        />
       </div>
 
-      {/* List */}
+      {/* Table */}
       <div className='bg-white border border-border rounded-xl'>
         {gives.length === 0 ? (
           <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
             <Heart size={32} className='opacity-30' />
             <p className='text-sm italic'>No gives yet.</p>
-            <p className='text-xs text-muted-foreground'>
-              Attendees will see their gives here once they complete onboarding.
-            </p>
+            <p className='text-xs'>Attendees will see their gives here once they complete onboarding.</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className='flex flex-col items-center justify-center py-12 text-muted-foreground gap-2'>
+            <p className='text-sm italic'>No gives match your search.</p>
           </div>
         ) : (
-          <div className='divide-y divide-border/50'>
-            {gives.map((give) => (
-              <div key={give.id} className='px-6 py-4'>
-                <p className='text-sm text-foreground leading-relaxed mb-2'>
-                  {give.description}
-                </p>
-                <div className='flex flex-wrap items-center gap-2'>
-                  {give.category && (
-                    <Badge variant='primary' className='text-[10px]'>
-                      {give.category}
-                    </Badge>
-                  )}
-                  {give.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                  <span className='text-xs text-muted-foreground ml-auto'>
-                    {format(new Date(give.createdAt), 'PPP')}
-                  </span>
-                </div>
-              </div>
-            ))}
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm'>
+              <thead>
+                <tr className='border-b border-border bg-black/[0.01]'>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Attendee</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Give</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Category</th>
+                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Tags</th>
+                  <th className='text-right px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Date</th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-border/50'>
+                {filtered.map((give) => {
+                  const attendee = give.attendeeId ? attendeeMap[give.attendeeId] : null;
+                  return (
+                    <tr key={give.id} className='hover:bg-black/[0.01] transition-colors'>
+                      <td className='px-5 py-3.5 whitespace-nowrap'>
+                        {attendee ? (
+                          <div>
+                            <p className='font-medium text-foreground text-sm'>{attendee.name}</p>
+                            <p className='text-xs text-muted-foreground'>{attendee.email}</p>
+                          </div>
+                        ) : (
+                          <span className='text-xs text-muted-foreground/50 italic'>Unknown</span>
+                        )}
+                      </td>
+                      <td className='px-5 py-3.5 max-w-xs'>
+                        <p className='text-sm text-foreground leading-relaxed'>{give.description}</p>
+                      </td>
+                      <td className='px-5 py-3.5 whitespace-nowrap'>
+                        {give.category ? (
+                          <Badge variant='primary' className='text-[10px]'>{give.category}</Badge>
+                        ) : (
+                          <span className='text-xs text-muted-foreground/40'>—</span>
+                        )}
+                      </td>
+                      <td className='px-5 py-3.5'>
+                        <div className='flex flex-wrap gap-1'>
+                          {give.tags.length === 0 ? (
+                            <span className='text-xs text-muted-foreground/40'>—</span>
+                          ) : give.tags.map((tag) => (
+                            <span key={tag} className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className='px-5 py-3.5 text-right whitespace-nowrap text-xs text-muted-foreground'>
+                        {format(new Date(give.createdAt), 'MMM d, yyyy')}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

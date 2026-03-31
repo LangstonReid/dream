@@ -3,29 +3,21 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
-import { Search, Zap, ArrowRight } from "lucide-react";
+import { Search, Zap } from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { CreateMatchModal } from "@/components/organisms/create-match-modal/create-match-modal";
-import { MatchDetailPanel } from "@/components/organisms/match-detail-panel/match-detail-panel";
 import { useEvent } from "@/lib/hooks/use-events";
-import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useAdminAttendees, useAdminMatches } from "@/lib/hooks/use-admin";
 
 export default function AdminPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const { data: event, isLoading: eventLoading, isError } = useEvent(id);
-  const { data: attendees = [] } = useAttendees(id);
-  const { data: adminAttendees = [], isLoading: attendeesLoading } =
-    useAdminAttendees(id);
+  const { data: adminAttendees = [], isLoading: attendeesLoading } = useAdminAttendees(id);
   const { data: existingMatches = [] } = useAdminMatches(id);
   const [search, setSearch] = useState("");
   const [matchOpen, setMatchOpen] = useState(false);
-  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
-
-  const selectedMatch =
-    existingMatches.find((m) => m.id === selectedMatchId) ?? null;
 
   const filtered = useMemo(() => {
     if (!search.trim()) return adminAttendees;
@@ -53,6 +45,10 @@ export default function AdminPage(): React.ReactElement {
     notFound();
   }
 
+  const hasGivesOrDreams = adminAttendees.some(
+    (e) => e.gives.length > 0 || e.dreams.length > 0,
+  );
+
   return (
     <div className='max-w-5xl mx-auto'>
       {/* Back */}
@@ -77,81 +73,12 @@ export default function AdminPage(): React.ReactElement {
           variant='primary'
           onClick={() => setMatchOpen(true)}
           className='flex items-center gap-2'
-          disabled={attendees.length < 2}
+          disabled={adminAttendees.length < 2 || !hasGivesOrDreams}
         >
           <Zap size={16} />
           Create Match
         </Button>
       </div>
-
-      {/* Matches Section */}
-      <section className='mb-10'>
-        <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
-          Manual Matches
-          {existingMatches.length > 0 && (
-            <span className='ml-2 normal-case font-normal text-muted-foreground/60'>
-              ({existingMatches.length})
-            </span>
-          )}
-        </h2>
-
-        {existingMatches.length === 0 ? (
-          <div className='bg-white border border-border rounded-xl px-6 py-8 text-center text-muted-foreground'>
-            <p className='text-sm italic'>
-              No matches created yet. Use "Create Match" to pair attendees.
-            </p>
-          </div>
-        ) : (
-          <div className='bg-white border border-border rounded-xl divide-y divide-border/60'>
-            {existingMatches.map((match) => {
-              const giver = attendees.find((a) => a.id === match?.attendeeAId);
-              const receiver = attendees.find(
-                (a) => a.id === match?.attendeeBId,
-              );
-              const isSelected = selectedMatchId === match.id;
-              return (
-                <div
-                  key={match.id}
-                  onClick={() => setSelectedMatchId(match.id)}
-                  className={[
-                    "flex items-center justify-between px-5 py-3 gap-4 cursor-pointer transition-colors",
-                    isSelected ? "bg-primary/5" : "hover:bg-black/[0.02]",
-                  ].join(" ")}
-                >
-                  <div className='flex items-center gap-2 text-sm min-w-0'>
-                    <span className='font-medium text-foreground truncate'>
-                      {giver?.name ?? match?.attendeeAId}
-                    </span>
-                    <ArrowRight
-                      size={14}
-                      className='text-muted-foreground shrink-0'
-                    />
-                    <span className='font-medium text-foreground truncate'>
-                      {receiver?.name ?? match?.attendeeBId}
-                    </span>
-                  </div>
-                  <div className='flex items-center gap-2 shrink-0'>
-                    <Badge
-                      variant={
-                        match.status === "accepted"
-                          ? "success"
-                          : match.status === "declined"
-                            ? "danger"
-                            : match.status === "notified"
-                              ? "info"
-                              : "warning"
-                      }
-                    >
-                      {match.status}
-                    </Badge>
-                    <span className='text-xs text-muted-foreground'>→</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
 
       {/* Search */}
       <div className='relative mb-6'>
@@ -181,98 +108,96 @@ export default function AdminPage(): React.ReactElement {
         </div>
       ) : (
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-          {filtered.map(({ attendee, dreams, gives }) => (
-            <div
-              key={attendee.id}
-              className='bg-white border border-border rounded-xl p-5 space-y-3'
-            >
-              {/* Attendee header */}
-              <div className='flex items-start justify-between gap-2'>
-                <div>
-                  <p className='font-semibold text-foreground'>
-                    {attendee.name}
-                  </p>
-                  <p className='text-xs text-muted-foreground'>
-                    {attendee.email}
-                  </p>
+          {filtered.map(({ attendee, dreams, gives }) => {
+            const matchCount = existingMatches.filter(
+              (m) => m.attendeeAId === attendee.id || m.attendeeBId === attendee.id,
+            ).length;
+
+            return (
+              <Link
+                key={attendee.id}
+                href={`/dashboard/events/${id}/matches/${attendee.id}`}
+                className='block bg-white border border-border rounded-xl p-5 space-y-3 hover:border-primary/40 hover:shadow-sm transition-all cursor-pointer'
+              >
+                {/* Attendee header */}
+                <div className='flex items-start justify-between gap-2'>
+                  <div>
+                    <p className='font-semibold text-foreground'>{attendee.name}</p>
+                    <p className='text-xs text-muted-foreground'>{attendee.email}</p>
+                  </div>
+                  <div className='flex items-center gap-2 shrink-0'>
+                    {matchCount > 0 && (
+                      <span className='text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium'>
+                        {matchCount} match{matchCount !== 1 ? "es" : ""}
+                      </span>
+                    )}
+                    {attendee.onboardingCompleted ? (
+                      <Badge variant='success'>Joined</Badge>
+                    ) : (
+                      <Badge variant='warning'>Invited</Badge>
+                    )}
+                  </div>
                 </div>
-                {attendee.onboardingCompleted ? (
-                  <Badge variant='success'>Joined</Badge>
-                ) : (
-                  <Badge variant='warning'>Invited</Badge>
-                )}
-              </div>
 
-              {/* Dreams */}
-              <div>
-                <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5'>
-                  Dreams
-                </p>
-                {dreams.length === 0 ? (
-                  <p className='text-xs text-muted-foreground/60 italic'>
-                    None yet
+                {/* Dreams */}
+                <div>
+                  <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5'>
+                    Dreams
                   </p>
-                ) : (
-                  <div className='flex flex-wrap gap-1.5'>
-                    {dreams.map((d) => (
-                      <span
-                        key={d.id}
-                        className='inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100'
-                        title={d.description}
-                      >
-                        {d.description.length > 40
-                          ? d.description.slice(0, 40) + "…"
-                          : d.description}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+                  {dreams.length === 0 ? (
+                    <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+                  ) : (
+                    <div className='flex flex-wrap gap-1.5'>
+                      {dreams.map((d) => (
+                        <span
+                          key={d.id}
+                          className='inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100'
+                          title={d.description}
+                        >
+                          {d.description.length > 40
+                            ? d.description.slice(0, 40) + "…"
+                            : d.description}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-              {/* Gives */}
-              <div>
-                <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5'>
-                  Gives
-                </p>
-                {gives.length === 0 ? (
-                  <p className='text-xs text-muted-foreground/60 italic'>
-                    None yet
+                {/* Gives */}
+                <div>
+                  <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5'>
+                    Gives
                   </p>
-                ) : (
-                  <div className='flex flex-wrap gap-1.5'>
-                    {gives.map((g) => (
-                      <span
-                        key={g.id}
-                        className='inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100'
-                        title={g.description}
-                      >
-                        {g.description.length > 40
-                          ? g.description.slice(0, 40) + "…"
-                          : g.description}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
+                  {gives.length === 0 ? (
+                    <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+                  ) : (
+                    <div className='flex flex-wrap gap-1.5'>
+                      {gives.map((g) => (
+                        <span
+                          key={g.id}
+                          className='inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100'
+                          title={g.description}
+                        >
+                          {g.description.length > 40
+                            ? g.description.slice(0, 40) + "…"
+                            : g.description}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
         </div>
       )}
 
       <CreateMatchModal
         eventId={id}
-        attendees={attendees}
+        adminAttendees={adminAttendees}
         existingMatches={existingMatches}
         isOpen={matchOpen}
         onClose={() => setMatchOpen(false)}
-      />
-
-      <MatchDetailPanel
-        match={selectedMatch}
-        attendees={attendees}
-        eventId={id}
-        onClose={() => setSelectedMatchId(null)}
-        onDeleted={() => setSelectedMatchId(null)}
       />
     </div>
   );

@@ -4,7 +4,8 @@ import { Sparkles, Heart, ExternalLink, Mail, Briefcase } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { Avatar } from '@/components/atoms/avatar';
 import { Badge } from '@/components/atoms/badge';
-import type { DbAttendee, DbAttendeeProfile, DbDream, DbGive } from '@/types/database';
+import { AttendeeMatchCard } from '@/components/organisms/attendee-match-card/attendee-match-card';
+import type { DbAttendee, DbAttendeeProfile, DbDream, DbGive, DbMatch } from '@/types/database';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -37,7 +38,7 @@ export default async function AttendeeDashboardPage({
   }
 
   // Fetch all data in parallel
-  const [profileRes, eventRes, dreamsRes, givesRes] = await Promise.all([
+  const [profileRes, eventRes, dreamsRes, givesRes, matchesRes] = await Promise.all([
     admin
       .from('attendee_profiles')
       .select('*')
@@ -60,17 +61,54 @@ export default async function AttendeeDashboardPage({
       .eq('attendee_id', attendee.id)
       .order('created_at', { ascending: true })
       .returns<DbGive[]>(),
+    admin
+      .from('matches')
+      .select('*')
+      .eq('event_id', eventId)
+      .or(`attendee_a_id.eq.${attendee.id},attendee_b_id.eq.${attendee.id}`)
+      .neq('status', 'deleted')
+      .order('created_at', { ascending: false })
+      .returns<DbMatch[]>(),
   ]);
 
   const profile = profileRes.data;
   const event = eventRes.data;
   const dreams = dreamsRes.data ?? [];
   const gives = givesRes.data ?? [];
+  const matches = matchesRes.data ?? [];
 
   const displayName = profile?.full_name ?? attendee.name;
   const occupation = profile?.occupation
     ? profile.occupation.replace(/_/g, ' ')
     : null;
+
+  // Fetch the matched attendee's info for each match
+  const matchedProfiles = await Promise.all(
+    matches.map(async (m) => {
+      const otherId =
+        m.attendee_a_id === attendee.id ? m.attendee_b_id : m.attendee_a_id;
+      if (!otherId) return { matchId: m.id, otherAttendee: null, otherProfile: null };
+
+      const [otherAttendeeRes, otherProfileRes] = await Promise.all([
+        admin
+          .from('event_attendees')
+          .select('name, email')
+          .eq('id', otherId)
+          .single<Pick<DbAttendee, 'name' | 'email'>>(),
+        admin
+          .from('attendee_profiles')
+          .select('full_name, photo_url, occupation')
+          .eq('attendee_id', otherId)
+          .maybeSingle<Pick<DbAttendeeProfile, 'full_name' | 'photo_url' | 'occupation'>>(),
+      ]);
+
+      return {
+        matchId: m.id,
+        otherAttendee: otherAttendeeRes.data,
+        otherProfile: otherProfileRes.data,
+      };
+    })
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -79,7 +117,20 @@ export default async function AttendeeDashboardPage({
       <div className="border-b border-border/50 bg-background">
         <div className="max-w-5xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <span className="text-sm font-bold text-foreground tracking-tight">Dream</span>
-          <span className="text-xs text-muted-foreground">Your Dashboard</span>
+          <div className="flex items-center gap-2.5">
+            {profile?.photo_url ? (
+              <img
+                src={profile.photo_url}
+                alt={displayName}
+                className="w-7 h-7 rounded-full object-cover border border-border/50"
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-full overflow-hidden shrink-0">
+                <Avatar email={attendee.email} size="sm" className="w-full h-full" />
+              </div>
+            )}
+            <span className="text-sm font-medium text-foreground">{displayName}</span>
+          </div>
         </div>
       </div>
 
@@ -253,19 +304,53 @@ export default async function AttendeeDashboardPage({
           <div className="px-5 py-4 border-b border-border/60 flex items-center gap-2">
             <span className="text-primary text-sm leading-none">✦</span>
             <h2 className="text-sm font-semibold text-foreground">Matches</h2>
-            <span className="ml-auto text-[10px] font-medium text-muted-foreground/50 bg-black/[0.04] border border-black/[0.08] px-2 py-0.5 rounded-full uppercase tracking-wider">
-              Coming soon
-            </span>
+            {matches.length > 0 && (
+              <span className="ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full">
+                {matches.length}
+              </span>
+            )}
           </div>
-          <div className="px-6 py-12 text-center">
-            <div className="w-12 h-12 rounded-xl bg-primary/[0.08] border border-primary/10 flex items-center justify-center mx-auto mb-4">
-              <span className="text-primary text-xl leading-none">✦</span>
-            </div>
-            <p className="text-sm font-medium text-foreground mb-1.5">Your matches will appear here</p>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-              Once the organizer reviews all submissions and confirms the pairings,
-              your matches with other attendees will be revealed here.
-            </p>
+
+          <div className="p-5">
+            {/* Event group heading */}
+            {event?.name && (
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-4">
+                {event.name}
+              </p>
+            )}
+
+            {matches.length === 0 ? (
+              <div className="py-10 text-center">
+                <p className="text-sm text-muted-foreground">
+                  No matches yet. Check back soon — your organizer is working on it.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {matches.map((m, i) => {
+                  const isGiver =
+                    (m.attendee_a_id === attendee.id && m.direction === 'a_gives_b') ||
+                    (m.attendee_b_id === attendee.id && m.direction === 'b_gives_a');
+                  const prof = matchedProfiles[i];
+                  return (
+                    <AttendeeMatchCard
+                      key={m.id}
+                      matchId={m.id}
+                      eventId={eventId}
+                      token={token}
+                      role={isGiver ? 'giver' : 'receiver'}
+                      status={m.status}
+                      otherName={
+                        prof.otherProfile?.full_name ?? prof.otherAttendee?.name ?? 'Unknown'
+                      }
+                      otherEmail={prof.otherAttendee?.email ?? ''}
+                      otherPhotoUrl={prof.otherProfile?.photo_url ?? null}
+                      otherOccupation={prof.otherProfile?.occupation ?? null}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

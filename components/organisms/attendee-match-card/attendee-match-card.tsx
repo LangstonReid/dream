@@ -31,16 +31,13 @@ export function AttendeeMatchCard({
 }: AttendeeMatchCardProps): React.ReactElement {
   const isGiver = role === "giver";
 
-  // Email copy state
   const [emailCopied, setEmailCopied] = useState(false);
-
-  // AI draft state
   const [draft, setDraft] = useState<string | null>(null);
   const [draftLoading, setDraftLoading] = useState(true);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftCopied, setDraftCopied] = useState(false);
 
-  // Load AI draft on mount
+  // Load draft — server caches in DB so repeat calls return instantly
   useEffect(() => {
     let cancelled = false;
     setDraftLoading(true);
@@ -64,19 +61,16 @@ export function AttendeeMatchCard({
         }
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled)
           setDraftError(
             "Draft could not be generated at this time. You can still reach out using the email address above."
           );
-        }
       })
       .finally(() => {
         if (!cancelled) setDraftLoading(false);
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [matchId, eventId, token]);
 
   function copyEmail() {
@@ -96,154 +90,134 @@ export function AttendeeMatchCard({
 
   // Visual treatment
   const cardBorder = isGiver ? "border-orange-200" : "border-blue-200";
-  const cardBg = isGiver ? "bg-orange-50/40" : "bg-blue-50/40";
-  const roleColor = isGiver ? "text-orange-600" : "text-blue-600";
-  const roleBg = isGiver ? "bg-orange-100" : "bg-blue-100";
-  const roleIcon = isGiver ? (
-    <Gift size={12} className="shrink-0" />
-  ) : (
-    <Star size={12} className="shrink-0" />
-  );
+  const cardBg = isGiver ? "bg-gradient-to-br from-orange-50/60 to-amber-50/40" : "bg-gradient-to-br from-blue-50/60 to-indigo-50/40";
+  const roleColor = isGiver ? "text-orange-700" : "text-blue-700";
+  const roleBg = isGiver ? "bg-orange-100 border-orange-200" : "bg-blue-100 border-blue-200";
   const roleLabel = isGiver ? "You are giving" : "You are receiving";
+  const roleIcon = isGiver ? <Gift size={11} className="shrink-0" /> : <Star size={11} className="shrink-0" />;
 
   return (
-    <div
-      className={[
-        "rounded-2xl border p-5 space-y-4",
-        cardBorder,
-        cardBg,
-      ].join(" ")}
-    >
-      {/* Role badge */}
-      <div className="flex items-center gap-1.5">
-        <span
-          className={[
-            "inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full",
-            roleColor,
-            roleBg,
-          ].join(" ")}
-        >
+    <div className={["rounded-2xl border-2 overflow-hidden shadow-sm", cardBorder, cardBg].join(" ")}>
+
+      {/* Role stripe */}
+      <div className={["flex items-center gap-2 px-5 py-3 border-b", isGiver ? "border-orange-200/60" : "border-blue-200/60"].join(" ")}>
+        <span className={["inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border tracking-wide uppercase", roleColor, roleBg].join(" ")}>
           {roleIcon}
           {roleLabel}
         </span>
       </div>
 
-      {/* Matched person */}
-      <div className="flex items-start gap-4">
-        {/* Photo */}
-        <div className="shrink-0">
-          {otherPhotoUrl ? (
-            <img
-              src={otherPhotoUrl}
-              alt={otherName}
-              className="w-14 h-14 rounded-xl object-cover border border-border/50"
-            />
-          ) : (
-            <div className="w-14 h-14 rounded-xl overflow-hidden">
-              <Avatar email={otherEmail} size="lg" className="w-full h-full" />
-            </div>
-          )}
-        </div>
+      <div className="p-5 space-y-4">
 
-        {/* Name + email */}
-        <div className="flex-1 min-w-0 space-y-1.5">
-          <div>
-            <p className="font-semibold text-foreground leading-tight">{otherName}</p>
-            {otherOccupation && (
-              <p className="text-xs text-muted-foreground capitalize mt-0.5">
-                {otherOccupation.replace(/_/g, " ")}
-              </p>
+        {/* Matched person */}
+        <div className="flex items-start gap-4">
+          {/* Avatar */}
+          <div className="shrink-0">
+            {otherPhotoUrl ? (
+              <img
+                src={otherPhotoUrl}
+                alt={otherName}
+                className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-white shadow">
+                <Avatar email={otherEmail} size="lg" className="w-full h-full" />
+              </div>
             )}
           </div>
 
-          {/* Email row */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <a
-              href={`mailto:${otherEmail}`}
-              className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-            >
-              <Mail size={11} className="shrink-0" />
-              {otherEmail}
-            </a>
+          {/* Info */}
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <div>
+              <p className="font-bold text-foreground text-base leading-tight">{otherName}</p>
+              {otherOccupation && (
+                <p className="text-xs text-muted-foreground capitalize mt-0.5">
+                  {otherOccupation.replace(/_/g, " ")}
+                </p>
+              )}
+            </div>
+
+            {/* Email row */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href={`mailto:${otherEmail}`}
+                className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
+              >
+                <Mail size={11} className="shrink-0" />
+                {otherEmail}
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                title="Copy email"
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {emailCopied ? (
+                  <Check size={12} className="text-green-500" />
+                ) : (
+                  <Copy size={12} />
+                )}
+              </button>
+            </div>
+            {emailCopied && (
+              <p className="text-[11px] text-green-600 font-semibold">Email copied!</p>
+            )}
+          </div>
+        </div>
+
+        {/* Suggested intro section */}
+        <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
+            Suggested Intro
+          </p>
+
+          {draftLoading ? (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-3 bg-black/[0.07] rounded w-full" />
+              <div className="h-3 bg-black/[0.07] rounded w-5/6" />
+              <div className="h-3 bg-black/[0.07] rounded w-4/6" />
+              <div className="h-3 bg-black/[0.07] rounded w-3/6" />
+            </div>
+          ) : draftError ? (
+            <p className="text-xs text-muted-foreground/60 italic leading-relaxed">{draftError}</p>
+          ) : (
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{draft}</p>
+          )}
+
+          <div className="flex items-center gap-3 pt-0.5">
             <button
               type="button"
-              onClick={copyEmail}
-              title="Copy email"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              onClick={copyDraft}
+              disabled={draftLoading || !!draftError || !draft}
+              className={[
+                "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors",
+                draftLoading || !!draftError || !draft
+                  ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
+                  : "border-border text-foreground hover:bg-black/5",
+              ].join(" ")}
             >
-              {emailCopied ? (
-                <Check size={13} className="text-green-500" />
-              ) : (
-                <Copy size={13} />
-              )}
+              {draftCopied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
+              {draftCopied ? "Copied!" : "Copy Draft"}
             </button>
+            {draftCopied && (
+              <p className="text-[11px] text-green-600 font-semibold">
+                Draft copied! Open your email app and paste to send.
+              </p>
+            )}
           </div>
-
-          {emailCopied && (
-            <p className="text-[11px] text-green-600 font-medium">Email copied!</p>
-          )}
         </div>
-      </div>
 
-      {/* AI Draft section */}
-      <div className="border-t border-black/[0.06] pt-4 space-y-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
-          AI-generated draft
-        </p>
-
-        {draftLoading ? (
-          <div className="space-y-1.5 animate-pulse">
-            <div className="h-3 bg-black/[0.06] rounded w-full" />
-            <div className="h-3 bg-black/[0.06] rounded w-5/6" />
-            <div className="h-3 bg-black/[0.06] rounded w-4/6" />
-          </div>
-        ) : draftError ? (
-          <p className="text-xs text-muted-foreground/60 italic">{draftError}</p>
-        ) : (
-          <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-            {draft}
-          </p>
-        )}
-
-        {/* Copy Draft button */}
-        <button
-          type="button"
-          onClick={copyDraft}
-          disabled={draftLoading || !!draftError || !draft}
-          className={[
-            "inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors",
-            draftLoading || !!draftError || !draft
-              ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
-              : "border-border text-foreground hover:bg-black/[0.04]",
-          ].join(" ")}
-        >
-          {draftCopied ? (
-            <Check size={13} className="text-green-500" />
-          ) : (
-            <Copy size={13} />
-          )}
-          {draftCopied ? "Copied!" : "Copy Draft"}
-        </button>
-
-        {draftCopied && (
-          <p className="text-[11px] text-green-600 font-medium">
-            Draft copied! Open your email app and paste to send.
-          </p>
-        )}
-      </div>
-
-      {/* Safety message — accepted matches only */}
-      {status === "accepted" && (
-        <div className="border-t border-black/[0.06] pt-4">
-          <div className="flex items-start gap-2 bg-white/70 border border-black/[0.06] rounded-xl px-3 py-2.5">
-            <Lock size={13} className="text-muted-foreground/50 shrink-0 mt-px" />
+        {/* Safety message — accepted matches only */}
+        {status === "accepted" && (
+          <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">
+            <Lock size={12} className="text-muted-foreground/50 shrink-0 mt-px" />
             <p className="text-[11px] text-muted-foreground leading-snug">
-              This is a safe, trusted space. Reach out once and give them time to
-              respond.
+              This is a safe, trusted space. Reach out once and give them time to respond.
             </p>
           </div>
-        </div>
-      )}
+        )}
+
+      </div>
     </div>
   );
 }

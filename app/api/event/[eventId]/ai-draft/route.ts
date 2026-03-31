@@ -47,7 +47,7 @@ export async function POST(
     .eq('id', body.matchId)
     .eq('event_id', eventId)
     .neq('status', 'deleted')
-    .single<DbMatch>();
+    .single<DbMatch & { draft_text?: string | null }>();
 
   if (!match) {
     return NextResponse.json(
@@ -66,7 +66,13 @@ export async function POST(
     );
   }
 
-  // Determine role
+  // ── Return cached draft if already generated ─────────────────────────────
+  const existingDraft = (match as { draft_text?: string | null }).draft_text;
+  if (existingDraft) {
+    return NextResponse.json({ data: { draft: existingDraft }, success: true });
+  }
+
+  // ── Generate draft ────────────────────────────────────────────────────────
   const isGiver =
     (isAttendeeA && match.direction === 'a_gives_b') ||
     (isAttendeeB && match.direction === 'b_gives_a');
@@ -123,6 +129,12 @@ Keep it under 120 words. First person, friendly tone. Express genuine interest i
 
     const draft = completion.choices[0]?.message?.content?.trim() ?? '';
     if (!draft) throw new Error('Empty response');
+
+    // Persist draft to DB so it is never regenerated
+    await admin
+      .from('matches')
+      .update({ draft_text: draft })
+      .eq('id', match.id);
 
     return NextResponse.json({ data: { draft }, success: true });
   } catch {

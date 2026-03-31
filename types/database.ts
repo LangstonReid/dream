@@ -3,10 +3,15 @@
  * Do NOT use these in the UI. Convert via entity mappers in types/entities.ts.
  */
 
-export type EventStatus = 'draft' | 'active' | 'archived';
-export type MatchDirection = 'a_gives_b' | 'b_gives_a';
-export type MatchStatus = 'pending' | 'notified' | 'accepted' | 'declined' | 'deleted';
-export type SuggestionStatus = 'pending_review' | 'approved' | 'rejected';
+export type EventStatus = "draft" | "active" | "archived";
+export type MatchDirection = "a_gives_b" | "b_gives_a";
+export type MatchStatus =
+  | "pending"
+  | "notified"
+  | "accepted"
+  | "declined"
+  | "deleted";
+export type SuggestionStatus = "pending_review" | "approved" | "rejected";
 
 export interface DbUser {
   id: string;
@@ -39,6 +44,7 @@ export interface DbEvent {
   accent_color: string | null;
   event_date: string | null;
   location: string | null;
+  payment_completed: boolean;
 }
 
 export interface DbDream {
@@ -80,8 +86,10 @@ export interface DbMatch {
   id: string;
   event_id: string;
   tenant_id: string;
-  user_a_id: string;
-  user_b_id: string;
+  user_a_id: string | null;
+  user_b_id: string | null;
+  attendee_a_id: string | null;
+  attendee_b_id: string | null;
   direction: MatchDirection;
   status: MatchStatus;
   created_at: string;

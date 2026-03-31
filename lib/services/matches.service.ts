@@ -6,6 +6,7 @@ import {
   type Match,
   type MatchStatus,
   type CreateMatchInput,
+  type CreateAttendeeMatchInput,
 } from '@/types/entities';
 
 import type { ServiceResult } from './users.service';
@@ -74,6 +75,44 @@ export const matchesService = {
 
     if (error) return { data: null, error: error.message };
     return { data: toMatch(data), error: null };
+  },
+
+  async createAttendeeMatch(
+    supabase: SupabaseClient,
+    input: CreateAttendeeMatchInput
+  ): Promise<ServiceResult<Match>> {
+    const { data, error } = await supabase
+      .from('matches')
+      .insert({
+        event_id: input.eventId,
+        tenant_id: input.tenantId,
+        attendee_a_id: input.attendeeAId,
+        attendee_b_id: input.attendeeBId,
+        direction: input.direction,
+        status: 'pending',
+      })
+      .select()
+      .single<DbMatch>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toMatch(data), error: null };
+  },
+
+  async getAttendeeMatchesByEvent(
+    supabase: SupabaseClient,
+    eventId: string
+  ): Promise<ServiceResult<Match[]>> {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('event_id', eventId)
+      .not('attendee_a_id', 'is', null)
+      .neq('status', 'deleted')
+      .order('created_at', { ascending: false })
+      .returns<DbMatch[]>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: data.map(toMatch), error: null };
   },
 
   async updateMatchStatus(

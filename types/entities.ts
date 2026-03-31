@@ -18,7 +18,7 @@ import type {
   MatchDirection,
   MatchStatus,
   SuggestionStatus,
-} from './database';
+} from "./database";
 
 // ─── Re-export enums ───────────────────────────────────────────────────────────
 export type { EventStatus, MatchDirection, MatchStatus, SuggestionStatus };
@@ -56,6 +56,7 @@ export interface Event {
   accentColor: string | null;
   eventDate: string | null;
   location: string | null;
+  paymentCompleted: boolean;
 }
 
 export interface Dream {
@@ -97,8 +98,10 @@ export interface Match {
   id: string;
   eventId: string;
   tenantId: string;
-  userAId: string;
-  userBId: string;
+  userAId: string | null;
+  userBId: string | null;
+  attendeeAId: string | null;
+  attendeeBId: string | null;
   direction: MatchDirection;
   status: MatchStatus;
   createdAt: string;
@@ -132,6 +135,12 @@ export interface EmailLog {
   emailType: string;
   sentAt: string;
   status: string;
+}
+
+export interface AttendeeWithDetails {
+  attendee: Attendee;
+  dreams: Dream[];
+  gives: Give[];
 }
 
 // ─── Create / Update input types ───────────────────────────────────────────────
@@ -220,6 +229,14 @@ export interface CreateMatchInput {
   direction: MatchDirection;
 }
 
+export interface CreateAttendeeMatchInput {
+  eventId: string;
+  tenantId: string;
+  attendeeAId: string;
+  attendeeBId: string;
+  direction: MatchDirection;
+}
+
 export interface CreateMatchSuggestionInput {
   eventId: string;
   userAId: string;
@@ -273,6 +290,7 @@ export const toEvent = (db: DbEvent): Event => ({
   accentColor: db.accent_color ?? null,
   eventDate: db.event_date ?? null,
   location: db.location ?? null,
+  paymentCompleted: db.payment_completed ?? false,
 });
 
 export const toDream = (db: DbDream): Dream => ({
@@ -316,6 +334,8 @@ export const toMatch = (db: DbMatch): Match => ({
   tenantId: db.tenant_id,
   userAId: db.user_a_id,
   userBId: db.user_b_id,
+  attendeeAId: db.attendee_a_id ?? null,
+  attendeeBId: db.attendee_b_id ?? null,
   direction: db.direction,
   status: db.status,
   createdAt: db.created_at,

@@ -24,7 +24,7 @@ export default function EventDetailPage(): React.ReactElement {
   const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('payment') === 'success') {
+    if (searchParams.get("payment") === "success") {
       queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) });
     }
   }, [id, searchParams, queryClient]);
@@ -75,14 +75,19 @@ export default function EventDetailPage(): React.ReactElement {
             <Badge variant={event.status === "active" ? "success" : "warning"}>
               {event.status}
             </Badge>
+            <Badge variant={event.paymentCompleted ? "success" : "warning"}>
+              {event.paymentCompleted ? "Payment: Paid" : "Payment: Pending"}
+            </Badge>
             {event.category && (
               <Badge variant='secondary'>{event.category}</Badge>
             )}
           </div>
         </div>
         <div className='flex gap-3'>
-          <Button variant='outline' onClick={() => setEditOpen(true)}>Edit Event</Button>
-          {event.status === "draft" && (
+          <Button variant='outline' onClick={() => setEditOpen(true)}>
+            Edit Event
+          </Button>
+          {!event.paymentCompleted && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
               <Button variant='primary'>Activate Event</Button>
             </Link>
@@ -124,17 +129,23 @@ export default function EventDetailPage(): React.ReactElement {
           <section className='bg-white border border-border rounded-xl p-6'>
             <div className='flex items-center justify-between mb-4'>
               <div>
-                <h2 className='text-lg font-semibold text-foreground'>Attendees</h2>
+                <h2 className='text-lg font-semibold text-foreground'>
+                  Attendees
+                </h2>
                 <p className='text-xs text-muted-foreground mt-0.5'>
                   {attendees.length === 0
-                    ? 'No attendees yet'
+                    ? "No attendees yet"
                     : `${attendees.length} invited`}
                 </p>
               </div>
               <Link href={`/dashboard/events/${id}/members`}>
-                <Button variant='outline' size='sm' className='flex items-center gap-1.5'>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  className='flex items-center gap-1.5'
+                >
                   <Users size={15} />
-                  {attendees.length === 0 ? 'Manage Attendees' : 'View All'}
+                  {attendees.length === 0 ? "Manage Attendees" : "View All"}
                 </Button>
               </Link>
             </div>
@@ -146,16 +157,26 @@ export default function EventDetailPage(): React.ReactElement {
             ) : (
               <div className='space-y-2'>
                 {attendees.slice(0, 4).map((a) => (
-                  <div key={a.id} className='flex items-center justify-between py-2 border-b border-border/50 last:border-0'>
+                  <div
+                    key={a.id}
+                    className='flex items-center justify-between py-2 border-b border-border/50 last:border-0'
+                  >
                     <div>
-                      <p className='text-sm font-medium text-foreground'>{a.name}</p>
+                      <p className='text-sm font-medium text-foreground'>
+                        {a.name}
+                      </p>
                       <p className='text-xs text-muted-foreground'>{a.email}</p>
                     </div>
-                    <span className='text-xs text-muted-foreground'>{format(new Date(a.invitedAt), 'MMM d')}</span>
+                    <span className='text-xs text-muted-foreground'>
+                      {format(new Date(a.invitedAt), "MMM d")}
+                    </span>
                   </div>
                 ))}
                 {attendees.length > 4 && (
-                  <Link href={`/dashboard/events/${id}/members`} className='block pt-2'>
+                  <Link
+                    href={`/dashboard/events/${id}/members`}
+                    className='block pt-2'
+                  >
                     <p className='text-xs text-primary hover:underline text-center'>
                       +{attendees.length - 4} more — View all attendees
                     </p>

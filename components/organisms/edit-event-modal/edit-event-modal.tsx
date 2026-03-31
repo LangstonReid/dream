@@ -51,11 +51,13 @@ const editEventSchema = z.object({
 
 type FormData = z.infer<typeof editEventSchema>;
 
-const STATUSES = [
-  { value: "draft", label: "Draft" },
-  { value: "active", label: "Active" },
-  { value: "archived", label: "Archived" },
-];
+function getStatuses(paymentCompleted: boolean) {
+  return [
+    { value: "draft", label: "Draft" },
+    ...(paymentCompleted ? [{ value: "active", label: "Active" }] : []),
+    { value: "archived", label: "Archived" },
+  ];
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -172,7 +174,6 @@ export function EditEventModal({
     <Modal isOpen={isOpen} onClose={onClose} title='Edit Event'>
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className='grid grid-cols-2 gap-x-4 gap-y-0'>
-
           {/* Row 1: Event Name | Host Name */}
           <FormField
             label='Event Name'
@@ -236,7 +237,7 @@ export function EditEventModal({
           <div className='col-span-2 grid grid-cols-2 gap-x-4'>
             <FormFieldSelect
               label='Status'
-              options={STATUSES}
+              options={getStatuses(event.paymentCompleted)}
               error={errors.status?.message}
               {...register("status")}
             />
@@ -246,7 +247,9 @@ export function EditEventModal({
           <div className='col-span-2 mb-3'>
             <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
               Cover Image{" "}
-              <span className='normal-case font-normal text-muted-foreground/60'>(optional)</span>
+              <span className='normal-case font-normal text-muted-foreground/60'>
+                (optional)
+              </span>
             </label>
             <div
               onClick={() => fileInputRef.current?.click()}
@@ -270,9 +273,15 @@ export function EditEventModal({
               )}
               <div>
                 <p className='text-sm font-medium text-foreground'>
-                  {uploading ? "Uploading…" : coverPreview ? "Click to replace" : "Click to upload"}
+                  {uploading
+                    ? "Uploading…"
+                    : coverPreview
+                      ? "Click to replace"
+                      : "Click to upload"}
                 </p>
-                <p className='text-xs text-muted-foreground'>PNG, JPG, WEBP · max 5 MB</p>
+                <p className='text-xs text-muted-foreground'>
+                  PNG, JPG, WEBP · max 5 MB
+                </p>
               </div>
               <input
                 ref={fileInputRef}
@@ -307,7 +316,6 @@ export function EditEventModal({
               </span>
             </div>
           </div>
-
         </div>
 
         <div className='flex gap-3 pt-2'>

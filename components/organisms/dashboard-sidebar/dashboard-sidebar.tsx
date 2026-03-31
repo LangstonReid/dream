@@ -41,19 +41,31 @@ interface DashboardSidebarProps {
 function buildEventNav(eventId: string): NavItem[] {
   const base = `/dashboard/events/${eventId}`;
   return [
-    { label: "Details",  href: base,                  icon: <Info size={17} /> },
-    { label: "Attendees",  href: `${base}/members`,     icon: <Users size={17} /> },
-    { label: "Dreams",   href: `${base}/dreams`,      icon: <Sparkles size={17} /> },
-    { label: "Gives",    href: `${base}/gives`,       icon: <Heart size={17} /> },
-    { label: "Matches",  href: `${base}/matches`,     icon: <ArrowLeftRight size={17} /> },
-    { label: "Activity", href: `${base}/activity`,    icon: <Activity size={17} /> },
+    { label: "Details", href: base, icon: <Info size={17} /> },
+    { label: "Attendees", href: `${base}/members`, icon: <Users size={17} /> },
+    { label: "Dreams", href: `${base}/dreams`, icon: <Sparkles size={17} /> },
+    { label: "Gives", href: `${base}/gives`, icon: <Heart size={17} /> },
+    {
+      label: "Matches",
+      href: `${base}/matches`,
+      icon: <ArrowLeftRight size={17} />,
+    },
+    {
+      label: "Activity",
+      href: `${base}/activity`,
+      icon: <Activity size={17} />,
+    },
   ];
 }
 
 /** Top-level nav items always visible */
 const TOP_NAV: NavItem[] = [
-  { label: "Overview",   href: "/dashboard",        icon: <LayoutGrid size={17} /> },
-  { label: "All Events", href: "/dashboard/events", icon: <Calendar size={17} /> },
+  { label: "Overview", href: "/dashboard", icon: <LayoutGrid size={17} /> },
+  {
+    label: "All Events",
+    href: "/dashboard/events",
+    icon: <Calendar size={17} />,
+  },
 ];
 
 export function DashboardSidebar({

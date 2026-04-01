@@ -98,6 +98,7 @@ export interface DbMatch {
   unlocked_at: string | null;
   give_id: string | null;
   dream_id: string | null;
+  draft_text: string | null;
 }
 
 export interface DbMatchSuggestion {

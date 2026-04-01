@@ -47,7 +47,7 @@ export async function POST(
     .eq('id', body.matchId)
     .eq('event_id', eventId)
     .neq('status', 'deleted')
-    .single<DbMatch & { draft_text?: string | null }>();
+    .single<DbMatch>();
 
   if (!match) {
     return NextResponse.json(
@@ -67,7 +67,7 @@ export async function POST(
   }
 
   // ── Return cached draft if already generated ─────────────────────────────
-  const existingDraft = (match as { draft_text?: string | null }).draft_text;
+  const existingDraft = match.draft_text;
   if (existingDraft) {
     return NextResponse.json({ data: { draft: existingDraft }, success: true });
   }

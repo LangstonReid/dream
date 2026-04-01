@@ -73,16 +73,27 @@ export async function PATCH(
 
   const body = (await request.json()) as UpdateEventInput;
 
-  if (
-    body.attendeeCap !== undefined &&
-    existing.attendeeCap !== null &&
-    body.attendeeCap < existing.attendeeCap &&
-    existing.status === 'active'
-  ) {
-    return NextResponse.json(
-      { data: null, success: false, message: 'Attendee cap cannot be reduced for an active event.' },
-      { status: 422 },
-    );
+  if (body.attendeeCap !== undefined && body.attendeeCap !== null) {
+    // Cannot reduce cap below current attendee count
+    const { count: currentCount } = await supabase
+      .from('event_attendees')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', id);
+
+    if (body.attendeeCap < (currentCount ?? 0)) {
+      return NextResponse.json(
+        { data: null, success: false, message: `Attendee cap cannot be set below the current attendee count (${currentCount ?? 0}).` },
+        { status: 422 },
+      );
+    }
+
+    // Cannot reduce cap below the existing cap
+    if (existing.attendeeCap !== null && body.attendeeCap < existing.attendeeCap) {
+      return NextResponse.json(
+        { data: null, success: false, message: `Attendee cap cannot be decreased. Current cap is ${existing.attendeeCap}.` },
+        { status: 422 },
+      );
+    }
   }
 
   const { data, error } = await eventsService.updateEvent(supabase, id, body);

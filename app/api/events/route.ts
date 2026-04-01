@@ -76,6 +76,13 @@ export async function POST(
 
   const body = (await request.json()) as CreateEventInput;
 
+  if (body.organizerId !== user.id) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Forbidden' },
+      { status: 403 },
+    );
+  }
+
   if (!body.tenantId || !body.organizerId || !body.name) {
     return NextResponse.json(
       {

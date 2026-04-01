@@ -111,6 +111,7 @@ export interface Match {
   unlockedAt: string | null;
   giveId: string | null;
   dreamId: string | null;
+  draftText: string | null;
 }
 
 export interface MatchSuggestion {
@@ -350,6 +351,7 @@ export const toMatch = (db: DbMatch): Match => ({
   unlockedAt: db.unlocked_at,
   giveId: db.give_id ?? null,
   dreamId: db.dream_id ?? null,
+  draftText: db.draft_text ?? null,
 });
 
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({

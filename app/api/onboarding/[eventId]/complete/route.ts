@@ -59,6 +59,28 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: false, message: 'Invitation link has expired.' }, { status: 401 });
   }
 
+  // ── 2b. Check event cap against completed registrations ───────────────────
+  const { data: eventRow } = await supabase
+    .from('events')
+    .select('attendee_cap')
+    .eq('id', eventId)
+    .single<{ attendee_cap: number | null }>();
+
+  if (eventRow?.attendee_cap !== null && eventRow?.attendee_cap !== undefined) {
+    const { count: completedCount } = await supabase
+      .from('event_attendees')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId)
+      .eq('onboarding_completed', true);
+
+    if ((completedCount ?? 0) >= eventRow.attendee_cap) {
+      return NextResponse.json(
+        { success: false, message: 'This event has reached its registration limit. Please contact the organizer.' },
+        { status: 422 }
+      );
+    }
+  }
+
   // ── 3. Upload photo if provided ────────────────────────────────────────────
   let photoUrl: string | null = null;
   if (photo && photo.size > 0) {

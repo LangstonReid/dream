@@ -78,6 +78,21 @@ export async function POST(
 
   const body = (await request.json()) as { name: string; email: string };
 
+  // Check attendee cap
+  if (event.attendeeCap !== null) {
+    const { count: currentCount } = await supabase
+      .from('event_attendees')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId);
+
+    if ((currentCount ?? 0) >= event.attendeeCap) {
+      return NextResponse.json(
+        { data: null, success: false, message: `This event has reached its attendee cap of ${event.attendeeCap}. Increase the cap in event settings before adding more attendees.` },
+        { status: 422 }
+      );
+    }
+  }
+
   // Add attendee — service returns unique constraint error on duplicate email
   const { data: attendee, error: insertError } = await attendeesService.addAttendee(supabase, {
     eventId,

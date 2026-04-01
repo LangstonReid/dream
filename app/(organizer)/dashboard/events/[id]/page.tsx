@@ -130,6 +130,7 @@ export default function EventDetailPage(): React.ReactElement {
 
       <EditEventModal
         event={event}
+        attendeeCount={attendees.length}
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
       />

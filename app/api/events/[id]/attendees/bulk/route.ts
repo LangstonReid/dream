@@ -64,12 +64,33 @@ export async function POST(
 
   // Deduplicate input by email (case-insensitive)
   const seen = new Set<string>();
-  const deduped = body.attendees.filter(({ email }) => {
+  let deduped = body.attendees.filter(({ email }) => {
     const key = email.toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+
+  // Check attendee cap — trim deduped list to available slots
+  let cappedCount = 0; // how many were dropped due to cap
+  if (event.attendeeCap !== null) {
+    const { count: currentCount } = await supabase
+      .from('event_attendees')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', eventId);
+
+    const available = event.attendeeCap - (currentCount ?? 0);
+    if (available <= 0) {
+      return NextResponse.json(
+        { data: null, success: false, message: `This event has reached its attendee cap of ${event.attendeeCap}. Increase the cap in event settings before adding more attendees.` },
+        { status: 422 }
+      );
+    }
+    if (deduped.length > available) {
+      cappedCount = deduped.length - available;
+      deduped = deduped.slice(0, available);
+    }
+  }
 
   // Fetch organizer profile once
   const { data: organizerProfile } = await supabase
@@ -130,9 +151,13 @@ export async function POST(
     )
   );
 
+  const cappedNote = cappedCount > 0
+    ? ` ${cappedCount} not invited — event cap reached.`
+    : '';
+
   return NextResponse.json({
     data: { added, skipped, total: deduped.length },
     success: true,
-    message: `${added} invite${added !== 1 ? 's' : ''} sent${skipped > 0 ? `, ${skipped} skipped` : ''}.`,
+    message: `${added} invite${added !== 1 ? 's' : ''} sent${skipped > 0 ? `, ${skipped} skipped` : ''}.${cappedNote}`,
   });
 }

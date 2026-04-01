@@ -53,6 +53,7 @@ type FormData = z.infer<typeof editEventSchema>;
 
 interface EditEventModalProps {
   event: Event;
+  attendeeCount: number;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -61,6 +62,7 @@ interface EditEventModalProps {
 
 export function EditEventModal({
   event,
+  attendeeCount,
   isOpen,
   onClose,
 }: EditEventModalProps): React.ReactElement {
@@ -120,13 +122,18 @@ export function EditEventModal({
   };
 
   const onSubmit = async (data: FormData) => {
-    if (
-      event.status === "active" &&
-      event.attendeeCap !== null &&
-      Number(data.attendeeCap) < event.attendeeCap
-    ) {
+    const newCap = Number(data.attendeeCap);
+
+    if (newCap < attendeeCount) {
       setError("attendeeCap", {
-        message: "Attendee cap cannot be reduced for an active event.",
+        message: `Cannot set cap below the current attendee count (${attendeeCount}).`,
+      });
+      return;
+    }
+
+    if (event.attendeeCap !== null && newCap < event.attendeeCap) {
+      setError("attendeeCap", {
+        message: `Attendee cap cannot be decreased. Current cap is ${event.attendeeCap}.`,
       });
       return;
     }

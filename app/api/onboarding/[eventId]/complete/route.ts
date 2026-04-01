@@ -185,7 +185,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .eq('id', attendee.id);
 
   // ── 9. Send dashboard email (non-fatal) ─────────────────────────────────────
-  const { data: eventRow } = await supabase
+  const { data: eventNameRow } = await supabase
     .from('events')
     .select('name')
     .eq('id', eventId)
@@ -194,7 +194,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   await sendDashboardEmail({
     to:        attendee.email,
     name:      attendee.name,
-    eventName: eventRow?.name ?? 'your event',
+    eventName: eventNameRow?.name ?? 'your event',
     eventId,
     token:     attendee.token,
   });

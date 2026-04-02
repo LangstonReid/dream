@@ -184,7 +184,7 @@ export function AttendeeMatchCard({
             <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{draft}</p>
           )}
 
-          <div className="flex items-center gap-3 pt-0.5">
+          <div className="pt-0.5 space-y-1.5">
             <button
               type="button"
               onClick={copyDraft}

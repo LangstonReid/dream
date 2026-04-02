@@ -346,52 +346,54 @@ export default function AdminPage(): React.ReactElement {
           <span className='text-xs text-muted-foreground'>All users</span>
         </div>
 
-        {activityLoading ? (
-          <div className='p-6 space-y-3 animate-pulse'>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className='flex items-center gap-3'>
-                <div className='w-7 h-7 rounded-full bg-black/[0.06] shrink-0' />
-                <div className='flex-1 space-y-1.5'>
-                  <div className='h-3 bg-black/[0.06] rounded w-full' />
-                  <div className='h-2.5 bg-black/[0.06] rounded w-1/3' />
+        <div className='max-h-[400px] overflow-y-auto'>
+          {activityLoading ? (
+            <div className='p-6 space-y-3 animate-pulse'>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className='flex items-center gap-3'>
+                  <div className='w-7 h-7 rounded-full bg-black/[0.06] shrink-0' />
+                  <div className='flex-1 space-y-1.5'>
+                    <div className='h-3 bg-black/[0.06] rounded w-full' />
+                    <div className='h-2.5 bg-black/[0.06] rounded w-1/3' />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : activity.length === 0 ? (
-          <p className='px-6 py-8 text-center text-sm text-muted-foreground'>
-            No activity yet.
-          </p>
-        ) : (
-          <ul className='divide-y divide-border/60'>
-            {activity.map((item) => (
-              <li key={item.id} className='flex items-start gap-3 px-6 py-3'>
-                <div className='w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5'>
-                  {actionIcon(item.action)}
-                </div>
-                <p className='flex-1 text-xs text-foreground leading-snug min-w-0'>
-                  <span className='font-semibold'>
-                    {item.actorName ?? item.actorEmail ?? "Unknown"}
-                  </span>
-                  <span className='text-muted-foreground'>
-                    {" "}
-                    {actionLabel(item.action)}{" "}
-                  </span>
-                  {item.eventName && (
-                    <span className='text-primary font-medium'>
-                      {item.eventName}
+              ))}
+            </div>
+          ) : activity.length === 0 ? (
+            <p className='px-6 py-8 text-center text-sm text-muted-foreground'>
+              No activity yet.
+            </p>
+          ) : (
+            <ul className='divide-y divide-border/60'>
+              {activity.map((item) => (
+                <li key={item.id} className='flex items-start gap-3 px-6 py-3'>
+                  <div className='w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5'>
+                    {actionIcon(item.action)}
+                  </div>
+                  <p className='flex-1 text-xs text-foreground leading-snug min-w-0'>
+                    <span className='font-semibold'>
+                      {item.actorName ?? item.actorEmail ?? "Unknown"}
                     </span>
-                  )}
-                </p>
-                <span className='text-[11px] text-muted-foreground shrink-0 mt-0.5'>
-                  {formatDistanceToNow(new Date(item.createdAt), {
-                    addSuffix: true,
-                  })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <span className='text-muted-foreground'>
+                      {" "}
+                      {actionLabel(item.action)}{" "}
+                    </span>
+                    {item.eventName && (
+                      <span className='text-primary font-medium'>
+                        {item.eventName}
+                      </span>
+                    )}
+                  </p>
+                  <span className='text-[11px] text-muted-foreground shrink-0 mt-0.5'>
+                    {formatDistanceToNow(new Date(item.createdAt), {
+                      addSuffix: true,
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   );

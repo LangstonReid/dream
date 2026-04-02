@@ -44,8 +44,7 @@ export async function GET(
       action,
       metadata,
       created_at,
-      events ( name ),
-      users_profiles ( name, email )
+      events ( name )
     `)
     .order('created_at', { ascending: false })
     .limit(20);
@@ -62,17 +61,22 @@ export async function GET(
     action: string;
     metadata: Record<string, unknown> | null;
     created_at: string;
-    events: { name: string }[] | null;
-    users_profiles: { name: string | null; email: string }[] | null;
-  }) => ({
-    id: row.id,
-    action: row.action,
-    metadata: row.metadata,
-    createdAt: row.created_at,
-    eventName: row.events?.[0]?.name ?? null,
-    actorName: row.users_profiles?.[0]?.name ?? null,
-    actorEmail: row.users_profiles?.[0]?.email ?? null,
-  }));
+    events: { name: string } | { name: string }[] | null;
+  }) => {
+    const meta = (row.metadata ?? {}) as Record<string, string>;
+    const eventName = Array.isArray(row.events)
+      ? (row.events[0]?.name ?? null)
+      : (row.events?.name ?? null);
+    return {
+      id: row.id,
+      action: row.action,
+      metadata: row.metadata,
+      createdAt: row.created_at,
+      eventName,
+      actorName: meta.actor_name ?? null,
+      actorEmail: meta.actor_email ?? null,
+    };
+  });
 
   return NextResponse.json({ data: items, success: true });
 }

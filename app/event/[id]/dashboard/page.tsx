@@ -87,13 +87,13 @@ export default async function AttendeeDashboardPage({
         .select("*")
         .eq("attendee_id", attendee.id)
         .order("created_at", { ascending: true }),
-      // Only show accepted or notified matches (not pending/declined)
+      // Show all active matches — pending, accepted, notified (not declined/deleted)
       admin
         .from("matches")
         .select("*")
         .eq("event_id", eventId)
         .or(`attendee_a_id.eq.${attendee.id},attendee_b_id.eq.${attendee.id}`)
-        .in("status", ["accepted", "notified"])
+        .not("status", "in", '("declined","deleted")')
         .order("created_at", { ascending: false }),
     ]);
 

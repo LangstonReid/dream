@@ -49,34 +49,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
           tenantId: data.tenant_id ?? null,
           userRole: data.user_role,
         });
+      } else {
+        // Query returned no data (profile missing or RLS blocked) — clear any stale profile
+        // so the auth guard in protected pages can react (redirect to /login).
+        setProfile(null);
       }
     },
     [supabase]
   );
 
   useEffect(() => {
-    // Initialize from existing session once at app start
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      if (user) {
-        fetchProfile(user.id).finally(() => setLoading(false));
-      } else {
-        setLoading(false);
-      }
-    });
-
-    // Keep in sync with login / logout events
+    // onAuthStateChange fires INITIAL_SESSION on mount (from localStorage/cookies),
+    // then TOKEN_REFRESHED / SIGNED_IN / SIGNED_OUT as the session changes.
+    // This single path handles both initial load and subsequent auth events,
+    // avoiding the race condition caused by running getUser() concurrently.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_, session) => {
       const authUser = session?.user ?? null;
       setUser(authUser);
       if (authUser) {
-        await fetchProfile(authUser.id);
+        try {
+          await fetchProfile(authUser.id);
+        } finally {
+          // Always unblock the UI — if fetchProfile throws (network error, RLS, etc.)
+          // we still need to stop loading so the auth guard can redirect.
+          setLoading(false);
+        }
       } else {
         setProfile(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => subscription.unsubscribe();

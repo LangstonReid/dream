@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Check, ChevronRight, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, RotateCcw, Search } from "lucide-react";
 
 import { Modal } from "@/components/atoms/modal";
 import { Button } from "@/components/atoms/button/button";
+import { Badge } from "@/components/atoms/badge";
 import { useCreateAttendeeMatch } from "@/lib/hooks/use-admin";
 import type { AttendeeWithDetails, Match } from "@/types/entities";
 
@@ -30,6 +31,8 @@ export function CreateMatchModal({
   const [giveId, setGiveId] = useState<string | null>(null);
   const [receiverAttendeeId, setReceiverAttendeeId] = useState<string | null>(null);
   const [dreamId, setDreamId] = useState<string | null>(null);
+  const [giverSearch, setGiverSearch] = useState("");
+  const [receiverSearch, setReceiverSearch] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +49,27 @@ export function CreateMatchModal({
     (e) => e.dreams.length > 0 && e.attendee.id !== giverAttendeeId,
   );
 
+  // Case-insensitive name/email search
+  const filteredGiverCandidates = useMemo(() => {
+    const q = giverSearch.trim().toLowerCase();
+    if (!q) return giverCandidates;
+    return giverCandidates.filter(
+      ({ attendee }) =>
+        attendee.name.toLowerCase().includes(q) ||
+        attendee.email.toLowerCase().includes(q),
+    );
+  }, [giverCandidates, giverSearch]);
+
+  const filteredReceiverCandidates = useMemo(() => {
+    const q = receiverSearch.trim().toLowerCase();
+    if (!q) return receiverCandidates;
+    return receiverCandidates.filter(
+      ({ attendee }) =>
+        attendee.name.toLowerCase().includes(q) ||
+        attendee.email.toLowerCase().includes(q),
+    );
+  }, [receiverCandidates, receiverSearch]);
+
   const readyToSubmit = !!(giveId && dreamId);
 
   function handleReset() {
@@ -53,6 +77,8 @@ export function CreateMatchModal({
     setGiveId(null);
     setReceiverAttendeeId(null);
     setDreamId(null);
+    setGiverSearch("");
+    setReceiverSearch("");
     setError(null);
   }
 
@@ -170,30 +196,51 @@ export function CreateMatchModal({
           {giverCandidates.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">No attendees have gives yet.</p>
           ) : (
-            <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-              {giverCandidates.map(({ attendee, gives }) => (
-                <button
-                  key={attendee.id}
-                  type="button"
-                  onClick={() => selectGiver(attendee.id)}
-                  className={[
-                    "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
-                    giverAttendeeId === attendee.id
-                      ? "border-orange-400 bg-orange-50 text-foreground"
-                      : "border-border hover:border-orange-200 hover:bg-orange-50/50",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="font-medium">{attendee.name}</span>
-                      <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
-                    </div>
-                    <span className="text-xs text-orange-600 font-medium shrink-0">
-                      {gives.length} give{gives.length !== 1 ? "s" : ""}
-                    </span>
-                  </div>
-                </button>
-              ))}
+            <div className="space-y-2">
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={giverSearch}
+                  onChange={(e) => setGiverSearch(e.target.value)}
+                  placeholder="Search by name or email…"
+                  className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-orange-300 focus:ring-1 focus:ring-orange-200"
+                />
+              </div>
+              {filteredGiverCandidates.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic px-1 py-2">
+                  No attendees match &ldquo;{giverSearch}&rdquo;.
+                </p>
+              ) : (
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  {filteredGiverCandidates.map(({ attendee, gives }) => (
+                    <button
+                      key={attendee.id}
+                      type="button"
+                      onClick={() => selectGiver(attendee.id)}
+                      className={[
+                        "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
+                        giverAttendeeId === attendee.id
+                          ? "border-orange-400 bg-orange-50 text-foreground"
+                          : "border-border hover:border-orange-200 hover:bg-orange-50/50",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="font-medium">{attendee.name}</span>
+                          <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
+                        </div>
+                        <span className="text-xs text-orange-600 font-medium shrink-0">
+                          {gives.length} give{gives.length !== 1 ? "s" : ""}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </Section>
@@ -210,21 +257,39 @@ export function CreateMatchModal({
             {giverEntry && giverEntry.gives.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">This attendee has no gives.</p>
             ) : (
-              <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {giverEntry?.gives.map((g) => (
                   <button
                     key={g.id}
                     type="button"
                     onClick={() => selectGive(g.id)}
                     className={[
-                      "text-left text-xs px-3 py-1.5 rounded-full border transition-all",
+                      "w-full text-left rounded-xl border px-3.5 py-3 transition-colors",
                       giveId === g.id
-                        ? "border-orange-400 bg-orange-100 text-orange-800 font-medium"
-                        : "border-green-200 bg-green-50 text-green-800 hover:border-orange-300 hover:bg-orange-50",
+                        ? "border-orange-400 bg-orange-50 ring-1 ring-orange-300"
+                        : "bg-black/[0.03] border-border/40 hover:border-orange-300 hover:bg-orange-50/40",
                     ].join(" ")}
-                    title={g.description}
                   >
-                    {g.description.length > 60 ? g.description.slice(0, 60) + "…" : g.description}
+                    <p className="text-sm text-foreground leading-snug mb-1.5">
+                      {g.description}
+                    </p>
+                    {(g.category || (g.tags && g.tags.length > 0)) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {g.category && (
+                          <Badge variant="primary" className="text-[10px]">
+                            {g.category}
+                          </Badge>
+                        )}
+                        {(g.tags ?? []).map((t) => (
+                          <span
+                            key={t}
+                            className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </button>
                 ))}
               </div>
@@ -244,30 +309,51 @@ export function CreateMatchModal({
             {receiverCandidates.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">No other attendees have dreams yet.</p>
             ) : (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                {receiverCandidates.map(({ attendee, dreams }) => (
-                  <button
-                    key={attendee.id}
-                    type="button"
-                    onClick={() => selectReceiver(attendee.id)}
-                    className={[
-                      "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
-                      receiverAttendeeId === attendee.id
-                        ? "border-blue-400 bg-blue-50 text-foreground"
-                        : "border-border hover:border-blue-200 hover:bg-blue-50/50",
-                    ].join(" ")}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-medium">{attendee.name}</span>
-                        <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
-                      </div>
-                      <span className="text-xs text-blue-600 font-medium shrink-0">
-                        {dreams.length} dream{dreams.length !== 1 ? "s" : ""}
-                      </span>
-                    </div>
-                  </button>
-                ))}
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60 pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    value={receiverSearch}
+                    onChange={(e) => setReceiverSearch(e.target.value)}
+                    placeholder="Search by name or email…"
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-200"
+                  />
+                </div>
+                {filteredReceiverCandidates.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic px-1 py-2">
+                    No attendees match &ldquo;{receiverSearch}&rdquo;.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                    {filteredReceiverCandidates.map(({ attendee, dreams }) => (
+                      <button
+                        key={attendee.id}
+                        type="button"
+                        onClick={() => selectReceiver(attendee.id)}
+                        className={[
+                          "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
+                          receiverAttendeeId === attendee.id
+                            ? "border-blue-400 bg-blue-50 text-foreground"
+                            : "border-border hover:border-blue-200 hover:bg-blue-50/50",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-medium">{attendee.name}</span>
+                            <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
+                          </div>
+                          <span className="text-xs text-blue-600 font-medium shrink-0">
+                            {dreams.length} dream{dreams.length !== 1 ? "s" : ""}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </Section>
@@ -285,21 +371,39 @@ export function CreateMatchModal({
             {receiverEntry && receiverEntry.dreams.length === 0 ? (
               <p className="text-xs text-muted-foreground italic">This attendee has no dreams.</p>
             ) : (
-              <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {receiverEntry?.dreams.map((d) => (
                   <button
                     key={d.id}
                     type="button"
                     onClick={() => selectDream(d.id)}
                     className={[
-                      "text-left text-xs px-3 py-1.5 rounded-full border transition-all",
+                      "w-full text-left rounded-xl border px-3.5 py-3 transition-colors",
                       dreamId === d.id
-                        ? "border-blue-400 bg-blue-100 text-blue-800 font-medium"
-                        : "border-blue-200 bg-blue-50 text-blue-800 hover:border-blue-400",
+                        ? "border-blue-400 bg-blue-50 ring-1 ring-blue-300"
+                        : "bg-black/[0.03] border-border/40 hover:border-blue-300 hover:bg-blue-50/40",
                     ].join(" ")}
-                    title={d.description}
                   >
-                    {d.description.length > 60 ? d.description.slice(0, 60) + "…" : d.description}
+                    <p className="text-sm text-foreground leading-snug mb-1.5">
+                      {d.description}
+                    </p>
+                    {(d.category || (d.tags && d.tags.length > 0)) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {d.category && (
+                          <Badge variant="primary" className="text-[10px]">
+                            {d.category}
+                          </Badge>
+                        )}
+                        {(d.tags ?? []).map((t) => (
+                          <span
+                            key={t}
+                            className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </button>
                 ))}
               </div>

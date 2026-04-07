@@ -130,7 +130,7 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
       <div className="flex items-center justify-between px-5 py-3 border-t border-border/60 bg-black/[0.01]">
         <Link
           href={`/dashboard/events/${event.id}`}
-          className="text-xs font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-semibold hover:bg-orange-600 transition-colors shadow-sm"
         >
           Manage →
         </Link>

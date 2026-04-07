@@ -117,9 +117,12 @@ export interface Match {
 export interface MatchSuggestion {
   id: string;
   eventId: string;
-  userAId: string;
-  userBId: string;
+  userAId: string | null;
+  userBId: string | null;
+  attendeeAId: string | null;
+  attendeeBId: string | null;
   status: SuggestionStatus;
+  reasoning: string | null;
   createdAt: string;
 }
 
@@ -245,8 +248,11 @@ export interface CreateAttendeeMatchInput {
 
 export interface CreateMatchSuggestionInput {
   eventId: string;
-  userAId: string;
-  userBId: string;
+  userAId?: string;
+  userBId?: string;
+  attendeeAId?: string;
+  attendeeBId?: string;
+  reasoning?: string;
 }
 
 export interface LogActivityInput {
@@ -357,9 +363,12 @@ export const toMatch = (db: DbMatch): Match => ({
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   id: db.id,
   eventId: db.event_id,
-  userAId: db.user_a_id,
-  userBId: db.user_b_id,
+  userAId: db.user_a_id ?? null,
+  userBId: db.user_b_id ?? null,
+  attendeeAId: db.attendee_a_id ?? null,
+  attendeeBId: db.attendee_b_id ?? null,
   status: db.status,
+  reasoning: db.reasoning ?? null,
   createdAt: db.created_at,
 });
 

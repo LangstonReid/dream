@@ -53,8 +53,11 @@ export const matchSuggestionsService = {
       .from('match_suggestions')
       .insert({
         event_id: input.eventId,
-        user_a_id: input.userAId,
-        user_b_id: input.userBId,
+        user_a_id: input.userAId ?? null,
+        user_b_id: input.userBId ?? null,
+        attendee_a_id: input.attendeeAId ?? null,
+        attendee_b_id: input.attendeeBId ?? null,
+        reasoning: input.reasoning ?? null,
         status: 'pending_review',
       })
       .select()

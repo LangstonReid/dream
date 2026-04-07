@@ -1,9 +1,17 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
-import { Search, Zap, Sparkles, RefreshCw, Check, X, AlertCircle } from "lucide-react";
+import {
+  Search,
+  Sparkles,
+  RefreshCw,
+  Check,
+  X,
+  AlertCircle,
+  PencilLine,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
@@ -19,15 +27,19 @@ import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/ro
 interface AISuggestionsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSwitchToManual: () => void;
   eventId: string;
   canSuggest: boolean;
+  canManualMatch: boolean;
 }
 
 function AISuggestionsModal({
   isOpen,
   onClose,
+  onSwitchToManual,
   eventId,
   canSuggest,
+  canManualMatch,
 }: AISuggestionsModalProps): React.ReactElement {
   const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -70,6 +82,13 @@ function AISuggestionsModal({
       setLoading(false);
     }
   }, [eventId]);
+
+  // Auto-fetch on first open so suggestions appear without an extra click.
+  useEffect(() => {
+    if (isOpen && canSuggest && !hasFetched && !loading) {
+      void fetchSuggestions();
+    }
+  }, [isOpen, canSuggest, hasFetched, loading, fetchSuggestions]);
 
   async function handleAccept(s: AISuggestion) {
     const pairKey = `${s.attendeeAId}:${s.attendeeBId}`;
@@ -276,6 +295,23 @@ function AISuggestionsModal({
             })}
           </div>
         )}
+
+        {/* Manual matching escape hatch */}
+        <div className='border-t border-border pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
+          <p className='text-xs text-muted-foreground'>
+            Prefer to pick the giver, give, receiver and dream yourself?
+          </p>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={onSwitchToManual}
+            disabled={!canManualMatch}
+            className='flex items-center gap-1.5 shrink-0'
+          >
+            <PencilLine size={14} />
+            Manual Matching
+          </Button>
+        </div>
       </div>
     </Modal>
   );
@@ -349,21 +385,12 @@ export default function AdminPage(): React.ReactElement {
 
         <div className='flex items-center gap-2'>
           <Button
-            variant='outline'
-            onClick={() => setAiOpen(true)}
-            className='flex items-center gap-2'
-            disabled={!canSuggest}
-          >
-            <Sparkles size={15} />
-            AI Suggestions
-          </Button>
-          <Button
             variant='primary'
-            onClick={() => setMatchOpen(true)}
+            onClick={() => setAiOpen(true)}
             className='flex items-center gap-2'
             disabled={adminAttendees.length < 2 || !hasGivesOrDreams}
           >
-            <Zap size={16} />
+            <Sparkles size={16} />
             Create Match
           </Button>
         </div>
@@ -489,8 +516,13 @@ export default function AdminPage(): React.ReactElement {
       <AISuggestionsModal
         isOpen={aiOpen}
         onClose={() => setAiOpen(false)}
+        onSwitchToManual={() => {
+          setAiOpen(false);
+          setMatchOpen(true);
+        }}
         eventId={id}
         canSuggest={canSuggest}
+        canManualMatch={adminAttendees.length >= 2 && hasGivesOrDreams}
       />
     </div>
   );

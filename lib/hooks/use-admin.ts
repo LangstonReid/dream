@@ -65,6 +65,27 @@ export function useUpdateAdminMatch(eventId: string) {
   });
 }
 
+// ─── Notify Admin Match ───────────────────────────────────────────────────────
+
+export function useNotifyAdminMatch(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (matchId: string): Promise<{ match: Match; message: string }> => {
+      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}/notify`, {
+        method: 'POST',
+      });
+      const json = (await res.json()) as ApiResponse<Match>;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? 'Failed to send notification');
+      }
+      return { match: json.data, message: json.message ?? 'Notification sent.' };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+    },
+  });
+}
+
 // ─── Delete Admin Match ───────────────────────────────────────────────────────
 
 export function useDeleteAdminMatch(eventId: string) {

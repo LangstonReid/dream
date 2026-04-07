@@ -12,6 +12,7 @@ import type { AdminMatch } from "@/app/api/admin/matches/route";
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function statusBadge(status: string): string {
+  if (status === "unlocked") return "text-yellow-700 bg-yellow-400/15 border-yellow-400/40";
   if (status === "accepted") return "text-green-600 bg-green-500/10 border-green-500/20";
   if (status === "pending") return "text-yellow-600 bg-yellow-500/10 border-yellow-500/20";
   if (status === "declined") return "text-red-500 bg-red-500/10 border-red-500/20";

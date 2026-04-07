@@ -9,6 +9,7 @@ export type MatchStatus =
   | "pending"
   | "notified"
   | "accepted"
+  | "unlocked"
   | "declined"
   | "deleted";
 export type SuggestionStatus = "pending_review" | "approved" | "rejected";

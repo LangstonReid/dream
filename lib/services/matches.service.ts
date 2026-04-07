@@ -9,7 +9,27 @@ import {
   type CreateAttendeeMatchInput,
 } from '@/types/entities';
 
+import { canTransition, MATCH_STATE_MESSAGES } from './match-state-machine';
 import type { ServiceResult } from './users.service';
+
+/**
+ * Resolve which side of a match is the receiver (the one whose dream is being
+ * fulfilled). Used to gate accept/decline to the correct attendee.
+ */
+export function getReceiverAttendeeId(match: Match): string | null {
+  if (match.direction === 'a_gives_b') return match.attendeeBId;
+  if (match.direction === 'b_gives_a') return match.attendeeAId;
+  return null;
+}
+
+/**
+ * Resolve which side of a match is the giver.
+ */
+export function getGiverAttendeeId(match: Match): string | null {
+  if (match.direction === 'a_gives_b') return match.attendeeAId;
+  if (match.direction === 'b_gives_a') return match.attendeeBId;
+  return null;
+}
 
 export const matchesService = {
   async getMatch(
@@ -135,23 +155,34 @@ export const matchesService = {
     return { data: data.map(toMatch), error: null };
   },
 
-  async updateMatchStatus(
+  /**
+   * Guarded state transition. Validates against the match state machine and
+   * stamps the appropriate timestamp column on success. All callers should use
+   * this — never update `status` directly.
+   */
+  async transitionStatus(
     supabase: SupabaseClient,
     id: string,
-    status: MatchStatus
+    to: MatchStatus
   ): Promise<ServiceResult<Match>> {
+    const current = await matchesService.getMatch(supabase, id);
+    if (current.error || !current.data) {
+      return { data: null, error: current.error ?? 'Match not found' };
+    }
+
+    if (!canTransition(current.data.status, to)) {
+      return { data: null, error: MATCH_STATE_MESSAGES.invalidTransition };
+    }
+
     const now = new Date().toISOString();
+    const update: Record<string, unknown> = { status: to };
+    if (to === 'notified') update.notified_at = now;
+    if (to === 'accepted' || to === 'declined') update.responded_at = now;
+    if (to === 'unlocked') update.unlocked_at = now;
 
     const { data, error } = await supabase
       .from('matches')
-      .update({
-        status,
-        ...(status === 'notified' && { notified_at: now }),
-        ...((['accepted', 'declined'] as MatchStatus[]).includes(status) && {
-          responded_at: now,
-        }),
-        ...(status === 'accepted' && { unlocked_at: now }),
-      })
+      .update(update)
       .eq('id', id)
       .select()
       .single<DbMatch>();
@@ -164,7 +195,6 @@ export const matchesService = {
     supabase: SupabaseClient,
     id: string
   ): Promise<ServiceResult<Match>> {
-    // Soft delete — set status to 'deleted'
-    return matchesService.updateMatchStatus(supabase, id, 'deleted');
+    return matchesService.transitionStatus(supabase, id, 'deleted');
   },
 };

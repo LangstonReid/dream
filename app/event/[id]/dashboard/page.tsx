@@ -108,33 +108,52 @@ export default async function AttendeeDashboardPage({
     ? profile.occupation.replace(/_/g, " ")
     : null;
 
-  // Fetch the matched attendee's info for each match
+  // Fetch the matched attendee's info + give/dream text for each match
   const matchedProfiles = await Promise.all(
     matches.map(async (m) => {
       const otherId =
         m.attendee_a_id === attendee.id ? m.attendee_b_id : m.attendee_a_id;
-      if (!otherId)
-        return { matchId: m.id, otherAttendee: null, otherProfile: null };
 
-      const [otherAttendeeRes, otherProfileRes] = await Promise.all([
-        admin
-          .from("event_attendees")
-          .select("name, email")
-          .eq("id", otherId)
-          .single<Pick<DbAttendee, "name" | "email">>(),
-        admin
-          .from("attendee_profiles")
-          .select("full_name, photo_url, occupation")
-          .eq("attendee_id", otherId)
-          .maybeSingle<
-            Pick<DbAttendeeProfile, "full_name" | "photo_url" | "occupation">
-          >(),
-      ]);
+      const [otherAttendeeRes, otherProfileRes, giveRes, dreamRes] =
+        await Promise.all([
+          otherId
+            ? admin
+                .from("event_attendees")
+                .select("name, email")
+                .eq("id", otherId)
+                .single<Pick<DbAttendee, "name" | "email">>()
+            : Promise.resolve({ data: null }),
+          otherId
+            ? admin
+                .from("attendee_profiles")
+                .select("full_name, photo_url, occupation")
+                .eq("attendee_id", otherId)
+                .maybeSingle<
+                  Pick<DbAttendeeProfile, "full_name" | "photo_url" | "occupation">
+                >()
+            : Promise.resolve({ data: null }),
+          m.give_id
+            ? admin
+                .from("gives")
+                .select("description")
+                .eq("id", m.give_id)
+                .maybeSingle<{ description: string }>()
+            : Promise.resolve({ data: null }),
+          m.dream_id
+            ? admin
+                .from("dreams")
+                .select("description")
+                .eq("id", m.dream_id)
+                .maybeSingle<{ description: string }>()
+            : Promise.resolve({ data: null }),
+        ]);
 
       return {
         matchId: m.id,
         otherAttendee: otherAttendeeRes.data,
         otherProfile: otherProfileRes.data,
+        giveText: giveRes.data?.description ?? null,
+        dreamText: dreamRes.data?.description ?? null,
       };
     }),
   );
@@ -468,6 +487,8 @@ export default async function AttendeeDashboardPage({
                     otherEmail={prof.otherAttendee?.email ?? ""}
                     otherPhotoUrl={prof.otherProfile?.photo_url ?? null}
                     otherOccupation={prof.otherProfile?.occupation ?? null}
+                    giveText={prof.giveText}
+                    dreamText={prof.dreamText}
                   />
                 );
               })}

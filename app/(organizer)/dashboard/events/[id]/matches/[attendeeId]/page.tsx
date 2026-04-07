@@ -1,21 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowRight, Trash2, Check, X, RotateCcw } from "lucide-react";
+import { ArrowRight, Bell, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { useEvent } from "@/lib/hooks/use-events";
-import { useAdminAttendees, useAdminMatches, useUpdateAdminMatch, useDeleteAdminMatch } from "@/lib/hooks/use-admin";
-import type { Match } from "@/types/entities";
+import {
+  useAdminAttendees,
+  useAdminMatches,
+  useDeleteAdminMatch,
+  useNotifyAdminMatch,
+} from "@/lib/hooks/use-admin";
+import type { Match, MatchStatus } from "@/types/entities";
 
-const STATUS_VARIANTS: Record<string, "success" | "danger" | "info" | "warning"> = {
-  accepted: "success",
-  declined: "danger",
-  notified: "info",
+type BadgeVariant = "success" | "danger" | "info" | "warning" | "default" | "gold";
+
+const STATUS_VARIANTS: Record<MatchStatus, BadgeVariant> = {
   pending: "warning",
+  notified: "info",
+  accepted: "success",
+  unlocked: "gold",
+  declined: "danger",
+  deleted: "default",
 };
 
 export default function AttendeeMatchDetailPage(): React.ReactElement {
@@ -23,9 +32,45 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
   const { data: event, isLoading: eventLoading, isError } = useEvent(eventId);
   const { data: adminAttendees = [], isLoading: attendeesLoading } = useAdminAttendees(eventId);
   const { data: allMatches = [], isLoading: matchesLoading } = useAdminMatches(eventId);
-  const { mutate: updateMatch, isPending: isUpdating } = useUpdateAdminMatch(eventId);
+  const { mutate: notifyMatch, isPending: isNotifying } = useNotifyAdminMatch(eventId);
   const { mutate: deleteMatch, isPending: isDeleting } = useDeleteAdminMatch(eventId);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
+
+  // Auto-dismiss status messages after 4s
+  useEffect(() => {
+    if (!statusMessage) return;
+    const t = setTimeout(() => setStatusMessage(null), 4000);
+    return () => clearTimeout(t);
+  }, [statusMessage]);
+
+  function handleNotify(matchId: string) {
+    notifyMatch(matchId, {
+      onSuccess: ({ message }) => setStatusMessage({ text: message, tone: "success" }),
+      onError: (err) =>
+        setStatusMessage({
+          text: err instanceof Error ? err.message : "Failed to send notification.",
+          tone: "error",
+        }),
+    });
+  }
+
+  function handleDelete(matchId: string) {
+    deleteMatch(matchId, {
+      onSuccess: () => {
+        setConfirmDeleteId(null);
+        setStatusMessage({
+          text: "Match has been deleted and both attendees have been notified.",
+          tone: "success",
+        });
+      },
+      onError: (err) =>
+        setStatusMessage({
+          text: err instanceof Error ? err.message : "Failed to delete match.",
+          tone: "error",
+        }),
+    });
+  }
 
   const isLoading = eventLoading || attendeesLoading || matchesLoading;
 
@@ -86,6 +131,21 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
           ← Back to Match Panel
         </Link>
       </div>
+
+      {/* Status toast */}
+      {statusMessage && (
+        <div
+          className={[
+            "mb-4 px-4 py-3 rounded-xl text-sm border",
+            statusMessage.tone === "success"
+              ? "bg-green-50 border-green-200 text-green-800"
+              : "bg-red-50 border-red-200 text-red-700",
+          ].join(" ")}
+          role='status'
+        >
+          {statusMessage.text}
+        </div>
+      )}
 
       {/* Attendee Header */}
       <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
@@ -246,9 +306,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                             </button>
                             <button
                               type='button'
-                              onClick={() =>
-                                deleteMatch(m.id, { onSuccess: () => setConfirmDeleteId(null) })
-                              }
+                              onClick={() => handleDelete(m.id)}
                               disabled={isDeleting}
                               className='text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50'
                             >
@@ -257,37 +315,19 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                           </div>
                         ) : (
                           <div className='flex items-center justify-end gap-1'>
-                            {m.status !== "accepted" && (
+                            {(m.status === "pending" || m.status === "notified") && (
                               <button
                                 type='button'
-                                onClick={() => updateMatch({ matchId: m.id, status: "accepted" })}
-                                disabled={isUpdating}
-                                className='p-1.5 text-muted-foreground hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-40'
-                                title='Accept'
+                                onClick={() => handleNotify(m.id)}
+                                disabled={isNotifying}
+                                className='p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40'
+                                title={
+                                  m.status === "notified"
+                                    ? "Re-send notification (limited to once per 24h)"
+                                    : "Send notification"
+                                }
                               >
-                                <Check size={15} />
-                              </button>
-                            )}
-                            {m.status !== "declined" && (
-                              <button
-                                type='button'
-                                onClick={() => updateMatch({ matchId: m.id, status: "declined" })}
-                                disabled={isUpdating}
-                                className='p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40'
-                                title='Reject'
-                              >
-                                <X size={15} />
-                              </button>
-                            )}
-                            {m.status !== "pending" && (
-                              <button
-                                type='button'
-                                onClick={() => updateMatch({ matchId: m.id, status: "pending" })}
-                                disabled={isUpdating}
-                                className='p-1.5 text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-lg transition-colors disabled:opacity-40'
-                                title='Reset to pending'
-                              >
-                                <RotateCcw size={14} />
+                                <Bell size={15} />
                               </button>
                             )}
                             <button

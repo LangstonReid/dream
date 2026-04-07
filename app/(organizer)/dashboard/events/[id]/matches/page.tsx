@@ -296,9 +296,13 @@ export default function AdminPage(): React.ReactElement {
   const filtered = useMemo(() => {
     if (!search.trim()) return adminAttendees;
     const q = search.toLowerCase();
-    return adminAttendees.filter((entry) =>
-      entry.attendee.name.toLowerCase().includes(q),
-    );
+    return adminAttendees.filter((entry) => {
+      if (entry.attendee.name.toLowerCase().includes(q)) return true;
+      if (entry.attendee.email.toLowerCase().includes(q)) return true;
+      if (entry.dreams.some((d) => d.description.toLowerCase().includes(q))) return true;
+      if (entry.gives.some((g) => g.description.toLowerCase().includes(q))) return true;
+      return false;
+    });
   }, [adminAttendees, search]);
 
   if (eventLoading || attendeesLoading) {
@@ -375,7 +379,7 @@ export default function AdminPage(): React.ReactElement {
           type='text'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder='Search attendees by name…'
+          placeholder='Search by name, email, or keyword in dreams or gives…'
           className='w-full pl-9 pr-4 py-2.5 text-sm border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors'
         />
       </div>

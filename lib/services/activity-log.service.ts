@@ -16,6 +16,20 @@ export const activityLogService = {
         error: 'logActivity requires either userId or attendeeId',
       };
     }
+    // event_id is nullable in the schema so the row survives event deletion,
+    // but every active call site should always pass an eventId. A missing
+    // eventId is almost always a bug — refuse rather than silently NULL it
+    // and lose the audit trail in per-event feeds.
+    if (!input.eventId) {
+      console.error(
+        'activityLogService.logActivity called with no eventId',
+        { action: input.action },
+      );
+      return {
+        data: null,
+        error: 'logActivity requires an eventId',
+      };
+    }
     const { data, error } = await supabase
       .from('activity_log')
       .insert({
@@ -28,7 +42,14 @@ export const activityLogService = {
       .select()
       .single<DbActivityLog>();
 
-    if (error) return { data: null, error: error.message };
+    if (error) {
+      console.error('activityLogService.logActivity failed', {
+        action: input.action,
+        eventId: input.eventId,
+        error: error.message,
+      });
+      return { data: null, error: error.message };
+    }
     return { data: toActivityLog(data), error: null };
   },
 

@@ -6,8 +6,9 @@ import type {
 } from '@/types/entities';
 import type { EventStats } from '@/app/api/events/[id]/stats/route';
 import type { EventActivityItem } from '@/app/api/events/[id]/activity/route';
+import type { OrganizerActivityItem } from '@/app/api/events/activity/route';
 
-export type { EventStats, EventActivityItem };
+export type { EventStats, EventActivityItem, OrganizerActivityItem };
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
@@ -53,6 +54,9 @@ export const eventsApi = {
     const qs = action && action !== 'all' ? `?action=${encodeURIComponent(action)}` : '';
     return apiFetch<EventActivityItem[]>(`/api/events/${id}/activity${qs}`);
   },
+
+  getOrganizerActivity: () =>
+    apiFetch<OrganizerActivityItem[]>(`/api/events/activity`),
 
   archiveEvent: async (id: string) => {
     const res = await fetch(`/api/events/${id}/archive`, { method: 'POST' });

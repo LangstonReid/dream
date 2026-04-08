@@ -11,6 +11,7 @@ export const queryKeys = {
     stats: (id: string) => ["events", id, "stats"] as const,
     activity: (id: string, action: string) =>
       ["events", id, "activity", action] as const,
+    organizerActivity: ["events", "organizer-activity"] as const,
   },
   dreams: {
     all: ["dreams"] as const,
@@ -42,5 +43,7 @@ export const queryKeys = {
     matches: (eventId: string) => ["admin", "matches", eventId] as const,
     matchEmailStatuses: (eventId: string) =>
       ["admin", "match-email-statuses", eventId] as const,
+    stats: ["admin", "stats"] as const,
+    activity: ["admin", "activity"] as const,
   },
 } as const;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import {
   Users,
@@ -13,62 +13,57 @@ import {
   CheckCircle,
   XCircle,
   LogIn,
+  Eye,
+  AlertCircle,
 } from "lucide-react";
 
 import { useAuth } from "@/lib/hooks/use-auth";
-import type { AdminActivityItem } from "@/app/api/admin/activity/route";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface AdminStats {
-  totalUsers: number;
-  activeEvents: number;
-  totalMatches: number;
-  totalAttendees: number;
-  recentUsers: {
-    id: string;
-    name: string | null;
-    email: string;
-    userRole: string;
-    createdAt: string;
-  }[];
-  recentEvents: {
-    id: string;
-    name: string;
-    status: string;
-    attendeeCount: number;
-    createdAt: string;
-  }[];
-}
+import { useAdminStats, useAdminActivity } from "@/lib/hooks/use-admin";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+// Mapping from canonical ACTIVITY_ACTIONS values to short readable phrases.
+// Used as `<actor> <ACTION_LABEL[action]> <eventName>`.
 const ACTION_LABEL: Record<string, string> = {
-  invited_attendees: "invited attendees to",
-  created_event: "created event",
-  match_accepted: "accepted a match in",
-  match_declined: "declined a match in",
-  onboarding_completed: "joined event",
-  match_created: "created a match in",
-  attendee_deleted: "removed an attendee from",
+  "event.created": "created event",
+  "event.updated": "updated event",
+  "event.activated": "activated event",
+  "event.archived": "archived event",
+  "event.deleted": "deleted event",
+  "attendee.invited": "invited an attendee to",
+  "attendees.bulk_invited": "bulk-invited attendees to",
+  "attendee.invite_resent": "resent an invite for",
+  "attendee.deleted": "removed an attendee from",
+  "attendee.onboarding_completed": "joined",
+  "attendee.profile_updated": "updated their profile in",
+  "match.created": "created a match in",
+  "match.ai_accepted": "accepted an AI suggestion in",
+  "match.notified": "sent a match notification in",
+  "match.accepted": "accepted a match in",
+  "match.declined": "declined a match in",
+  "match.deleted": "removed a match in",
+  "contact.revealed": "revealed contact info in",
+  "suggestion.rejected": "rejected an AI suggestion in",
 };
 
 function actionLabel(action: string): string {
-  return ACTION_LABEL[action] ?? action.replace(/_/g, " ");
+  return ACTION_LABEL[action] ?? action.replace(/[._]/g, " ");
 }
 
 function actionIcon(action: string): React.ReactElement {
-  if (action.includes("invite"))
+  if (action.startsWith("attendee.invited") || action.startsWith("attendees.") || action === "attendee.invite_resent")
     return <Mail size={13} className='text-primary' />;
-  if (action.includes("event"))
+  if (action.startsWith("event."))
     return <Calendar size={13} className='text-primary' />;
-  if (action === "match_accepted")
+  if (action === "match.accepted")
     return <CheckCircle size={13} className='text-green-500' />;
-  if (action === "match_declined")
+  if (action === "match.declined" || action === "suggestion.rejected")
     return <XCircle size={13} className='text-red-400' />;
-  if (action === "onboarding_completed")
+  if (action === "attendee.onboarding_completed")
     return <LogIn size={13} className='text-blue-400' />;
-  if (action.includes("match"))
+  if (action === "contact.revealed")
+    return <Eye size={13} className='text-yellow-500' />;
+  if (action.startsWith("match."))
     return <Zap size={13} className='text-yellow-500' />;
   return <UserPlus size={13} className='text-primary' />;
 }
@@ -106,15 +101,24 @@ function StatSkeleton(): React.ReactElement {
 
 export default function AdminPage(): React.ReactElement {
   const { user, profile } = useAuth();
-  console.log("AdminPage user:", user);
   const router = useRouter();
 
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [statsError, setStatsError] = useState<string | null>(null);
+  const isSuperAdmin = profile?.userRole === "super_admin";
 
-  const [activity, setActivity] = useState<AdminActivityItem[]>([]);
-  const [activityLoading, setActivityLoading] = useState(true);
+  // Both hooks poll every 10s and surface real errors. They are gated on the
+  // super_admin check so a non-super-admin profile never fires the requests.
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsIsError,
+  } = useAdminStats(!!isSuperAdmin);
+  const {
+    data: activity = [],
+    isLoading: activityLoading,
+    isError: activityIsError,
+  } = useAdminActivity(!!isSuperAdmin);
+
+  const statsError = statsIsError ? "Could not load stats." : null;
 
   // Auth guard
   useEffect(() => {
@@ -122,33 +126,6 @@ export default function AdminPage(): React.ReactElement {
     if (profile && profile.userRole !== "super_admin")
       router.replace("/dashboard");
   }, [user, profile, router]);
-
-  // ── Fetch stats ────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!profile || profile.userRole !== "super_admin") return;
-    setStatsLoading(true);
-    fetch("/api/admin/stats")
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success) setStats(json.data);
-        else setStatsError("Could not load stats.");
-      })
-      .catch(() => setStatsError("Could not load stats."))
-      .finally(() => setStatsLoading(false));
-  }, [profile]);
-
-  // ── Fetch activity ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!profile || profile.userRole !== "super_admin") return;
-    setActivityLoading(true);
-    fetch("/api/admin/activity")
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success) setActivity(json.data ?? []);
-      })
-      .catch(() => {})
-      .finally(() => setActivityLoading(false));
-  }, [profile]);
 
   const STAT_CARDS = [
     { label: "Total Users", value: stats?.totalUsers, icon: Users },
@@ -358,6 +335,11 @@ export default function AdminPage(): React.ReactElement {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : activityIsError ? (
+            <div className='m-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
+              <AlertCircle size={15} className='shrink-0' />
+              Activity feed could not be loaded. Please refresh the page.
             </div>
           ) : activity.length === 0 ? (
             <p className='px-6 py-8 text-center text-sm text-muted-foreground'>

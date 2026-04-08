@@ -9,6 +9,7 @@ import { Users, Calendar, MapPin, ImageIcon, Plus, Search, Trash2, Check, X, Use
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
+import { OrganizerActivityWidget } from "@/components/organisms/organizer-activity-widget/organizer-activity-widget";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useEventsByOrganizer, useDeleteEvent } from "@/lib/hooks/use-events";
 import type { Event, EventStatus } from "@/types/entities";
@@ -278,6 +279,11 @@ export default function DashboardPage(): React.ReactElement {
             <EventCard key={event.id} event={event} />
           ))}
         </div>
+      )}
+
+      {/* Recent activity across all of the organizer's events */}
+      {!isLoading && !isError && events.length > 0 && (
+        <OrganizerActivityWidget />
       )}
 
       <CreateEventModal

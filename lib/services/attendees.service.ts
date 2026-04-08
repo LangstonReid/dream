@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { DbAttendee } from '@/types/database';
+import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
 import {
   toAttendee,
+  toAttendeeProfile,
   type Attendee,
+  type AttendeeProfile,
   type CreateAttendeeInput,
 } from '@/types/entities';
 
@@ -98,5 +100,26 @@ export const attendeesService = {
 
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
+  },
+
+  async updateAttendeeProfile(
+    supabase: SupabaseClient,
+    attendeeId: string,
+    patch: Partial<{
+      full_name: string;
+      occupation: string;
+      personal_link: string | null;
+      photo_url: string;
+    }>
+  ): Promise<ServiceResult<AttendeeProfile>> {
+    const { data, error } = await supabase
+      .from('attendee_profiles')
+      .update(patch)
+      .eq('attendee_id', attendeeId)
+      .select()
+      .single<DbAttendeeProfile>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toAttendeeProfile(data), error: null };
   },
 };

@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import {
-  Mail,
-  ExternalLink,
   MapPin,
   Calendar,
   Users,
@@ -11,9 +9,9 @@ import {
 } from "lucide-react";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
 import { AttendeeMatchCard } from "@/components/organisms/attendee-match-card/attendee-match-card";
+import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
 import type {
   DbAttendee,
   DbAttendeeProfile,
@@ -104,9 +102,6 @@ export default async function AttendeeDashboardPage({
   const matches = (matchesRes.data ?? []) as DbMatch[];
 
   const displayName = profile?.full_name ?? attendee.name;
-  const occupation = profile?.occupation
-    ? profile.occupation.replace(/_/g, " ")
-    : null;
 
   // Fetch the matched attendee's info + give/dream text for each match
   const matchedProfiles = await Promise.all(
@@ -267,77 +262,16 @@ export default async function AttendeeDashboardPage({
         )}
 
         {/* ── Attendee profile card ─────────────────────────────── */}
-        <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-          {/* Accent top strip */}
-          <div
-            className='h-1 w-full'
-            style={{ backgroundColor: accentColor }}
-          />
-          <div className='p-5'>
-            <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-4'>
-              Your Profile
-            </p>
-            <div className='flex items-start gap-4'>
-              <div className='shrink-0'>
-                {profile?.photo_url ? (
-                  <img
-                    src={profile.photo_url}
-                    alt={displayName}
-                    className='w-16 h-16 rounded-2xl object-cover border border-border'
-                  />
-                ) : (
-                  <div className='w-16 h-16 rounded-2xl overflow-hidden border border-border'>
-                    <Avatar
-                      email={attendee.email}
-                      size='lg'
-                      className='w-full h-full'
-                    />
-                  </div>
-                )}
-              </div>
-              <div className='flex-1 min-w-0 space-y-2'>
-                <div>
-                  <h2 className='text-lg font-bold text-foreground leading-tight'>
-                    {displayName}
-                  </h2>
-                  {occupation && (
-                    <p className='text-sm text-muted-foreground capitalize mt-0.5'>
-                      {occupation}
-                    </p>
-                  )}
-                </div>
-                <div className='flex flex-wrap gap-x-4 gap-y-1.5'>
-                  <div className='flex items-center gap-1.5'>
-                    <Mail
-                      size={11}
-                      className='text-muted-foreground/50 shrink-0'
-                    />
-                    <span className='text-xs text-muted-foreground'>
-                      {attendee.email}
-                    </span>
-                  </div>
-                  {profile?.personal_link && (
-                    <a
-                      href={profile.personal_link}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className='flex items-center gap-1.5 text-xs text-primary hover:underline'
-                    >
-                      <ExternalLink size={11} className='shrink-0' />
-                      {profile.personal_link.replace(/^https?:\/\//, "")}
-                    </a>
-                  )}
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <span className='w-1.5 h-1.5 rounded-full bg-green-500 shrink-0' />
-                  <span className='text-[11px] text-muted-foreground'>
-                    Onboarding complete
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AttendeeProfileCard
+          eventId={eventId}
+          token={token}
+          fullName={displayName}
+          email={attendee.email}
+          occupation={profile?.occupation ?? null}
+          personalLink={profile?.personal_link ?? null}
+          photoUrl={profile?.photo_url ?? null}
+          accentColor={accentColor}
+        />
 
         {/* ── Dreams + Gives ─────────────────────────────────────── */}
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>

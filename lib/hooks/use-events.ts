@@ -3,9 +3,11 @@
 import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { eventsApi } from '@/lib/api/events';
+import { eventsApi, type EventStats, type EventActivityItem } from '@/lib/api/events';
 import { queryKeys } from '@/lib/query-keys';
 import type { Event, CreateEventInput, UpdateEventInput } from '@/types/entities';
+
+export type { EventStats, EventActivityItem };
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -30,6 +32,31 @@ export function useEventsByTenant(tenantId: string | undefined) {
     queryKey: queryKeys.events.byTenant(tenantId!),
     queryFn: () => eventsApi.getEventsByTenant(tenantId!),
     enabled: !!tenantId,
+  });
+}
+
+// ─── Per-event analytics + activity feed (polled) ─────────────────────────────
+
+const EVENT_POLL_INTERVAL_MS = 10_000;
+
+export function useEventStats(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.stats(id!),
+    queryFn: () => eventsApi.getEventStats(id!),
+    enabled: !!id,
+    refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
+export function useEventActivity(
+  id: string | undefined,
+  action: string = 'all',
+) {
+  return useQuery({
+    queryKey: queryKeys.events.activity(id!, action),
+    queryFn: () => eventsApi.getEventActivity(id!, action),
+    enabled: !!id,
+    refetchInterval: EVENT_POLL_INTERVAL_MS,
   });
 }
 

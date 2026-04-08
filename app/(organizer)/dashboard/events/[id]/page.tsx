@@ -21,6 +21,8 @@ import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
+import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
+import { EventActivityFeed } from "@/components/organisms/event-activity-feed/event-activity-feed";
 import { queryKeys } from "@/lib/query-keys";
 import {
   useEvent,
@@ -224,6 +226,11 @@ export default function EventDetailPage(): React.ReactElement {
         </div>
       </Modal>
 
+      {/* ── Analytics ──────────────────────────────────────────────────── */}
+      <div className='mb-8'>
+        <EventStatsGrid eventId={id} />
+      </div>
+
       {/* ── Content Grid ───────────────────────────────────────────────── */}
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
 
@@ -240,17 +247,8 @@ export default function EventDetailPage(): React.ReactElement {
             </p>
           </section>
 
-          {/* Recent Activity */}
-          <section className='bg-white border border-border rounded-xl p-6'>
-            <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
-              Recent Activity
-            </h2>
-            <div className='text-center py-8 text-muted-foreground'>
-              <p className='text-sm italic'>
-                No activity yet. This event is still in the setup phase.
-              </p>
-            </div>
-          </section>
+          {/* Activity Feed */}
+          <EventActivityFeed eventId={id} />
 
           {/* Attendees Overview */}
           <section className='bg-white border border-border rounded-xl p-6'>

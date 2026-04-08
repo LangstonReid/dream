@@ -314,6 +314,7 @@ export const ACTIVITY_ACTIONS = {
   MATCH_ACCEPTED: 'match.accepted',
   MATCH_DECLINED: 'match.declined',
   MATCH_DELETED: 'match.deleted',
+  CONTACT_REVEALED: 'contact.revealed',
   SUGGESTION_REJECTED: 'suggestion.rejected',
 } as const;
 

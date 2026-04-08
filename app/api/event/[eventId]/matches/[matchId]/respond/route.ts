@@ -135,6 +135,16 @@ export async function POST(
     metadata: { matchId },
   });
 
+  // Activity log: contact info was revealed (paired with match acceptance —
+  // separate audit signal so the analytics dashboard can count reveals
+  // distinctly from acceptances).
+  await activityLogService.logActivity(admin, {
+    eventId,
+    attendeeId: attendee.id,
+    action: ACTIVITY_ACTIONS.CONTACT_REVEALED,
+    metadata: { matchId },
+  });
+
   // Lifecycle emails — fire-and-log. Failures are persisted to email_log so the
   // admin UI can surface a Resend button. We never block the receiver's success
   // response on the email outcome.

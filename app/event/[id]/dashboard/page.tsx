@@ -1,17 +1,15 @@
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
-import {
-  MapPin,
-  Calendar,
-  Users,
-  Sparkles,
-  Heart,
-} from "lucide-react";
+import { MapPin, Calendar, Users } from "lucide-react";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/atoms/badge";
-import { AttendeeMatchCard } from "@/components/organisms/attendee-match-card/attendee-match-card";
 import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
+import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import {
+  AttendeeMatchesList,
+  type AttendeeMatchView,
+} from "@/components/organisms/attendee-matches-list/attendee-matches-list";
 import type {
   DbAttendee,
   DbAttendeeProfile,
@@ -155,6 +153,29 @@ export default async function AttendeeDashboardPage({
 
   const accentColor = event?.accent_color ?? "#ed295d";
 
+  // Flatten matches + their joined info into the shape the matches list expects.
+  const matchViews: AttendeeMatchView[] = matches.map((m, i) => {
+    const isGiver =
+      (m.attendee_a_id === attendee.id && m.direction === "a_gives_b") ||
+      (m.attendee_b_id === attendee.id && m.direction === "b_gives_a");
+    const prof = matchedProfiles[i];
+    return {
+      id: m.id,
+      role: isGiver ? "giver" : "receiver",
+      status: m.status,
+      createdAt: m.created_at,
+      otherName:
+        prof.otherProfile?.full_name ??
+        prof.otherAttendee?.name ??
+        "Unknown",
+      otherEmail: prof.otherAttendee?.email ?? "",
+      otherPhotoUrl: prof.otherProfile?.photo_url ?? null,
+      otherOccupation: prof.otherProfile?.occupation ?? null,
+      giveText: prof.giveText,
+      dreamText: prof.dreamText,
+    };
+  });
+
   return (
     <div className='min-h-screen bg-[#f7f7f8]'>
       {/* ── Event Hero ──────────────────────────────────────────── */}
@@ -273,162 +294,16 @@ export default async function AttendeeDashboardPage({
           accentColor={accentColor}
         />
 
-        {/* ── Dreams + Gives ─────────────────────────────────────── */}
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-          {/* Dreams */}
-          <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-            <div className='px-5 py-3.5 border-b border-border/50 flex items-center gap-2'>
-              <Sparkles size={13} className='text-primary' />
-              <span className='text-sm font-semibold text-foreground'>
-                Dreams
-              </span>
-              <span className='ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {dreams.length}
-              </span>
-            </div>
-            <div className='p-4 space-y-2.5 max-h-56 overflow-y-auto'>
-              {dreams.length === 0 ? (
-                <p className='text-xs text-muted-foreground/50 italic text-center py-4'>
-                  No dreams added.
-                </p>
-              ) : (
-                dreams.map((d) => (
-                  <div
-                    key={d.id}
-                    className='bg-black/[0.03] border border-border/40 rounded-xl px-3.5 py-2.5'
-                  >
-                    <p className='text-sm text-foreground leading-snug mb-1.5'>
-                      {d.description}
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {d.category && (
-                        <Badge variant='primary' className='text-[10px]'>
-                          {d.category}
-                        </Badge>
-                      )}
-                      {(d.tags ?? []).map((t) => (
-                        <span
-                          key={t}
-                          className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Gives */}
-          <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-            <div className='px-5 py-3.5 border-b border-border/50 flex items-center gap-2'>
-              <Heart size={13} className='text-primary' />
-              <span className='text-sm font-semibold text-foreground'>
-                Gives
-              </span>
-              <span className='ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {gives.length}
-              </span>
-            </div>
-            <div className='p-4 space-y-2.5 max-h-56 overflow-y-auto'>
-              {gives.length === 0 ? (
-                <p className='text-xs text-muted-foreground/50 italic text-center py-4'>
-                  No gives added.
-                </p>
-              ) : (
-                gives.map((g) => (
-                  <div
-                    key={g.id}
-                    className='bg-black/[0.03] border border-border/40 rounded-xl px-3.5 py-2.5'
-                  >
-                    <p className='text-sm text-foreground leading-snug mb-1.5'>
-                      {g.description}
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {g.category && (
-                        <Badge variant='primary' className='text-[10px]'>
-                          {g.category}
-                        </Badge>
-                      )}
-                      {(g.tags ?? []).map((t) => (
-                        <span
-                          key={t}
-                          className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+        {/* ── My Dreams & Gives (collapsible) ─────────────────────── */}
+        <MyDreamsAndGives dreams={dreams} gives={gives} />
 
         {/* ── Matches ────────────────────────────────────────────── */}
-        <div>
-          {/* Section heading */}
-          <div className='flex items-center gap-2 mb-4'>
-            <span className='text-sm font-bold text-foreground'>
-              Your Matches
-            </span>
-            {matches.length > 0 && (
-              <span className='text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {matches.length}
-              </span>
-            )}
-          </div>
-
-          {/* Event group label */}
-          {event?.name && matches.length > 0 && (
-            <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3'>
-              {event.name}
-            </p>
-          )}
-
-          {matches.length === 0 ? (
-            <div className='bg-white border border-border/60 rounded-2xl py-14 text-center'>
-              <p className='text-sm text-muted-foreground'>
-                No matches yet. Check back soon — your organizer is working on
-                it.
-              </p>
-            </div>
-          ) : (
-            <div className='space-y-4'>
-              {matches.map((m, i) => {
-                const isGiver =
-                  (m.attendee_a_id === attendee.id &&
-                    m.direction === "a_gives_b") ||
-                  (m.attendee_b_id === attendee.id &&
-                    m.direction === "b_gives_a");
-                const prof = matchedProfiles[i];
-                return (
-                  <AttendeeMatchCard
-                    key={m.id}
-                    matchId={m.id}
-                    eventId={eventId}
-                    token={token}
-                    role={isGiver ? "giver" : "receiver"}
-                    status={m.status}
-                    otherName={
-                      prof.otherProfile?.full_name ??
-                      prof.otherAttendee?.name ??
-                      "Unknown"
-                    }
-                    otherEmail={prof.otherAttendee?.email ?? ""}
-                    otherPhotoUrl={prof.otherProfile?.photo_url ?? null}
-                    otherOccupation={prof.otherProfile?.occupation ?? null}
-                    giveText={prof.giveText}
-                    dreamText={prof.dreamText}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <AttendeeMatchesList
+          matches={matchViews}
+          eventId={eventId}
+          eventName={event?.name ?? null}
+          token={token}
+        />
 
         {/* Footer spacer */}
         <div className='h-6' />

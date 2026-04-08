@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import { matchesService } from '@/lib/services';
+import { activityLogService, matchesService } from '@/lib/services';
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
@@ -12,7 +12,7 @@ import { sendContactRevealEmail } from '@/lib/email/send-contact-reveal';
 import { sendCelebratoryEmail } from '@/lib/email/send-celebratory';
 import type { ApiResponse } from '@/types';
 import type { DbAttendee } from '@/types/database';
-import type { Match } from '@/types/entities';
+import { ACTIVITY_ACTIONS, type Match } from '@/types/entities';
 
 interface RouteParams {
   params: Promise<{ eventId: string; matchId: string }>;
@@ -85,6 +85,14 @@ export async function POST(
         { status: httpStatus },
       );
     }
+
+    await activityLogService.logActivity(admin, {
+      eventId,
+      attendeeId: attendee.id,
+      action: ACTIVITY_ACTIONS.MATCH_DECLINED,
+      metadata: { matchId },
+    });
+
     return NextResponse.json({
       data,
       success: true,
@@ -118,6 +126,14 @@ export async function POST(
       { status: 500 },
     );
   }
+
+  // Activity log: receiver accepted the match
+  await activityLogService.logActivity(admin, {
+    eventId,
+    attendeeId: attendee.id,
+    action: ACTIVITY_ACTIONS.MATCH_ACCEPTED,
+    metadata: { matchId },
+  });
 
   // Lifecycle emails — fire-and-log. Failures are persisted to email_log so the
   // admin UI can surface a Resend button. We never block the receiver's success

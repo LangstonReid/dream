@@ -2,9 +2,9 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { eventsService, matchSuggestionsService } from '@/lib/services';
+import { activityLogService, eventsService, matchSuggestionsService } from '@/lib/services';
 import type { ApiResponse } from '@/types';
-import type { MatchSuggestion } from '@/types/entities';
+import { ACTIVITY_ACTIONS, type MatchSuggestion } from '@/types/entities';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -80,6 +80,16 @@ export async function POST(
       { status: 500 },
     );
   }
+
+  await activityLogService.logActivity(supabase, {
+    eventId,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.SUGGESTION_REJECTED,
+    metadata: {
+      attendeeAId: body.attendeeAId,
+      attendeeBId: body.attendeeBId,
+    },
+  });
 
   return NextResponse.json({ data: updated, success: true });
 }

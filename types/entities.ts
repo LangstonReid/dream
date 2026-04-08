@@ -128,8 +128,9 @@ export interface MatchSuggestion {
 
 export interface ActivityLog {
   id: string;
-  eventId: string;
-  userId: string;
+  eventId: string | null;
+  userId: string | null;
+  attendeeId: string | null;
   action: string;
   metadata: Record<string, unknown> | null;
   createdAt: string;
@@ -137,7 +138,8 @@ export interface ActivityLog {
 
 export interface EmailLog {
   id: string;
-  userId: string;
+  userId: string | null;
+  attendeeId: string | null;
   matchId: string | null;
   emailType: string;
   sentAt: string;
@@ -257,17 +259,64 @@ export interface CreateMatchSuggestionInput {
 
 export interface LogActivityInput {
   eventId: string;
-  userId: string;
+  /** Either userId (organizer / super_admin) OR attendeeId (token-authed) is required. */
+  userId?: string;
+  attendeeId?: string;
   action: string;
   metadata?: Record<string, unknown>;
 }
 
 export interface LogEmailInput {
-  userId: string;
+  /** Either userId OR attendeeId is required. */
+  userId?: string;
+  attendeeId?: string;
   matchId?: string;
   emailType: string;
   status: string;
 }
+
+/**
+ * Canonical lifecycle email types. Every send goes through this union — no
+ * ad-hoc strings. Match-lifecycle types live alongside the attendee-facing
+ * types so a single orchestrator handles all of them.
+ */
+export type MatchEmailType =
+  | 'match_notification'
+  | 'contact_reveal'
+  | 'celebratory'
+  | 'reminder';
+
+export type EmailType =
+  | MatchEmailType
+  | 'attendee_invitation'
+  | 'dashboard_ready';
+
+/**
+ * Canonical activity_log action names. Use this constant from API routes —
+ * never pass a raw string. Adding a new action means adding it here first.
+ */
+export const ACTIVITY_ACTIONS = {
+  EVENT_CREATED: 'event.created',
+  EVENT_UPDATED: 'event.updated',
+  EVENT_ACTIVATED: 'event.activated',
+  EVENT_DELETED: 'event.deleted',
+  ATTENDEE_INVITED: 'attendee.invited',
+  ATTENDEES_BULK_INVITED: 'attendees.bulk_invited',
+  ATTENDEE_INVITE_RESENT: 'attendee.invite_resent',
+  ATTENDEE_DELETED: 'attendee.deleted',
+  ATTENDEE_ONBOARDING_COMPLETED: 'attendee.onboarding_completed',
+  ATTENDEE_PROFILE_UPDATED: 'attendee.profile_updated',
+  MATCH_CREATED: 'match.created',
+  MATCH_AI_ACCEPTED: 'match.ai_accepted',
+  MATCH_NOTIFIED: 'match.notified',
+  MATCH_ACCEPTED: 'match.accepted',
+  MATCH_DECLINED: 'match.declined',
+  MATCH_DELETED: 'match.deleted',
+  SUGGESTION_REJECTED: 'suggestion.rejected',
+} as const;
+
+export type ActivityAction =
+  (typeof ACTIVITY_ACTIONS)[keyof typeof ACTIVITY_ACTIONS];
 
 // ─── Mappers: DB → Entity ──────────────────────────────────────────────────────
 
@@ -376,6 +425,7 @@ export const toActivityLog = (db: DbActivityLog): ActivityLog => ({
   id: db.id,
   eventId: db.event_id,
   userId: db.user_id,
+  attendeeId: db.attendee_id ?? null,
   action: db.action,
   metadata: db.metadata,
   createdAt: db.created_at,
@@ -384,6 +434,7 @@ export const toActivityLog = (db: DbActivityLog): ActivityLog => ({
 export const toEmailLog = (db: DbEmailLog): EmailLog => ({
   id: db.id,
   userId: db.user_id,
+  attendeeId: db.attendee_id ?? null,
   matchId: db.match_id,
   emailType: db.email_type,
   sentAt: db.sent_at,

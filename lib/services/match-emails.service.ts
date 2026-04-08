@@ -1,16 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { emailLogService } from './email-log.service';
+import type { EmailType, MatchEmailType } from '@/types/entities';
 
-/**
- * Match-email lifecycle types. The email_log table stores these as text — keep
- * this union as the single source of truth and never pass arbitrary strings.
- */
-export type MatchEmailType =
-  | 'match_notification'
-  | 'contact_reveal'
-  | 'celebratory'
-  | 'reminder';
+// Re-export the canonical type so existing call sites that imported
+// MatchEmailType from this module keep working unchanged.
+export type { EmailType, MatchEmailType };
 
 /**
  * Reminder window — how long after a `notified` transition before the system
@@ -28,13 +23,18 @@ interface SendResult {
 
 interface OrchestrateOptions {
   /**
-   * The auth.users id to attribute this log row to. For organizer-initiated
-   * sends this is the organizer; for system/cron sends this is the event
-   * organizer (we never send unattributed mail).
+   * Either userId (organizer / super_admin / cron) OR attendeeId (token-authed
+   * recipient with no auth.users row). At least one must be provided.
    */
-  userId: string;
-  matchId: string;
-  emailType: MatchEmailType;
+  userId?: string;
+  attendeeId?: string;
+  /**
+   * Match this email belongs to. Required for match-lifecycle types so the
+   * dedup primitive can find prior successful sends. Omit for invite/dashboard
+   * emails — those have no match context and are intentionally re-sendable.
+   */
+  matchId?: string;
+  emailType: EmailType;
   /**
    * Send function that performs the actual mail delivery. Receives no args —
    * the caller closes over the recipient/template data. Returns a SendResult.
@@ -60,7 +60,7 @@ interface OrchestrateResult {
 export async function hasSuccessfulSend(
   supabase: SupabaseClient,
   matchId: string,
-  emailType: MatchEmailType,
+  emailType: EmailType,
 ): Promise<boolean> {
   const { data } = await supabase
     .from('email_log')
@@ -110,7 +110,7 @@ export async function getLatestEmailLogForMatch(
 export async function getLatestEmailLogByType(
   supabase: SupabaseClient,
   matchId: string,
-  emailType: MatchEmailType,
+  emailType: EmailType,
 ): Promise<{ status: string; sentAt: string } | null> {
   const { data } = await supabase
     .from('email_log')
@@ -125,22 +125,32 @@ export async function getLatestEmailLogByType(
 }
 
 /**
- * Send-and-log helper. Performs the dedup check, runs the send, and writes a
- * row to email_log with the appropriate status. Never throws — failures are
- * always returned in the result and persisted to email_log so the admin UI can
- * surface them and offer a manual resend.
+ * Generic send-and-log helper.
+ *
+ * - When `matchId` is provided, performs a dedup check first: a prior
+ *   `status='sent'` row for this (matchId, emailType) pair short-circuits the
+ *   send and returns `skippedDuplicate: true`.
+ * - Runs the send (catching exceptions), and writes one row to `email_log`
+ *   with `status='sent' | 'failed'`. Never throws — failures are persisted so
+ *   the admin UI can surface them and offer a manual resend.
+ * - The actor is recorded via `userId` or `attendeeId` (or both).
+ *
+ * `orchestrateMatchEmail` is kept as an alias for backwards compatibility with
+ * the original match-only signature.
  */
-export async function orchestrateMatchEmail(
+export async function orchestrateEmailSend(
   supabase: SupabaseClient,
   opts: OrchestrateOptions,
 ): Promise<OrchestrateResult> {
-  // Dedup: a successful send for this (match, type) means we never send again.
-  if (await hasSuccessfulSend(supabase, opts.matchId, opts.emailType)) {
-    return {
-      attempted: false,
-      success: true,
-      skippedDuplicate: true,
-    };
+  // Dedup is only meaningful for emails attached to a match.
+  if (opts.matchId) {
+    if (await hasSuccessfulSend(supabase, opts.matchId, opts.emailType)) {
+      return {
+        attempted: false,
+        success: true,
+        skippedDuplicate: true,
+      };
+    }
   }
 
   let result: SendResult;
@@ -155,6 +165,7 @@ export async function orchestrateMatchEmail(
 
   await emailLogService.logEmail(supabase, {
     userId: opts.userId,
+    attendeeId: opts.attendeeId,
     matchId: opts.matchId,
     emailType: opts.emailType,
     status: result.success ? 'sent' : 'failed',
@@ -167,3 +178,9 @@ export async function orchestrateMatchEmail(
     skippedDuplicate: false,
   };
 }
+
+/**
+ * Backwards-compatible alias for the original signature. Match-lifecycle call
+ * sites can keep importing `orchestrateMatchEmail` unchanged.
+ */
+export const orchestrateMatchEmail = orchestrateEmailSend;

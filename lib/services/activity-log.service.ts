@@ -10,11 +10,18 @@ export const activityLogService = {
     supabase: SupabaseClient,
     input: LogActivityInput
   ): Promise<ServiceResult<ActivityLog>> {
+    if (!input.userId && !input.attendeeId) {
+      return {
+        data: null,
+        error: 'logActivity requires either userId or attendeeId',
+      };
+    }
     const { data, error } = await supabase
       .from('activity_log')
       .insert({
         event_id: input.eventId,
-        user_id: input.userId,
+        user_id: input.userId ?? null,
+        attendee_id: input.attendeeId ?? null,
         action: input.action,
         metadata: input.metadata ?? null,
       })

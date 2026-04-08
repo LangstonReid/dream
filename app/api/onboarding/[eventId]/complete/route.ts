@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createAdminClient } from '@/lib/supabase/admin';
+import { activityLogService } from '@/lib/services';
+import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
 import { sendDashboardEmail } from '@/lib/email/send-dashboard';
 import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
+import { ACTIVITY_ACTIONS } from '@/types/entities';
 
 interface RouteParams {
   params: Promise<{ eventId: string }>;
@@ -184,19 +187,39 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .update({ token_expires_at: new Date().toISOString() })
     .eq('id', attendee.id);
 
-  // ── 9. Send dashboard email (non-fatal) ─────────────────────────────────────
+  // ── 9. Activity log: rollup entry attributed to the attendee ───────────────
+  await activityLogService.logActivity(supabase, {
+    eventId,
+    attendeeId: attendee.id,
+    action: ACTIVITY_ACTIONS.ATTENDEE_ONBOARDING_COMPLETED,
+    metadata: {
+      attendeeId: attendee.id,
+      name: attendee.name,
+      email: attendee.email,
+      dreamCount: dreams.length,
+      giveCount: gives.length,
+      hasPhoto: !!photoUrl,
+    },
+  });
+
+  // ── 10. Send + log dashboard email through the orchestrator ────────────────
   const { data: eventNameRow } = await supabase
     .from('events')
     .select('name')
     .eq('id', eventId)
     .single<{ name: string }>();
 
-  await sendDashboardEmail({
-    to:        attendee.email,
-    name:      attendee.name,
-    eventName: eventNameRow?.name ?? 'your event',
-    eventId,
-    token:     attendee.token,
+  await orchestrateEmailSend(supabase, {
+    attendeeId: attendee.id,
+    emailType: 'dashboard_ready',
+    send: () =>
+      sendDashboardEmail({
+        to: attendee.email,
+        name: attendee.name,
+        eventName: eventNameRow?.name ?? 'your event',
+        eventId,
+        token: attendee.token,
+      }),
   });
 
   return NextResponse.json({

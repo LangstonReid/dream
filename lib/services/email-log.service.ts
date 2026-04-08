@@ -10,10 +10,17 @@ export const emailLogService = {
     supabase: SupabaseClient,
     input: LogEmailInput
   ): Promise<ServiceResult<EmailLog>> {
+    if (!input.userId && !input.attendeeId) {
+      return {
+        data: null,
+        error: 'logEmail requires either userId or attendeeId',
+      };
+    }
     const { data, error } = await supabase
       .from('email_log')
       .insert({
-        user_id: input.userId,
+        user_id: input.userId ?? null,
+        attendee_id: input.attendeeId ?? null,
         match_id: input.matchId ?? null,
         email_type: input.emailType,
         sent_at: new Date().toISOString(),

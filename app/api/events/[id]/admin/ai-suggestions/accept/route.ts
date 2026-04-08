@@ -2,9 +2,9 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { eventsService, matchesService, matchSuggestionsService } from '@/lib/services';
+import { activityLogService, eventsService, matchesService, matchSuggestionsService } from '@/lib/services';
 import type { ApiResponse } from '@/types';
-import type { Match } from '@/types/entities';
+import { ACTIVITY_ACTIONS, type Match } from '@/types/entities';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -81,6 +81,17 @@ export async function POST(
     }
   }).catch(() => {
     // Non-blocking — match was already created
+  });
+
+  await activityLogService.logActivity(supabase, {
+    eventId,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.MATCH_AI_ACCEPTED,
+    metadata: {
+      matchId: match.id,
+      attendeeAId: body.attendeeAId,
+      attendeeBId: body.attendeeBId,
+    },
   });
 
   return NextResponse.json({ data: match, success: true }, { status: 201 });

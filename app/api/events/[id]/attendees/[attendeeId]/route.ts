@@ -2,8 +2,8 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { eventsService } from '@/lib/services';
-import { toAttendee, toDream, toGive } from '@/types/entities';
+import { activityLogService, eventsService } from '@/lib/services';
+import { ACTIVITY_ACTIONS, toAttendee, toDream, toGive } from '@/types/entities';
 import type { ApiResponse } from '@/types';
 import type { Attendee, Dream, Give } from '@/types/entities';
 import type { DbAttendee, DbDream, DbGive } from '@/types/database';
@@ -47,6 +47,14 @@ export async function DELETE(
     );
   }
 
+  // Snapshot attendee details for the activity log before the row is gone.
+  const { data: snapshot } = await supabase
+    .from('event_attendees')
+    .select('id, name, email')
+    .eq('id', attendeeId)
+    .eq('event_id', eventId)
+    .single<{ id: string; name: string; email: string }>();
+
   const { error } = await supabase
     .from('event_attendees')
     .delete()
@@ -59,6 +67,17 @@ export async function DELETE(
       { status: 500 }
     );
   }
+
+  await activityLogService.logActivity(supabase, {
+    eventId,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.ATTENDEE_DELETED,
+    metadata: {
+      attendeeId,
+      name: snapshot?.name,
+      email: snapshot?.email,
+    },
+  });
 
   return NextResponse.json({ data: null, success: true });
 }

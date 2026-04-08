@@ -2,9 +2,11 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { attendeesService, eventsService, emailLogService } from '@/lib/services';
+import { activityLogService, attendeesService, eventsService } from '@/lib/services';
+import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
 import { sendInviteEmail } from '@/lib/email/send-invite';
 import type { ApiResponse } from '@/types';
+import { ACTIVITY_ACTIONS } from '@/types/entities';
 
 interface BulkResult {
   added: number;
@@ -105,7 +107,12 @@ export async function POST(
   // Insert all attendees — collect results
   let added = 0;
   let skipped = 0;
-  const insertedAttendees: { email: string; name: string; token: string }[] = [];
+  const insertedAttendees: {
+    id: string;
+    email: string;
+    name: string;
+    token: string;
+  }[] = [];
 
   for (const { name, email } of deduped) {
     const { data: attendee, error } = await attendeesService.addAttendee(supabase, {
@@ -126,29 +133,50 @@ export async function POST(
       }
     } else if (attendee) {
       added++;
-      insertedAttendees.push({ email: attendee.email, name: attendee.name, token: attendee.token });
+      insertedAttendees.push({
+        id: attendee.id,
+        email: attendee.email,
+        name: attendee.name,
+        token: attendee.token,
+      });
     }
   }
 
-  // Fire emails in background — do not await, return response immediately
+  // Activity log: one rollup row for the bulk operation
+  if (added > 0 || skipped > 0) {
+    await activityLogService.logActivity(supabase, {
+      eventId,
+      userId: user.id,
+      action: ACTIVITY_ACTIONS.ATTENDEES_BULK_INVITED,
+      metadata: {
+        total: deduped.length,
+        added,
+        skipped,
+        cappedCount,
+      },
+    });
+  }
+
+  // Fire emails in background through the orchestrator (which auto-logs).
+  // We do not await — the response returns immediately and emails settle async.
   void Promise.allSettled(
     insertedAttendees.map((attendee) =>
-      sendInviteEmail({
-        to: attendee.email,
-        name: attendee.name,
-        eventName: event.name,
-        eventId,
-        token: attendee.token,
-        organizerName,
-        organizerEmail,
-      }).then((result) =>
-        emailLogService.logEmail(supabase, {
-          userId: user.id,
-          emailType: 'attendee_invitation',
-          status: result.success ? 'sent' : 'failed',
-        })
-      )
-    )
+      orchestrateEmailSend(supabase, {
+        userId: user.id,
+        attendeeId: attendee.id,
+        emailType: 'attendee_invitation',
+        send: () =>
+          sendInviteEmail({
+            to: attendee.email,
+            name: attendee.name,
+            eventName: event.name,
+            eventId,
+            token: attendee.token,
+            organizerName,
+            organizerEmail,
+          }),
+      }),
+    ),
   );
 
   const cappedNote = cappedCount > 0

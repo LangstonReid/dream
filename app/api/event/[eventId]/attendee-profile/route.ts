@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { attendeesService } from "@/lib/services";
+import { activityLogService, attendeesService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee } from "@/types/database";
-import type { AttendeeProfile } from "@/types/entities";
+import { ACTIVITY_ACTIONS, type AttendeeProfile } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ eventId: string }>;
@@ -146,6 +146,20 @@ export async function PATCH(
       { status: 500 },
     );
   }
+
+  await activityLogService.logActivity(admin, {
+    eventId,
+    attendeeId: attendee.id,
+    action: ACTIVITY_ACTIONS.ATTENDEE_PROFILE_UPDATED,
+    metadata: {
+      fieldsChanged: [
+        "fullName",
+        "occupation",
+        "personalLink",
+        ...(photoUrl ? ["photoUrl"] : []),
+      ],
+    },
+  });
 
   return NextResponse.json({
     data: updated,

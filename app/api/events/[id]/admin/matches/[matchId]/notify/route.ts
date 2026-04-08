@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   activityLogService,
-  emailLogService,
   eventsService,
   matchesService,
 } from '@/lib/services';
@@ -14,6 +13,7 @@ import {
   MATCH_NOTIFICATION_RATE_LIMIT_MS,
   MATCH_STATE_MESSAGES,
 } from '@/lib/services/match-state-machine';
+import { orchestrateMatchEmail } from '@/lib/services/match-emails.service';
 import { sendMatchNotificationEmail } from '@/lib/email/send-match-notification';
 import type { ApiResponse } from '@/types';
 import type { Match } from '@/types/entities';
@@ -90,7 +90,9 @@ export async function POST(
     );
   }
 
-  // Rate-limit guard: at most one match_notification email per match per 24h
+  // Rate-limit guard: at most one *successful* match_notification email per
+  // match per 24h. Failed attempts do NOT reserve the slot — they should be
+  // resendable immediately so an admin can retry without waiting.
   const rateLimitCutoff = new Date(
     Date.now() - MATCH_NOTIFICATION_RATE_LIMIT_MS,
   ).toISOString();
@@ -99,6 +101,7 @@ export async function POST(
     .select('sent_at')
     .eq('match_id', matchId)
     .eq('email_type', 'match_notification')
+    .eq('status', 'sent')
     .gte('sent_at', rateLimitCutoff)
     .order('sent_at', { ascending: false })
     .limit(1);
@@ -141,36 +144,37 @@ export async function POST(
     profileResult.data?.email ??
     'The Organizer';
 
-  // Send the email — if this fails we abort before logging or transitioning.
-  const emailResult = await sendMatchNotificationEmail({
-    to: receiver.email,
-    name: receiver.name,
-    eventName: event.name,
-    eventId,
-    token: receiver.token,
-    organizerName,
+  // Send the email through the orchestrator. Dedup on prior successful sends
+  // is intrinsic to the helper. Failures get logged with status='failed' so the
+  // admin UI can surface a "Resend" button — we then abort the state transition
+  // so the match stays where it is and can be retried.
+  const orchestrated = await orchestrateMatchEmail(admin, {
+    userId: user.id,
+    matchId,
+    emailType: 'match_notification',
+    send: () =>
+      sendMatchNotificationEmail({
+        to: receiver.email,
+        name: receiver.name,
+        eventName: event.name,
+        eventId,
+        token: receiver.token,
+        organizerName,
+      }),
   });
 
-  if (!emailResult.success) {
+  if (!orchestrated.success) {
     return NextResponse.json(
       {
         data: null,
         success: false,
         message:
-          emailResult.error ??
-          'Notification could not be sent. Please try again later.',
+          orchestrated.error ??
+          'Notification could not be sent. The failure has been logged — please try Resend.',
       },
       { status: 502 },
     );
   }
-
-  // Log the email send (this is what guards the 24h rate limit on the next call)
-  await emailLogService.logEmail(admin, {
-    userId: user.id,
-    matchId,
-    emailType: 'match_notification',
-    status: 'sent',
-  });
 
   // Transition state — works for pending → notified and notified → notified (re-notify)
   const isRenotify = match.status === 'notified';

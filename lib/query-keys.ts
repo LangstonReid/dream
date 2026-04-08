@@ -37,5 +37,7 @@ export const queryKeys = {
   admin: {
     attendees: (eventId: string) => ["admin", "attendees", eventId] as const,
     matches: (eventId: string) => ["admin", "matches", eventId] as const,
+    matchEmailStatuses: (eventId: string) =>
+      ["admin", "match-email-statuses", eventId] as const,
   },
 } as const;

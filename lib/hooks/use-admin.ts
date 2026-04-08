@@ -5,6 +5,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/query-keys';
 import type { AttendeeWithDetails, Match, MatchStatus } from '@/types/entities';
 import type { ApiResponse } from '@/types';
+import type {
+  MatchEmailStatusMap,
+  MatchEmailStatus,
+} from '@/app/api/events/[id]/admin/matches/email-statuses/route';
+
+export type { MatchEmailStatus, MatchEmailStatusMap };
 
 // ─── Admin Attendees (with dreams + gives) ────────────────────────────────────
 
@@ -122,6 +128,50 @@ export function useCreateAttendeeMatch(eventId: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+    },
+  });
+}
+
+// ─── Match Email Statuses (per-match latest log entry) ────────────────────────
+
+export function useAdminMatchEmailStatuses(eventId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.matchEmailStatuses(eventId!),
+    queryFn: async (): Promise<MatchEmailStatusMap> => {
+      const res = await fetch(`/api/events/${eventId}/admin/matches/email-statuses`);
+      const json = (await res.json()) as ApiResponse<MatchEmailStatusMap>;
+      if (!json.success) {
+        throw new Error(json.message ?? 'Failed to fetch email statuses');
+      }
+      return json.data ?? {};
+    },
+    enabled: !!eventId,
+  });
+}
+
+// ─── Resend Failed Match Email ────────────────────────────────────────────────
+
+export function useResendMatchEmail(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (matchId: string): Promise<{ emailType: string; message: string }> => {
+      const res = await fetch(
+        `/api/events/${eventId}/admin/matches/${matchId}/resend-email`,
+        { method: 'POST' },
+      );
+      const json = (await res.json()) as ApiResponse<{ emailType: string }>;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? 'Email resend failed. Please try again later.');
+      }
+      return {
+        emailType: json.data.emailType,
+        message: json.message ?? 'Email resent successfully.',
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matchEmailStatuses(eventId),
+      });
     },
   });
 }

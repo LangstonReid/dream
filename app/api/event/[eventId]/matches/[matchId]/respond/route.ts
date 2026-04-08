@@ -2,8 +2,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { matchesService } from '@/lib/services';
-import { getReceiverAttendeeId } from '@/lib/services/matches.service';
+import {
+  getGiverAttendeeId,
+  getReceiverAttendeeId,
+} from '@/lib/services/matches.service';
 import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
+import { orchestrateMatchEmail } from '@/lib/services/match-emails.service';
+import { sendContactRevealEmail } from '@/lib/email/send-contact-reveal';
+import { sendCelebratoryEmail } from '@/lib/email/send-celebratory';
 import type { ApiResponse } from '@/types';
 import type { DbAttendee } from '@/types/database';
 import type { Match } from '@/types/entities';
@@ -113,9 +119,109 @@ export async function POST(
     );
   }
 
+  // Lifecycle emails — fire-and-log. Failures are persisted to email_log so the
+  // admin UI can surface a Resend button. We never block the receiver's success
+  // response on the email outcome.
+  await dispatchUnlockEmails(admin, unlockResult.data, eventId);
+
   return NextResponse.json({
     data: unlockResult.data,
     success: true,
     message: MATCH_STATE_MESSAGES.matchAccepted,
+  });
+}
+
+/**
+ * On unlock, send contact_reveal to BOTH parties and a celebratory follow-up
+ * to the receiver. All sends go through the orchestrator (which handles dedup
+ * + log + status), and failures are non-blocking from the API caller's POV.
+ */
+async function dispatchUnlockEmails(
+  admin: ReturnType<typeof createAdminClient>,
+  match: Match,
+  eventId: string,
+): Promise<void> {
+  const giverAttendeeId = getGiverAttendeeId(match);
+  const receiverAttendeeId = getReceiverAttendeeId(match);
+  if (!giverAttendeeId || !receiverAttendeeId) return;
+
+  const [giverRes, receiverRes, eventRes] = await Promise.all([
+    admin
+      .from('event_attendees')
+      .select('id, name, email, token')
+      .eq('id', giverAttendeeId)
+      .single<{ id: string; name: string; email: string; token: string }>(),
+    admin
+      .from('event_attendees')
+      .select('id, name, email, token')
+      .eq('id', receiverAttendeeId)
+      .single<{ id: string; name: string; email: string; token: string }>(),
+    admin
+      .from('events')
+      .select('name, organizer_id')
+      .eq('id', eventId)
+      .single<{ name: string; organizer_id: string }>(),
+  ]);
+
+  const giver = giverRes.data;
+  const receiver = receiverRes.data;
+  const event = eventRes.data;
+  if (!giver || !receiver || !event) return;
+
+  // contact_reveal → BOTH parties. One orchestrated call so dedup is enforced
+  // per (matchId, 'contact_reveal'). The inner send fans out to both recipients
+  // with personalized templates and reports failure if either side fails.
+  await orchestrateMatchEmail(admin, {
+    userId: event.organizer_id,
+    matchId: match.id,
+    emailType: 'contact_reveal',
+    send: async () => {
+      const [giverSend, receiverSend] = await Promise.all([
+        sendContactRevealEmail({
+          to: giver.email,
+          recipientName: giver.name,
+          otherName: receiver.name,
+          otherEmail: receiver.email,
+          role: 'giver',
+          eventName: event.name,
+          eventId,
+          token: giver.token,
+        }),
+        sendContactRevealEmail({
+          to: receiver.email,
+          recipientName: receiver.name,
+          otherName: giver.name,
+          otherEmail: giver.email,
+          role: 'receiver',
+          eventName: event.name,
+          eventId,
+          token: receiver.token,
+        }),
+      ]);
+      if (giverSend.success && receiverSend.success) {
+        return { success: true };
+      }
+      return {
+        success: false,
+        error:
+          giverSend.error ?? receiverSend.error ?? 'Contact reveal send failed',
+      };
+    },
+  });
+
+  // celebratory → receiver only
+  await orchestrateMatchEmail(admin, {
+    userId: event.organizer_id,
+    matchId: match.id,
+    emailType: 'celebratory',
+    send: () =>
+      sendCelebratoryEmail({
+        to: receiver.email,
+        recipientName: receiver.name,
+        otherName: giver.name,
+        eventName: event.name,
+        eventId,
+        token: receiver.token,
+      }),
   });
 }

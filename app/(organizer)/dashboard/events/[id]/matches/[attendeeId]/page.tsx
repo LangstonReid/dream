@@ -4,15 +4,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowRight, Bell, Trash2 } from "lucide-react";
+import { ArrowRight, Bell, RotateCw, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { useEvent } from "@/lib/hooks/use-events";
 import {
   useAdminAttendees,
+  useAdminMatchEmailStatuses,
   useAdminMatches,
   useDeleteAdminMatch,
   useNotifyAdminMatch,
+  useResendMatchEmail,
+  type MatchEmailStatus,
 } from "@/lib/hooks/use-admin";
 import type { Match, MatchStatus } from "@/types/entities";
 
@@ -32,9 +35,12 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
   const { data: event, isLoading: eventLoading, isError } = useEvent(eventId);
   const { data: adminAttendees = [], isLoading: attendeesLoading } = useAdminAttendees(eventId);
   const { data: allMatches = [], isLoading: matchesLoading } = useAdminMatches(eventId);
+  const { data: emailStatuses = {} } = useAdminMatchEmailStatuses(eventId);
   const { mutate: notifyMatch, isPending: isNotifying } = useNotifyAdminMatch(eventId);
   const { mutate: deleteMatch, isPending: isDeleting } = useDeleteAdminMatch(eventId);
+  const { mutate: resendEmail, isPending: isResending } = useResendMatchEmail(eventId);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
 
   // Auto-dismiss status messages after 4s
@@ -70,6 +76,49 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
           tone: "error",
         }),
     });
+  }
+
+  function handleResend(matchId: string) {
+    setResendingId(matchId);
+    resendEmail(matchId, {
+      onSuccess: ({ message }) => {
+        setResendingId(null);
+        setStatusMessage({ text: message, tone: "success" });
+      },
+      onError: (err) => {
+        setResendingId(null);
+        setStatusMessage({
+          text:
+            err instanceof Error
+              ? err.message
+              : "Email resend failed. Please try again later.",
+          tone: "error",
+        });
+      },
+    });
+  }
+
+  function emailStatusBadge(
+    status: MatchEmailStatus | undefined,
+  ): React.ReactElement | null {
+    if (!status) return null;
+    const variant: BadgeVariant =
+      status.status === "sent"
+        ? "success"
+        : status.status === "failed"
+          ? "danger"
+          : "default";
+    const label =
+      status.status === "sent"
+        ? "Email sent"
+        : status.status === "failed"
+          ? "Email failed"
+          : "Email pending";
+    return (
+      <Badge variant={variant} className='whitespace-nowrap'>
+        {label}
+      </Badge>
+    );
   }
 
   const isLoading = eventLoading || attendeesLoading || matchesLoading;
@@ -246,6 +295,9 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                 {matches.map((m) => {
                   const { isGiver, otherEntry, giveText, dreamText } = getMatchContext(m);
                   const isConfirmingDelete = confirmDeleteId === m.id;
+                  const emailStatus = emailStatuses[m.id];
+                  const isEmailFailed = emailStatus?.status === "failed";
+                  const isResendingThis = isResending && resendingId === m.id;
 
                   return (
                     <tr key={m.id} className='hover:bg-black/[0.01] transition-colors'>
@@ -287,9 +339,12 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
 
                       {/* Status */}
                       <td className='px-5 py-4 whitespace-nowrap'>
-                        <Badge variant={STATUS_VARIANTS[m.status] ?? "warning"}>
-                          {m.status}
-                        </Badge>
+                        <div className='flex flex-col gap-1.5 items-start'>
+                          <Badge variant={STATUS_VARIANTS[m.status] ?? "warning"}>
+                            {m.status}
+                          </Badge>
+                          {emailStatusBadge(emailStatus)}
+                        </div>
                       </td>
 
                       {/* Actions */}
@@ -328,6 +383,20 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                                 }
                               >
                                 <Bell size={15} />
+                              </button>
+                            )}
+                            {isEmailFailed && (
+                              <button
+                                type='button'
+                                onClick={() => handleResend(m.id)}
+                                disabled={isResendingThis}
+                                className='p-1.5 text-muted-foreground hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-40'
+                                title='Resend failed email'
+                              >
+                                <RotateCw
+                                  size={14}
+                                  className={isResendingThis ? "animate-spin" : ""}
+                                />
                               </button>
                             )}
                             <button

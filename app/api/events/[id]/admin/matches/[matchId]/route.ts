@@ -111,6 +111,9 @@ export async function PATCH(
     metadata: { matchId, fromStatus },
   });
 
+  // Best-effort: notify both attendees if the match was already past pending.
+  await dispatchDeletionEmails(auth.admin, auth.match, fromStatus, user.id);
+
   return NextResponse.json({
     data,
     success: true,
@@ -159,9 +162,96 @@ export async function DELETE(
     metadata: { matchId, fromStatus },
   });
 
+  // Best-effort: notify both attendees if the match was already past pending.
+  await dispatchDeletionEmails(auth.admin, auth.match, fromStatus, user.id);
+
   return NextResponse.json({
     data,
     success: true,
     message: MATCH_STATE_MESSAGES.matchDeleted,
+  });
+}
+
+/**
+ * Send the "your match was removed" email to both giver and receiver. Only
+ * fires when the match was already past pending — there's no point notifying
+ * about a match that was never visible to the attendees in the first place.
+ *
+ * Each side is logged independently as `match_deleted` so the admin UI can
+ * show success/failure per recipient. The orchestrator's per-(matchId, type)
+ * dedup means a re-delete (impossible by state machine, but defensive) would
+ * be a no-op.
+ *
+ * Best-effort — failures are persisted to email_log via the orchestrator and
+ * never throw, so the response always returns success to the admin.
+ */
+async function dispatchDeletionEmails(
+  admin: SupabaseClient,
+  match: Match,
+  fromStatus: MatchStatus,
+  userId: string,
+): Promise<void> {
+  if (
+    fromStatus !== 'notified' &&
+    fromStatus !== 'accepted' &&
+    fromStatus !== 'unlocked'
+  ) {
+    return;
+  }
+
+  const giverAttendeeId = getGiverAttendeeId(match);
+  const receiverAttendeeId = getReceiverAttendeeId(match);
+  if (!giverAttendeeId || !receiverAttendeeId) return;
+
+  const [giverRes, receiverRes, eventRes] = await Promise.all([
+    admin
+      .from('event_attendees')
+      .select('id, name, email, token')
+      .eq('id', giverAttendeeId)
+      .single<{ id: string; name: string; email: string; token: string }>(),
+    admin
+      .from('event_attendees')
+      .select('id, name, email, token')
+      .eq('id', receiverAttendeeId)
+      .single<{ id: string; name: string; email: string; token: string }>(),
+    admin
+      .from('events')
+      .select('name')
+      .eq('id', match.eventId)
+      .single<{ name: string }>(),
+  ]);
+
+  const giver = giverRes.data;
+  const receiver = receiverRes.data;
+  const event = eventRes.data;
+  if (!giver || !receiver || !event) return;
+
+  await orchestrateEmailSend(admin, {
+    userId,
+    matchId: match.id,
+    emailType: 'match_deleted',
+    send: async () => {
+      const [g, r] = await Promise.all([
+        sendMatchDeletedEmail({
+          to: giver.email,
+          recipientName: giver.name,
+          eventName: event.name,
+          eventId: match.eventId,
+          token: giver.token,
+        }),
+        sendMatchDeletedEmail({
+          to: receiver.email,
+          recipientName: receiver.name,
+          eventName: event.name,
+          eventId: match.eventId,
+          token: receiver.token,
+        }),
+      ]);
+      if (g.success && r.success) return { success: true };
+      return {
+        success: false,
+        error: g.error ?? r.error ?? 'Match deletion notification failed',
+      };
+    },
   });
 }

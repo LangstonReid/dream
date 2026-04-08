@@ -5,13 +5,28 @@ import Link from "next/link";
 import { useParams, useSearchParams, useRouter, notFound } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Users, MapPin, Calendar, User, Palette, ImageIcon } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Users,
+  MapPin,
+  Calendar,
+  User,
+  Palette,
+  ImageIcon,
+  Archive,
+  AlertTriangle,
+} from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { Modal } from "@/components/atoms/modal";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { queryKeys } from "@/lib/query-keys";
-import { useEvent, useDeleteEvent } from "@/lib/hooks/use-events";
+import {
+  useEvent,
+  useDeleteEvent,
+  useArchiveEvent,
+} from "@/lib/hooks/use-events";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 
 export default function EventDetailPage(): React.ReactElement {
@@ -22,12 +37,28 @@ export default function EventDetailPage(): React.ReactElement {
   const { data: event, isLoading, isError } = useEvent(id);
   const { data: attendees = [] } = useAttendees(id);
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
+  const { mutate: archiveEvent, isPending: isArchiving } = useArchiveEvent();
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   function handleDelete() {
     deleteEvent(id, {
       onSuccess: () => router.push('/dashboard'),
+    });
+  }
+
+  function handleArchive() {
+    archiveEvent(id, {
+      onSuccess: ({ message }) => {
+        setArchiveOpen(false);
+        toast.success(message);
+      },
+      onError: (err) => {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to archive event.",
+        );
+      },
     });
   }
 
@@ -93,6 +124,16 @@ export default function EventDetailPage(): React.ReactElement {
           <Button variant='outline' onClick={() => setEditOpen(true)}>
             Edit Event
           </Button>
+          {event.status === 'active' && (
+            <Button
+              variant='outline'
+              onClick={() => setArchiveOpen(true)}
+              className='flex items-center gap-1.5'
+            >
+              <Archive size={14} />
+              Archive Event
+            </Button>
+          )}
           {confirmDelete ? (
             <>
               <Button
@@ -134,6 +175,54 @@ export default function EventDetailPage(): React.ReactElement {
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
       />
+
+      {/* ── Archive confirmation modal ───────────────────────────────── */}
+      <Modal
+        isOpen={archiveOpen}
+        onClose={() => {
+          if (!isArchiving) setArchiveOpen(false);
+        }}
+        maxWidth='max-w-md'
+      >
+        <div className='space-y-5'>
+          <div className='flex items-start gap-3'>
+            <div className='shrink-0 w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center'>
+              <AlertTriangle size={18} className='text-amber-600' />
+            </div>
+            <div className='flex-1 min-w-0'>
+              <h3 className='text-base font-semibold text-foreground'>
+                Archive this event?
+              </h3>
+              <p className='text-sm text-muted-foreground mt-1 leading-relaxed'>
+                Are you sure you want to archive{' '}
+                <span className='font-medium text-foreground'>{event.name}</span>?
+                It will become read-only and no new matches or registrations will
+                be accepted. Existing attendees can still view their dashboards
+                and see their matches.
+              </p>
+            </div>
+          </div>
+
+          <div className='flex items-center justify-end gap-2 pt-1'>
+            <Button
+              variant='outline'
+              onClick={() => setArchiveOpen(false)}
+              disabled={isArchiving}
+            >
+              Cancel
+            </Button>
+            <button
+              type='button'
+              onClick={handleArchive}
+              disabled={isArchiving}
+              className='inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+            >
+              <Archive size={14} />
+              {isArchiving ? 'Archiving…' : 'Archive Event'}
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* ── Content Grid ───────────────────────────────────────────────── */}
       <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>

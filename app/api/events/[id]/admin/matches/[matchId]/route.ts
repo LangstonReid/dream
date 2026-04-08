@@ -6,8 +6,14 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { activityLogService, eventsService, matchesService } from '@/lib/services';
 import {
+  getGiverAttendeeId,
+  getReceiverAttendeeId,
+} from '@/lib/services/matches.service';
+import {
   MATCH_STATE_MESSAGES,
 } from '@/lib/services/match-state-machine';
+import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
+import { sendMatchDeletedEmail } from '@/lib/email/send-match-deleted';
 import type { ApiResponse } from '@/types';
 import type { Event, Match, MatchStatus } from '@/types/entities';
 

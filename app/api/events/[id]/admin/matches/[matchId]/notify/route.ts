@@ -203,6 +203,8 @@ export async function POST(
   return NextResponse.json({
     data: updated,
     success: true,
-    message: MATCH_STATE_MESSAGES.notificationSent,
+    message: isRenotify
+      ? MATCH_STATE_MESSAGES.notificationResent
+      : MATCH_STATE_MESSAGES.notificationSent,
   });
 }

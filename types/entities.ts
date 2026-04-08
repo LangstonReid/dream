@@ -284,7 +284,8 @@ export type MatchEmailType =
   | 'match_notification'
   | 'contact_reveal'
   | 'celebratory'
-  | 'reminder';
+  | 'reminder'
+  | 'match_deleted';
 
 export type EmailType =
   | MatchEmailType
@@ -299,6 +300,7 @@ export const ACTIVITY_ACTIONS = {
   EVENT_CREATED: 'event.created',
   EVENT_UPDATED: 'event.updated',
   EVENT_ACTIVATED: 'event.activated',
+  EVENT_ARCHIVED: 'event.archived',
   EVENT_DELETED: 'event.deleted',
   ATTENDEE_INVITED: 'attendee.invited',
   ATTENDEES_BULK_INVITED: 'attendees.bulk_invited',

@@ -70,6 +70,18 @@ export function useActivateEvent() {
   });
 }
 
+export function useArchiveEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventsApi.archiveEvent(id),
+    onSuccess: ({ event }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(event.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(event.organizerId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+    },
+  });
+}
+
 export function useDeleteEvent() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
 import { activityLogService, eventsService, matchesService, matchSuggestionsService } from '@/lib/services';
+import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
 import type { ApiResponse } from '@/types';
 import { ACTIVITY_ACTIONS, type Match } from '@/types/entities';
 
@@ -41,6 +42,13 @@ export async function POST(
   }
   if (event.organizerId !== user.id && !isSuperAdmin) {
     return NextResponse.json({ data: null, success: false, message: 'Forbidden' }, { status: 403 });
+  }
+
+  if (event.status === 'archived') {
+    return NextResponse.json(
+      { data: null, success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { status: 422 },
+    );
   }
 
   const body = (await request.json()) as Partial<AcceptBody>;

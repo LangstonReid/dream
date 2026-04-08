@@ -30,10 +30,15 @@ export const MATCH_STATE_MESSAGES = {
   rateLimited:
     'Re-notification is rate-limited to once every 24 hours. Please try again later.',
   notificationSent: 'Notification sent. The match is now in notified status.',
+  notificationResent: 'Notification resent successfully.',
   matchAccepted:
     'Match accepted. Contact information is now visible on your dashboard.',
   matchDeclined: 'You have declined this match.',
   matchDeleted: 'Match has been deleted and both attendees have been notified.',
+  archiveBlocked:
+    'This event has been archived and is no longer accepting new matches or registrations.',
+  eventArchived:
+    'Event has been archived. It is now read-only and no new activity will be accepted.',
 } as const;
 
 export const MATCH_NOTIFICATION_RATE_LIMIT_MS = 24 * 60 * 60 * 1000;

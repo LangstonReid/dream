@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { activityLogService, attendeesService, eventsService } from '@/lib/services';
 import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
+import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
 import { sendInviteEmail } from '@/lib/email/send-invite';
 import type { ApiResponse } from '@/types';
 import { ACTIVITY_ACTIONS } from '@/types/entities';
@@ -45,6 +46,13 @@ export async function POST(
     return NextResponse.json(
       { data: null, success: false, message: 'Forbidden' },
       { status: 403 }
+    );
+  }
+
+  if (event.status === 'archived') {
+    return NextResponse.json(
+      { data: null, success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { status: 422 }
     );
   }
 

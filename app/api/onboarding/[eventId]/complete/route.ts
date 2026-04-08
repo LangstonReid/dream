@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { activityLogService } from '@/lib/services';
 import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
+import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
 import { sendDashboardEmail } from '@/lib/email/send-dashboard';
 import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
 import { ACTIVITY_ACTIONS } from '@/types/entities';
@@ -62,12 +63,19 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: false, message: 'Invitation link has expired.' }, { status: 401 });
   }
 
-  // ── 2b. Check event cap against completed registrations ───────────────────
+  // ── 2b. Reject onboarding for archived events; check cap otherwise ────────
   const { data: eventRow } = await supabase
     .from('events')
-    .select('attendee_cap')
+    .select('attendee_cap, status')
     .eq('id', eventId)
-    .single<{ attendee_cap: number | null }>();
+    .single<{ attendee_cap: number | null; status: string }>();
+
+  if (eventRow?.status === 'archived') {
+    return NextResponse.json(
+      { success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { status: 422 }
+    );
+  }
 
   if (eventRow?.attendee_cap !== null && eventRow?.attendee_cap !== undefined) {
     const { count: completedCount } = await supabase

@@ -42,6 +42,15 @@ export const eventsApi = {
   activateEvent: (id: string) =>
     apiFetch<Event>(`/api/events/${id}/activate`, { method: 'POST' }),
 
+  archiveEvent: async (id: string) => {
+    const res = await fetch(`/api/events/${id}/archive`, { method: 'POST' });
+    const json = (await res.json()) as ApiResponse<Event>;
+    if (!json.success || !json.data) {
+      throw new Error(json.message ?? 'Failed to archive event.');
+    }
+    return { event: json.data, message: json.message ?? 'Event archived.' };
+  },
+
   createPaymentIntent: (eventId: string) =>
     apiFetch<{ clientSecret: string }>('/api/stripe/create-payment-intent', {
       method: 'POST',

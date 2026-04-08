@@ -3,11 +3,16 @@
 import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { eventsApi, type EventStats, type EventActivityItem } from '@/lib/api/events';
+import {
+  eventsApi,
+  type EventStats,
+  type EventActivityItem,
+  type OrganizerActivityItem,
+} from '@/lib/api/events';
 import { queryKeys } from '@/lib/query-keys';
 import type { Event, CreateEventInput, UpdateEventInput } from '@/types/entities';
 
-export type { EventStats, EventActivityItem };
+export type { EventStats, EventActivityItem, OrganizerActivityItem };
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -56,6 +61,15 @@ export function useEventActivity(
     queryKey: queryKeys.events.activity(id!, action),
     queryFn: () => eventsApi.getEventActivity(id!, action),
     enabled: !!id,
+    refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
+export function useOrganizerActivity(enabled: boolean = true) {
+  return useQuery({
+    queryKey: queryKeys.events.organizerActivity,
+    queryFn: () => eventsApi.getOrganizerActivity(),
+    enabled,
     refetchInterval: EVENT_POLL_INTERVAL_MS,
   });
 }

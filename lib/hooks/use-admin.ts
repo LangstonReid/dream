@@ -9,8 +9,68 @@ import type {
   MatchEmailStatusMap,
   MatchEmailStatus,
 } from '@/app/api/events/[id]/admin/matches/email-statuses/route';
+import type { AdminActivityItem } from '@/app/api/admin/activity/route';
 
-export type { MatchEmailStatus, MatchEmailStatusMap };
+export type { MatchEmailStatus, MatchEmailStatusMap, AdminActivityItem };
+
+const ADMIN_POLL_INTERVAL_MS = 10_000;
+
+// ─── Super-admin global stats ─────────────────────────────────────────────────
+
+interface AdminStatsResponse {
+  totalUsers: number;
+  activeEvents: number;
+  totalMatches: number;
+  totalAttendees: number;
+  recentUsers: {
+    id: string;
+    name: string | null;
+    email: string;
+    userRole: string;
+    createdAt: string;
+  }[];
+  recentEvents: {
+    id: string;
+    name: string;
+    status: string;
+    attendeeCount: number;
+    createdAt: string;
+  }[];
+}
+
+export function useAdminStats(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.admin.stats,
+    queryFn: async (): Promise<AdminStatsResponse> => {
+      const res = await fetch('/api/admin/stats');
+      const json = (await res.json()) as ApiResponse<AdminStatsResponse>;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? 'Could not load stats.');
+      }
+      return json.data;
+    },
+    enabled,
+    refetchInterval: ADMIN_POLL_INTERVAL_MS,
+  });
+}
+
+// ─── Super-admin global activity feed ─────────────────────────────────────────
+
+export function useAdminActivity(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.admin.activity,
+    queryFn: async (): Promise<AdminActivityItem[]> => {
+      const res = await fetch('/api/admin/activity');
+      const json = (await res.json()) as ApiResponse<AdminActivityItem[]>;
+      if (!json.success) {
+        throw new Error(json.message ?? 'Could not load activity.');
+      }
+      return json.data ?? [];
+    },
+    enabled,
+    refetchInterval: ADMIN_POLL_INTERVAL_MS,
+  });
+}
 
 // ─── Admin Attendees (with dreams + gives) ────────────────────────────────────
 

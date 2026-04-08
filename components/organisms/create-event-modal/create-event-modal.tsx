@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useState, useEffect, useRef, memo } from "react";
+import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { loadStripe } from "@stripe/stripe-js";
@@ -18,6 +18,7 @@ import { Button } from "@/components/atoms/button/button";
 import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
+import { EventPreview } from "@/components/organisms/event-preview/event-preview";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useCreateEvent } from "@/lib/hooks/use-events";
 import { EVENT_TYPES } from "@/lib/constants";
@@ -67,8 +68,12 @@ const createEventSchema = z.object({
   attendeeCap: z
     .string()
     .min(1, { message: "Required." })
-    .refine((v) => !isNaN(Number(v)), { message: "Please enter a valid whole number." })
-    .refine((v) => Number.isInteger(Number(v)), { message: "Please enter a valid whole number." })
+    .refine((v) => !isNaN(Number(v)), {
+      message: "Please enter a valid whole number.",
+    })
+    .refine((v) => Number.isInteger(Number(v)), {
+      message: "Please enter a valid whole number.",
+    })
     .refine((v) => Number(v) >= 1, { message: "Must be at least 1." }),
 });
 
@@ -216,7 +221,10 @@ function StripeForm({
       redirect: "if_required",
     });
     setProcessing(false);
-    if (error) setErr("Payment failed. Please check your card details and try again. Your event has been saved as a draft.");
+    if (error)
+      setErr(
+        "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
+      );
     else onSuccess();
   };
 
@@ -236,6 +244,70 @@ function StripeForm({
     </form>
   );
 }
+
+// ─── Isolated field subscribers ───────────────────────────────────────────────
+//
+// These subscribe to specific form fields via `useWatch` so only *they* re-render
+// on keystroke — the big form tree and the expensive EventPreview stay stable
+// until their relevant field actually changes.
+
+// Wraps the description textarea so the re-render caused by the character
+// counter is scoped to this component only — the siblings (other inputs, the
+// cover-image dropzone, the color picker) don't re-render as the user types.
+interface DescriptionFieldProps {
+  control: Control<FormData>;
+  error?: string;
+  register: ReturnType<typeof useForm<FormData>>["register"];
+}
+
+function DescriptionField({ control, error, register }: DescriptionFieldProps) {
+  const value = useWatch({ control, name: "description" }) ?? "";
+  return (
+    <FormFieldTextarea
+      label='Event Description'
+      placeholder='What is this event about?'
+      rows={2}
+      maxLength={1000}
+      currentLength={value.length}
+      error={error}
+      {...register("description")}
+    />
+  );
+}
+
+function AccentColorLabel({ control }: { control: Control<FormData> }) {
+  const value = useWatch({ control, name: "accentColor" });
+  return (
+    <span className='text-sm text-muted-foreground font-mono'>
+      {value || "#f97316"}
+    </span>
+  );
+}
+
+interface LivePreviewProps {
+  control: Control<FormData>;
+  coverPreviewUrl: string;
+}
+
+const LivePreview = memo(function LivePreview({
+  control,
+  coverPreviewUrl,
+}: LivePreviewProps) {
+  const values = useWatch({ control });
+  return (
+    <EventPreview
+      name={values.name ?? ""}
+      hostName={values.hostName ?? ""}
+      description={values.description ?? ""}
+      category={values.category ?? ""}
+      eventDate={values.eventDate ?? ""}
+      location={values.location ?? ""}
+      attendeeCap={values.attendeeCap ?? ""}
+      accentColor={values.accentColor ?? "#f97316"}
+      coverPreviewUrl={coverPreviewUrl}
+    />
+  );
+});
 
 // ─── Main Modal Component ─────────────────────────────────────────────────────
 
@@ -264,7 +336,7 @@ export function CreateEventModal({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
     reset,
   } = useForm<FormData>({
@@ -280,9 +352,6 @@ export function CreateEventModal({
       attendeeCap: "",
     },
   });
-
-  const descriptionValue = watch("description");
-  const accentColorValue = watch("accentColor");
 
   const handleCoverImage = async (file: File) => {
     setUploadError(null);
@@ -317,7 +386,7 @@ export function CreateEventModal({
     try {
       const event = await createEvent.mutateAsync({
         organizerId: profile.id,
-        tenantId: profile.tenantId ?? '',
+        tenantId: profile.tenantId ?? "",
         name: data.name,
         hostName: data.hostName,
         description: data.description,
@@ -327,12 +396,12 @@ export function CreateEventModal({
         eventDate: data.eventDate || undefined,
         location: data.location,
         attendeeCap: Number(data.attendeeCap),
-        status: 'draft',
+        status: "draft",
       });
       setCreatedEvent(event);
       setStep(3);
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Creation failed.');
+      setServerError(err instanceof Error ? err.message : "Creation failed.");
       setStep(1);
     }
   };
@@ -361,154 +430,175 @@ export function CreateEventModal({
       isOpen={isOpen}
       onClose={handleClose}
       title={step === 3 ? "Activate Event" : "Create New Event"}
+      maxWidth={step === 1 ? "max-w-[90vw] w-[90vw]" : "max-w-xl"}
+      className={step === 1 ? "h-[90vh]" : ""}
     >
       {step === 1 && (
-        <form onSubmit={handleSubmit(onSubmitInfo)}>
-          <div className='grid grid-cols-2 gap-x-4 gap-y-0'>
-
-            {/* Row 1: Event Name | Host Name */}
-            <FormField
-              label='Event Name'
-              placeholder='Dream Summit 2026'
-              error={errors.name?.message}
-              {...register("name")}
-            />
-            <FormField
-              label='Host Name'
-              placeholder='e.g. Buildspace, YC'
-              error={errors.hostName?.message}
-              {...register("hostName")}
-            />
-
-            {/* Row 2: Description (full width) */}
-            <div className='col-span-2'>
-              <FormFieldTextarea
-                label='Event Description'
-                placeholder='What is this event about?'
-                rows={2}
-                maxLength={1000}
-                currentLength={descriptionValue?.length ?? 0}
-                error={errors.description?.message}
-                {...register("description")}
+        <div className='grid grid-cols-1 lg:grid-cols-[30%_1fr] gap-6'>
+          <form onSubmit={handleSubmit(onSubmitInfo)}>
+            <div className='grid grid-cols-1 gap-y-0 gap-x-4 mb-6'>
+              {/* Row 1: Event Name | Host Name */}
+              <FormField
+                label='Event Name'
+                placeholder='Dream Summit 2026'
+                error={errors.name?.message}
+                {...register("name")}
               />
-            </div>
+              <FormField
+                label='Host Name'
+                placeholder='e.g. Buildspace, YC'
+                error={errors.hostName?.message}
+                {...register("hostName")}
+              />
 
-            {/* Row 3: Event Type | Attendee Count */}
-            <FormFieldSelect
-              label='Event Type'
-              placeholder='Select type…'
-              options={EVENT_TYPES}
-              error={errors.category?.message}
-              {...register("category")}
-            />
-            <FormField
-              label='Attendee Count'
-              type='number'
-              placeholder='100'
-              min={1}
-              step={1}
-              error={errors.attendeeCap?.message}
-              {...register("attendeeCap")}
-            />
+              {/* Row 2: Description (full width) */}
+              <div className='col-span-2'>
+                <DescriptionField
+                  control={control}
+                  register={register}
+                  error={errors.description?.message}
+                />
+              </div>
 
-            {/* Row 4: Event Date | Location */}
-            <FormField
-              label='Event Date (optional)'
-              type='date'
-              error={errors.eventDate?.message}
-              {...register("eventDate")}
-            />
-            <FormField
-              label='Location'
-              placeholder='SF — Pier 39, or Virtual'
-              error={errors.location?.message}
-              {...register("location")}
-            />
+              {/* Row 3: Event Type | Attendee Count */}
+              <FormFieldSelect
+                label='Event Type'
+                placeholder='Select type…'
+                options={EVENT_TYPES}
+                error={errors.category?.message}
+                {...register("category")}
+              />
+              <FormField
+                label='Attendee Count'
+                type='number'
+                placeholder='100'
+                min={1}
+                step={1}
+                error={errors.attendeeCap?.message}
+                {...register("attendeeCap")}
+              />
 
-            {/* Row 5: Cover Image (full width) */}
-            <div className='col-span-2 mb-3'>
-              <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
-                Cover Image{" "}
-                <span className='normal-case font-normal text-muted-foreground/60'>(optional)</span>
-              </label>
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className={[
-                  "flex items-center gap-3 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors",
-                  coverPreview
-                    ? "border-primary/30 bg-primary/[0.02]"
-                    : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
-                ].join(" ")}
-              >
-                {coverPreview ? (
-                  <img src={coverPreview} alt='Cover preview' className='w-10 h-10 object-cover rounded-lg shrink-0' />
-                ) : (
-                  <div className='w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
-                    <ImageIcon size={14} className='text-muted-foreground/50' />
+              {/* Row 4: Event Date | Location */}
+              <FormField
+                label='Event Date (optional)'
+                type='date'
+                error={errors.eventDate?.message}
+                {...register("eventDate")}
+              />
+              <FormField
+                label='Location'
+                placeholder='SF — Pier 39, or Virtual'
+                error={errors.location?.message}
+                {...register("location")}
+              />
+
+              {/* Row 5: Cover Image (full width) */}
+              <div className='col-span-2 mb-3'>
+                <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+                  Cover Image{" "}
+                  <span className='normal-case font-normal text-muted-foreground/60'>
+                    (optional)
+                  </span>
+                </label>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className={[
+                    "flex items-center gap-3 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors",
+                    coverPreview
+                      ? "border-primary/30 bg-primary/[0.02]"
+                      : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+                  ].join(" ")}
+                >
+                  {coverPreview ? (
+                    <img
+                      src={coverPreview}
+                      alt='Cover preview'
+                      className='w-10 h-10 object-cover rounded-lg shrink-0'
+                    />
+                  ) : (
+                    <div className='w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
+                      <ImageIcon
+                        size={14}
+                        className='text-muted-foreground/50'
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <p className='text-sm font-medium text-foreground'>
+                      {uploading
+                        ? "Uploading…"
+                        : coverPreview
+                          ? "Click to replace"
+                          : "Click to upload"}
+                    </p>
+                    <p className='text-xs text-muted-foreground'>
+                      PNG, JPG, WEBP · max 5 MB
+                    </p>
                   </div>
-                )}
-                <div>
-                  <p className='text-sm font-medium text-foreground'>
-                    {uploading ? "Uploading…" : coverPreview ? "Click to replace" : "Click to upload"}
-                  </p>
-                  <p className='text-xs text-muted-foreground'>PNG, JPG, WEBP · max 5 MB</p>
+                  <input
+                    ref={fileInputRef}
+                    type='file'
+                    accept='image/png,image/jpeg,image/webp'
+                    className='hidden'
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleCoverImage(file);
+                      e.target.value = "";
+                    }}
+                  />
                 </div>
-                <input
-                  ref={fileInputRef}
-                  type='file'
-                  accept='image/png,image/jpeg,image/webp'
-                  className='hidden'
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void handleCoverImage(file);
-                    e.target.value = "";
-                  }}
-                />
+                {uploadError && (
+                  <p className='text-xs text-destructive mt-1'>{uploadError}</p>
+                )}
               </div>
-              {uploadError && (
-                <p className='text-xs text-destructive mt-1'>{uploadError}</p>
-              )}
-            </div>
 
-            {/* Row 6: Accent Color (full width, inline) */}
-            <div className='col-span-2 mb-3'>
-              <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
-                Brand Accent Color
-              </label>
-              <div className='flex items-center gap-3'>
-                <input
-                  type='color'
-                  className='w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
-                  {...register("accentColor")}
-                />
-                <span className='text-sm text-muted-foreground font-mono'>
-                  {accentColorValue || "#f97316"}
-                </span>
+              {/* Row 6: Accent Color (full width, inline) */}
+              <div className='col-span-2 mb-3'>
+                <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+                  Brand Accent Color
+                </label>
+                <div className='flex items-center gap-3'>
+                  <input
+                    type='color'
+                    className='w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
+                    {...register("accentColor")}
+                  />
+                  <AccentColorLabel control={control} />
+                </div>
               </div>
             </div>
 
-          </div>
+            {serverError && (
+              <p className='text-xs text-destructive text-center mb-3'>
+                {serverError}
+              </p>
+            )}
 
-          {serverError && (
-            <p className='text-xs text-destructive text-center mb-3'>
-              {serverError}
-            </p>
-          )}
+            <div className='flex gap-3 pt-2'>
+              <Button
+                variant='outline'
+                type='button'
+                className='flex-1'
+                onClick={handleClose}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant='primary'
+                type='submit'
+                className='flex-1'
+                disabled={isSubmitting || uploading}
+              >
+                {isSubmitting ? "Creating..." : "Continue"}
+              </Button>
+            </div>
+          </form>
 
-          <div className='flex gap-3 pt-2'>
-            <Button variant='outline' type='button' className='flex-1' onClick={handleClose}>
-              Cancel
-            </Button>
-            <Button
-              variant='primary'
-              type='submit'
-              className='flex-1'
-              disabled={isSubmitting || uploading}
-            >
-              {isSubmitting ? "Creating..." : "Continue"}
-            </Button>
+          {/* ── Live Preview Panel ───────────────────────────── */}
+          <div className='lg:sticky lg:top-0 lg:self-start'>
+            <LivePreview control={control} coverPreviewUrl={coverPreview} />
           </div>
-        </form>
+        </div>
       )}
 
       {step === 2 && (

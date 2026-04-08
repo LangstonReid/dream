@@ -2,9 +2,13 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services";
+import { activityLogService, eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
-import type { Event, UpdateEventInput } from "@/types/entities";
+import {
+  ACTIVITY_ACTIONS,
+  type Event,
+  type UpdateEventInput,
+} from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -106,6 +110,14 @@ export async function PATCH(
       },
       { status: 500 },
     );
+
+  await activityLogService.logActivity(supabase, {
+    eventId: id,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.EVENT_UPDATED,
+    metadata: { changedFields: Object.keys(body) },
+  });
+
   return NextResponse.json({ data, success: true });
 }
 
@@ -139,6 +151,15 @@ export async function DELETE(
       { status: 403 },
     );
   }
+
+  // Snapshot the deletion to the activity log BEFORE the cascade fires —
+  // once the row is gone, the FK cascade would wipe its own log entries too.
+  await activityLogService.logActivity(supabase, {
+    eventId: id,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.EVENT_DELETED,
+    metadata: { eventName: existing.name },
+  });
 
   const { error } = await eventsService.deleteEvent(supabase, id);
 

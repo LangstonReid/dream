@@ -1,19 +1,15 @@
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
-import {
-  Mail,
-  ExternalLink,
-  MapPin,
-  Calendar,
-  Users,
-  Sparkles,
-  Heart,
-} from "lucide-react";
+import { MapPin, Calendar, Users } from "lucide-react";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
-import { AttendeeMatchCard } from "@/components/organisms/attendee-match-card/attendee-match-card";
+import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
+import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import {
+  AttendeeMatchesList,
+  type AttendeeMatchView,
+} from "@/components/organisms/attendee-matches-list/attendee-matches-list";
 import type {
   DbAttendee,
   DbAttendeeProfile,
@@ -104,42 +100,81 @@ export default async function AttendeeDashboardPage({
   const matches = (matchesRes.data ?? []) as DbMatch[];
 
   const displayName = profile?.full_name ?? attendee.name;
-  const occupation = profile?.occupation
-    ? profile.occupation.replace(/_/g, " ")
-    : null;
 
-  // Fetch the matched attendee's info for each match
+  // Fetch the matched attendee's info + give/dream text for each match
   const matchedProfiles = await Promise.all(
     matches.map(async (m) => {
       const otherId =
         m.attendee_a_id === attendee.id ? m.attendee_b_id : m.attendee_a_id;
-      if (!otherId)
-        return { matchId: m.id, otherAttendee: null, otherProfile: null };
 
-      const [otherAttendeeRes, otherProfileRes] = await Promise.all([
-        admin
-          .from("event_attendees")
-          .select("name, email")
-          .eq("id", otherId)
-          .single<Pick<DbAttendee, "name" | "email">>(),
-        admin
-          .from("attendee_profiles")
-          .select("full_name, photo_url, occupation")
-          .eq("attendee_id", otherId)
-          .maybeSingle<
-            Pick<DbAttendeeProfile, "full_name" | "photo_url" | "occupation">
-          >(),
-      ]);
+      const [otherAttendeeRes, otherProfileRes, giveRes, dreamRes] =
+        await Promise.all([
+          otherId
+            ? admin
+                .from("event_attendees")
+                .select("name, email")
+                .eq("id", otherId)
+                .single<Pick<DbAttendee, "name" | "email">>()
+            : Promise.resolve({ data: null }),
+          otherId
+            ? admin
+                .from("attendee_profiles")
+                .select("full_name, photo_url, occupation")
+                .eq("attendee_id", otherId)
+                .maybeSingle<
+                  Pick<DbAttendeeProfile, "full_name" | "photo_url" | "occupation">
+                >()
+            : Promise.resolve({ data: null }),
+          m.give_id
+            ? admin
+                .from("gives")
+                .select("description")
+                .eq("id", m.give_id)
+                .maybeSingle<{ description: string }>()
+            : Promise.resolve({ data: null }),
+          m.dream_id
+            ? admin
+                .from("dreams")
+                .select("description")
+                .eq("id", m.dream_id)
+                .maybeSingle<{ description: string }>()
+            : Promise.resolve({ data: null }),
+        ]);
 
       return {
         matchId: m.id,
         otherAttendee: otherAttendeeRes.data,
         otherProfile: otherProfileRes.data,
+        giveText: giveRes.data?.description ?? null,
+        dreamText: dreamRes.data?.description ?? null,
       };
     }),
   );
 
   const accentColor = event?.accent_color ?? "#ed295d";
+
+  // Flatten matches + their joined info into the shape the matches list expects.
+  const matchViews: AttendeeMatchView[] = matches.map((m, i) => {
+    const isGiver =
+      (m.attendee_a_id === attendee.id && m.direction === "a_gives_b") ||
+      (m.attendee_b_id === attendee.id && m.direction === "b_gives_a");
+    const prof = matchedProfiles[i];
+    return {
+      id: m.id,
+      role: isGiver ? "giver" : "receiver",
+      status: m.status,
+      createdAt: m.created_at,
+      otherName:
+        prof.otherProfile?.full_name ??
+        prof.otherAttendee?.name ??
+        "Unknown",
+      otherEmail: prof.otherAttendee?.email ?? "",
+      otherPhotoUrl: prof.otherProfile?.photo_url ?? null,
+      otherOccupation: prof.otherProfile?.occupation ?? null,
+      giveText: prof.giveText,
+      dreamText: prof.dreamText,
+    };
+  });
 
   return (
     <div className='min-h-screen bg-[#f7f7f8]'>
@@ -248,232 +283,27 @@ export default async function AttendeeDashboardPage({
         )}
 
         {/* ── Attendee profile card ─────────────────────────────── */}
-        <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-          {/* Accent top strip */}
-          <div
-            className='h-1 w-full'
-            style={{ backgroundColor: accentColor }}
-          />
-          <div className='p-5'>
-            <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-4'>
-              Your Profile
-            </p>
-            <div className='flex items-start gap-4'>
-              <div className='shrink-0'>
-                {profile?.photo_url ? (
-                  <img
-                    src={profile.photo_url}
-                    alt={displayName}
-                    className='w-16 h-16 rounded-2xl object-cover border border-border'
-                  />
-                ) : (
-                  <div className='w-16 h-16 rounded-2xl overflow-hidden border border-border'>
-                    <Avatar
-                      email={attendee.email}
-                      size='lg'
-                      className='w-full h-full'
-                    />
-                  </div>
-                )}
-              </div>
-              <div className='flex-1 min-w-0 space-y-2'>
-                <div>
-                  <h2 className='text-lg font-bold text-foreground leading-tight'>
-                    {displayName}
-                  </h2>
-                  {occupation && (
-                    <p className='text-sm text-muted-foreground capitalize mt-0.5'>
-                      {occupation}
-                    </p>
-                  )}
-                </div>
-                <div className='flex flex-wrap gap-x-4 gap-y-1.5'>
-                  <div className='flex items-center gap-1.5'>
-                    <Mail
-                      size={11}
-                      className='text-muted-foreground/50 shrink-0'
-                    />
-                    <span className='text-xs text-muted-foreground'>
-                      {attendee.email}
-                    </span>
-                  </div>
-                  {profile?.personal_link && (
-                    <a
-                      href={profile.personal_link}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className='flex items-center gap-1.5 text-xs text-primary hover:underline'
-                    >
-                      <ExternalLink size={11} className='shrink-0' />
-                      {profile.personal_link.replace(/^https?:\/\//, "")}
-                    </a>
-                  )}
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <span className='w-1.5 h-1.5 rounded-full bg-green-500 shrink-0' />
-                  <span className='text-[11px] text-muted-foreground'>
-                    Onboarding complete
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AttendeeProfileCard
+          eventId={eventId}
+          token={token}
+          fullName={displayName}
+          email={attendee.email}
+          occupation={profile?.occupation ?? null}
+          personalLink={profile?.personal_link ?? null}
+          photoUrl={profile?.photo_url ?? null}
+          accentColor={accentColor}
+        />
 
-        {/* ── Dreams + Gives ─────────────────────────────────────── */}
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-          {/* Dreams */}
-          <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-            <div className='px-5 py-3.5 border-b border-border/50 flex items-center gap-2'>
-              <Sparkles size={13} className='text-primary' />
-              <span className='text-sm font-semibold text-foreground'>
-                Dreams
-              </span>
-              <span className='ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {dreams.length}
-              </span>
-            </div>
-            <div className='p-4 space-y-2.5 max-h-56 overflow-y-auto'>
-              {dreams.length === 0 ? (
-                <p className='text-xs text-muted-foreground/50 italic text-center py-4'>
-                  No dreams added.
-                </p>
-              ) : (
-                dreams.map((d) => (
-                  <div
-                    key={d.id}
-                    className='bg-black/[0.03] border border-border/40 rounded-xl px-3.5 py-2.5'
-                  >
-                    <p className='text-sm text-foreground leading-snug mb-1.5'>
-                      {d.description}
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {d.category && (
-                        <Badge variant='primary' className='text-[10px]'>
-                          {d.category}
-                        </Badge>
-                      )}
-                      {(d.tags ?? []).map((t) => (
-                        <span
-                          key={t}
-                          className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Gives */}
-          <div className='bg-white border border-border/60 rounded-2xl overflow-hidden'>
-            <div className='px-5 py-3.5 border-b border-border/50 flex items-center gap-2'>
-              <Heart size={13} className='text-primary' />
-              <span className='text-sm font-semibold text-foreground'>
-                Gives
-              </span>
-              <span className='ml-auto text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {gives.length}
-              </span>
-            </div>
-            <div className='p-4 space-y-2.5 max-h-56 overflow-y-auto'>
-              {gives.length === 0 ? (
-                <p className='text-xs text-muted-foreground/50 italic text-center py-4'>
-                  No gives added.
-                </p>
-              ) : (
-                gives.map((g) => (
-                  <div
-                    key={g.id}
-                    className='bg-black/[0.03] border border-border/40 rounded-xl px-3.5 py-2.5'
-                  >
-                    <p className='text-sm text-foreground leading-snug mb-1.5'>
-                      {g.description}
-                    </p>
-                    <div className='flex flex-wrap gap-1.5'>
-                      {g.category && (
-                        <Badge variant='primary' className='text-[10px]'>
-                          {g.category}
-                        </Badge>
-                      )}
-                      {(g.tags ?? []).map((t) => (
-                        <span
-                          key={t}
-                          className='text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded'
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+        {/* ── My Dreams & Gives (collapsible) ─────────────────────── */}
+        <MyDreamsAndGives dreams={dreams} gives={gives} />
 
         {/* ── Matches ────────────────────────────────────────────── */}
-        <div>
-          {/* Section heading */}
-          <div className='flex items-center gap-2 mb-4'>
-            <span className='text-sm font-bold text-foreground'>
-              Your Matches
-            </span>
-            {matches.length > 0 && (
-              <span className='text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
-                {matches.length}
-              </span>
-            )}
-          </div>
-
-          {/* Event group label */}
-          {event?.name && matches.length > 0 && (
-            <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3'>
-              {event.name}
-            </p>
-          )}
-
-          {matches.length === 0 ? (
-            <div className='bg-white border border-border/60 rounded-2xl py-14 text-center'>
-              <p className='text-sm text-muted-foreground'>
-                No matches yet. Check back soon — your organizer is working on
-                it.
-              </p>
-            </div>
-          ) : (
-            <div className='space-y-4'>
-              {matches.map((m, i) => {
-                const isGiver =
-                  (m.attendee_a_id === attendee.id &&
-                    m.direction === "a_gives_b") ||
-                  (m.attendee_b_id === attendee.id &&
-                    m.direction === "b_gives_a");
-                const prof = matchedProfiles[i];
-                return (
-                  <AttendeeMatchCard
-                    key={m.id}
-                    matchId={m.id}
-                    eventId={eventId}
-                    token={token}
-                    role={isGiver ? "giver" : "receiver"}
-                    status={m.status}
-                    otherName={
-                      prof.otherProfile?.full_name ??
-                      prof.otherAttendee?.name ??
-                      "Unknown"
-                    }
-                    otherEmail={prof.otherAttendee?.email ?? ""}
-                    otherPhotoUrl={prof.otherProfile?.photo_url ?? null}
-                    otherOccupation={prof.otherProfile?.occupation ?? null}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <AttendeeMatchesList
+          matches={matchViews}
+          eventId={eventId}
+          eventName={event?.name ?? null}
+          token={token}
+        />
 
         {/* Footer spacer */}
         <div className='h-6' />

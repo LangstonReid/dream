@@ -5,7 +5,8 @@ import Stripe from "stripe";
 
 import { stripe } from "@/lib/clients/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services";
+import { activityLogService, eventsService } from "@/lib/services";
+import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "";
 
@@ -50,8 +51,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const eventId = paymentIntent.metadata?.eventId;
 
     if (eventId) {
-      const { error } = await eventsService.activateEvent(supabase, eventId);
-      if (error) {
+      const { data: activated, error } = await eventsService.activateEvent(
+        supabase,
+        eventId,
+      );
+      if (error || !activated) {
         console.error(`Failed to activate event ${eventId}:`, error);
         return NextResponse.json(
           { error: "Failed to activate event" },
@@ -59,6 +63,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         );
       }
       console.log(`Event ${eventId} activated via Stripe webhook`);
+
+      // Activity log under the event's own organizer (the webhook runs
+      // outside any user session, so we attribute the audit row to the
+      // organizer who created the event in the first place).
+      await activityLogService.logActivity(supabase, {
+        eventId,
+        userId: activated.organizerId,
+        action: ACTIVITY_ACTIONS.EVENT_ACTIVATED,
+        metadata: {
+          source: "stripe_webhook",
+          paymentIntentId: paymentIntent.id,
+        },
+      });
     }
   }
 

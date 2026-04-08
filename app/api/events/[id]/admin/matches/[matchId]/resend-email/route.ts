@@ -1,0 +1,266 @@
+import { cookies } from 'next/headers';
+import { NextResponse, type NextRequest } from 'next/server';
+
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { eventsService, matchesService } from '@/lib/services';
+import {
+  getGiverAttendeeId,
+  getReceiverAttendeeId,
+} from '@/lib/services/matches.service';
+import {
+  getLatestEmailLogByType,
+  orchestrateMatchEmail,
+  type MatchEmailType,
+} from '@/lib/services/match-emails.service';
+import { sendMatchNotificationEmail } from '@/lib/email/send-match-notification';
+import { sendContactRevealEmail } from '@/lib/email/send-contact-reveal';
+import { sendCelebratoryEmail } from '@/lib/email/send-celebratory';
+import { sendMatchReminderEmail } from '@/lib/email/send-match-reminder';
+import type { ApiResponse } from '@/types';
+
+interface RouteParams {
+  params: Promise<{ id: string; matchId: string }>;
+}
+
+interface ResendBody {
+  emailType?: MatchEmailType;
+}
+
+const ALL_TYPES: MatchEmailType[] = [
+  'match_notification',
+  'contact_reveal',
+  'celebratory',
+  'reminder',
+];
+
+/**
+ * Resend a previously-failed lifecycle email for a match. Only retries entries
+ * whose latest log row for the requested email type is `failed` — never sends
+ * fresh on a clean match (use the notify route for that).
+ */
+export async function POST(
+  request: NextRequest,
+  { params }: RouteParams,
+): Promise<NextResponse<ApiResponse<{ emailType: MatchEmailType }>>> {
+  const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Unauthorized' },
+      { status: 401 },
+    );
+  }
+
+  const { id: eventId, matchId } = await params;
+
+  // Authorize: organizer or super_admin
+  const [eventResult, profileResult] = await Promise.all([
+    eventsService.getEvent(supabase, eventId),
+    supabase
+      .from('users_profiles')
+      .select('user_role, name, email')
+      .eq('id', user.id)
+      .single<{ user_role: string; name: string | null; email: string }>(),
+  ]);
+
+  const event = eventResult.data;
+  const isSuperAdmin = profileResult.data?.user_role === 'super_admin';
+  if (!event) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Event not found' },
+      { status: 404 },
+    );
+  }
+  if (event.organizerId !== user.id && !isSuperAdmin) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Forbidden' },
+      { status: 403 },
+    );
+  }
+
+  const admin = createAdminClient();
+
+  const { data: match } = await matchesService.getMatch(admin, matchId);
+  if (!match || match.eventId !== eventId) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Match not found' },
+      { status: 404 },
+    );
+  }
+
+  const body = (await request.json().catch(() => ({}))) as ResendBody;
+
+  // Determine which email type to resend. If the caller specified one, validate
+  // it. Otherwise, find the most recent failed entry across all types.
+  let targetType: MatchEmailType | null = null;
+  if (body.emailType) {
+    if (!ALL_TYPES.includes(body.emailType)) {
+      return NextResponse.json(
+        { data: null, success: false, message: 'Unknown email type.' },
+        { status: 400 },
+      );
+    }
+    const latest = await getLatestEmailLogByType(admin, matchId, body.emailType);
+    if (latest?.status !== 'failed') {
+      return NextResponse.json(
+        {
+          data: null,
+          success: false,
+          message:
+            'There is no failed email of that type to resend for this match.',
+        },
+        { status: 400 },
+      );
+    }
+    targetType = body.emailType;
+  } else {
+    // Find the most recently failed type for this match
+    let latestFailedAt: string | null = null;
+    for (const t of ALL_TYPES) {
+      const row = await getLatestEmailLogByType(admin, matchId, t);
+      if (row?.status === 'failed') {
+        if (!latestFailedAt || row.sentAt > latestFailedAt) {
+          latestFailedAt = row.sentAt;
+          targetType = t;
+        }
+      }
+    }
+    if (!targetType) {
+      return NextResponse.json(
+        {
+          data: null,
+          success: false,
+          message: 'There are no failed emails to resend for this match.',
+        },
+        { status: 400 },
+      );
+    }
+  }
+
+  // Resolve recipients
+  const giverAttendeeId = getGiverAttendeeId(match);
+  const receiverAttendeeId = getReceiverAttendeeId(match);
+
+  const [giverRes, receiverRes] = await Promise.all([
+    giverAttendeeId
+      ? admin
+          .from('event_attendees')
+          .select('id, name, email, token')
+          .eq('id', giverAttendeeId)
+          .single<{ id: string; name: string; email: string; token: string }>()
+      : Promise.resolve({ data: null }),
+    receiverAttendeeId
+      ? admin
+          .from('event_attendees')
+          .select('id, name, email, token')
+          .eq('id', receiverAttendeeId)
+          .single<{ id: string; name: string; email: string; token: string }>()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const giver = giverRes.data;
+  const receiver = receiverRes.data;
+  if (!receiver) {
+    return NextResponse.json(
+      { data: null, success: false, message: 'Receiver attendee not found.' },
+      { status: 404 },
+    );
+  }
+
+  const organizerName =
+    profileResult.data?.name ??
+    profileResult.data?.email ??
+    'The Organizer';
+
+  // Dispatch the right send for the target type
+  const result = await orchestrateMatchEmail(admin, {
+    userId: user.id,
+    matchId,
+    emailType: targetType,
+    send: async () => {
+      switch (targetType) {
+        case 'match_notification':
+          return sendMatchNotificationEmail({
+            to: receiver.email,
+            name: receiver.name,
+            eventName: event.name,
+            eventId,
+            token: receiver.token,
+            organizerName,
+          });
+        case 'contact_reveal': {
+          if (!giver) return { success: false, error: 'Giver not found' };
+          const [g, r] = await Promise.all([
+            sendContactRevealEmail({
+              to: giver.email,
+              recipientName: giver.name,
+              otherName: receiver.name,
+              otherEmail: receiver.email,
+              role: 'giver',
+              eventName: event.name,
+              eventId,
+              token: giver.token,
+            }),
+            sendContactRevealEmail({
+              to: receiver.email,
+              recipientName: receiver.name,
+              otherName: giver.name,
+              otherEmail: giver.email,
+              role: 'receiver',
+              eventName: event.name,
+              eventId,
+              token: receiver.token,
+            }),
+          ]);
+          if (g.success && r.success) return { success: true };
+          return {
+            success: false,
+            error: g.error ?? r.error ?? 'Send failed',
+          };
+        }
+        case 'celebratory':
+          if (!giver) return { success: false, error: 'Giver not found' };
+          return sendCelebratoryEmail({
+            to: receiver.email,
+            recipientName: receiver.name,
+            otherName: giver.name,
+            eventName: event.name,
+            eventId,
+            token: receiver.token,
+          });
+        case 'reminder':
+          return sendMatchReminderEmail({
+            to: receiver.email,
+            recipientName: receiver.name,
+            eventName: event.name,
+            eventId,
+            token: receiver.token,
+            daysSinceNotified: 1,
+          });
+        default:
+          return { success: false, error: 'Unknown email type' };
+      }
+    },
+  });
+
+  if (!result.success) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message:
+          result.error ?? 'Email resend failed. Please try again later.',
+      },
+      { status: 502 },
+    );
+  }
+
+  return NextResponse.json({
+    data: { emailType: targetType },
+    success: true,
+    message: 'Email resent successfully.',
+  });
+}

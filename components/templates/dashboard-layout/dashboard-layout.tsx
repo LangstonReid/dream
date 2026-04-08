@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -37,6 +37,18 @@ export function DashboardLayout({
   const handleOverlayClick = useCallback(() => {
     setMobileSidebarOpen(false);
   }, []);
+
+  // Sync the sidebar selection from the URL whenever it points at a specific
+  // event. This covers navigation from the overview page, deep links, and the
+  // browser back/forward buttons — anything that doesn't go through the dropdown.
+  useEffect(() => {
+    const match = pathname.match(/^\/dashboard\/events\/([^/]+)/);
+    const urlEventId = match?.[1];
+    if (!urlEventId || events.length === 0) return;
+    if (selectedEvent?.id === urlEventId) return;
+    const fromUrl = events.find((e) => e.id === urlEventId);
+    if (fromUrl) setSelectedEvent(fromUrl);
+  }, [pathname, events, selectedEvent?.id, setSelectedEvent]);
 
   const handleSelectEvent = useCallback((event: Event) => {
     setSelectedEvent(event);

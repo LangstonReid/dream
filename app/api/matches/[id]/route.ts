@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { matchesService } from "@/lib/services";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import type { ApiResponse } from "@/types";
 import type { Match, MatchStatus } from "@/types/entities";
 
@@ -84,20 +85,22 @@ export async function PATCH(
     );
   }
 
-  const { data, error } = await matchesService.updateMatchStatus(
+  const { data, error } = await matchesService.transitionStatus(
     supabase,
     id,
     status,
   );
-  if (error || !data)
+  if (error || !data) {
+    const httpStatus = error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
     return NextResponse.json(
       {
         data: null,
         success: false,
         message: error ?? "Update failed",
       },
-      { status: 500 },
+      { status: httpStatus },
     );
+  }
   return NextResponse.json({ data, success: true });
 }
 
@@ -132,17 +135,19 @@ export async function DELETE(
     );
   }
 
-  // Soft delete — sets status to 'deleted'
+  // Soft delete — sets status to 'deleted' via the state machine
   const { data, error } = await matchesService.deleteMatch(supabase, id);
 
-  if (error || !data)
+  if (error || !data) {
+    const httpStatus = error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
     return NextResponse.json(
       {
         data: null,
         success: false,
         message: error ?? "Delete failed",
       },
-      { status: 500 },
+      { status: httpStatus },
     );
+  }
   return NextResponse.json({ data, success: true });
 }

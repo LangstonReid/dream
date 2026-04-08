@@ -2,9 +2,13 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services";
+import { activityLogService, eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
-import type { Event, CreateEventInput } from "@/types/entities";
+import {
+  ACTIVITY_ACTIONS,
+  type Event,
+  type CreateEventInput,
+} from "@/types/entities";
 
 export async function GET(
   request: NextRequest,
@@ -104,5 +108,13 @@ export async function POST(
       },
       { status: 500 },
     );
+
+  await activityLogService.logActivity(supabase, {
+    eventId: data.id,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.EVENT_CREATED,
+    metadata: { eventName: data.name, status: data.status },
+  });
+
   return NextResponse.json({ data, success: true }, { status: 201 });
 }

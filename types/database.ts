@@ -9,6 +9,7 @@ export type MatchStatus =
   | "pending"
   | "notified"
   | "accepted"
+  | "unlocked"
   | "declined"
   | "deleted";
 export type SuggestionStatus = "pending_review" | "approved" | "rejected";
@@ -104,16 +105,20 @@ export interface DbMatch {
 export interface DbMatchSuggestion {
   id: string;
   event_id: string;
-  user_a_id: string;
-  user_b_id: string;
+  user_a_id: string | null;
+  user_b_id: string | null;
+  attendee_a_id: string | null;
+  attendee_b_id: string | null;
   status: SuggestionStatus;
+  reasoning: string | null;
   created_at: string;
 }
 
 export interface DbActivityLog {
   id: string;
-  event_id: string;
-  user_id: string;
+  event_id: string | null;
+  user_id: string | null;
+  attendee_id: string | null;
   action: string;
   metadata: Record<string, unknown> | null;
   created_at: string;
@@ -121,7 +126,8 @@ export interface DbActivityLog {
 
 export interface DbEmailLog {
   id: string;
-  user_id: string;
+  user_id: string | null;
+  attendee_id: string | null;
   match_id: string | null;
   email_type: string;
   sent_at: string;

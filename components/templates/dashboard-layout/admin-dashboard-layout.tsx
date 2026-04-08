@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { LayoutGrid, Layers, Menu, X } from "lucide-react";
+import { LayoutGrid, Layers, Menu, Calendar, Users, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,11 +14,16 @@ interface AdminDashboardLayoutProps {
   pageTitle: string;
 }
 
+const NAV_ITEMS = [
+  { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
+  { href: "/admin/events", label: "Events", icon: Calendar, exact: false },
+  { href: "/admin/attendees", label: "Attendees", icon: Users, exact: false },
+  { href: "/admin/matches", label: "Matches", icon: ArrowLeftRight, exact: false },
+];
+
 function AdminSidebar(): React.ReactElement {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-
-  const isActive = pathname === "/admin" || pathname === "/admin/";
 
   return (
     <aside className="flex flex-col min-h-screen w-64 border-r border-border bg-white">
@@ -38,18 +42,26 @@ function AdminSidebar(): React.ReactElement {
 
       {/* Nav */}
       <nav className="flex-1 py-2 px-3 space-y-0.5" aria-label="Admin navigation">
-        <Link
-          href="/admin"
-          className={[
-            "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-            isActive
-              ? "bg-primary/15 text-primary border border-primary/20"
-              : "text-muted-foreground hover:text-foreground hover:bg-black/5 border border-transparent",
-          ].join(" ")}
-        >
-          <LayoutGrid size={17} />
-          <span>Overview</span>
-        </Link>
+        {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
+          const isActive = exact
+            ? pathname === href || pathname === `${href}/`
+            : pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={[
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                isActive
+                  ? "bg-primary/15 text-primary border border-primary/20"
+                  : "text-muted-foreground hover:text-foreground hover:bg-black/5 border border-transparent",
+              ].join(" ")}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       {/* User pill */}

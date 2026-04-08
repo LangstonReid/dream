@@ -1,0 +1,186 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { emailLogService } from './email-log.service';
+import type { EmailType, MatchEmailType } from '@/types/entities';
+
+// Re-export the canonical type so existing call sites that imported
+// MatchEmailType from this module keep working unchanged.
+export type { EmailType, MatchEmailType };
+
+/**
+ * Reminder window — how long after a `notified` transition before the system
+ * sends a reminder email. Configurable via env var, defaults to 3 days.
+ */
+export const REMINDER_WINDOW_DAYS = Number(
+  process.env.MATCH_REMINDER_DAYS ?? 3,
+);
+export const REMINDER_WINDOW_MS = REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+interface SendResult {
+  success: boolean;
+  error?: string;
+}
+
+interface OrchestrateOptions {
+  /**
+   * Either userId (organizer / super_admin / cron) OR attendeeId (token-authed
+   * recipient with no auth.users row). At least one must be provided.
+   */
+  userId?: string;
+  attendeeId?: string;
+  /**
+   * Match this email belongs to. Required for match-lifecycle types so the
+   * dedup primitive can find prior successful sends. Omit for invite/dashboard
+   * emails — those have no match context and are intentionally re-sendable.
+   */
+  matchId?: string;
+  emailType: EmailType;
+  /**
+   * Send function that performs the actual mail delivery. Receives no args —
+   * the caller closes over the recipient/template data. Returns a SendResult.
+   */
+  send: () => Promise<SendResult>;
+}
+
+interface OrchestrateResult {
+  /** True if the send was actually performed (not skipped via dedup). */
+  attempted: boolean;
+  /** True if the send (or the existing dedup hit) is in a successful state. */
+  success: boolean;
+  /** Error message from a failed send attempt, if any. */
+  error?: string;
+  /** True when an existing successful log row blocked a fresh send. */
+  skippedDuplicate: boolean;
+}
+
+/**
+ * Has there ever been a successful send for this (matchId, emailType) pair?
+ * This is the dedup primitive — failed attempts do NOT count.
+ */
+export async function hasSuccessfulSend(
+  supabase: SupabaseClient,
+  matchId: string,
+  emailType: EmailType,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from('email_log')
+    .select('id')
+    .eq('match_id', matchId)
+    .eq('email_type', emailType)
+    .eq('status', 'sent')
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Latest log entry for a match's most recent email of any type. Used by the
+ * admin matches API to surface a status badge per row.
+ */
+export async function getLatestEmailLogForMatch(
+  supabase: SupabaseClient,
+  matchId: string,
+): Promise<{
+  emailType: string;
+  status: string;
+  sentAt: string;
+} | null> {
+  const { data } = await supabase
+    .from('email_log')
+    .select('email_type, status, sent_at')
+    .eq('match_id', matchId)
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<{
+      email_type: string;
+      status: string;
+      sent_at: string;
+    }>();
+  if (!data) return null;
+  return {
+    emailType: data.email_type,
+    status: data.status,
+    sentAt: data.sent_at,
+  };
+}
+
+/**
+ * Latest log entry for a specific (matchId, emailType). Used by the resend
+ * endpoint to confirm the previous attempt was actually a failure.
+ */
+export async function getLatestEmailLogByType(
+  supabase: SupabaseClient,
+  matchId: string,
+  emailType: EmailType,
+): Promise<{ status: string; sentAt: string } | null> {
+  const { data } = await supabase
+    .from('email_log')
+    .select('status, sent_at')
+    .eq('match_id', matchId)
+    .eq('email_type', emailType)
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle<{ status: string; sent_at: string }>();
+  if (!data) return null;
+  return { status: data.status, sentAt: data.sent_at };
+}
+
+/**
+ * Generic send-and-log helper.
+ *
+ * - When `matchId` is provided, performs a dedup check first: a prior
+ *   `status='sent'` row for this (matchId, emailType) pair short-circuits the
+ *   send and returns `skippedDuplicate: true`.
+ * - Runs the send (catching exceptions), and writes one row to `email_log`
+ *   with `status='sent' | 'failed'`. Never throws — failures are persisted so
+ *   the admin UI can surface them and offer a manual resend.
+ * - The actor is recorded via `userId` or `attendeeId` (or both).
+ *
+ * `orchestrateMatchEmail` is kept as an alias for backwards compatibility with
+ * the original match-only signature.
+ */
+export async function orchestrateEmailSend(
+  supabase: SupabaseClient,
+  opts: OrchestrateOptions,
+): Promise<OrchestrateResult> {
+  // Dedup is only meaningful for emails attached to a match.
+  if (opts.matchId) {
+    if (await hasSuccessfulSend(supabase, opts.matchId, opts.emailType)) {
+      return {
+        attempted: false,
+        success: true,
+        skippedDuplicate: true,
+      };
+    }
+  }
+
+  let result: SendResult;
+  try {
+    result = await opts.send();
+  } catch (err) {
+    result = {
+      success: false,
+      error: err instanceof Error ? err.message : 'Unknown send failure',
+    };
+  }
+
+  await emailLogService.logEmail(supabase, {
+    userId: opts.userId,
+    attendeeId: opts.attendeeId,
+    matchId: opts.matchId,
+    emailType: opts.emailType,
+    status: result.success ? 'sent' : 'failed',
+  });
+
+  return {
+    attempted: true,
+    success: result.success,
+    error: result.error,
+    skippedDuplicate: false,
+  };
+}
+
+/**
+ * Backwards-compatible alias for the original signature. Match-lifecycle call
+ * sites can keep importing `orchestrateMatchEmail` unchanged.
+ */
+export const orchestrateMatchEmail = orchestrateEmailSend;

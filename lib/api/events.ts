@@ -4,6 +4,10 @@ import type {
   CreateEventInput,
   UpdateEventInput,
 } from '@/types/entities';
+import type { EventStats } from '@/app/api/events/[id]/stats/route';
+import type { EventActivityItem } from '@/app/api/events/[id]/activity/route';
+
+export type { EventStats, EventActivityItem };
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
@@ -41,6 +45,23 @@ export const eventsApi = {
 
   activateEvent: (id: string) =>
     apiFetch<Event>(`/api/events/${id}/activate`, { method: 'POST' }),
+
+  getEventStats: (id: string) =>
+    apiFetch<EventStats>(`/api/events/${id}/stats`),
+
+  getEventActivity: (id: string, action?: string) => {
+    const qs = action && action !== 'all' ? `?action=${encodeURIComponent(action)}` : '';
+    return apiFetch<EventActivityItem[]>(`/api/events/${id}/activity${qs}`);
+  },
+
+  archiveEvent: async (id: string) => {
+    const res = await fetch(`/api/events/${id}/archive`, { method: 'POST' });
+    const json = (await res.json()) as ApiResponse<Event>;
+    if (!json.success || !json.data) {
+      throw new Error(json.message ?? 'Failed to archive event.');
+    }
+    return { event: json.data, message: json.message ?? 'Event archived.' };
+  },
 
   createPaymentIntent: (eventId: string) =>
     apiFetch<{ clientSecret: string }>('/api/stripe/create-payment-intent', {

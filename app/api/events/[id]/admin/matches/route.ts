@@ -2,9 +2,10 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { eventsService, matchesService } from '@/lib/services';
+import { activityLogService, eventsService, matchesService } from '@/lib/services';
+import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
 import type { ApiResponse } from '@/types';
-import type { Match } from '@/types/entities';
+import { ACTIVITY_ACTIONS, type Match } from '@/types/entities';
 import type { DbMatch } from '@/types/database';
 
 interface RouteParams {
@@ -37,6 +38,13 @@ export async function POST(
     return NextResponse.json(
       { data: null, success: false, message: 'Forbidden' },
       { status: 403 }
+    );
+  }
+
+  if (event.status === 'archived') {
+    return NextResponse.json(
+      { data: null, success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { status: 422 }
     );
   }
 
@@ -129,6 +137,19 @@ export async function POST(
       { status: 500 }
     );
   }
+
+  await activityLogService.logActivity(supabase, {
+    eventId,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.MATCH_CREATED,
+    metadata: {
+      matchId: data.id,
+      attendeeAId,
+      attendeeBId,
+      giveId: body.giveId,
+      dreamId: body.dreamId,
+    },
+  });
 
   return NextResponse.json({ data, success: true }, { status: 201 });
 }

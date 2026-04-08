@@ -10,6 +10,7 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   maxWidth?: string;
+  className?: string;
 }
 
 export function Modal({
@@ -18,6 +19,7 @@ export function Modal({
   title,
   children,
   maxWidth = "max-w-xl",
+  className,
 }: ModalProps): React.ReactElement | null {
   const overlayRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +52,7 @@ export function Modal({
 
       {/* Modal Content */}
       <div
-        className={`relative w-full ${maxWidth} bg-white border border-border rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 overflow-hidden flex flex-col max-h-[90vh]`}
+        className={`relative w-full ${maxWidth} bg-white border border-border rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 overflow-hidden flex flex-col max-h-[90vh] ${className ?? ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

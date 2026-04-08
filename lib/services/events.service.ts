@@ -149,6 +149,21 @@ export const eventsService = {
     return { data: toEvent(data), error: null };
   },
 
+  async archiveEvent(
+    supabase: SupabaseClient,
+    id: string,
+  ): Promise<ServiceResult<Event>> {
+    const { data, error } = await supabase
+      .from("events")
+      .update({ status: "archived" })
+      .eq("id", id)
+      .select()
+      .single<DbEvent>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: toEvent(data), error: null };
+  },
+
   async storePaymentIntentId(
     supabase: SupabaseClient,
     id: string,

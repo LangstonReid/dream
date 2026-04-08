@@ -2,10 +2,12 @@ import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
-import { attendeesService, eventsService, emailLogService } from '@/lib/services';
+import { activityLogService, attendeesService, eventsService } from '@/lib/services';
+import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
+import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
 import { sendInviteEmail } from '@/lib/email/send-invite';
 import type { ApiResponse } from '@/types';
-import type { Attendee } from '@/types/entities';
+import { ACTIVITY_ACTIONS, type Attendee } from '@/types/entities';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -66,6 +68,13 @@ export async function POST(
     );
   }
 
+  if (event.status === 'archived') {
+    return NextResponse.json(
+      { data: null, success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { status: 422 }
+    );
+  }
+
   // Fetch organizer profile for email
   const { data: organizerProfile } = await supabase
     .from('users_profiles')
@@ -114,22 +123,33 @@ export async function POST(
     );
   }
 
-  // Send invitation email
-  const emailResult = await sendInviteEmail({
-    to: attendee!.email,
-    name: attendee!.name,
-    eventName: event.name,
+  // Activity log: attendee invited (best-effort, non-blocking)
+  await activityLogService.logActivity(supabase, {
     eventId,
-    token: attendee!.token,
-    organizerName,
-    organizerEmail,
+    userId: user.id,
+    action: ACTIVITY_ACTIONS.ATTENDEE_INVITED,
+    metadata: {
+      attendeeId: attendee!.id,
+      name: attendee!.name,
+      email: attendee!.email,
+    },
   });
 
-  // Log the email attempt
-  await emailLogService.logEmail(supabase, {
+  // Send + log invitation email through the orchestrator
+  const emailResult = await orchestrateEmailSend(supabase, {
     userId: user.id,
+    attendeeId: attendee!.id,
     emailType: 'attendee_invitation',
-    status: emailResult.success ? 'sent' : 'failed',
+    send: () =>
+      sendInviteEmail({
+        to: attendee!.email,
+        name: attendee!.name,
+        eventName: event.name,
+        eventId,
+        token: attendee!.token,
+        organizerName,
+        organizerEmail,
+      }),
   });
 
   if (!emailResult.success) {

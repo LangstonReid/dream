@@ -1,0 +1,259 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { toast } from "sonner";
+import { Upload, X } from "lucide-react";
+
+import { Modal } from "@/components/atoms/modal";
+import { Button } from "@/components/atoms/button/button";
+import { FormField } from "@/components/molecules/form-field/form-field";
+import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
+import { OCCUPATION_OPTIONS } from "@/lib/constants";
+import type { ApiResponse } from "@/types";
+import type { AttendeeProfile } from "@/types/entities";
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
+
+const schema = z.object({
+  fullName: z
+    .string()
+    .min(1, "Required.")
+    .min(2, "Must be at least 2 characters."),
+  occupation: z.string().min(1, "Please select your occupation."),
+  personalLink: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.startsWith("https://"),
+      "Please enter a valid URL starting with https://",
+    ),
+});
+
+type FormData = z.infer<typeof schema>;
+
+interface EditAttendeeProfileModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  eventId: string;
+  token: string;
+  initialFullName: string;
+  initialOccupation: string;
+  initialPersonalLink: string | null;
+  initialPhotoUrl: string | null;
+}
+
+export function EditAttendeeProfileModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  eventId,
+  token,
+  initialFullName,
+  initialOccupation,
+  initialPersonalLink,
+  initialPhotoUrl,
+}: EditAttendeeProfileModalProps): React.ReactElement {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(initialPhotoUrl);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      fullName: initialFullName,
+      occupation: initialOccupation,
+      personalLink: initialPersonalLink ?? "",
+    },
+  });
+
+  // Re-sync the form whenever the modal is opened with fresh initial values
+  // (e.g. after a previous save → router.refresh → new props).
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        fullName: initialFullName,
+        occupation: initialOccupation,
+        personalLink: initialPersonalLink ?? "",
+      });
+      setPhotoFile(null);
+      setPhotoPreview(initialPhotoUrl);
+      setPhotoError(null);
+      setServerError(null);
+    }
+  }, [
+    isOpen,
+    initialFullName,
+    initialOccupation,
+    initialPersonalLink,
+    initialPhotoUrl,
+    reset,
+  ]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError(null);
+
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setPhotoError("Only JPG, PNG, and WEBP formats are supported.");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > MAX_PHOTO_SIZE) {
+      setPhotoError("Profile photo must be under 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setPhotoFile(file);
+    const reader = new FileReader();
+    reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setPhotoError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const onSubmit = async (data: FormData) => {
+    setSubmitting(true);
+    setServerError(null);
+
+    const body = new FormData();
+    body.append("token", token);
+    body.append("fullName", data.fullName);
+    body.append("occupation", data.occupation);
+    body.append("personalLink", data.personalLink ?? "");
+    if (photoFile) body.append("photo", photoFile);
+
+    try {
+      const res = await fetch(`/api/event/${eventId}/attendee-profile`, {
+        method: "PATCH",
+        body,
+      });
+      const json = (await res.json()) as ApiResponse<AttendeeProfile>;
+      if (!json.success) {
+        setServerError(json.message ?? "Failed to update profile.");
+        return;
+      }
+      toast.success(json.message ?? "Profile updated.");
+      onSuccess();
+    } catch {
+      setServerError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title='Edit Profile' maxWidth='max-w-md'>
+      <form onSubmit={handleSubmit(onSubmit)} className='space-y-5'>
+        {/* Photo */}
+        <div className='flex flex-col items-center gap-3'>
+          <input
+            ref={fileInputRef}
+            type='file'
+            accept='.jpg,.jpeg,.png,.webp'
+            onChange={handleFileChange}
+            className='hidden'
+          />
+          {photoPreview ? (
+            <div className='relative w-28 h-28'>
+              <img
+                src={photoPreview}
+                alt='Preview'
+                className='w-full h-full rounded-2xl object-cover border border-border'
+              />
+              <button
+                type='button'
+                onClick={removePhoto}
+                className='absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 flex items-center justify-center text-white/80 hover:text-white transition-colors'
+                aria-label='Remove photo'
+              >
+                <X size={12} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type='button'
+              onClick={() => fileInputRef.current?.click()}
+              className='w-28 h-28 flex flex-col items-center justify-center gap-2 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all'
+            >
+              <Upload size={18} />
+              <span className='text-[11px]'>Upload photo</span>
+            </button>
+          )}
+          {photoError ? (
+            <p className='text-xs text-destructive text-center'>{photoError}</p>
+          ) : (
+            <p className='text-[11px] text-muted-foreground/60 text-center'>
+              JPG, PNG, WEBP · max 5 MB
+            </p>
+          )}
+        </div>
+
+        {/* Fields */}
+        <FormField
+          label='Full Name'
+          placeholder='Jane Smith'
+          error={errors.fullName?.message}
+          {...register("fullName")}
+        />
+
+        <FormFieldSelect
+          label='Occupation'
+          options={OCCUPATION_OPTIONS}
+          error={errors.occupation?.message}
+          {...register("occupation")}
+        />
+
+        <FormField
+          label='Personal Link'
+          placeholder='https://linkedin.com/in/yourname'
+          error={errors.personalLink?.message}
+          {...register("personalLink")}
+        />
+
+        {serverError && (
+          <p className='text-xs text-destructive text-center'>{serverError}</p>
+        )}
+
+        <div className='flex gap-3 pt-2'>
+          <Button
+            variant='outline'
+            type='button'
+            className='flex-1'
+            onClick={onClose}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant='primary'
+            type='submit'
+            className='flex-1'
+            disabled={submitting}
+          >
+            {submitting ? "Saving…" : "Save Changes"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

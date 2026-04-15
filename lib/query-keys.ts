@@ -9,6 +9,8 @@ export const queryKeys = {
     byTenant: (id: string) => ["events", "tenant", id] as const,
     detail: (id: string) => ["events", id] as const,
     stats: (id: string) => ["events", id, "stats"] as const,
+    organizerStats: (organizerId: string) =>
+      ["events", "organizer", organizerId, "stats"] as const,
     activity: (id: string, action: string) =>
       ["events", id, "activity", action] as const,
     organizerActivity: ["events", "organizer-activity"] as const,

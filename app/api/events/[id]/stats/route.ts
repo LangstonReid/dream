@@ -15,6 +15,7 @@ export interface EventStats {
   matchesCreated: number;
   contactReveals: number;
   acceptances: number;
+  pendingSuggestions: number;
 }
 
 /**
@@ -81,39 +82,50 @@ export async function GET(
     .returns<{ id: string }[]>();
   const attendeeIds = (attendeeRows ?? []).map((r) => r.id);
 
-  // Run all four counts in parallel. Each uses head=true so no rows are pulled.
-  const [matchesCreatedRes, contactRevealsRes, acceptancesRes, invitesSentRes] =
-    await Promise.all([
-      admin
-        .from("matches")
-        .select("id", { count: "exact", head: true })
-        .eq("event_id", eventId)
-        .neq("status", "deleted"),
-      admin
-        .from("matches")
-        .select("id", { count: "exact", head: true })
-        .eq("event_id", eventId)
-        .eq("status", "unlocked"),
-      admin
-        .from("matches")
-        .select("id", { count: "exact", head: true })
-        .eq("event_id", eventId)
-        .in("status", ["accepted", "unlocked"]),
-      attendeeIds.length === 0
-        ? Promise.resolve({ count: 0 })
-        : admin
-            .from("email_log")
-            .select("id", { count: "exact", head: true })
-            .eq("email_type", "attendee_invitation")
-            .eq("status", "sent")
-            .in("attendee_id", attendeeIds),
-    ]);
+  // Run all counts in parallel. Each uses head=true so no rows are pulled.
+  const [
+    matchesCreatedRes,
+    contactRevealsRes,
+    acceptancesRes,
+    invitesSentRes,
+    pendingSuggestionsRes,
+  ] = await Promise.all([
+    admin
+      .from("matches")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .neq("status", "deleted"),
+    admin
+      .from("matches")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("status", "unlocked"),
+    admin
+      .from("matches")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .in("status", ["accepted", "unlocked"]),
+    attendeeIds.length === 0
+      ? Promise.resolve({ count: 0 })
+      : admin
+          .from("email_log")
+          .select("id", { count: "exact", head: true })
+          .eq("email_type", "attendee_invitation")
+          .eq("status", "sent")
+          .in("attendee_id", attendeeIds),
+    admin
+      .from("match_suggestions")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("status", "pending_review"),
+  ]);
 
   const stats: EventStats = {
     invitesSent: invitesSentRes.count ?? 0,
     matchesCreated: matchesCreatedRes.count ?? 0,
     contactReveals: contactRevealsRes.count ?? 0,
     acceptances: acceptancesRes.count ?? 0,
+    pendingSuggestions: pendingSuggestionsRes.count ?? 0,
   };
 
   return NextResponse.json({ data: stats, success: true });

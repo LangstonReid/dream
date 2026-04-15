@@ -1,5 +1,74 @@
 # Release Notes — Dream
 
+## Version 1.2.0 — April 15, 2026
+
+### Overview
+
+This release is a product-feel pass. The theme is outcome-first: three shifts that together move Dream from "a matching tool that announces its intelligence" toward "a product that simply knows who you should meet." The organizer dashboard now surfaces match outcomes directly on each event card. Returning attendees skip the full onboarding wizard and land on a single review screen pre-populated from their last event. And every user-facing string that named the matching mechanism has been rewritten in outcome language.
+
+---
+
+### New Features
+
+#### Outcome Metrics on Event Cards
+- Two stat badges appear beneath each event card's meta grid on the organizer dashboard: **"X connections made"** (total accepted matches at the event, covering both organizer-created and suggested-and-approved) and **"X suggestions waiting"** (unreviewed suggestions that haven't been accepted or denied yet)
+- Waiting badge uses the primary accent color and a subtle pulsing dot when `> 0` — notification-badge style, unobtrusive but immediately readable; ticks down in real time as the organizer actions suggestions
+- New batch endpoint `/api/events/organizer-stats?organizerId=X` returns `{ [eventId]: { connectionsMade, suggestionsWaiting } }` in a single request, polled every 15 seconds; one fetch powers every card instead of N per-event calls
+- `pendingSuggestions` added to the per-event `/api/events/[id]/stats` response so the event detail page's stats cards stay in sync with the dashboard badges
+- New `StatBadge` atom (`components/atoms/stat-badge/`) — bold tabular-nums count, small uppercase label, stable width so cards don't jump during loading
+
+#### Persistent Suggestion Queue
+- Rewrote the match-suggestion flow so generated pairs are persisted immediately as `match_suggestions` rows with `status='pending_review'`. Previously suggestions were ephemeral — regenerated from OpenAI on every modal open — which made any "waiting" count unmeasurable
+- New `GET /api/events/[id]/admin/ai-suggestions` endpoint lists the pending queue with full attendee/give/dream hydration; the match modal loads it on open and only calls the generation endpoint when the queue is empty or the organizer asks for more
+- Accept and deny routes now operate on `suggestionId` and mutate the existing row — the waiting count decrements correctly and no duplicate `approved`/`rejected` rows accumulate
+- Generation filters against `pending_review` pairs in addition to `approved`/`rejected` ones, so topping up the queue never produces duplicates
+- Match modal and dashboard badges invalidate each other's React Query keys on every accept/deny — the dashboard count reflects modal state within a tick, no wait for the next poll
+
+#### Returning Attendee Flow
+- When an existing Dream user joins a new event, the full 4-step onboarding wizard is replaced with a single review screen headed **"Is this still accurate?"** — profile (name, occupation, personal link, photo), Dreams, and Gives are all editable inline, with one **"Confirm and join {event}"** submit button
+- New `GET /api/onboarding/[eventId]/prior-profile` endpoint: given a valid invite token, looks up prior `event_attendees` rows on the same email within the same tenant where `onboarding_completed=true`, and returns the most recent profile, Dreams, and Gives snapshot
+- Tenant-scoped — no cross-tenant leakage; only completed prior onboardings qualify, so a user mid-flow on another event never pre-populates from stale half-typed data
+- **"Start from scratch"** escape hatch seeds the full step-by-step wizard with the prior data so returning users can still walk through it if they prefer
+- `/api/onboarding/[eventId]/complete` extended to accept an optional `existingPhotoUrl` in the profile JSON — when the returning attendee keeps their prior photo, the existing CDN URL is reused as-is with no re-upload
+- New users with no prior completed onboarding go through the original 4-step wizard unchanged
+
+#### Outcome-First Copy
+- Full audit and rewrite of user-visible strings that named the matching mechanism
+- Modal title: "AI Match Suggestions" → **"Suggested Matches"**
+- Filled-state prompt: "Ranked by AI confidence. Accept or deny each suggestion." → **"Here's who you should introduce. Accept or deny each one."**
+- Empty-state prompt: "Click below to generate AI-powered match suggestions for this event." → **"No suggestions waiting. Pull up some now."**
+- Button states: "Generating…" / "Generate more" / "Get Suggestions" → **"One moment…" / "Find more" / "Show suggestions"**
+- Removed the per-card `{N}% match` confidence pill entirely — the numeric score was the loudest algorithm surface on each row; ranking is preserved via sort order
+- Activity feed and admin audit log labels dropped the AI prefix: **"AI suggestion accepted/rejected"** → **"Suggestion accepted/rejected"**; admin "accepted an AI suggestion in" → **"accepted a suggestion in"**
+- App-wide metadata description: "Dream AI Event Matching Platform" → **"Dream — Know who you should meet."**
+- Attendee match-card intro-draft error softened: "Draft could not be generated at this time…" → **"No draft available right now…"**
+- Unused reusable panel's heading (`AISuggestionsPanel`) also updated to "Suggested matches" for consistency
+- Internal identifiers (API route paths, `ACTIVITY_ACTIONS.MATCH_AI_ACCEPTED`, component file names, state variables) intentionally left alone — renaming them is a mechanical refactor with no user-visible effect
+
+---
+
+### Migrations
+
+No SQL migrations required. `match_suggestions.status` has permitted `pending_review` since v1.0.0 — what changed is the flow now uses that state instead of treating the table as an approve/reject log only.
+
+---
+
+### New Environment Variables
+
+None.
+
+---
+
+### Technical Notes
+
+- **Batch vs per-event stats:** the dashboard uses a single `/api/events/organizer-stats` call powering all cards; the per-event detail page continues to use `/api/events/[id]/stats`. Both run filtered `count: 'exact', head: true` queries under the service-role admin client so RLS doesn't affect the counts
+- **React Query invalidation graph:** accept/deny in the match modal invalidates both `queryKeys.events.stats(eventId)` and `queryKeys.events.organizerStats(user.id)`, so the per-event stats bar and the dashboard card badges both refresh without waiting for their next poll interval
+- **Returning-user submit path reuses `/complete`:** the new review screen posts through the existing onboarding completion route, so activity logging (`ATTENDEE_ONBOARDING_COMPLETED`), the post-onboarding dashboard email, and the event attendee-cap check all fire identically to the full wizard
+- **Prior-event photo reuse:** storing the existing CDN URL directly in the new `attendee_profiles.photo_url` avoids a re-upload round trip. Both events now reference the same photo URL — future profile photo edits only update the attendee's current event record, which is the intended behavior (per-event profile snapshots, not a global identity)
+- **Confidence score deprecation:** the OpenAI response still includes `confidence` and suggestions are still sorted by it; the organizer just never sees the number. If a future release wants qualitative hints ("strong match" badge above a threshold), the data is already there
+
+---
+
 ## Version 1.1.0 — April 8, 2026
 
 ### Overview

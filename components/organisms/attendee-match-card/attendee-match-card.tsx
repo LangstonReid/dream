@@ -106,14 +106,14 @@ export function AttendeeMatchCard({
         } else {
           setDraftError(
             json.message ??
-              "Draft could not be generated at this time. You can still reach out using the email address above."
+              "No draft available right now. You can still reach out using the email address above."
           );
         }
       })
       .catch(() => {
         if (!cancelled)
           setDraftError(
-            "Draft could not be generated at this time. You can still reach out using the email address above."
+            "No draft available right now. You can still reach out using the email address above."
           );
       })
       .finally(() => {

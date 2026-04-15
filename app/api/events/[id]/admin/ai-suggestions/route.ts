@@ -518,7 +518,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: "AI suggestions could not be loaded. Please try again.",
+        message: "Suggestions could not be loaded. Please try again.",
       },
       { status: 500 },
     );

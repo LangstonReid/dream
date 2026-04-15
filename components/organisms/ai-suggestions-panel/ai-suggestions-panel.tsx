@@ -47,7 +47,7 @@ export function AISuggestionsPanel({
       {suggestions.length > 0 && (
         <>
           <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground px-1'>
-            AI Suggestions — ranked by confidence
+            Suggested matches
           </p>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             {suggestions.map((s) => {

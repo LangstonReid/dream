@@ -110,7 +110,7 @@ function AISuggestionsModal({
       if (!json.success) {
         setError(
           json.message ??
-            "AI suggestions could not be generated. Please try again.",
+            "Suggestions could not be loaded. Please try again.",
         );
         return;
       }
@@ -130,7 +130,7 @@ function AISuggestionsModal({
       });
       invalidateStats();
     } catch {
-      setError("AI suggestions could not be generated. Please try again.");
+      setError("Suggestions could not be loaded. Please try again.");
     } finally {
       setGenerating(false);
     }
@@ -225,7 +225,7 @@ function AISuggestionsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="AI Match Suggestions"
+      title="Suggested Matches"
       maxWidth="max-w-2xl"
     >
       <div className="space-y-5">
@@ -233,10 +233,10 @@ function AISuggestionsModal({
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             {suggestions.length > 0
-              ? "Ranked by AI confidence. Accept or deny each suggestion."
+              ? "Here's who you should introduce. Accept or deny each one."
               : loading
-                ? "Loading waiting suggestions…"
-                : "Click below to generate AI-powered match suggestions for this event."}
+                ? "One moment…"
+                : "No suggestions waiting. Pull up some now."}
           </p>
           <Button
             variant={suggestions.length > 0 ? "outline" : "primary"}
@@ -252,13 +252,11 @@ function AISuggestionsModal({
             ) : (
               <Sparkles size={14} />
             )}
-            {generating
-              ? "Generating…"
-              : loading
-                ? "Loading…"
-                : suggestions.length > 0
-                  ? "Generate more"
-                  : "Get Suggestions"}
+            {generating || loading
+              ? "One moment…"
+              : suggestions.length > 0
+                ? "Find more"
+                : "Show suggestions"}
           </Button>
         </div>
 
@@ -286,14 +284,9 @@ function AISuggestionsModal({
                   className="bg-white border border-border rounded-xl p-5 space-y-3 hover:border-primary/30 transition-all"
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Match suggestion
-                    </p>
-                    <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                      {s.confidence}% match
-                    </span>
-                  </div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Suggested match
+                  </p>
 
                   {/* Giver */}
                   <div>

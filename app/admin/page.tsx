@@ -37,13 +37,13 @@ const ACTION_LABEL: Record<string, string> = {
   "attendee.onboarding_completed": "joined",
   "attendee.profile_updated": "updated their profile in",
   "match.created": "created a match in",
-  "match.ai_accepted": "accepted an AI suggestion in",
+  "match.ai_accepted": "accepted a suggestion in",
   "match.notified": "sent a match notification in",
   "match.accepted": "accepted a match in",
   "match.declined": "declined a match in",
   "match.deleted": "removed a match in",
   "contact.revealed": "revealed contact info in",
-  "suggestion.rejected": "rejected an AI suggestion in",
+  "suggestion.rejected": "rejected a suggestion in",
 };
 
 function actionLabel(action: string): string {

@@ -4,14 +4,31 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Users, Calendar, MapPin, ImageIcon, Plus, Search, Trash2, Check, X, User, Tag } from "lucide-react";
+import {
+  Users,
+  Calendar,
+  MapPin,
+  ImageIcon,
+  Plus,
+  Search,
+  Trash2,
+  Check,
+  X,
+  User,
+  Tag,
+} from "lucide-react";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { StatBadge } from "@/components/atoms/stat-badge/stat-badge";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { OrganizerActivityWidget } from "@/components/organisms/organizer-activity-widget/organizer-activity-widget";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { useEventsByOrganizer, useDeleteEvent } from "@/lib/hooks/use-events";
+import {
+  useEventsByOrganizer,
+  useDeleteEvent,
+  useOrganizerEventStats,
+} from "@/lib/hooks/use-events";
 import type { Event, EventStatus } from "@/types/entities";
 
 const STATUS_VARIANT: Record<EventStatus, "default" | "success" | "danger"> = {
@@ -22,9 +39,15 @@ const STATUS_VARIANT: Record<EventStatus, "default" | "success" | "danger"> = {
 
 interface EventCardProps {
   event: Event;
+  connectionsMade: number | undefined;
+  suggestionsWaiting: number | undefined;
 }
 
-function EventCard({ event }: EventCardProps): React.ReactElement {
+function EventCard({
+  event,
+  connectionsMade,
+  suggestionsWaiting,
+}: EventCardProps): React.ReactElement {
   const router = useRouter();
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
   const [confirming, setConfirming] = useState(false);
@@ -37,7 +60,6 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
 
   return (
     <div className="group flex flex-col rounded-2xl border-2 border-border bg-white overflow-hidden hover:border-primary/30 hover:shadow-md transition-all">
-
       {/* Clickable top section */}
       <button
         type="button"
@@ -103,7 +125,8 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-auto">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Users size={11} className="shrink-0" />
-              {event.attendeeCount} {event.attendeeCount === 1 ? "Attendee" : "Attendees"}
+              {event.attendeeCount}{" "}
+              {event.attendeeCount === 1 ? "Attendee" : "Attendees"}
             </span>
             {event.attendeeCap && (
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -124,6 +147,26 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
               </span>
             )}
           </div>
+
+          {/* Outcome stats */}
+          <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/50">
+            <StatBadge
+              label={
+                connectionsMade === 1 ? "connection made" : "connections made"
+              }
+              value={connectionsMade}
+            />
+            <StatBadge
+              label="suggestions waiting"
+              value={suggestionsWaiting}
+              tone={
+                suggestionsWaiting !== undefined && suggestionsWaiting > 0
+                  ? "accent"
+                  : "neutral"
+              }
+              pulse={suggestionsWaiting !== undefined && suggestionsWaiting > 0}
+            />
+          </div>
         </div>
       </button>
 
@@ -141,7 +184,10 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
             <span className="text-xs text-muted-foreground">Delete?</span>
             <button
               type="button"
-              onClick={(e) => { e.preventDefault(); setConfirming(false); }}
+              onClick={(e) => {
+                e.preventDefault();
+                setConfirming(false);
+              }}
               disabled={isDeleting}
               className="p-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
               title="Cancel"
@@ -165,7 +211,10 @@ function EventCard({ event }: EventCardProps): React.ReactElement {
         ) : (
           <button
             type="button"
-            onClick={(e) => { e.preventDefault(); setConfirming(true); }}
+            onClick={(e) => {
+              e.preventDefault();
+              setConfirming(true);
+            }}
             className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
             title="Delete event"
           >
@@ -181,7 +230,12 @@ export default function DashboardPage(): React.ReactElement {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const { user } = useAuth();
-  const { data: events = [], isLoading, isError } = useEventsByOrganizer(user?.id);
+  const {
+    data: events = [],
+    isLoading,
+    isError,
+  } = useEventsByOrganizer(user?.id);
+  const { data: organizerStats } = useOrganizerEventStats(user?.id);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -214,7 +268,10 @@ export default function DashboardPage(): React.ReactElement {
       {/* Search */}
       {!isLoading && !isError && events.length > 0 && (
         <div className="relative mb-6">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 pointer-events-none" />
+          <Search
+            size={15}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 pointer-events-none"
+          />
           <input
             type="text"
             value={search}
@@ -229,7 +286,10 @@ export default function DashboardPage(): React.ReactElement {
       {isLoading && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl border-2 border-border bg-white overflow-hidden animate-pulse">
+            <div
+              key={i}
+              className="rounded-2xl border-2 border-border bg-white overflow-hidden animate-pulse"
+            >
               <div className="h-36 bg-black/5" />
               <div className="p-5 space-y-3">
                 <div className="h-4 bg-black/5 rounded w-3/4" />
@@ -245,7 +305,8 @@ export default function DashboardPage(): React.ReactElement {
       {isError && (
         <div className="flex items-center justify-center py-16 text-center">
           <p className="text-sm text-red-500">
-            Your events could not be loaded. Please refresh the page or try again later.
+            Your events could not be loaded. Please refresh the page or try
+            again later.
           </p>
         </div>
       )}
@@ -268,16 +329,26 @@ export default function DashboardPage(): React.ReactElement {
       {/* Empty search result */}
       {!isLoading && !isError && events.length > 0 && filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-sm text-muted-foreground">No events match &ldquo;{search}&rdquo;.</p>
+          <p className="text-sm text-muted-foreground">
+            No events match &ldquo;{search}&rdquo;.
+          </p>
         </div>
       )}
 
       {/* Card grid */}
       {!isLoading && !isError && filtered.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((event) => (
-            <EventCard key={event.id} event={event} />
-          ))}
+          {filtered.map((event) => {
+            const stat = organizerStats?.[event.id];
+            return (
+              <EventCard
+                key={event.id}
+                event={event}
+                connectionsMade={stat?.connectionsMade}
+                suggestionsWaiting={stat?.suggestionsWaiting}
+              />
+            );
+          })}
         </div>
       )}
 

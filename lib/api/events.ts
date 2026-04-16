@@ -1,25 +1,30 @@
-import type { ApiResponse } from '@/types';
+import type { ApiResponse } from "@/types";
 import type {
   Event,
   CreateEventInput,
   UpdateEventInput,
-} from '@/types/entities';
-import type { EventStats } from '@/app/api/events/[id]/stats/route';
-import type { EventActivityItem } from '@/app/api/events/[id]/activity/route';
-import type { OrganizerActivityItem } from '@/app/api/events/activity/route';
+} from "@/types/entities";
+import type { EventStats } from "@/app/api/events/[id]/stats/route";
+import type { EventActivityItem } from "@/app/api/events/[id]/activity/route";
+import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
+import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
 
-export type { EventStats, EventActivityItem, OrganizerActivityItem };
+export type {
+  EventStats,
+  EventActivityItem,
+  OrganizerActivityItem,
+  OrganizerEventStatsMap,
+};
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
   const json: ApiResponse<T> = await res.json();
-  if (!json.success) throw new Error(json.message ?? 'Request failed');
+  if (!json.success) throw new Error(json.message ?? "Request failed");
   return json.data as T;
 }
 
 export const eventsApi = {
-  getEvent: (id: string) =>
-    apiFetch<Event>(`/api/events/${id}`),
+  getEvent: (id: string) => apiFetch<Event>(`/api/events/${id}`),
 
   getEventsByOrganizer: (organizerId: string) =>
     apiFetch<Event[]>(`/api/events?organizerId=${organizerId}`),
@@ -28,30 +33,36 @@ export const eventsApi = {
     apiFetch<Event[]>(`/api/events?tenantId=${tenantId}`),
 
   createEvent: (input: CreateEventInput) =>
-    apiFetch<Event>('/api/events', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    apiFetch<Event>("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }),
 
   updateEvent: ({ id, input }: { id: string; input: UpdateEventInput }) =>
     apiFetch<Event>(`/api/events/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }),
 
   deleteEvent: (id: string) =>
-    apiFetch<null>(`/api/events/${id}`, { method: 'DELETE' }),
+    apiFetch<null>(`/api/events/${id}`, { method: "DELETE" }),
 
   activateEvent: (id: string) =>
-    apiFetch<Event>(`/api/events/${id}/activate`, { method: 'POST' }),
+    apiFetch<Event>(`/api/events/${id}/activate`, { method: "POST" }),
 
   getEventStats: (id: string) =>
     apiFetch<EventStats>(`/api/events/${id}/stats`),
 
+  getOrganizerEventStats: (organizerId: string) =>
+    apiFetch<OrganizerEventStatsMap>(
+      `/api/events/organizer-stats?organizerId=${organizerId}`,
+    ),
+
   getEventActivity: (id: string, action?: string) => {
-    const qs = action && action !== 'all' ? `?action=${encodeURIComponent(action)}` : '';
+    const qs =
+      action && action !== "all" ? `?action=${encodeURIComponent(action)}` : "";
     return apiFetch<EventActivityItem[]>(`/api/events/${id}/activity${qs}`);
   },
 
@@ -59,25 +70,25 @@ export const eventsApi = {
     apiFetch<OrganizerActivityItem[]>(`/api/events/activity`),
 
   archiveEvent: async (id: string) => {
-    const res = await fetch(`/api/events/${id}/archive`, { method: 'POST' });
+    const res = await fetch(`/api/events/${id}/archive`, { method: "POST" });
     const json = (await res.json()) as ApiResponse<Event>;
     if (!json.success || !json.data) {
-      throw new Error(json.message ?? 'Failed to archive event.');
+      throw new Error(json.message ?? "Failed to archive event.");
     }
-    return { event: json.data, message: json.message ?? 'Event archived.' };
+    return { event: json.data, message: json.message ?? "Event archived." };
   },
 
   createPaymentIntent: (eventId: string) =>
-    apiFetch<{ clientSecret: string }>('/api/stripe/create-payment-intent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    apiFetch<{ clientSecret: string }>("/api/stripe/create-payment-intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventId }),
     }),
 
   validateCoupon: ({ code, eventId }: { code: string; eventId: string }) =>
-    apiFetch<{ activated: boolean }>('/api/coupons/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    apiFetch<{ activated: boolean }>("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, eventId }),
     }),
 };

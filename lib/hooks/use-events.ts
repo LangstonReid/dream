@@ -1,18 +1,28 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
   eventsApi,
   type EventStats,
   type EventActivityItem,
   type OrganizerActivityItem,
-} from '@/lib/api/events';
-import { queryKeys } from '@/lib/query-keys';
-import type { Event, CreateEventInput, UpdateEventInput } from '@/types/entities';
+  type OrganizerEventStatsMap,
+} from "@/lib/api/events";
+import { queryKeys } from "@/lib/query-keys";
+import type {
+  Event,
+  CreateEventInput,
+  UpdateEventInput,
+} from "@/types/entities";
 
-export type { EventStats, EventActivityItem, OrganizerActivityItem };
+export type {
+  EventStats,
+  EventActivityItem,
+  OrganizerActivityItem,
+  OrganizerEventStatsMap,
+};
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -53,9 +63,18 @@ export function useEventStats(id: string | undefined) {
   });
 }
 
+export function useOrganizerEventStats(organizerId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.organizerStats(organizerId!),
+    queryFn: () => eventsApi.getOrganizerEventStats(organizerId!),
+    enabled: !!organizerId,
+    refetchInterval: 15_000,
+  });
+}
+
 export function useEventActivity(
   id: string | undefined,
-  action: string = 'all',
+  action: string = "all",
 ) {
   return useQuery({
     queryKey: queryKeys.events.activity(id!, action),
@@ -81,7 +100,9 @@ export function useCreateEvent() {
   return useMutation({
     mutationFn: (input: CreateEventInput) => eventsApi.createEvent(input),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(variables.organizerId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.byOrganizer(variables.organizerId),
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
     },
   });
@@ -93,8 +114,12 @@ export function useUpdateEvent() {
     mutationFn: ({ id, input }: { id: string; input: UpdateEventInput }) =>
       eventsApi.updateEvent({ id, input }),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(updated.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(updated.organizerId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.detail(updated.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.byOrganizer(updated.organizerId),
+      });
     },
   });
 }
@@ -104,8 +129,12 @@ export function useActivateEvent() {
   return useMutation({
     mutationFn: (id: string) => eventsApi.activateEvent(id),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(updated.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(updated.organizerId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.detail(updated.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.byOrganizer(updated.organizerId),
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
     },
   });
@@ -116,8 +145,12 @@ export function useArchiveEvent() {
   return useMutation({
     mutationFn: (id: string) => eventsApi.archiveEvent(id),
     onSuccess: ({ event }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(event.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(event.organizerId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.detail(event.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.events.byOrganizer(event.organizerId),
+      });
       queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
     },
   });
@@ -152,24 +185,29 @@ export function useEvents(organizerId: string | undefined): UseEventsReturn {
 
   const getInitialSelected = (): Event | null => {
     if (events.length === 0) return null;
-    if (typeof window === 'undefined') return events[0];
-    const savedId = sessionStorage.getItem('selectedEventId');
+    if (typeof window === "undefined") return events[0];
+    const savedId = sessionStorage.getItem("selectedEventId");
     return events.find((e) => e.id === savedId) ?? events[0];
   };
 
-  const [selectedEvent, setSelectedEventState] = useState<Event | null>(getInitialSelected);
+  const [selectedEvent, setSelectedEventState] = useState<Event | null>(
+    getInitialSelected,
+  );
 
   // Sync selection when events load
   if (!selectedEvent && events.length > 0) {
-    const savedId = typeof window !== 'undefined' ? sessionStorage.getItem('selectedEventId') : null;
+    const savedId =
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("selectedEventId")
+        : null;
     const initial = events.find((e) => e.id === savedId) ?? events[0];
     setSelectedEventState(initial);
   }
 
   const setSelectedEvent = useCallback((event: Event) => {
     setSelectedEventState(event);
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem('selectedEventId', event.id);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("selectedEventId", event.id);
     }
   }, []);
 

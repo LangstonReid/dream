@@ -12,7 +12,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dream",
-  description: "Dream AI Event Matching Platform",
+  description: "Dream — Know who you should meet.",
 };
 
 export const viewport = {

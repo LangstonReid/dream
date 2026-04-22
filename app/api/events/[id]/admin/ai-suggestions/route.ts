@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-import OpenAI from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import OpenAI from "openai";
 import { eventsService, matchSuggestionsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 interface RouteParams {
@@ -254,15 +253,16 @@ export async function GET(
         attendeeAName: giver.name,
         attendeeBId: s.attendeeBId,
         attendeeBName: receiver.name,
-        attendeeAGive: pickDescription(giver.gives),
-        attendeeBDream: pickDescription(receiver.dreams),
+        attendeeAGive: s.giveDescription ?? pickDescription(giver.gives),
+        attendeeBDream: s.dreamDescription ?? pickDescription(receiver.dreams),
         attendeeAOccupation: giver.occupation,
         attendeeBOccupation: receiver.occupation,
         reasoning: s.reasoning ?? "",
-        confidence: 0,
+        confidence: s.confidence ?? 0,
       };
     })
-    .filter((s): s is AISuggestion => s !== null);
+    .filter((s): s is AISuggestion => s !== null)
+    .sort((a, b) => b.confidence - a.confidence);
 
   return NextResponse.json({ data: hydrated, success: true });
 }
@@ -459,7 +459,9 @@ export async function POST(
       });
     }
 
-    // Persist as pending_review rows
+    // Persist as pending_review rows — include confidence and the exact
+    // give/dream text the AI considered so the Generate tab can render the
+    // full (untruncated) strings and a stable likelihood percentage.
     const inserted = await matchSuggestionsService.insertPendingBatch(
       supabase,
       eventId,
@@ -467,6 +469,9 @@ export async function POST(
         attendeeAId: s.giverAttendeeId,
         attendeeBId: s.receiverAttendeeId,
         reasoning: s.reasoning,
+        confidence: Math.round(Math.min(100, Math.max(0, s.confidence ?? 0))),
+        giveDescription: s.giverGiveDescription,
+        dreamDescription: s.receiverDreamDescription,
       })),
     );
 

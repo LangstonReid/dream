@@ -1,14 +1,18 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
-import { createClient } from "@/lib/supabase/server";
+import { sendMatchNotificationEmail } from "@/lib/email/send-match-notification";
 import {
   activityLogService,
   eventsService,
   matchesService,
   matchSuggestionsService,
 } from "@/lib/services";
+import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { getReceiverAttendeeId } from "@/lib/services/matches.service";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
 
@@ -41,9 +45,9 @@ export async function POST(
     eventsService.getEvent(supabase, eventId),
     supabase
       .from("users_profiles")
-      .select("user_role")
+      .select("user_role, name, email")
       .eq("id", user.id)
-      .single<{ user_role: string }>(),
+      .single<{ user_role: string; name: string | null; email: string }>(),
   ]);
 
   const event = eventResult.data;
@@ -153,5 +157,67 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({ data: match, success: true }, { status: 201 });
+  // Auto-notify: per redesign spec A3, accepting an AI-suggested match must
+  // immediately send the match notification email and transition the match
+  // to "notified". Failures are logged via orchestrateMatchEmail so the admin
+  // can resend from Past Matches, but they do not block the accept response —
+  // the match itself is already created and approved.
+  const admin = createAdminClient();
+  const receiverAttendeeId = getReceiverAttendeeId(match);
+  let finalMatch: Match = match;
+
+  if (receiverAttendeeId) {
+    const { data: receiver } = await admin
+      .from("event_attendees")
+      .select("id, name, email, token")
+      .eq("id", receiverAttendeeId)
+      .single<{ id: string; name: string; email: string; token: string }>();
+
+    if (receiver) {
+      const organizerName =
+        profileResult.data?.name ??
+        profileResult.data?.email ??
+        "The Organizer";
+
+      const orchestrated = await orchestrateMatchEmail(admin, {
+        userId: user.id,
+        matchId: match.id,
+        emailType: "match_notification",
+        send: () =>
+          sendMatchNotificationEmail({
+            to: receiver.email,
+            name: receiver.name,
+            eventName: event.name,
+            eventId,
+            token: receiver.token,
+            organizerName,
+          }),
+      });
+
+      if (orchestrated.success) {
+        const { data: notified } = await matchesService.transitionStatus(
+          admin,
+          match.id,
+          "notified",
+        );
+        if (notified) finalMatch = notified;
+
+        await activityLogService.logActivity(admin, {
+          eventId,
+          userId: user.id,
+          action: ACTIVITY_ACTIONS.MATCH_NOTIFIED,
+          metadata: {
+            matchId: match.id,
+            receiverAttendeeId,
+            autoTriggeredByAccept: true,
+          },
+        });
+      }
+    }
+  }
+
+  return NextResponse.json(
+    { data: finalMatch, success: true },
+    { status: 201 },
+  );
 }

@@ -111,6 +111,9 @@ export interface DbMatchSuggestion {
   attendee_b_id: string | null;
   status: SuggestionStatus;
   reasoning: string | null;
+  confidence: number | null;
+  give_description: string | null;
+  dream_description: string | null;
   created_at: string;
 }
 

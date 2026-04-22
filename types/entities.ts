@@ -123,6 +123,9 @@ export interface MatchSuggestion {
   attendeeBId: string | null;
   status: SuggestionStatus;
   reasoning: string | null;
+  confidence: number | null;
+  giveDescription: string | null;
+  dreamDescription: string | null;
   createdAt: string;
 }
 
@@ -421,6 +424,9 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   attendeeBId: db.attendee_b_id ?? null,
   status: db.status,
   reasoning: db.reasoning ?? null,
+  confidence: db.confidence ?? null,
+  giveDescription: db.give_description ?? null,
+  dreamDescription: db.dream_description ?? null,
   createdAt: db.created_at,
 });
 

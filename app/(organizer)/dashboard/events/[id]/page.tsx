@@ -1,35 +1,52 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useParams, useSearchParams, useRouter, notFound } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { toast } from "sonner";
 import {
-  Users,
-  MapPin,
-  Calendar,
-  User,
-  Palette,
-  ImageIcon,
-  Archive,
   AlertTriangle,
+  Archive,
+  Calendar,
+  ImageIcon,
+  MapPin,
+  Palette,
+  Share2,
+  User,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
+import {
+  notFound,
+  useParams,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { EventCategoryBadge } from "@/components/atoms/event-category-badge/event-category-badge";
 import { Modal } from "@/components/atoms/modal";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
-import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
 import { EventActivityFeed } from "@/components/organisms/event-activity-feed/event-activity-feed";
-import { queryKeys } from "@/lib/query-keys";
-import {
-  useEvent,
-  useDeleteEvent,
-  useArchiveEvent,
-} from "@/lib/hooks/use-events";
+import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
 import { useAttendees } from "@/lib/hooks/use-attendees";
+import {
+  useArchiveEvent,
+  useDeleteEvent,
+  useEvent,
+} from "@/lib/hooks/use-events";
+import { queryKeys } from "@/lib/query-keys";
+
+async function copyShareLink(eventId: string): Promise<void> {
+  const url = `${window.location.origin}/event/${eventId}/join`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Invite link copied to clipboard.");
+  } catch {
+    toast.error("Could not copy link. Please try again.");
+  }
+}
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
@@ -46,7 +63,7 @@ export default function EventDetailPage(): React.ReactElement {
 
   function handleDelete() {
     deleteEvent(id, {
-      onSuccess: () => router.push('/dashboard'),
+      onSuccess: () => router.push("/dashboard"),
     });
   }
 
@@ -72,11 +89,11 @@ export default function EventDetailPage(): React.ReactElement {
 
   if (isLoading) {
     return (
-      <div className='max-w-5xl mx-auto animate-pulse space-y-4'>
-        <div className='h-48 bg-black/5 rounded-xl' />
-        <div className='h-8 w-32 bg-black/5 rounded' />
-        <div className='h-12 w-2/3 bg-black/5 rounded' />
-        <div className='h-4 w-1/3 bg-black/5 rounded' />
+      <div className="max-w-5xl mx-auto animate-pulse space-y-4">
+        <div className="h-48 bg-black/5 rounded-xl" />
+        <div className="h-8 w-32 bg-black/5 rounded" />
+        <div className="h-12 w-2/3 bg-black/5 rounded" />
+        <div className="h-4 w-1/3 bg-black/5 rounded" />
       </div>
     );
   }
@@ -86,51 +103,58 @@ export default function EventDetailPage(): React.ReactElement {
   }
 
   return (
-    <div className='max-w-5xl mx-auto'>
-
+    <div className="max-w-5xl mx-auto">
       {/* ── Breadcrumbs ────────────────────────────────────────────────── */}
-      <div className='mb-5'>
+      <div className="mb-5">
         <Link
-          href='/dashboard'
-          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+          href="/dashboard"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
         >
           ← Back to Events
         </Link>
       </div>
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className='flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10 pb-8 border-b border-border'>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10 pb-8 border-b border-border">
         <div>
-          <h1 className='text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2'>
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2">
             {event.name}
           </h1>
           {event.hostName && (
-            <p className='text-sm text-muted-foreground mb-3'>
-              Hosted by <span className='font-medium text-foreground'>{event.hostName}</span>
+            <p className="text-sm text-muted-foreground mb-3">
+              Hosted by{" "}
+              <span className="font-medium text-foreground">
+                {event.hostName}
+              </span>
             </p>
           )}
-          <div className='flex flex-wrap gap-2'>
+          <div className="flex flex-wrap gap-2">
             <Badge variant={event.status === "active" ? "success" : "warning"}>
               {event.status}
             </Badge>
-            <Badge variant={event.paymentCompleted ? "success" : "warning"}>
-              {event.paymentCompleted ? "Payment: Paid" : "Payment: Pending"}
-            </Badge>
             {event.category && (
-              <Badge variant='secondary'>{event.category}</Badge>
+              <EventCategoryBadge category={event.category} size="md" />
             )}
           </div>
         </div>
 
-        <div className='flex flex-wrap gap-2'>
-          <Button variant='outline' onClick={() => setEditOpen(true)}>
+        <div className="flex flex-wrap gap-2 items-center">
+          <Button
+            variant="primary"
+            onClick={() => copyShareLink(id)}
+            className="flex items-center gap-1.5"
+          >
+            <Share2 size={14} />
+            Share Invite Link
+          </Button>
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
             Edit Event
           </Button>
-          {event.status === 'active' && (
+          {event.status === "active" && (
             <Button
-              variant='outline'
+              variant="outline"
               onClick={() => setArchiveOpen(true)}
-              className='flex items-center gap-1.5'
+              className="flex items-center gap-1.5"
             >
               <Archive size={14} />
               Archive Event
@@ -139,25 +163,25 @@ export default function EventDetailPage(): React.ReactElement {
           {confirmDelete ? (
             <>
               <Button
-                variant='outline'
+                variant="outline"
                 onClick={() => setConfirmDelete(false)}
                 disabled={isDeleting}
               >
                 Cancel
               </Button>
               <Button
-                variant='outline'
-                className='text-red-600 border-red-200 hover:bg-red-50'
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50"
                 onClick={handleDelete}
                 disabled={isDeleting}
               >
-                {isDeleting ? 'Deleting…' : 'Confirm Delete'}
+                {isDeleting ? "Deleting…" : "Confirm Delete"}
               </Button>
             </>
           ) : (
             <Button
-              variant='outline'
-              className='text-red-500 hover:bg-red-50 hover:border-red-200'
+              variant="outline"
+              className="text-red-500 hover:bg-red-50 hover:border-red-200"
               onClick={() => setConfirmDelete(true)}
             >
               Delete Event
@@ -165,7 +189,7 @@ export default function EventDetailPage(): React.ReactElement {
           )}
           {!event.paymentCompleted && (
             <Link href={`/dashboard/events/${event.id}/payment`}>
-              <Button variant='primary'>Activate Event</Button>
+              <Button variant="outline">Activate Event</Button>
             </Link>
           )}
         </div>
@@ -184,65 +208,65 @@ export default function EventDetailPage(): React.ReactElement {
         onClose={() => {
           if (!isArchiving) setArchiveOpen(false);
         }}
-        maxWidth='max-w-md'
+        maxWidth="max-w-md"
       >
-        <div className='space-y-5'>
-          <div className='flex items-start gap-3'>
-            <div className='shrink-0 w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center'>
-              <AlertTriangle size={18} className='text-amber-600' />
+        <div className="space-y-5">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center">
+              <AlertTriangle size={18} className="text-amber-600" />
             </div>
-            <div className='flex-1 min-w-0'>
-              <h3 className='text-base font-semibold text-foreground'>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base font-semibold text-foreground">
                 Archive this event?
               </h3>
-              <p className='text-sm text-muted-foreground mt-1 leading-relaxed'>
-                Are you sure you want to archive{' '}
-                <span className='font-medium text-foreground'>{event.name}</span>?
-                It will become read-only and no new matches or registrations will
-                be accepted. Existing attendees can still view their dashboards
-                and see their matches.
+              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                Are you sure you want to archive{" "}
+                <span className="font-medium text-foreground">
+                  {event.name}
+                </span>
+                ? It will become read-only and no new matches or registrations
+                will be accepted. Existing attendees can still view their
+                dashboards and see their matches.
               </p>
             </div>
           </div>
 
-          <div className='flex items-center justify-end gap-2 pt-1'>
+          <div className="flex items-center justify-end gap-2 pt-1">
             <Button
-              variant='outline'
+              variant="outline"
               onClick={() => setArchiveOpen(false)}
               disabled={isArchiving}
             >
               Cancel
             </Button>
             <button
-              type='button'
+              type="button"
               onClick={handleArchive}
               disabled={isArchiving}
-              className='inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Archive size={14} />
-              {isArchiving ? 'Archiving…' : 'Archive Event'}
+              {isArchiving ? "Archiving…" : "Archive Event"}
             </button>
           </div>
         </div>
       </Modal>
 
       {/* ── Analytics ──────────────────────────────────────────────────── */}
-      <div className='mb-8'>
+      <div className="mb-8">
         <EventStatsGrid eventId={id} />
       </div>
 
       {/* ── Content Grid ───────────────────────────────────────────────── */}
-      <div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
-
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column */}
-        <div className='lg:col-span-2 space-y-6'>
-
+        <div className="lg:col-span-2 space-y-6">
           {/* About */}
-          <section className='bg-white border border-border rounded-xl p-6'>
-            <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
+          <section className="bg-white border border-border rounded-xl p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3">
               About this Event
             </h2>
-            <p className='text-foreground leading-relaxed whitespace-pre-wrap'>
+            <p className="text-foreground leading-relaxed whitespace-pre-wrap">
               {event.description || "No description provided for this event."}
             </p>
           </section>
@@ -251,47 +275,58 @@ export default function EventDetailPage(): React.ReactElement {
           <EventActivityFeed eventId={id} />
 
           {/* Attendees Overview */}
-          <section className='bg-white border border-border rounded-xl p-6'>
-            <div className='flex items-center justify-between mb-4'>
+          <section className="bg-white border border-border rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground'>
+                <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                   Attendees
                 </h2>
-                <p className='text-xs text-muted-foreground mt-0.5'>
-                  {attendees.length === 0 ? 'No attendees yet' : `${attendees.length} invited`}
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {attendees.length === 0
+                    ? "No attendees yet"
+                    : `${attendees.length} invited`}
                 </p>
               </div>
               <Link href={`/dashboard/events/${id}/members`}>
-                <Button variant='outline' size='sm' className='flex items-center gap-1.5'>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-1.5"
+                >
                   <Users size={15} />
-                  {attendees.length === 0 ? 'Manage Attendees' : 'View All'}
+                  {attendees.length === 0 ? "Manage Attendees" : "View All"}
                 </Button>
               </Link>
             </div>
 
             {attendees.length === 0 ? (
-              <div className='text-center py-6 text-muted-foreground'>
-                <p className='text-sm italic'>No attendees yet.</p>
+              <div className="text-center py-6 text-muted-foreground">
+                <p className="text-sm italic">No attendees yet.</p>
               </div>
             ) : (
-              <div className='space-y-1'>
+              <div className="space-y-1">
                 {attendees.slice(0, 5).map((a) => (
                   <div
                     key={a.id}
-                    className='flex items-center justify-between py-2 border-b border-border/50 last:border-0'
+                    className="flex items-center justify-between py-2 border-b border-border/50 last:border-0"
                   >
                     <div>
-                      <p className='text-sm font-medium text-foreground'>{a.name}</p>
-                      <p className='text-xs text-muted-foreground'>{a.email}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {a.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{a.email}</p>
                     </div>
-                    <span className='text-xs text-muted-foreground'>
-                      {format(new Date(a.invitedAt), 'MMM d')}
+                    <span className="text-xs text-muted-foreground">
+                      {format(new Date(a.invitedAt), "MMM d")}
                     </span>
                   </div>
                 ))}
                 {attendees.length > 5 && (
-                  <Link href={`/dashboard/events/${id}/members`} className='block pt-2'>
-                    <p className='text-xs text-primary hover:underline text-center'>
+                  <Link
+                    href={`/dashboard/events/${id}/members`}
+                    className="block pt-2"
+                  >
+                    <p className="text-xs text-primary hover:underline text-center">
                       +{attendees.length - 5} more — View all attendees
                     </p>
                   </Link>
@@ -303,129 +338,171 @@ export default function EventDetailPage(): React.ReactElement {
 
         {/* Right Column — Event Details */}
         <div>
-          <div className='bg-white border border-border rounded-xl p-6'>
-            <h2 className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-5'>
+          <div className="bg-white border border-border rounded-xl p-6">
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-5">
               Event Details
             </h2>
 
-            <div className='space-y-4'>
-
+            <div className="space-y-4">
               {/* Status */}
-              <div className='flex items-start gap-3'>
-                <span className='text-xs text-muted-foreground w-20 shrink-0 pt-0.5'>Status</span>
-                <Badge variant={event.status === 'active' ? 'success' : 'warning'}>
+              <div className="flex items-start gap-3">
+                <span className="text-xs text-muted-foreground w-20 shrink-0 pt-0.5">
+                  Status
+                </span>
+                <Badge
+                  variant={event.status === "active" ? "success" : "warning"}
+                >
                   {event.status}
-                </Badge>
-              </div>
-
-              {/* Payment */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <span className='text-xs text-muted-foreground w-20 shrink-0 pt-0.5'>Payment</span>
-                <Badge variant={event.paymentCompleted ? 'success' : 'warning'}>
-                  {event.paymentCompleted ? 'Paid' : 'Pending'}
                 </Badge>
               </div>
 
               {/* Host */}
               {event.hostName && (
-                <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                  <User size={13} className='text-muted-foreground shrink-0 mt-0.5' />
+                <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                  <User
+                    size={13}
+                    className="text-muted-foreground shrink-0 mt-0.5"
+                  />
                   <div>
-                    <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5'>Host</p>
-                    <p className='text-sm font-medium text-foreground'>{event.hostName}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">
+                      Host
+                    </p>
+                    <p className="text-sm font-medium text-foreground">
+                      {event.hostName}
+                    </p>
                   </div>
                 </div>
               )}
 
               {/* Event Date */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <Calendar size={13} className='text-muted-foreground shrink-0 mt-0.5' />
+              <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                <Calendar
+                  size={13}
+                  className="text-muted-foreground shrink-0 mt-0.5"
+                />
                 <div>
-                  <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5'>Event Date</p>
-                  <p className='text-sm font-medium text-foreground'>
-                    {event.eventDate
-                      ? format(new Date(event.eventDate), 'PPP')
-                      : <span className='text-muted-foreground/50 italic font-normal text-xs'>Not set</span>}
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">
+                    Event Date
+                  </p>
+                  <p className="text-sm font-medium text-foreground">
+                    {event.eventDate ? (
+                      format(new Date(event.eventDate), "PPP")
+                    ) : (
+                      <span className="text-muted-foreground/50 italic font-normal text-xs">
+                        Not set
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
 
               {/* Location */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <MapPin size={13} className='text-muted-foreground shrink-0 mt-0.5' />
+              <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                <MapPin
+                  size={13}
+                  className="text-muted-foreground shrink-0 mt-0.5"
+                />
                 <div>
-                  <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5'>Location</p>
-                  <p className='text-sm font-medium text-foreground'>
-                    {event.location ?? <span className='text-muted-foreground/50 italic font-normal text-xs'>Not set</span>}
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">
+                    Location
+                  </p>
+                  <p className="text-sm font-medium text-foreground">
+                    {event.location ?? (
+                      <span className="text-muted-foreground/50 italic font-normal text-xs">
+                        Not set
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
 
               {/* Category */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <span className='text-xs text-muted-foreground w-20 shrink-0 pt-0.5'>Type</span>
-                <p className='text-sm font-medium text-foreground'>
-                  {event.category ?? <span className='text-muted-foreground/50 italic font-normal text-xs'>Uncategorized</span>}
-                </p>
+              <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                <span className="text-xs text-muted-foreground w-20 shrink-0 pt-0.5">
+                  Type
+                </span>
+                {event.category ? (
+                  <EventCategoryBadge category={event.category} />
+                ) : (
+                  <span className="text-muted-foreground/50 italic font-normal text-xs">
+                    Uncategorized
+                  </span>
+                )}
               </div>
 
               {/* Capacity */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <Users size={13} className='text-muted-foreground shrink-0 mt-0.5' />
+              <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                <Users
+                  size={13}
+                  className="text-muted-foreground shrink-0 mt-0.5"
+                />
                 <div>
-                  <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5'>Capacity</p>
-                  <p className='text-sm font-medium text-foreground'>
-                    {event.attendeeCap
-                      ? `${event.attendeeCap.toLocaleString()} attendees`
-                      : <span className='text-muted-foreground/50 italic font-normal text-xs'>Unlimited</span>}
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">
+                    Capacity
+                  </p>
+                  <p className="text-sm font-medium text-foreground">
+                    {event.attendeeCap ? (
+                      `${event.attendeeCap.toLocaleString()} attendees`
+                    ) : (
+                      <span className="text-muted-foreground/50 italic font-normal text-xs">
+                        Unlimited
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
 
               {/* Cover Image */}
               {event.coverImageUrl && (
-                <div className='border-t border-border/50 pt-4'>
-                  <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5'>
+                <div className="border-t border-border/50 pt-4">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <ImageIcon size={11} />
                     Cover Image
                   </p>
                   <img
                     src={event.coverImageUrl}
                     alt={event.name}
-                    className='w-full h-36 object-cover rounded-xl border border-border/50'
+                    className="w-full h-36 object-cover rounded-xl border border-border/50"
                   />
                 </div>
               )}
 
               {/* Accent Color */}
               {event.accentColor && (
-                <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                  <Palette size={13} className='text-muted-foreground shrink-0 mt-0.5' />
+                <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                  <Palette
+                    size={13}
+                    className="text-muted-foreground shrink-0 mt-0.5"
+                  />
                   <div>
-                    <p className='text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5'>Brand Color</p>
-                    <div className='flex items-center gap-2'>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5">
+                      Brand Color
+                    </p>
+                    <div className="flex items-center gap-2">
                       <span
-                        className='w-4 h-4 rounded-full border border-black/10 shrink-0'
+                        className="w-4 h-4 rounded-full border border-black/10 shrink-0"
                         style={{ backgroundColor: event.accentColor }}
                       />
-                      <span className='text-xs font-mono text-foreground'>{event.accentColor}</span>
+                      <span className="text-xs font-mono text-foreground">
+                        {event.accentColor}
+                      </span>
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Created */}
-              <div className='flex items-start gap-3 border-t border-border/50 pt-4'>
-                <span className='text-xs text-muted-foreground w-20 shrink-0 pt-0.5'>Created</span>
-                <p className='text-sm font-medium text-foreground'>
-                  {format(new Date(event.createdAt), 'PPP')}
+              <div className="flex items-start gap-3 border-t border-border/50 pt-4">
+                <span className="text-xs text-muted-foreground w-20 shrink-0 pt-0.5">
+                  Created
+                </span>
+                <p className="text-sm font-medium text-foreground">
+                  {format(new Date(event.createdAt), "PPP")}
                 </p>
               </div>
-
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

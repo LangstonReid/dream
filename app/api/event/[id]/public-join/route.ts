@@ -1,0 +1,207 @@
+import { type NextRequest, NextResponse } from "next/server";
+
+import { activityLogService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { ApiResponse } from "@/types";
+import type { DbAttendee } from "@/types/database";
+import { ACTIVITY_ACTIONS } from "@/types/entities";
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+interface Body {
+  name?: string;
+  email?: string;
+}
+
+interface PublicJoinResult {
+  token: string;
+  /** True if a matching attendee already existed for this email. */
+  existing: boolean;
+}
+
+const TOKEN_EXPIRY_MS = 12 * 60 * 60 * 1000;
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Public event-join endpoint backing the shareable invite link. Creates (or
+ * revives) an attendee record for the submitted name + email and returns a
+ * fresh token the caller can use to enter the onboarding flow.
+ *
+ * Security notes
+ *  - Uses the admin client so RLS is bypassed, but only for events whose
+ *    status is 'active'. Draft/archived events are rejected.
+ *  - If an attendee with that email already exists for the event, we rotate
+ *    their token instead of inserting a duplicate row.
+ */
+export async function POST(
+  request: NextRequest,
+  { params }: RouteParams,
+): Promise<NextResponse<ApiResponse<PublicJoinResult>>> {
+  const { id: eventId } = await params;
+
+  let body: Body;
+  try {
+    body = (await request.json()) as Body;
+  } catch {
+    return NextResponse.json(
+      { data: null, success: false, message: "Invalid JSON body." },
+      { status: 400 },
+    );
+  }
+
+  const name = body.name?.trim();
+  const email = body.email ? normalizeEmail(body.email) : "";
+
+  if (!name || name.length < 2) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Please enter your full name (at least 2 characters).",
+      },
+      { status: 400 },
+    );
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailPattern.test(email)) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Please enter a valid email address.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const admin = createAdminClient();
+
+  const { data: event } = await admin
+    .from("events")
+    .select("id, status, tenant_id, attendee_cap")
+    .eq("id", eventId)
+    .single<{
+      id: string;
+      status: string;
+      tenant_id: string | null;
+      attendee_cap: number | null;
+    }>();
+
+  if (!event) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Event not found." },
+      { status: 404 },
+    );
+  }
+  if (event.status !== "active") {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "This event is not currently accepting registrations.",
+      },
+      { status: 422 },
+    );
+  }
+
+  // If an attendee with this email already exists, rotate their token so the
+  // link works even after expiry. If they've already onboarded, send them
+  // straight through with the existing token.
+  const { data: existing } = await admin
+    .from("event_attendees")
+    .select("id, token, onboarding_completed")
+    .eq("event_id", eventId)
+    .ilike("email", email)
+    .maybeSingle<Pick<DbAttendee, "id" | "token" | "onboarding_completed">>();
+
+  if (existing) {
+    if (existing.onboarding_completed) {
+      return NextResponse.json({
+        data: { token: existing.token, existing: true },
+        success: true,
+      });
+    }
+    const token = crypto.randomUUID();
+    const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
+    const { error: updateError } = await admin
+      .from("event_attendees")
+      .update({ token, token_expires_at: tokenExpiresAt })
+      .eq("id", existing.id);
+
+    if (updateError) {
+      return NextResponse.json(
+        { data: null, success: false, message: updateError.message },
+        { status: 500 },
+      );
+    }
+    return NextResponse.json({
+      data: { token, existing: true },
+      success: true,
+    });
+  }
+
+  // Enforce attendee cap if one is set.
+  if (event.attendee_cap) {
+    const { count } = await admin
+      .from("event_attendees")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId);
+    if ((count ?? 0) >= event.attendee_cap) {
+      return NextResponse.json(
+        {
+          data: null,
+          success: false,
+          message: "This event is full. Please contact the organizer.",
+        },
+        { status: 422 },
+      );
+    }
+  }
+
+  const token = crypto.randomUUID();
+  const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
+
+  const { data: inserted, error: insertError } = await admin
+    .from("event_attendees")
+    .insert({
+      event_id: eventId,
+      tenant_id: event.tenant_id,
+      name,
+      email,
+      token,
+      token_expires_at: tokenExpiresAt,
+    })
+    .select("id, token")
+    .single<{ id: string; token: string }>();
+
+  if (insertError || !inserted) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: insertError?.message ?? "Could not create attendee.",
+      },
+      { status: 500 },
+    );
+  }
+
+  // Surface self-service joins in the organizer activity feed. Best-effort —
+  // failure here must not block the attendee from entering onboarding.
+  await activityLogService.logActivity(admin, {
+    eventId,
+    attendeeId: inserted.id,
+    action: ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED,
+    metadata: { via: "public_join_link" },
+  });
+
+  return NextResponse.json({
+    data: { token: inserted.token, existing: false },
+    success: true,
+  });
+}

@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
 import { eventsService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 interface RouteParams {
@@ -16,15 +15,34 @@ export interface EventStats {
   contactReveals: number;
   acceptances: number;
   pendingSuggestions: number;
+  /** Recap: how many Dreams the event's attendees have submitted in total. */
+  dreamsSubmitted: number;
+  /** Recap: how many Gives the event's attendees are offering in total. */
+  givesOffered: number;
+  /** Recap: matches that both parties engaged with (accepted or unlocked).
+   *  Distinct from matchesCreated, which counts every pairing the organizer
+   *  set up regardless of whether it stuck. */
+  connectionsMade: number;
+  /** Recap: attendee-initiated contact copy events. Each row is one time an
+   *  attendee hit the copy-email button on an unlocked match card. */
+  contactsUnlocked: number;
 }
 
 /**
- * Per-event analytics. Returns four engagement counts:
- *   - invitesSent     = email_log rows for this event's attendees with
- *                       email_type='attendee_invitation' AND status='sent'
- *   - matchesCreated  = matches.event_id = X AND status != 'deleted'
- *   - contactReveals  = matches.event_id = X AND status = 'unlocked'
- *   - acceptances     = matches.event_id = X AND status IN ('accepted','unlocked')
+ * Per-event analytics. Splits into two groups:
+ *
+ * Organizer operational:
+ *   - invitesSent         = email_log with email_type='attendee_invitation', status='sent'
+ *   - matchesCreated      = matches.event_id = X AND status != 'deleted'
+ *   - contactReveals      = matches.event_id = X AND status = 'unlocked'
+ *   - acceptances         = matches.event_id = X AND status IN ('accepted','unlocked')
+ *   - pendingSuggestions  = match_suggestions.event_id = X AND status = 'pending_review'
+ *
+ * Event recap (always-on success summary):
+ *   - dreamsSubmitted     = dreams.event_id = X
+ *   - givesOffered        = gives.event_id = X
+ *   - connectionsMade     = matches.event_id = X AND status IN ('accepted','unlocked')
+ *   - contactsUnlocked    = activity_log.event_id = X AND action = 'attendee.contact_copied'
  *
  * Auth: event organizer OR super_admin. Uses the service-role admin client for
  * the actual counts so RLS doesn't matter — the auth gate above is the only
@@ -89,6 +107,9 @@ export async function GET(
     acceptancesRes,
     invitesSentRes,
     pendingSuggestionsRes,
+    dreamsRes,
+    givesRes,
+    contactsUnlockedRes,
   ] = await Promise.all([
     admin
       .from("matches")
@@ -118,14 +139,33 @@ export async function GET(
       .select("id", { count: "exact", head: true })
       .eq("event_id", eventId)
       .eq("status", "pending_review"),
+    admin
+      .from("dreams")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId),
+    admin
+      .from("gives")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId),
+    admin
+      .from("activity_log")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("action", "attendee.contact_copied"),
   ]);
+
+  const acceptancesCount = acceptancesRes.count ?? 0;
 
   const stats: EventStats = {
     invitesSent: invitesSentRes.count ?? 0,
     matchesCreated: matchesCreatedRes.count ?? 0,
     contactReveals: contactRevealsRes.count ?? 0,
-    acceptances: acceptancesRes.count ?? 0,
+    acceptances: acceptancesCount,
     pendingSuggestions: pendingSuggestionsRes.count ?? 0,
+    dreamsSubmitted: dreamsRes.count ?? 0,
+    givesOffered: givesRes.count ?? 0,
+    connectionsMade: acceptancesCount,
+    contactsUnlocked: contactsUnlockedRes.count ?? 0,
   };
 
   return NextResponse.json({ data: stats, success: true });

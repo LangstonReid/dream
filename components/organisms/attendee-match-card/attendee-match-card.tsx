@@ -1,21 +1,40 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import {
-  Mail,
-  Copy,
   Check,
-  Lock,
+  Copy,
   Gift,
-  Star,
+  Lock,
+  Mail,
   Sparkles,
+  Star,
   X as XIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/atoms/avatar";
 import type { ApiResponse } from "@/types";
-import type { Match, MatchStatus } from "@/types/entities";
+import {
+  ACTIVITY_ACTIONS,
+  type Match,
+  type MatchStatus,
+} from "@/types/entities";
+
+function logAttendeeActivity(
+  eventId: string,
+  token: string,
+  action: string,
+  matchId?: string,
+): void {
+  void fetch(`/api/event/${eventId}/attendee-activity`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, action, matchId }),
+  }).catch(() => {
+    // Observational — swallow failures silently.
+  });
+}
 
 interface AttendeeMatchCardProps {
   matchId: string;
@@ -43,11 +62,14 @@ async function respondToMatch({
   action: "accept" | "decline";
 }): Promise<{ success: boolean; message: string }> {
   try {
-    const res = await fetch(`/api/event/${eventId}/matches/${matchId}/respond`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, action }),
-    });
+    const res = await fetch(
+      `/api/event/${eventId}/matches/${matchId}/respond`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action }),
+      },
+    );
     const json = (await res.json()) as ApiResponse<Match>;
     return {
       success: !!json.success,
@@ -80,11 +102,24 @@ export function AttendeeMatchCard({
   const [draftLoading, setDraftLoading] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftCopied, setDraftCopied] = useState(false);
-  const [responding, setResponding] = useState<"accept" | "decline" | null>(null);
+  const [responding, setResponding] = useState<"accept" | "decline" | null>(
+    null,
+  );
   const [responseMessage, setResponseMessage] = useState<{
     text: string;
     tone: "success" | "error";
   } | null>(null);
+
+  // Observational: log that the attendee opened this match. Server-side dedup
+  // means this only inserts one row per (attendee, matchId) lifetime.
+  useEffect(() => {
+    logAttendeeActivity(
+      eventId,
+      token,
+      ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
+      matchId,
+    );
+  }, [eventId, token, matchId]);
 
   // Only fetch the AI intro draft once the match is unlocked.
   useEffect(() => {
@@ -106,14 +141,14 @@ export function AttendeeMatchCard({
         } else {
           setDraftError(
             json.message ??
-              "No draft available right now. You can still reach out using the email address above."
+              "No draft available right now. You can still reach out using the email address above.",
           );
         }
       })
       .catch(() => {
         if (!cancelled)
           setDraftError(
-            "No draft available right now. You can still reach out using the email address above."
+            "No draft available right now. You can still reach out using the email address above.",
           );
       })
       .finally(() => {
@@ -129,6 +164,12 @@ export function AttendeeMatchCard({
     navigator.clipboard.writeText(otherEmail).then(() => {
       setEmailCopied(true);
       setTimeout(() => setEmailCopied(false), 2000);
+      logAttendeeActivity(
+        eventId,
+        token,
+        ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
+        matchId,
+      );
     });
   }
 
@@ -165,9 +206,9 @@ export function AttendeeMatchCard({
     : "bg-blue-100 border-blue-200";
   const roleLabel = isGiver ? "You are giving" : "You are receiving";
   const roleIcon = isGiver ? (
-    <Gift size={11} className='shrink-0' />
+    <Gift size={11} className="shrink-0" />
   ) : (
-    <Star size={11} className='shrink-0' />
+    <Star size={11} className="shrink-0" />
   );
 
   // ── PENDING ─────────────────────────────────────────────────────
@@ -180,10 +221,11 @@ export function AttendeeMatchCard({
           cardBg,
         ].join(" ")}
       >
-        <div className='p-6 flex items-center gap-3'>
-          <Sparkles size={16} className='text-muted-foreground/60 shrink-0' />
-          <p className='text-sm text-muted-foreground italic'>
-            You have a new match coming — your organizer is preparing the introduction.
+        <div className="p-6 flex items-center gap-3">
+          <Sparkles size={16} className="text-muted-foreground/60 shrink-0" />
+          <p className="text-sm text-muted-foreground italic">
+            You have a new match coming — your organizer is preparing the
+            introduction.
           </p>
         </div>
       </div>
@@ -220,24 +262,28 @@ export function AttendeeMatchCard({
           </span>
         </div>
 
-        <div className='p-5 space-y-4'>
+        <div className="p-5 space-y-4">
           {/* Give → Dream context — no identity */}
           {(giveText || dreamText) && (
-            <div className='bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3'>
+            <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
               {giveText && (
                 <div>
-                  <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1'>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
                     The Give
                   </p>
-                  <p className='text-sm text-foreground leading-snug'>{giveText}</p>
+                  <p className="text-sm text-foreground leading-snug">
+                    {giveText}
+                  </p>
                 </div>
               )}
               {dreamText && (
                 <div>
-                  <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1'>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
                     The Dream
                   </p>
-                  <p className='text-sm text-foreground leading-snug'>{dreamText}</p>
+                  <p className="text-sm text-foreground leading-snug">
+                    {dreamText}
+                  </p>
                 </div>
               )}
             </div>
@@ -245,25 +291,25 @@ export function AttendeeMatchCard({
 
           {canRespond ? (
             <>
-              <p className='text-xs text-muted-foreground leading-relaxed'>
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Contact details will be revealed once you accept this match.
               </p>
 
-              <div className='flex items-center gap-2'>
+              <div className="flex items-center gap-2">
                 <button
-                  type='button'
+                  type="button"
                   onClick={() => handleRespond("accept")}
                   disabled={responding !== null}
-                  className='flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50'
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   <Check size={14} />
                   {responding === "accept" ? "Accepting…" : "Accept Match"}
                 </button>
                 <button
-                  type='button'
+                  type="button"
                   onClick={() => handleRespond("decline")}
                   disabled={responding !== null}
-                  className='flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white border border-border text-foreground hover:bg-black/5 transition-colors disabled:opacity-50'
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white border border-border text-foreground hover:bg-black/5 transition-colors disabled:opacity-50"
                 >
                   <XIcon size={14} />
                   {responding === "decline" ? "Declining…" : "Decline Match"}
@@ -284,8 +330,9 @@ export function AttendeeMatchCard({
               )}
             </>
           ) : (
-            <p className='text-xs text-muted-foreground italic'>
-              Waiting for the receiver to accept. Contact details will appear once they do.
+            <p className="text-xs text-muted-foreground italic">
+              Waiting for the receiver to accept. Contact details will appear
+              once they do.
             </p>
           )}
         </div>
@@ -303,9 +350,9 @@ export function AttendeeMatchCard({
           cardBg,
         ].join(" ")}
       >
-        <div className='p-6 flex items-center gap-3'>
-          <div className='w-3 h-3 rounded-full border-2 border-primary border-t-transparent animate-spin' />
-          <p className='text-sm text-muted-foreground'>
+        <div className="p-6 flex items-center gap-3">
+          <div className="w-3 h-3 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+          <p className="text-sm text-muted-foreground">
             Finalizing your match…
           </p>
         </div>
@@ -316,7 +363,11 @@ export function AttendeeMatchCard({
   // ── UNLOCKED — full details revealed (default fallthrough) ──
   return (
     <div
-      className={["rounded-2xl border-2 overflow-hidden shadow-sm", cardBorder, cardBg].join(" ")}
+      className={[
+        "rounded-2xl border-2 overflow-hidden shadow-sm",
+        cardBorder,
+        cardBg,
+      ].join(" ")}
     >
       {/* Role stripe */}
       <div
@@ -337,85 +388,97 @@ export function AttendeeMatchCard({
         </span>
       </div>
 
-      <div className='p-5 space-y-4'>
+      <div className="p-5 space-y-4">
         {/* Matched person */}
-        <div className='flex items-start gap-4'>
+        <div className="flex items-start gap-4">
           {/* Avatar */}
-          <div className='shrink-0'>
+          <div className="shrink-0">
             {otherPhotoUrl ? (
               <img
                 src={otherPhotoUrl}
                 alt={otherName}
-                className='w-14 h-14 rounded-2xl object-cover border-2 border-white shadow'
+                className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow"
               />
             ) : (
-              <div className='w-14 h-14 rounded-2xl overflow-hidden border-2 border-white shadow'>
-                <Avatar email={otherEmail} size='lg' className='w-full h-full' />
+              <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-white shadow">
+                <Avatar
+                  email={otherEmail}
+                  size="lg"
+                  className="w-full h-full"
+                />
               </div>
             )}
           </div>
 
           {/* Info */}
-          <div className='flex-1 min-w-0 space-y-1.5'>
+          <div className="flex-1 min-w-0 space-y-1.5">
             <div>
-              <p className='font-bold text-foreground text-base leading-tight'>{otherName}</p>
+              <p className="font-bold text-foreground text-base leading-tight">
+                {otherName}
+              </p>
               {otherOccupation && (
-                <p className='text-xs text-muted-foreground capitalize mt-0.5'>
+                <p className="text-xs text-muted-foreground capitalize mt-0.5">
                   {otherOccupation.replace(/_/g, " ")}
                 </p>
               )}
             </div>
 
             {/* Email row */}
-            <div className='flex items-center gap-2 flex-wrap'>
+            <div className="flex items-center gap-2 flex-wrap">
               <a
                 href={`mailto:${otherEmail}`}
-                className='flex items-center gap-1.5 text-xs text-primary hover:underline font-medium'
+                className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
               >
-                <Mail size={11} className='shrink-0' />
+                <Mail size={11} className="shrink-0" />
                 {otherEmail}
               </a>
               <button
-                type='button'
+                type="button"
                 onClick={copyEmail}
-                title='Copy email'
-                className='text-muted-foreground hover:text-foreground transition-colors'
+                title="Copy email"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 {emailCopied ? (
-                  <Check size={12} className='text-green-500' />
+                  <Check size={12} className="text-green-500" />
                 ) : (
                   <Copy size={12} />
                 )}
               </button>
             </div>
             {emailCopied && (
-              <p className='text-[11px] text-green-600 font-semibold'>Email copied!</p>
+              <p className="text-[11px] text-green-600 font-semibold">
+                Email copied!
+              </p>
             )}
           </div>
         </div>
 
         {/* Suggested intro section */}
-        <div className='bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3'>
-          <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70'>
+        <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
             Suggested Intro
           </p>
 
           {draftLoading ? (
-            <div className='space-y-2 animate-pulse'>
-              <div className='h-3 bg-black/[0.07] rounded w-full' />
-              <div className='h-3 bg-black/[0.07] rounded w-5/6' />
-              <div className='h-3 bg-black/[0.07] rounded w-4/6' />
-              <div className='h-3 bg-black/[0.07] rounded w-3/6' />
+            <div className="space-y-2 animate-pulse">
+              <div className="h-3 bg-black/[0.07] rounded w-full" />
+              <div className="h-3 bg-black/[0.07] rounded w-5/6" />
+              <div className="h-3 bg-black/[0.07] rounded w-4/6" />
+              <div className="h-3 bg-black/[0.07] rounded w-3/6" />
             </div>
           ) : draftError ? (
-            <p className='text-xs text-muted-foreground/60 italic leading-relaxed'>{draftError}</p>
+            <p className="text-xs text-muted-foreground/60 italic leading-relaxed">
+              {draftError}
+            </p>
           ) : (
-            <p className='text-sm text-foreground leading-relaxed whitespace-pre-wrap'>{draft}</p>
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+              {draft}
+            </p>
           )}
 
-          <div className='pt-0.5 space-y-1.5'>
+          <div className="pt-0.5 space-y-1.5">
             <button
-              type='button'
+              type="button"
               onClick={copyDraft}
               disabled={draftLoading || !!draftError || !draft}
               className={[
@@ -425,11 +488,15 @@ export function AttendeeMatchCard({
                   : "border-border text-foreground hover:bg-black/5",
               ].join(" ")}
             >
-              {draftCopied ? <Check size={12} className='text-green-500' /> : <Copy size={12} />}
+              {draftCopied ? (
+                <Check size={12} className="text-green-500" />
+              ) : (
+                <Copy size={12} />
+              )}
               {draftCopied ? "Copied!" : "Copy Draft"}
             </button>
             {draftCopied && (
-              <p className='text-[11px] text-green-600 font-semibold'>
+              <p className="text-[11px] text-green-600 font-semibold">
                 Draft copied! Open your email app and paste to send.
               </p>
             )}
@@ -437,10 +504,11 @@ export function AttendeeMatchCard({
         </div>
 
         {/* Safety message — always shown on unlocked */}
-        <div className='flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3'>
-          <Lock size={12} className='text-muted-foreground/50 shrink-0 mt-px' />
-          <p className='text-[11px] text-muted-foreground leading-snug'>
-            This is a safe, trusted space. Reach out once and give them time to respond.
+        <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">
+          <Lock size={12} className="text-muted-foreground/50 shrink-0 mt-px" />
+          <p className="text-[11px] text-muted-foreground leading-snug">
+            This is a safe, trusted space. Reach out once and give them time to
+            respond.
           </p>
         </div>
       </div>

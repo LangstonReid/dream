@@ -1,9 +1,11 @@
-import { cookies } from 'next/headers';
-import Link from 'next/link';
+import { cookies } from "next/headers";
+import Link from "next/link";
 
-import { createClient } from '@/lib/supabase/server';
-import { OnboardingFlow } from '@/components/organisms/onboarding-flow';
-import type { DbAttendee } from '@/types/database';
+import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
+import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
+import { createClient } from "@/lib/supabase/server";
+import type { DbAttendee } from "@/types/database";
+import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,21 +20,25 @@ export default async function EventJoinPage({
   const { token } = await searchParams;
 
   if (!token) {
-    return <ErrorState message="This invitation link is invalid. Please contact your event organizer." />;
+    return (
+      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+    );
   }
 
   const supabase = createClient(cookies());
 
   // Look up attendee by event + token (RLS allows public read with the token)
   const { data: attendee } = await supabase
-    .from('event_attendees')
-    .select('*')
-    .eq('event_id', eventId)
-    .eq('token', token)
+    .from("event_attendees")
+    .select("*")
+    .eq("event_id", eventId)
+    .eq("token", token)
     .single<DbAttendee>();
 
   if (!attendee) {
-    return <ErrorState message="This invitation link is invalid. Please contact your event organizer." />;
+    return (
+      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+    );
   }
 
   // Already completed onboarding
@@ -46,7 +52,10 @@ export default async function EventJoinPage({
   }
 
   // Token expired
-  if (attendee.token_expires_at && new Date(attendee.token_expires_at) < new Date()) {
+  if (
+    attendee.token_expires_at &&
+    new Date(attendee.token_expires_at) < new Date()
+  ) {
     return (
       <ErrorState message="This invitation link has expired. Please contact your event organizer to request a new one." />
     );
@@ -54,26 +63,33 @@ export default async function EventJoinPage({
 
   // Fetch event name + status
   const { data: event } = await supabase
-    .from('events')
-    .select('name, status')
-    .eq('id', eventId)
+    .from("events")
+    .select("name, status")
+    .eq("id", eventId)
     .single<{ name: string; status: string }>();
 
-  if (event?.status !== 'active') {
+  if (event?.status !== "active") {
     return (
       <BlockedState message="This event is not currently accepting registrations. Please contact your event organizer." />
     );
   }
 
   return (
-    <OnboardingFlow
-      attendeeId={attendee.id}
-      token={token}
-      eventId={eventId}
-      attendeeName={attendee.name}
-      attendeeEmail={attendee.email}
-      eventName={event?.name ?? 'this event'}
-    />
+    <>
+      <AttendeeActivityTracker
+        eventId={eventId}
+        token={token}
+        action={ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED}
+      />
+      <OnboardingFlow
+        attendeeId={attendee.id}
+        token={token}
+        eventId={eventId}
+        attendeeName={attendee.name}
+        attendeeEmail={attendee.email}
+        eventName={event?.name ?? "this event"}
+      />
+    </>
   );
 }
 
@@ -84,8 +100,12 @@ function BlockedState({ message }: { message: string }): React.ReactElement {
         <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-amber-400 text-xl">⊘</span>
         </div>
-        <h1 className="text-xl font-bold text-foreground mb-3">Event Not Available</h1>
-        <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
+        <h1 className="text-xl font-bold text-foreground mb-3">
+          Event Not Available
+        </h1>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {message}
+        </p>
       </div>
     </div>
   );
@@ -98,8 +118,12 @@ function ErrorState({ message }: { message: string }): React.ReactElement {
         <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-red-400 text-xl">✕</span>
         </div>
-        <h1 className="text-xl font-bold text-foreground mb-3">Link Unavailable</h1>
-        <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
+        <h1 className="text-xl font-bold text-foreground mb-3">
+          Link Unavailable
+        </h1>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {message}
+        </p>
         <Link
           href="/"
           className="inline-block mt-6 text-sm text-primary hover:underline"
@@ -111,15 +135,25 @@ function ErrorState({ message }: { message: string }): React.ReactElement {
   );
 }
 
-function InfoState({ title, message }: { title: string; message: string }): React.ReactElement {
+function InfoState({
+  title,
+  message,
+}: {
+  title: string;
+  message: string;
+}): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
         <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-green-400 text-xl">✓</span>
         </div>
-        <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">{title}</h1>
-        <p className="text-muted-foreground text-sm leading-relaxed">{message}</p>
+        <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">
+          {title}
+        </h1>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {message}
+        </p>
       </div>
     </div>
   );

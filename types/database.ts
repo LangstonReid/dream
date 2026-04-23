@@ -109,6 +109,8 @@ export interface DbMatch {
   dream_id: string | null;
   draft_text: string | null;
   why_sentence: string | null;
+  generated_email_subject: string | null;
+  generated_email_body: string | null;
 }
 
 export interface DbMatchSuggestion {

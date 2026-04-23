@@ -21,6 +21,8 @@ import {
   type MatchStatus,
 } from "@/types/entities";
 
+import { GeneratedEmailPanel } from "./generated-email-panel";
+
 function logAttendeeActivity(
   eventId: string,
   token: string,
@@ -551,6 +553,13 @@ export function AttendeeMatchCard({
             )}
           </div>
         </div>
+
+        {/* Generate Email (spec I) */}
+        <GeneratedEmailPanel
+          eventId={eventId}
+          matchId={matchId}
+          token={token}
+        />
 
         {/* Safety message — always shown on unlocked */}
         <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">

@@ -129,6 +129,11 @@ export interface Match {
   /** Cached human-tone sentence ("You can help them …" / "They can help you …").
    *  Populated lazily the first time an attendee views the match. */
   whySentence: string | null;
+  /** Generated subject line for the "Generate Email" feature (spec I). Stored
+   *  on first generation and never regenerated. */
+  generatedEmailSubject: string | null;
+  /** Generated body text for the "Generate Email" feature (spec I). */
+  generatedEmailBody: string | null;
 }
 
 export interface MatchSuggestion {
@@ -440,6 +445,8 @@ export const toMatch = (db: DbMatch): Match => ({
   dreamId: db.dream_id ?? null,
   draftText: db.draft_text ?? null,
   whySentence: db.why_sentence ?? null,
+  generatedEmailSubject: db.generated_email_subject ?? null,
+  generatedEmailBody: db.generated_email_body ?? null,
 });
 
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({

@@ -36,6 +36,23 @@ function logAttendeeActivity(
   });
 }
 
+/** Renders the one-sentence match reason (spec H2). Stays quiet during the
+ *  initial fetch instead of showing placeholder text that would read like
+ *  "AI is thinking" — the goal is to feel like natural editorial copy. */
+function WhySentence({
+  sentence,
+  loading,
+}: {
+  sentence: string | null;
+  loading: boolean;
+}): React.ReactElement | null {
+  if (loading) {
+    return <div className="h-3 w-3/4 rounded bg-black/[0.06] animate-pulse" />;
+  }
+  if (!sentence) return null;
+  return <p className="text-sm text-foreground/80 leading-snug">{sentence}</p>;
+}
+
 interface AttendeeMatchCardProps {
   matchId: string;
   eventId: string;
@@ -110,6 +127,11 @@ export function AttendeeMatchCard({
     tone: "success" | "error";
   } | null>(null);
 
+  // H2: one-sentence match reason. Fetched lazily on mount; the server
+  // caches the result on the match row so subsequent views are instant.
+  const [whySentence, setWhySentence] = useState<string | null>(null);
+  const [whyLoading, setWhyLoading] = useState(true);
+
   // Observational: log that the attendee opened this match. Server-side dedup
   // means this only inserts one row per (attendee, matchId) lifetime.
   useEffect(() => {
@@ -120,6 +142,33 @@ export function AttendeeMatchCard({
       matchId,
     );
   }, [eventId, token, matchId]);
+
+  // Fetch the one-sentence match reason. We kick this off regardless of
+  // status so the sentence is ready the moment the card displays it.
+  useEffect(() => {
+    let cancelled = false;
+    setWhyLoading(true);
+    fetch(
+      `/api/event/${eventId}/matches/${matchId}/why?token=${encodeURIComponent(token)}`,
+    )
+      .then((r) => r.json())
+      .then((json: { success: boolean; data?: { sentence: string } }) => {
+        if (cancelled) return;
+        if (json.success && json.data?.sentence) {
+          setWhySentence(json.data.sentence);
+        }
+      })
+      .catch(() => {
+        // Non-fatal — the sentence is a nice-to-have. The card still works
+        // without it.
+      })
+      .finally(() => {
+        if (!cancelled) setWhyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, matchId, token]);
 
   // Only fetch the AI intro draft once the match is unlocked.
   useEffect(() => {
@@ -263,6 +312,9 @@ export function AttendeeMatchCard({
         </div>
 
         <div className="p-5 space-y-4">
+          {/* H2: one-sentence reason sets context before the raw text. */}
+          <WhySentence sentence={whySentence} loading={whyLoading} />
+
           {/* Give → Dream context — no identity */}
           {(giveText || dreamText) && (
             <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
@@ -389,41 +441,38 @@ export function AttendeeMatchCard({
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Matched person */}
-        <div className="flex items-start gap-4">
-          {/* Avatar */}
-          <div className="shrink-0">
+        {/* Matched person — H1: small circular avatar + name on one line */}
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-3">
             {otherPhotoUrl ? (
               <img
                 src={otherPhotoUrl}
                 alt={otherName}
-                className="w-14 h-14 rounded-2xl object-cover border-2 border-white shadow"
+                className="w-10 h-10 rounded-full object-cover border-2 border-white shadow shrink-0"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-white shadow">
+              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-white shadow shrink-0">
                 <Avatar
                   email={otherEmail}
-                  size="lg"
+                  size="md"
                   className="w-full h-full"
                 />
               </div>
             )}
+            <p className="font-bold text-foreground text-base leading-tight truncate">
+              {otherName}
+            </p>
           </div>
 
-          {/* Info */}
-          <div className="flex-1 min-w-0 space-y-1.5">
-            <div>
-              <p className="font-bold text-foreground text-base leading-tight">
-                {otherName}
-              </p>
-              {otherOccupation && (
-                <p className="text-xs text-muted-foreground capitalize mt-0.5">
-                  {otherOccupation.replace(/_/g, " ")}
-                </p>
-              )}
-            </div>
+          {/* H2: one-sentence reason, placed directly below avatar/name */}
+          <WhySentence sentence={whySentence} loading={whyLoading} />
 
-            {/* Email row */}
+          <div className="space-y-1.5 pt-1">
+            {otherOccupation && (
+              <p className="text-xs text-muted-foreground capitalize">
+                {otherOccupation.replace(/_/g, " ")}
+              </p>
+            )}
             <div className="flex items-center gap-2 flex-wrap">
               <a
                 href={`mailto:${otherEmail}`}

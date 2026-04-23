@@ -159,14 +159,15 @@ export async function POST(
 
   // Auto-notify: per redesign spec A3, accepting an AI-suggested match must
   // immediately send the match notification email and transition the match
-  // to "notified". Failures are logged via orchestrateMatchEmail so the admin
-  // can resend from Past Matches, but they do not block the accept response —
-  // the match itself is already created and approved.
+  // to "notified" — but only when the event's match_delivery_timing is
+  // 'before_during'. When it's 'after', the match stays pending; the
+  // post-event cron flushes notifications once event_date has passed (spec F2).
   const admin = createAdminClient();
   const receiverAttendeeId = getReceiverAttendeeId(match);
   let finalMatch: Match = match;
+  const shouldSendNow = event.matchDeliveryTiming !== "after";
 
-  if (receiverAttendeeId) {
+  if (shouldSendNow && receiverAttendeeId) {
     const { data: receiver } = await admin
       .from("event_attendees")
       .select("id, name, email, token")

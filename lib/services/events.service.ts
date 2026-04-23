@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbEvent } from "@/types/database";
 import {
-  toEvent,
-  type Event,
   type CreateEventInput,
+  type Event,
+  toEvent,
   type UpdateEventInput,
 } from "@/types/entities";
 
@@ -44,7 +44,9 @@ export const eventsService = {
     supabase: SupabaseClient,
     organizerId: string,
   ): Promise<ServiceResult<Event[]>> {
-    type RawEventWithCount = DbEvent & { event_attendees?: Array<{ count: number }> };
+    type RawEventWithCount = DbEvent & {
+      event_attendees?: Array<{ count: number }>;
+    };
 
     const { data, error } = await supabase
       .from("events")
@@ -82,6 +84,8 @@ export const eventsService = {
         accent_color: input.accentColor ?? null,
         event_date: input.eventDate ?? null,
         location: input.location ?? null,
+        match_delivery_timing: input.matchDeliveryTiming ?? "before_during",
+        match_timing_preference: input.matchTimingPreference ?? null,
       })
       .select()
       .single<DbEvent>();
@@ -116,6 +120,9 @@ export const eventsService = {
         }),
         ...(input.eventDate !== undefined && { event_date: input.eventDate }),
         ...(input.location !== undefined && { location: input.location }),
+        ...(input.matchDeliveryTiming !== undefined && {
+          match_delivery_timing: input.matchDeliveryTiming,
+        }),
       })
       .eq("id", id)
       .select()

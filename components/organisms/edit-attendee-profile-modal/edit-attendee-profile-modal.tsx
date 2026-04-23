@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { toast } from "sonner";
 import { Upload, X } from "lucide-react";
-
-import { Modal } from "@/components/atoms/modal";
+import { useEffect, useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
 import { Button } from "@/components/atoms/button/button";
+import { Modal } from "@/components/atoms/modal";
 import { FormField } from "@/components/molecules/form-field/form-field";
-import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
+import { FormFieldSearchableSelect } from "@/components/molecules/form-field-searchable-select/form-field-searchable-select";
+import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { OCCUPATION_OPTIONS } from "@/lib/constants";
 import type { ApiResponse } from "@/types";
 import type { AttendeeProfile } from "@/types/entities";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
+const ONE_LINER_MAX = 160;
 
 const schema = z.object({
   fullName: z
@@ -30,6 +31,13 @@ const schema = z.object({
     .refine(
       (v) => !v || v.startsWith("https://"),
       "Please enter a valid URL starting with https://",
+    ),
+  oneLiner: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.length <= ONE_LINER_MAX,
+      `Keep it under ${ONE_LINER_MAX} characters.`,
     ),
 });
 
@@ -45,6 +53,7 @@ interface EditAttendeeProfileModalProps {
   initialOccupation: string;
   initialPersonalLink: string | null;
   initialPhotoUrl: string | null;
+  initialOneLiner: string | null;
 }
 
 export function EditAttendeeProfileModal({
@@ -57,10 +66,13 @@ export function EditAttendeeProfileModal({
   initialOccupation,
   initialPersonalLink,
   initialPhotoUrl,
+  initialOneLiner,
 }: EditAttendeeProfileModalProps): React.ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(initialPhotoUrl);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(
+    initialPhotoUrl,
+  );
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -69,6 +81,8 @@ export function EditAttendeeProfileModal({
     register,
     handleSubmit,
     reset,
+    control,
+    watch,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -76,17 +90,19 @@ export function EditAttendeeProfileModal({
       fullName: initialFullName,
       occupation: initialOccupation,
       personalLink: initialPersonalLink ?? "",
+      oneLiner: initialOneLiner ?? "",
     },
   });
 
-  // Re-sync the form whenever the modal is opened with fresh initial values
-  // (e.g. after a previous save → router.refresh → new props).
+  const oneLinerValue = watch("oneLiner") ?? "";
+
   useEffect(() => {
     if (isOpen) {
       reset({
         fullName: initialFullName,
         occupation: initialOccupation,
         personalLink: initialPersonalLink ?? "",
+        oneLiner: initialOneLiner ?? "",
       });
       setPhotoFile(null);
       setPhotoPreview(initialPhotoUrl);
@@ -99,6 +115,7 @@ export function EditAttendeeProfileModal({
     initialOccupation,
     initialPersonalLink,
     initialPhotoUrl,
+    initialOneLiner,
     reset,
   ]);
 
@@ -140,6 +157,7 @@ export function EditAttendeeProfileModal({
     body.append("fullName", data.fullName);
     body.append("occupation", data.occupation);
     body.append("personalLink", data.personalLink ?? "");
+    body.append("oneLiner", data.oneLiner ?? "");
     if (photoFile) body.append("photo", photoFile);
 
     try {
@@ -162,47 +180,52 @@ export function EditAttendeeProfileModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title='Edit Profile' maxWidth='max-w-md'>
-      <form onSubmit={handleSubmit(onSubmit)} className='space-y-5'>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Edit Profile"
+      maxWidth="max-w-md"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Photo */}
-        <div className='flex flex-col items-center gap-3'>
+        <div className="flex flex-col items-center gap-3">
           <input
             ref={fileInputRef}
-            type='file'
-            accept='.jpg,.jpeg,.png,.webp'
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp"
             onChange={handleFileChange}
-            className='hidden'
+            className="hidden"
           />
           {photoPreview ? (
-            <div className='relative w-28 h-28'>
+            <div className="relative w-28 h-28">
               <img
                 src={photoPreview}
-                alt='Preview'
-                className='w-full h-full rounded-2xl object-cover border border-border'
+                alt="Preview"
+                className="w-full h-full rounded-2xl object-cover border border-border"
               />
               <button
-                type='button'
+                type="button"
                 onClick={removePhoto}
-                className='absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 flex items-center justify-center text-white/80 hover:text-white transition-colors'
-                aria-label='Remove photo'
+                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 flex items-center justify-center text-white/80 hover:text-white transition-colors"
+                aria-label="Remove photo"
               >
                 <X size={12} />
               </button>
             </div>
           ) : (
             <button
-              type='button'
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className='w-28 h-28 flex flex-col items-center justify-center gap-2 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all'
+              className="w-28 h-28 flex flex-col items-center justify-center gap-2 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
             >
               <Upload size={18} />
-              <span className='text-[11px]'>Upload photo</span>
+              <span className="text-[11px]">Upload photo</span>
             </button>
           )}
           {photoError ? (
-            <p className='text-xs text-destructive text-center'>{photoError}</p>
+            <p className="text-xs text-destructive text-center">{photoError}</p>
           ) : (
-            <p className='text-[11px] text-muted-foreground/60 text-center'>
+            <p className="text-[11px] text-muted-foreground/60 text-center">
               JPG, PNG, WEBP · max 5 MB
             </p>
           )}
@@ -210,44 +233,64 @@ export function EditAttendeeProfileModal({
 
         {/* Fields */}
         <FormField
-          label='Full Name'
-          placeholder='Jane Smith'
+          label="Full Name"
+          placeholder="Jane Smith"
           error={errors.fullName?.message}
           {...register("fullName")}
         />
 
-        <FormFieldSelect
-          label='Occupation'
-          options={OCCUPATION_OPTIONS}
-          error={errors.occupation?.message}
-          {...register("occupation")}
+        <Controller
+          name="occupation"
+          control={control}
+          render={({ field }) => (
+            <FormFieldSearchableSelect
+              label="Occupation"
+              options={OCCUPATION_OPTIONS}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="Select your occupation"
+              searchPlaceholder="Search occupations…"
+              error={errors.occupation?.message}
+            />
+          )}
         />
 
         <FormField
-          label='Personal Link'
-          placeholder='https://linkedin.com/in/yourname'
+          label="Personal Link"
+          placeholder="https://linkedin.com/in/yourname"
           error={errors.personalLink?.message}
           {...register("personalLink")}
         />
 
+        <FormFieldTextarea
+          label="One-liner"
+          placeholder="A short personal statement or quote that sums you up."
+          rows={2}
+          maxLength={ONE_LINER_MAX}
+          currentLength={oneLinerValue.length}
+          error={errors.oneLiner?.message}
+          {...register("oneLiner")}
+        />
+
         {serverError && (
-          <p className='text-xs text-destructive text-center'>{serverError}</p>
+          <p className="text-xs text-destructive text-center">{serverError}</p>
         )}
 
-        <div className='flex gap-3 pt-2'>
+        <div className="flex gap-3 pt-2">
           <Button
-            variant='outline'
-            type='button'
-            className='flex-1'
+            variant="outline"
+            type="button"
+            className="flex-1"
             onClick={onClose}
             disabled={submitting}
           >
             Cancel
           </Button>
           <Button
-            variant='primary'
-            type='submit'
-            className='flex-1'
+            variant="primary"
+            type="submit"
+            className="flex-1"
             disabled={submitting}
           >
             {submitting ? "Saving…" : "Save Changes"}

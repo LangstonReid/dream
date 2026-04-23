@@ -4,6 +4,11 @@
  */
 
 export type EventStatus = "draft" | "active" | "archived";
+export type MatchDeliveryTiming = "before_during" | "after";
+/** Organizer's stated preference for when matches should happen, captured at
+ *  event creation. Purely a data-collection field — distinct from
+ *  match_delivery_timing, which actually drives when notification emails fire. */
+export type MatchTimingPreference = "before" | "during" | "after" | "anytime";
 export type MatchDirection = "a_gives_b" | "b_gives_a";
 export type MatchStatus =
   | "pending"
@@ -46,6 +51,8 @@ export interface DbEvent {
   event_date: string | null;
   location: string | null;
   payment_completed: boolean;
+  match_delivery_timing: MatchDeliveryTiming;
+  match_timing_preference: MatchTimingPreference | null;
 }
 
 export interface DbDream {
@@ -80,6 +87,7 @@ export interface DbAttendeeProfile {
   occupation: string;
   photo_url: string | null;
   personal_link: string | null;
+  one_liner: string | null;
   created_at: string;
 }
 
@@ -100,6 +108,7 @@ export interface DbMatch {
   give_id: string | null;
   dream_id: string | null;
   draft_text: string | null;
+  why_sentence: string | null;
 }
 
 export interface DbMatchSuggestion {

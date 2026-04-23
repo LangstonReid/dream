@@ -1,19 +1,18 @@
 "use client";
 
-import { useState, useRef } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
-import { ImageIcon } from "lucide-react";
-
-import { Modal } from "@/components/atoms/modal";
 import { Button } from "@/components/atoms/button/button";
+import { Modal } from "@/components/atoms/modal";
 import { FormField } from "@/components/molecules/form-field/form-field";
-import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
-import { useUpdateEvent } from "@/lib/hooks/use-events";
+import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { EVENT_TYPES } from "@/lib/constants";
+import { useUpdateEvent } from "@/lib/hooks/use-events";
 import type { Event } from "@/types/entities";
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
@@ -45,6 +44,7 @@ const editEventSchema = z.object({
       (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) >= 1,
       { message: "Must be a positive whole number." },
     ),
+  matchDeliveryTiming: z.enum(["before_during", "after"]),
 });
 
 type FormData = z.infer<typeof editEventSchema>;
@@ -90,6 +90,7 @@ export function EditEventModal({
       eventDate: event.eventDate ?? "",
       location: event.location ?? "",
       attendeeCap: event.attendeeCap?.toString() ?? "",
+      matchDeliveryTiming: event.matchDeliveryTiming ?? "before_during",
     },
   });
 
@@ -151,6 +152,7 @@ export function EditEventModal({
           eventDate: data.eventDate || undefined,
           location: data.location,
           attendeeCap: Number(data.attendeeCap),
+          matchDeliveryTiming: data.matchDeliveryTiming,
         },
       });
       toast.success("Event updated successfully.");
@@ -161,28 +163,28 @@ export function EditEventModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title='Edit Event'>
+    <Modal isOpen={isOpen} onClose={onClose} title="Edit Event">
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className='grid grid-cols-2 gap-x-4 gap-y-0'>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-0">
           {/* Row 1: Event Name | Host Name */}
           <FormField
-            label='Event Name'
-            placeholder='Dream Summit 2026'
+            label="Event Name"
+            placeholder="Dream Summit 2026"
             error={errors.name?.message}
             {...register("name")}
           />
           <FormField
-            label='Host Name'
-            placeholder='e.g. Buildspace, YC'
+            label="Host Name"
+            placeholder="e.g. Buildspace, YC"
             error={errors.hostName?.message}
             {...register("hostName")}
           />
 
           {/* Row 2: Description (full width) */}
-          <div className='col-span-2'>
+          <div className="col-span-2">
             <FormFieldTextarea
-              label='Event Description'
-              placeholder='What is this event about?'
+              label="Event Description"
+              placeholder="What is this event about?"
               rows={2}
               maxLength={1000}
               currentLength={descriptionValue?.length ?? 0}
@@ -193,16 +195,16 @@ export function EditEventModal({
 
           {/* Row 3: Event Type | Attendee Count */}
           <FormFieldSelect
-            label='Event Type'
-            placeholder='Select type…'
+            label="Event Type"
+            placeholder="Select type…"
             options={EVENT_TYPES}
             error={errors.category?.message}
             {...register("category")}
           />
           <FormField
-            label='Attendee Count'
-            type='number'
-            placeholder='100'
+            label="Attendee Count"
+            type="number"
+            placeholder="100"
             min={1}
             step={1}
             error={errors.attendeeCap?.message}
@@ -211,23 +213,64 @@ export function EditEventModal({
 
           {/* Row 4: Event Date | Location */}
           <FormField
-            label='Event Date (optional)'
-            type='date'
+            label="Event Date (optional)"
+            type="date"
             error={errors.eventDate?.message}
             {...register("eventDate")}
           />
           <FormField
-            label='Location'
-            placeholder='SF — Pier 39, or Virtual'
+            label="Location"
+            placeholder="SF — Pier 39, or Virtual"
             error={errors.location?.message}
             {...register("location")}
           />
 
+          {/* Row 4.5: Match delivery timing */}
+          <div className="col-span-2 mb-5">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+              When should matches be delivered?
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+                <input
+                  type="radio"
+                  value="before_during"
+                  {...register("matchDeliveryTiming")}
+                  className="mt-0.5 accent-primary"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground leading-tight">
+                    Before / During
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                    Send emails as soon as you approve matches.
+                  </p>
+                </div>
+              </label>
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+                <input
+                  type="radio"
+                  value="after"
+                  {...register("matchDeliveryTiming")}
+                  className="mt-0.5 accent-primary"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground leading-tight">
+                    After the event
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                    Hold all notifications until the event date passes.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
           {/* Row 5: Cover Image (full width) */}
-          <div className='col-span-2 mb-3'>
-            <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+          <div className="col-span-2 mb-3">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               Cover Image{" "}
-              <span className='normal-case font-normal text-muted-foreground/60'>
+              <span className="normal-case font-normal text-muted-foreground/60">
                 (optional)
               </span>
             </label>
@@ -243,31 +286,31 @@ export function EditEventModal({
               {coverPreview ? (
                 <img
                   src={coverPreview}
-                  alt='Cover preview'
-                  className='w-10 h-10 object-cover rounded-lg shrink-0'
+                  alt="Cover preview"
+                  className="w-10 h-10 object-cover rounded-lg shrink-0"
                 />
               ) : (
-                <div className='w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
-                  <ImageIcon size={14} className='text-muted-foreground/50' />
+                <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                  <ImageIcon size={14} className="text-muted-foreground/50" />
                 </div>
               )}
               <div>
-                <p className='text-sm font-medium text-foreground'>
+                <p className="text-sm font-medium text-foreground">
                   {uploading
                     ? "Uploading…"
                     : coverPreview
                       ? "Click to replace"
                       : "Click to upload"}
                 </p>
-                <p className='text-xs text-muted-foreground'>
+                <p className="text-xs text-muted-foreground">
                   PNG, JPG, WEBP · max 5 MB
                 </p>
               </div>
               <input
                 ref={fileInputRef}
-                type='file'
-                accept='image/png,image/jpeg,image/webp'
-                className='hidden'
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void handleCoverImage(file);
@@ -276,42 +319,46 @@ export function EditEventModal({
               />
             </div>
             {uploadError && (
-              <p className='text-xs text-destructive mt-1'>{uploadError}</p>
+              <p className="text-xs text-destructive mt-1">{uploadError}</p>
             )}
           </div>
 
           {/* Row 7: Accent Color (full width, inline) */}
-          <div className='col-span-2 mb-3'>
-            <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+          <div className="col-span-2 mb-3">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               Brand Accent Color
             </label>
-            <div className='flex items-center gap-3'>
+            <div className="flex items-center gap-3">
               <input
-                type='color'
-                className='w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
+                type="color"
+                className="w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent"
                 {...register("accentColor")}
               />
-              <span className='text-sm text-muted-foreground font-mono'>
+              <span className="text-sm text-muted-foreground font-mono">
                 {accentColorValue || "#f97316"}
               </span>
             </div>
           </div>
         </div>
 
-        <div className='flex gap-3 pt-2'>
+        <div className="flex gap-3 pt-2">
           <Button
-            variant='outline'
-            type='button'
-            className='flex-1'
+            variant="outline"
+            type="button"
+            className="flex-1"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
-            variant='primary'
-            type='submit'
-            className='flex-1'
-            disabled={isSubmitting || uploading || (!isDirty && coverImageUrl === (event.coverImageUrl ?? ""))}
+            variant="primary"
+            type="submit"
+            className="flex-1"
+            disabled={
+              isSubmitting ||
+              uploading ||
+              (!isDirty && coverImageUrl === (event.coverImageUrl ?? ""))
+            }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </Button>

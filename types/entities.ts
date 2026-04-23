@@ -4,24 +4,33 @@
  */
 
 import type {
-  DbUser,
-  DbEvent,
+  DbActivityLog,
+  DbAttendee,
+  DbAttendeeProfile,
   DbDream,
+  DbEmailLog,
+  DbEvent,
   DbGive,
   DbMatch,
   DbMatchSuggestion,
-  DbActivityLog,
-  DbEmailLog,
-  DbAttendee,
-  DbAttendeeProfile,
+  DbUser,
   EventStatus,
+  MatchDeliveryTiming,
   MatchDirection,
   MatchStatus,
+  MatchTimingPreference,
   SuggestionStatus,
 } from "./database";
 
 // ─── Re-export enums ───────────────────────────────────────────────────────────
-export type { EventStatus, MatchDirection, MatchStatus, SuggestionStatus };
+export type {
+  EventStatus,
+  MatchDeliveryTiming,
+  MatchDirection,
+  MatchStatus,
+  MatchTimingPreference,
+  SuggestionStatus,
+};
 
 // ─── Domain entities ───────────────────────────────────────────────────────────
 
@@ -58,6 +67,10 @@ export interface Event {
   location: string | null;
   paymentCompleted: boolean;
   attendeeCount: number;
+  matchDeliveryTiming: MatchDeliveryTiming;
+  /** Data-collection-only preference captured at event creation (spec G1).
+   *  Never affects attendee UI, matching, or email triggers. */
+  matchTimingPreference: MatchTimingPreference | null;
 }
 
 export interface Dream {
@@ -92,6 +105,7 @@ export interface AttendeeProfile {
   occupation: string;
   photoUrl: string | null;
   personalLink: string | null;
+  oneLiner: string | null;
   createdAt: string;
 }
 
@@ -112,6 +126,9 @@ export interface Match {
   giveId: string | null;
   dreamId: string | null;
   draftText: string | null;
+  /** Cached human-tone sentence ("You can help them …" / "They can help you …").
+   *  Populated lazily the first time an attendee views the match. */
+  whySentence: string | null;
 }
 
 export interface MatchSuggestion {
@@ -186,6 +203,8 @@ export interface CreateEventInput {
   accentColor?: string;
   eventDate?: string;
   location?: string;
+  matchDeliveryTiming?: MatchDeliveryTiming;
+  matchTimingPreference?: MatchTimingPreference;
 }
 
 export interface UpdateEventInput {
@@ -199,6 +218,7 @@ export interface UpdateEventInput {
   accentColor?: string;
   eventDate?: string;
   location?: string;
+  matchDeliveryTiming?: MatchDeliveryTiming;
 }
 
 export interface CreateDreamInput {
@@ -284,44 +304,44 @@ export interface LogEmailInput {
  * types so a single orchestrator handles all of them.
  */
 export type MatchEmailType =
-  | 'match_notification'
-  | 'contact_reveal'
-  | 'celebratory'
-  | 'reminder'
-  | 'match_deleted';
+  | "match_notification"
+  | "contact_reveal"
+  | "celebratory"
+  | "reminder"
+  | "match_deleted";
 
 export type EmailType =
   | MatchEmailType
-  | 'attendee_invitation'
-  | 'dashboard_ready';
+  | "attendee_invitation"
+  | "dashboard_ready";
 
 /**
  * Canonical activity_log action names. Use this constant from API routes —
  * never pass a raw string. Adding a new action means adding it here first.
  */
 export const ACTIVITY_ACTIONS = {
-  EVENT_CREATED: 'event.created',
-  EVENT_UPDATED: 'event.updated',
-  EVENT_ACTIVATED: 'event.activated',
-  EVENT_ARCHIVED: 'event.archived',
-  EVENT_DELETED: 'event.deleted',
-  ATTENDEE_INVITED: 'attendee.invited',
-  ATTENDEES_BULK_INVITED: 'attendees.bulk_invited',
-  ATTENDEE_INVITE_RESENT: 'attendee.invite_resent',
-  ATTENDEE_INVITE_CLICKED: 'attendee.invite_clicked',
-  ATTENDEE_DELETED: 'attendee.deleted',
-  ATTENDEE_ONBOARDING_COMPLETED: 'attendee.onboarding_completed',
-  ATTENDEE_PROFILE_UPDATED: 'attendee.profile_updated',
-  ATTENDEE_MATCH_OPENED: 'attendee.match_opened',
-  ATTENDEE_CONTACT_COPIED: 'attendee.contact_copied',
-  MATCH_CREATED: 'match.created',
-  MATCH_AI_ACCEPTED: 'match.ai_accepted',
-  MATCH_NOTIFIED: 'match.notified',
-  MATCH_ACCEPTED: 'match.accepted',
-  MATCH_DECLINED: 'match.declined',
-  MATCH_DELETED: 'match.deleted',
-  CONTACT_REVEALED: 'contact.revealed',
-  SUGGESTION_REJECTED: 'suggestion.rejected',
+  EVENT_CREATED: "event.created",
+  EVENT_UPDATED: "event.updated",
+  EVENT_ACTIVATED: "event.activated",
+  EVENT_ARCHIVED: "event.archived",
+  EVENT_DELETED: "event.deleted",
+  ATTENDEE_INVITED: "attendee.invited",
+  ATTENDEES_BULK_INVITED: "attendees.bulk_invited",
+  ATTENDEE_INVITE_RESENT: "attendee.invite_resent",
+  ATTENDEE_INVITE_CLICKED: "attendee.invite_clicked",
+  ATTENDEE_DELETED: "attendee.deleted",
+  ATTENDEE_ONBOARDING_COMPLETED: "attendee.onboarding_completed",
+  ATTENDEE_PROFILE_UPDATED: "attendee.profile_updated",
+  ATTENDEE_MATCH_OPENED: "attendee.match_opened",
+  ATTENDEE_CONTACT_COPIED: "attendee.contact_copied",
+  MATCH_CREATED: "match.created",
+  MATCH_AI_ACCEPTED: "match.ai_accepted",
+  MATCH_NOTIFIED: "match.notified",
+  MATCH_ACCEPTED: "match.accepted",
+  MATCH_DECLINED: "match.declined",
+  MATCH_DELETED: "match.deleted",
+  CONTACT_REVEALED: "contact.revealed",
+  SUGGESTION_REJECTED: "suggestion.rejected",
 } as const;
 
 export type ActivityAction =
@@ -362,6 +382,8 @@ export const toEvent = (db: DbEvent): Event => ({
   location: db.location ?? null,
   paymentCompleted: db.payment_completed ?? false,
   attendeeCount: 0,
+  matchDeliveryTiming: db.match_delivery_timing ?? "before_during",
+  matchTimingPreference: db.match_timing_preference ?? null,
 });
 
 export const toDream = (db: DbDream): Dream => ({
@@ -396,6 +418,7 @@ export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
   occupation: db.occupation,
   photoUrl: db.photo_url,
   personalLink: db.personal_link,
+  oneLiner: db.one_liner ?? null,
   createdAt: db.created_at,
 });
 
@@ -416,6 +439,7 @@ export const toMatch = (db: DbMatch): Match => ({
   giveId: db.give_id ?? null,
   dreamId: db.dream_id ?? null,
   draftText: db.draft_text ?? null,
+  whySentence: db.why_sentence ?? null,
 });
 
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({

@@ -1,27 +1,26 @@
 "use client";
 
-import { useState, useEffect, useRef, memo } from "react";
-import { useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
   PaymentElement,
-  useStripe,
   useElements,
+  useStripe,
 } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { ImageIcon } from "lucide-react";
-
-import { Modal } from "@/components/atoms/modal";
+import { memo, useEffect, useRef, useState } from "react";
+import { type Control, useForm, useWatch } from "react-hook-form";
+import * as z from "zod";
 import { Button } from "@/components/atoms/button/button";
+import { Modal } from "@/components/atoms/modal";
 import { FormField } from "@/components/molecules/form-field/form-field";
-import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
+import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { EventPreview } from "@/components/organisms/event-preview/event-preview";
+import { EVENT_TYPES } from "@/lib/constants";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useCreateEvent } from "@/lib/hooks/use-events";
-import { EVENT_TYPES } from "@/lib/constants";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -61,6 +60,10 @@ const createEventSchema = z.object({
   category: z.string().min(1, { message: "Please select an event type." }),
   accentColor: z.string(),
   eventDate: z.string().optional(),
+  matchDeliveryTiming: z.enum(["before_during", "after"]),
+  matchTimingPreference: z
+    .enum(["before", "during", "after", "anytime"])
+    .refine((v) => !!v, { message: "Please pick one." }),
   location: z
     .string()
     .min(1, { message: "Required." })
@@ -127,31 +130,31 @@ function PaymentStep({
   };
 
   return (
-    <div className='space-y-6'>
-      <div className='bg-primary/5 border border-primary/20 rounded-xl p-4'>
-        <p className='text-sm text-foreground font-medium mb-1'>
+    <div className="space-y-6">
+      <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+        <p className="text-sm text-foreground font-medium mb-1">
           Event Saved as Draft
         </p>
-        <p className='text-xs text-muted-foreground'>
+        <p className="text-xs text-muted-foreground">
           Activate "{event.name}" now to start accepting registrations.
         </p>
       </div>
 
       <div>
-        <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block'>
+        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
           Option 1: Coupon Code
         </label>
-        <div className='flex gap-2'>
+        <div className="flex gap-2">
           <input
-            type='text'
+            type="text"
             value={coupon}
             onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-            placeholder='DREAMFREE'
-            className='flex-1 px-4 py-2 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-all'
+            placeholder="DREAMFREE"
+            className="flex-1 px-4 py-2 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-all"
           />
           <Button
-            variant='outline'
-            size='sm'
+            variant="outline"
+            size="sm"
             onClick={handleCoupon}
             disabled={applying || !coupon.trim()}
           >
@@ -160,12 +163,12 @@ function PaymentStep({
         </div>
       </div>
 
-      <div className='relative py-2'>
-        <div className='absolute inset-0 flex items-center'>
-          <span className='w-full border-t border-black/10' />
+      <div className="relative py-2">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-black/10" />
         </div>
-        <div className='relative flex justify-center text-xs uppercase'>
-          <span className='bg-white px-2 text-muted-foreground'>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-white px-2 text-muted-foreground">
             or pay with card
           </span>
         </div>
@@ -179,16 +182,16 @@ function PaymentStep({
           <StripeForm eventId={event.id} onSuccess={onActivated} />
         </Elements>
       ) : error ? (
-        <p className='text-xs text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20'>
+        <p className="text-xs text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20">
           {error}
         </p>
       ) : (
-        <div className='h-48 bg-black/5 animate-pulse rounded-xl' />
+        <div className="h-48 bg-black/5 animate-pulse rounded-xl" />
       )}
 
       <Button
-        variant='link'
-        className='w-full text-muted-foreground text-xs'
+        variant="link"
+        className="w-full text-muted-foreground text-xs"
         onClick={onClose}
       >
         I'll activate this later
@@ -229,19 +232,54 @@ function StripeForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className='space-y-4'>
+    <form onSubmit={handleSubmit} className="space-y-4">
       <PaymentElement />
-      {err && <p className='text-xs text-destructive'>{err}</p>}
+      {err && <p className="text-xs text-destructive">{err}</p>}
       <Button
-        type='submit'
-        variant='primary'
-        className='w-full'
-        size='lg'
+        type="submit"
+        variant="primary"
+        className="w-full"
+        size="lg"
         disabled={processing || !stripe}
       >
         {processing ? "Processing..." : "Pay & Activate"}
       </Button>
     </form>
+  );
+}
+
+// ─── Radio-style timing picker ───────────────────────────────────────────────
+
+interface TimingOptionProps {
+  value: "before_during" | "after";
+  title: string;
+  subtitle: string;
+  register: ReturnType<ReturnType<typeof useForm<FormData>>["register"]>;
+}
+
+function TimingOption({
+  value,
+  title,
+  subtitle,
+  register,
+}: TimingOptionProps): React.ReactElement {
+  return (
+    <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+      <input
+        type="radio"
+        value={value}
+        {...register}
+        className="mt-0.5 accent-primary"
+      />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground leading-tight">
+          {title}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1 leading-snug">
+          {subtitle}
+        </p>
+      </div>
+    </label>
   );
 }
 
@@ -264,8 +302,8 @@ function DescriptionField({ control, error, register }: DescriptionFieldProps) {
   const value = useWatch({ control, name: "description" }) ?? "";
   return (
     <FormFieldTextarea
-      label='Event Description'
-      placeholder='What is this event about?'
+      label="Event Description"
+      placeholder="What is this event about?"
       rows={2}
       maxLength={1000}
       currentLength={value.length}
@@ -278,7 +316,7 @@ function DescriptionField({ control, error, register }: DescriptionFieldProps) {
 function AccentColorLabel({ control }: { control: Control<FormData> }) {
   const value = useWatch({ control, name: "accentColor" });
   return (
-    <span className='text-sm text-muted-foreground font-mono'>
+    <span className="text-sm text-muted-foreground font-mono">
       {value || "#f97316"}
     </span>
   );
@@ -350,6 +388,8 @@ export function CreateEventModal({
       eventDate: "",
       location: "",
       attendeeCap: "",
+      matchDeliveryTiming: "before_during",
+      matchTimingPreference: "anytime",
     },
   });
 
@@ -397,6 +437,8 @@ export function CreateEventModal({
         location: data.location,
         attendeeCap: Number(data.attendeeCap),
         status: "draft",
+        matchDeliveryTiming: data.matchDeliveryTiming,
+        matchTimingPreference: data.matchTimingPreference,
       });
       setCreatedEvent(event);
       setStep(3);
@@ -434,25 +476,25 @@ export function CreateEventModal({
       className={step === 1 ? "h-[90vh]" : ""}
     >
       {step === 1 && (
-        <div className='grid grid-cols-1 lg:grid-cols-[30%_1fr] gap-6'>
+        <div className="grid grid-cols-1 lg:grid-cols-[30%_1fr] gap-6">
           <form onSubmit={handleSubmit(onSubmitInfo)}>
-            <div className='grid grid-cols-1 gap-y-0 gap-x-4 mb-6'>
+            <div className="grid grid-cols-1 gap-y-0 gap-x-4 mb-6">
               {/* Row 1: Event Name | Host Name */}
               <FormField
-                label='Event Name'
-                placeholder='Dream Summit 2026'
+                label="Event Name"
+                placeholder="Dream Summit 2026"
                 error={errors.name?.message}
                 {...register("name")}
               />
               <FormField
-                label='Host Name'
-                placeholder='e.g. Buildspace, YC'
+                label="Host Name"
+                placeholder="e.g. Buildspace, YC"
                 error={errors.hostName?.message}
                 {...register("hostName")}
               />
 
               {/* Row 2: Description (full width) */}
-              <div className='col-span-2'>
+              <div className="col-span-2">
                 <DescriptionField
                   control={control}
                   register={register}
@@ -462,16 +504,16 @@ export function CreateEventModal({
 
               {/* Row 3: Event Type | Attendee Count */}
               <FormFieldSelect
-                label='Event Type'
-                placeholder='Select type…'
+                label="Event Type"
+                placeholder="Select type…"
                 options={EVENT_TYPES}
                 error={errors.category?.message}
                 {...register("category")}
               />
               <FormField
-                label='Attendee Count'
-                type='number'
-                placeholder='100'
+                label="Attendee Count"
+                type="number"
+                placeholder="100"
                 min={1}
                 step={1}
                 error={errors.attendeeCap?.message}
@@ -480,23 +522,85 @@ export function CreateEventModal({
 
               {/* Row 4: Event Date | Location */}
               <FormField
-                label='Event Date (optional)'
-                type='date'
+                label="Event Date (optional)"
+                type="date"
                 error={errors.eventDate?.message}
                 {...register("eventDate")}
               />
               <FormField
-                label='Location'
-                placeholder='SF — Pier 39, or Virtual'
+                label="Location"
+                placeholder="SF — Pier 39, or Virtual"
                 error={errors.location?.message}
                 {...register("location")}
               />
 
+              {/* Row 4.5: Match delivery timing (full width) */}
+              <div className="col-span-2 mb-5">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  When should matches be delivered?
+                </label>
+                <p className="text-xs text-muted-foreground/70 mb-2.5">
+                  Controls when approved matches start hitting attendee inboxes.
+                  You can change this later.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <TimingOption
+                    value="before_during"
+                    title="Before / During"
+                    subtitle="Send emails as soon as I approve matches. Great if the event is a working room."
+                    register={register("matchDeliveryTiming")}
+                  />
+                  <TimingOption
+                    value="after"
+                    title="After the event"
+                    subtitle="Hold all notifications until the event date passes, then send in one batch."
+                    register={register("matchDeliveryTiming")}
+                  />
+                </div>
+              </div>
+
+              {/* Row 4.6: Match-timing preference (spec G1 — data only) */}
+              <div className="col-span-2 mb-5">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  When do you want matches to be made?
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { value: "before", label: "Before" },
+                      { value: "during", label: "During" },
+                      { value: "after", label: "After" },
+                      { value: "anytime", label: "Anytime" },
+                    ] as const
+                  ).map((opt) => (
+                    <label
+                      key={opt.value}
+                      className="relative flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]"
+                    >
+                      <input
+                        type="radio"
+                        value={opt.value}
+                        {...register("matchTimingPreference")}
+                        className="accent-primary"
+                      />
+                      <span className="text-sm font-medium text-foreground">
+                        {opt.label}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {errors.matchTimingPreference?.message && (
+                  <p className="text-xs text-destructive mt-1.5">
+                    {errors.matchTimingPreference.message}
+                  </p>
+                )}
+              </div>
+
               {/* Row 5: Cover Image (full width) */}
-              <div className='col-span-2 mb-3'>
-                <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+              <div className="col-span-2 mb-3">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                   Cover Image{" "}
-                  <span className='normal-case font-normal text-muted-foreground/60'>
+                  <span className="normal-case font-normal text-muted-foreground/60">
                     (optional)
                   </span>
                 </label>
@@ -512,34 +616,34 @@ export function CreateEventModal({
                   {coverPreview ? (
                     <img
                       src={coverPreview}
-                      alt='Cover preview'
-                      className='w-10 h-10 object-cover rounded-lg shrink-0'
+                      alt="Cover preview"
+                      className="w-10 h-10 object-cover rounded-lg shrink-0"
                     />
                   ) : (
-                    <div className='w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0'>
+                    <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
                       <ImageIcon
                         size={14}
-                        className='text-muted-foreground/50'
+                        className="text-muted-foreground/50"
                       />
                     </div>
                   )}
                   <div>
-                    <p className='text-sm font-medium text-foreground'>
+                    <p className="text-sm font-medium text-foreground">
                       {uploading
                         ? "Uploading…"
                         : coverPreview
                           ? "Click to replace"
                           : "Click to upload"}
                     </p>
-                    <p className='text-xs text-muted-foreground'>
+                    <p className="text-xs text-muted-foreground">
                       PNG, JPG, WEBP · max 5 MB
                     </p>
                   </div>
                   <input
                     ref={fileInputRef}
-                    type='file'
-                    accept='image/png,image/jpeg,image/webp'
-                    className='hidden'
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) void handleCoverImage(file);
@@ -548,19 +652,19 @@ export function CreateEventModal({
                   />
                 </div>
                 {uploadError && (
-                  <p className='text-xs text-destructive mt-1'>{uploadError}</p>
+                  <p className="text-xs text-destructive mt-1">{uploadError}</p>
                 )}
               </div>
 
               {/* Row 6: Accent Color (full width, inline) */}
-              <div className='col-span-2 mb-3'>
-                <label className='text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5'>
+              <div className="col-span-2 mb-3">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                   Brand Accent Color
                 </label>
-                <div className='flex items-center gap-3'>
+                <div className="flex items-center gap-3">
                   <input
-                    type='color'
-                    className='w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent'
+                    type="color"
+                    className="w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent"
                     {...register("accentColor")}
                   />
                   <AccentColorLabel control={control} />
@@ -569,24 +673,24 @@ export function CreateEventModal({
             </div>
 
             {serverError && (
-              <p className='text-xs text-destructive text-center mb-3'>
+              <p className="text-xs text-destructive text-center mb-3">
                 {serverError}
               </p>
             )}
 
-            <div className='flex gap-3 pt-2'>
+            <div className="flex gap-3 pt-2">
               <Button
-                variant='outline'
-                type='button'
-                className='flex-1'
+                variant="outline"
+                type="button"
+                className="flex-1"
                 onClick={handleClose}
               >
                 Cancel
               </Button>
               <Button
-                variant='primary'
-                type='submit'
-                className='flex-1'
+                variant="primary"
+                type="submit"
+                className="flex-1"
                 disabled={isSubmitting || uploading}
               >
                 {isSubmitting ? "Creating..." : "Continue"}
@@ -595,16 +699,16 @@ export function CreateEventModal({
           </form>
 
           {/* ── Live Preview Panel ───────────────────────────── */}
-          <div className='lg:sticky lg:top-0 lg:self-start'>
+          <div className="lg:sticky lg:top-0 lg:self-start">
             <LivePreview control={control} coverPreviewUrl={coverPreview} />
           </div>
         </div>
       )}
 
       {step === 2 && (
-        <div className='py-20 flex flex-col items-center justify-center space-y-4'>
-          <div className='w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin' />
-          <p className='text-foreground font-medium'>Creating your event...</p>
+        <div className="py-20 flex flex-col items-center justify-center space-y-4">
+          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-foreground font-medium">Creating your event...</p>
         </div>
       )}
 

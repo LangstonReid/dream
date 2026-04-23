@@ -1,28 +1,28 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { DbAttendee, DbAttendeeProfile } from '@/types/database';
+import type { DbAttendee, DbAttendeeProfile } from "@/types/database";
 import {
-  toAttendee,
-  toAttendeeProfile,
   type Attendee,
   type AttendeeProfile,
   type CreateAttendeeInput,
-} from '@/types/entities';
+  toAttendee,
+  toAttendeeProfile,
+} from "@/types/entities";
 
-import type { ServiceResult } from './users.service';
+import type { ServiceResult } from "./users.service";
 
 const TOKEN_EXPIRY_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 export const attendeesService = {
   async getAttendeesByEvent(
     supabase: SupabaseClient,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Attendee[]>> {
     const { data, error } = await supabase
-      .from('event_attendees')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('created_at', { ascending: false })
+      .from("event_attendees")
+      .select("*")
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
       .returns<DbAttendee[]>();
 
     if (error) return { data: null, error: error.message };
@@ -31,13 +31,13 @@ export const attendeesService = {
 
   async addAttendee(
     supabase: SupabaseClient,
-    input: CreateAttendeeInput
+    input: CreateAttendeeInput,
   ): Promise<ServiceResult<Attendee>> {
     const token = crypto.randomUUID();
     const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
 
     const { data, error } = await supabase
-      .from('event_attendees')
+      .from("event_attendees")
       .insert({
         event_id: input.eventId,
         tenant_id: input.tenantId,
@@ -56,32 +56,35 @@ export const attendeesService = {
   async resendInvite(
     supabase: SupabaseClient,
     attendeeId: string,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Attendee>> {
     // Fetch the attendee first to check onboarding status
     const { data: existing, error: fetchError } = await supabase
-      .from('event_attendees')
-      .select('*')
-      .eq('id', attendeeId)
-      .eq('event_id', eventId)
+      .from("event_attendees")
+      .select("*")
+      .eq("id", attendeeId)
+      .eq("event_id", eventId)
       .single<DbAttendee>();
 
     if (fetchError || !existing) {
-      return { data: null, error: 'Attendee not found.' };
+      return { data: null, error: "Attendee not found." };
     }
 
     if (existing.onboarding_completed) {
-      return { data: null, error: 'This attendee has already completed onboarding.' };
+      return {
+        data: null,
+        error: "This attendee has already completed onboarding.",
+      };
     }
 
     const token = crypto.randomUUID();
     const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
 
     const { data, error } = await supabase
-      .from('event_attendees')
+      .from("event_attendees")
       .update({ token, token_expires_at: tokenExpiresAt })
-      .eq('id', attendeeId)
-      .eq('event_id', eventId)
+      .eq("id", attendeeId)
+      .eq("event_id", eventId)
       .select()
       .single<DbAttendee>();
 
@@ -91,12 +94,12 @@ export const attendeesService = {
 
   async deleteAttendee(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<null>> {
     const { error } = await supabase
-      .from('event_attendees')
+      .from("event_attendees")
       .delete()
-      .eq('id', id);
+      .eq("id", id);
 
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
@@ -110,12 +113,13 @@ export const attendeesService = {
       occupation: string;
       personal_link: string | null;
       photo_url: string;
-    }>
+      one_liner: string | null;
+    }>,
   ): Promise<ServiceResult<AttendeeProfile>> {
     const { data, error } = await supabase
-      .from('attendee_profiles')
+      .from("attendee_profiles")
       .update(patch)
-      .eq('attendee_id', attendeeId)
+      .eq("attendee_id", attendeeId)
       .select()
       .single<DbAttendeeProfile>();
 

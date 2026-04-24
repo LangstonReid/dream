@@ -39,6 +39,13 @@ const schema = z.object({
       (v) => !v || v.length <= ONE_LINER_MAX,
       `Keep it under ${ONE_LINER_MAX} characters.`,
     ),
+  phone: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.length <= 40,
+      "Phone number seems too long. Please double-check.",
+    ),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -54,6 +61,7 @@ interface EditAttendeeProfileModalProps {
   initialPersonalLink: string | null;
   initialPhotoUrl: string | null;
   initialOneLiner: string | null;
+  initialPhone: string | null;
 }
 
 export function EditAttendeeProfileModal({
@@ -67,6 +75,7 @@ export function EditAttendeeProfileModal({
   initialPersonalLink,
   initialPhotoUrl,
   initialOneLiner,
+  initialPhone,
 }: EditAttendeeProfileModalProps): React.ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -91,6 +100,7 @@ export function EditAttendeeProfileModal({
       occupation: initialOccupation,
       personalLink: initialPersonalLink ?? "",
       oneLiner: initialOneLiner ?? "",
+      phone: initialPhone ?? "",
     },
   });
 
@@ -103,6 +113,7 @@ export function EditAttendeeProfileModal({
         occupation: initialOccupation,
         personalLink: initialPersonalLink ?? "",
         oneLiner: initialOneLiner ?? "",
+        phone: initialPhone ?? "",
       });
       setPhotoFile(null);
       setPhotoPreview(initialPhotoUrl);
@@ -116,6 +127,7 @@ export function EditAttendeeProfileModal({
     initialPersonalLink,
     initialPhotoUrl,
     initialOneLiner,
+    initialPhone,
     reset,
   ]);
 
@@ -158,6 +170,7 @@ export function EditAttendeeProfileModal({
     body.append("occupation", data.occupation);
     body.append("personalLink", data.personalLink ?? "");
     body.append("oneLiner", data.oneLiner ?? "");
+    body.append("phone", data.phone ?? "");
     if (photoFile) body.append("photo", photoFile);
 
     try {
@@ -261,6 +274,14 @@ export function EditAttendeeProfileModal({
           placeholder="https://linkedin.com/in/yourname"
           error={errors.personalLink?.message}
           {...register("personalLink")}
+        />
+
+        <FormField
+          label="Phone (optional)"
+          type="tel"
+          placeholder="+1 415 555 0100"
+          error={errors.phone?.message}
+          {...register("phone")}
         />
 
         <FormFieldTextarea

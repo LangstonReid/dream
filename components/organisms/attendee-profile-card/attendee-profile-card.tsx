@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Pencil, Quote } from "lucide-react";
+import { ExternalLink, Pencil, Phone, Quote } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -18,6 +18,7 @@ interface AttendeeProfileCardProps {
   personalLink: string | null;
   photoUrl: string | null;
   oneLiner: string | null;
+  phone: string | null;
   accentColor: string;
 }
 
@@ -42,6 +43,7 @@ export function AttendeeProfileCard({
   personalLink,
   photoUrl,
   oneLiner,
+  phone,
   accentColor,
 }: AttendeeProfileCardProps): React.ReactElement {
   const router = useRouter();
@@ -99,17 +101,25 @@ export function AttendeeProfileCard({
                   </p>
                 )}
               </div>
-              {personalLink && (
+              {(personalLink || phone) && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                  <a
-                    href={personalLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-                  >
-                    <ExternalLink size={11} className="shrink-0" />
-                    {personalLink.replace(/^https?:\/\//, "")}
-                  </a>
+                  {personalLink && (
+                    <a
+                      href={personalLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                    >
+                      <ExternalLink size={11} className="shrink-0" />
+                      {personalLink.replace(/^https?:\/\//, "")}
+                    </a>
+                  )}
+                  {phone && (
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Phone size={11} className="shrink-0" />
+                      {phone}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -140,6 +150,7 @@ export function AttendeeProfileCard({
         initialPersonalLink={personalLink}
         initialPhotoUrl={photoUrl}
         initialOneLiner={oneLiner}
+        initialPhone={phone}
       />
     </>
   );

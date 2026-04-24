@@ -6,6 +6,7 @@ import {
   Gift,
   Lock,
   Mail,
+  Phone,
   Sparkles,
   Star,
   UserCheck,
@@ -64,6 +65,7 @@ interface AttendeeMatchCardProps {
   status: MatchStatus;
   otherName: string;
   otherEmail: string;
+  otherPhone: string | null;
   otherPhotoUrl: string | null;
   otherOccupation: string | null;
   giveText: string | null;
@@ -108,6 +110,7 @@ export function AttendeeMatchCard({
   status,
   otherName,
   otherEmail,
+  otherPhone,
   otherPhotoUrl,
   otherOccupation,
   giveText,
@@ -118,6 +121,7 @@ export function AttendeeMatchCard({
   const isUnlocked = status === "unlocked";
 
   const [emailCopied, setEmailCopied] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [draftLoading, setDraftLoading] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -222,6 +226,20 @@ export function AttendeeMatchCard({
     navigator.clipboard.writeText(otherEmail).then(() => {
       setEmailCopied(true);
       setTimeout(() => setEmailCopied(false), 2000);
+      logAttendeeActivity(
+        eventId,
+        token,
+        ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
+        matchId,
+      );
+    });
+  }
+
+  function copyPhone() {
+    if (!otherPhone) return;
+    navigator.clipboard.writeText(otherPhone).then(() => {
+      setPhoneCopied(true);
+      setTimeout(() => setPhoneCopied(false), 2000);
       logAttendeeActivity(
         eventId,
         token,
@@ -500,7 +518,7 @@ export function AttendeeMatchCard({
                 {otherOccupation.replace(/_/g, " ")}
               </p>
             )}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <a
                 href={`mailto:${otherEmail}`}
                 className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
@@ -508,24 +526,16 @@ export function AttendeeMatchCard({
                 <Mail size={11} className="shrink-0" />
                 {otherEmail}
               </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                title="Copy email"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {emailCopied ? (
-                  <Check size={12} className="text-green-500" />
-                ) : (
-                  <Copy size={12} />
-                )}
-              </button>
+              {otherPhone && (
+                <a
+                  href={`tel:${otherPhone.replace(/\s+/g, "")}`}
+                  className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
+                >
+                  <Phone size={11} className="shrink-0" />
+                  {otherPhone}
+                </a>
+              )}
             </div>
-            {emailCopied && (
-              <p className="text-[11px] text-green-600 font-semibold">
-                Email copied!
-              </p>
-            )}
           </div>
         </div>
 
@@ -586,23 +596,63 @@ export function AttendeeMatchCard({
           token={token}
         />
 
-        {/* "I connected with them" (spec K1 action + Section B feed) */}
-        {connected ? (
-          <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold">
-            <Check size={14} />
-            Connected
-          </div>
-        ) : (
+        {/* Action buttons (spec K1) — grouped row at bottom of card */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={handleMarkConnected}
-            disabled={connecting}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            onClick={copyEmail}
+            className={[
+              "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors",
+              emailCopied
+                ? "border-green-500/30 bg-green-500/10 text-green-700"
+                : "border-border bg-white text-foreground hover:bg-black/5",
+            ].join(" ")}
           >
-            <UserCheck size={14} />
-            I connected with them
+            {emailCopied ? <Check size={14} /> : <Mail size={14} />}
+            {emailCopied ? "Email copied" : "Copy Email"}
           </button>
-        )}
+
+          {otherPhone && (
+            <button
+              type="button"
+              onClick={copyPhone}
+              className={[
+                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors",
+                phoneCopied
+                  ? "border-green-500/30 bg-green-500/10 text-green-700"
+                  : "border-border bg-white text-foreground hover:bg-black/5",
+              ].join(" ")}
+            >
+              {phoneCopied ? <Check size={14} /> : <Phone size={14} />}
+              {phoneCopied ? "Phone copied" : "Copy Phone"}
+            </button>
+          )}
+
+          {connected ? (
+            <div
+              className={[
+                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold",
+                otherPhone ? "sm:col-span-2" : "",
+              ].join(" ")}
+            >
+              <Check size={14} />
+              Connected
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleMarkConnected}
+              disabled={connecting}
+              className={[
+                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
+                otherPhone ? "sm:col-span-2" : "",
+              ].join(" ")}
+            >
+              <UserCheck size={14} />
+              I connected with them
+            </button>
+          )}
+        </div>
 
         {/* Safety message — always shown on unlocked */}
         <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">

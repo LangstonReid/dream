@@ -30,6 +30,7 @@ export interface PriorProfilePayload {
   personalLink: string;
   photoUrl: string | null;
   oneLiner: string | null;
+  phone: string | null;
 }
 
 export type PriorProfileResponse =
@@ -113,7 +114,9 @@ export async function GET(
   const [profileRes, dreamsRes, givesRes, eventRes] = await Promise.all([
     supabase
       .from("attendee_profiles")
-      .select("full_name, occupation, personal_link, photo_url, one_liner")
+      .select(
+        "full_name, occupation, personal_link, photo_url, one_liner, phone",
+      )
       .eq("attendee_id", prior.id)
       .single<
         Pick<
@@ -123,6 +126,7 @@ export async function GET(
           | "personal_link"
           | "photo_url"
           | "one_liner"
+          | "phone"
         >
       >(),
     supabase
@@ -159,6 +163,7 @@ export async function GET(
       personalLink: profileRes.data.personal_link ?? "",
       photoUrl: profileRes.data.photo_url,
       oneLiner: profileRes.data.one_liner ?? null,
+      phone: profileRes.data.phone ?? null,
     },
     dreams: (dreamsRes.data ?? []).map((d) => ({
       description: d.description,

@@ -110,6 +110,7 @@ export interface AttendeeProfile {
   photoUrl: string | null;
   personalLink: string | null;
   oneLiner: string | null;
+  phone: string | null;
   createdAt: string;
 }
 
@@ -432,6 +433,7 @@ export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
   photoUrl: db.photo_url,
   personalLink: db.personal_link,
   oneLiner: db.one_liner ?? null,
+  phone: db.phone ?? null,
   createdAt: db.created_at,
 });
 

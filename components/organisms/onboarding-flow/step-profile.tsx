@@ -37,6 +37,13 @@ const schema = z.object({
       (v) => !v || v.length <= ONE_LINER_MAX,
       `Keep it under ${ONE_LINER_MAX} characters.`,
     ),
+  phone: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.length <= 40,
+      "Phone number seems too long. Please double-check.",
+    ),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -46,6 +53,7 @@ export interface ProfileData {
   occupation: string;
   personalLink: string;
   oneLiner: string;
+  phone: string;
   photoFile: File | null;
   photoPreview: string | null;
 }
@@ -81,6 +89,7 @@ export function StepProfile({
       occupation: initial.occupation,
       personalLink: initial.personalLink,
       oneLiner: initial.oneLiner,
+      phone: initial.phone,
     },
   });
 
@@ -124,6 +133,7 @@ export function StepProfile({
       occupation: data.occupation,
       personalLink: data.personalLink ?? "",
       oneLiner: data.oneLiner ?? "",
+      phone: data.phone ?? "",
       photoFile,
       photoPreview,
     });
@@ -240,6 +250,19 @@ export function StepProfile({
                   />
                   <p className="text-xs text-muted-foreground mt-1.5">
                     Optional — LinkedIn, website, or any public profile.
+                  </p>
+                </div>
+
+                <div>
+                  <FormField
+                    label="Phone"
+                    type="tel"
+                    placeholder="+1 415 555 0100"
+                    error={errors.phone?.message}
+                    {...register("phone")}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Optional — only revealed to people you match with.
                   </p>
                 </div>
 

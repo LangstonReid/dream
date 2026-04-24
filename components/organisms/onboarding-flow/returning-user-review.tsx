@@ -20,6 +20,7 @@ export interface ReviewSubmitPayload {
     occupation: string;
     personalLink: string;
     oneLiner: string;
+    phone: string;
     photoFile: File | null;
     existingPhotoUrl: string | null;
   };
@@ -37,6 +38,7 @@ interface ReturningUserReviewProps {
     personalLink: string;
     photoUrl: string | null;
     oneLiner: string | null;
+    phone: string | null;
   };
   initialDreams: PriorDream[];
   initialGives: PriorGive[];
@@ -65,6 +67,7 @@ export function ReturningUserReview({
   const [occupation, setOccupation] = useState(initialProfile.occupation);
   const [personalLink, setPersonalLink] = useState(initialProfile.personalLink);
   const [oneLiner, setOneLiner] = useState(initialProfile.oneLiner ?? "");
+  const [phone, setPhone] = useState(initialProfile.phone ?? "");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(
@@ -135,6 +138,7 @@ export function ReturningUserReview({
         occupation,
         personalLink: personalLink.trim(),
         oneLiner: oneLiner.trim().slice(0, ONE_LINER_MAX),
+        phone: phone.trim().slice(0, 40),
         photoFile,
         existingPhotoUrl,
       },
@@ -266,6 +270,23 @@ export function ReturningUserReview({
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Optional — LinkedIn, website, or any public profile.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Phone
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 415 555 0100"
+                  maxLength={40}
+                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Optional — only revealed to people you match with.
                 </p>
               </div>
 

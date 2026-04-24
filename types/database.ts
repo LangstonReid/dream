@@ -89,6 +89,7 @@ export interface DbAttendeeProfile {
   photo_url: string | null;
   personal_link: string | null;
   one_liner: string | null;
+  phone: string | null;
   created_at: string;
 }
 

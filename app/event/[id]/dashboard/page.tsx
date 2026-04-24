@@ -121,12 +121,12 @@ export default async function AttendeeDashboardPage({
           otherId
             ? admin
                 .from("attendee_profiles")
-                .select("full_name, photo_url, occupation")
+                .select("full_name, photo_url, occupation, phone")
                 .eq("attendee_id", otherId)
                 .maybeSingle<
                   Pick<
                     DbAttendeeProfile,
-                    "full_name" | "photo_url" | "occupation"
+                    "full_name" | "photo_url" | "occupation" | "phone"
                   >
                 >()
             : Promise.resolve({ data: null }),
@@ -172,6 +172,7 @@ export default async function AttendeeDashboardPage({
       otherName:
         prof.otherProfile?.full_name ?? prof.otherAttendee?.name ?? "Unknown",
       otherEmail: prof.otherAttendee?.email ?? "",
+      otherPhone: prof.otherProfile?.phone ?? null,
       otherPhotoUrl: prof.otherProfile?.photo_url ?? null,
       otherOccupation: prof.otherProfile?.occupation ?? null,
       giveText: prof.giveText,
@@ -329,6 +330,7 @@ export default async function AttendeeDashboardPage({
           personalLink={profile?.personal_link ?? null}
           photoUrl={profile?.photo_url ?? null}
           oneLiner={profile?.one_liner ?? null}
+          phone={profile?.phone ?? null}
           accentColor={accentColor}
         />
 

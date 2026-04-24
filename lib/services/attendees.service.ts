@@ -114,6 +114,7 @@ export const attendeesService = {
       personal_link: string | null;
       photo_url: string;
       one_liner: string | null;
+      phone: string | null;
     }>,
   ): Promise<ServiceResult<AttendeeProfile>> {
     const { data, error } = await supabase

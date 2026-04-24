@@ -34,6 +34,7 @@ export async function PATCH(
   const occupation = formData.get("occupation") as string | null;
   const personalLinkRaw = formData.get("personalLink") as string | null;
   const oneLinerRaw = formData.get("oneLiner") as string | null;
+  const phoneRaw = formData.get("phone") as string | null;
   const photo = formData.get("photo") as File | null;
 
   if (!token || !fullName || !occupation) {
@@ -77,6 +78,18 @@ export async function PATCH(
         data: null,
         success: false,
         message: "One-liner must be 160 characters or fewer.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const phone = phoneRaw?.trim() ?? "";
+  if (phone.length > 40) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Phone number seems too long. Please double-check.",
       },
       { status: 400 },
     );
@@ -154,6 +167,7 @@ export async function PATCH(
       occupation,
       personal_link: personalLink || null,
       one_liner: oneLiner || null,
+      phone: phone || null,
       ...(photoUrl ? { photo_url: photoUrl } : {}),
     });
 

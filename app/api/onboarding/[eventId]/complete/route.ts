@@ -44,6 +44,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     occupation: string;
     personalLink: string;
     oneLiner?: string | null;
+    phone?: string | null;
     existingPhotoUrl?: string | null;
   };
   let dreams: { description: string; category: string; tags: string[] }[];
@@ -147,6 +148,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   // ── 4. Insert attendee_profiles ────────────────────────────────────────────
   const oneLiner = profile.oneLiner?.trim() ?? "";
+  const phone = profile.phone?.trim().slice(0, 40) ?? "";
   const { error: profileError } = await supabase
     .from("attendee_profiles")
     .insert({
@@ -157,6 +159,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       photo_url: photoUrl,
       personal_link: profile.personalLink || null,
       one_liner: oneLiner.slice(0, 160) || null,
+      phone: phone || null,
     })
     .select()
     .single<DbAttendeeProfile>();

@@ -32,6 +32,7 @@ const defaultProfile: ProfileData = {
   occupation: "",
   personalLink: "",
   oneLiner: "",
+  phone: "",
   photoFile: null,
   photoPreview: null,
 };
@@ -280,6 +281,7 @@ export function OnboardingFlow({
         occupation: profile.occupation,
         personalLink: profile.personalLink,
         oneLiner: profile.oneLiner,
+        phone: profile.phone,
       }),
     );
     formData.append("dreams", JSON.stringify(dreams));
@@ -324,6 +326,7 @@ export function OnboardingFlow({
         occupation: payload.profile.occupation,
         personalLink: payload.profile.personalLink,
         oneLiner: payload.profile.oneLiner,
+        phone: payload.profile.phone,
         existingPhotoUrl: payload.profile.existingPhotoUrl,
       }),
     );
@@ -412,6 +415,7 @@ export function OnboardingFlow({
             occupation: priorCheck.profile.occupation,
             personalLink: priorCheck.profile.personalLink,
             oneLiner: priorCheck.profile.oneLiner ?? "",
+            phone: priorCheck.profile.phone ?? "",
           });
           setDreams(
             priorCheck.dreams.map((d) => ({

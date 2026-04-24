@@ -171,6 +171,7 @@ export interface EmailLog {
   userId: string | null;
   attendeeId: string | null;
   matchId: string | null;
+  eventId: string | null;
   emailType: string;
   sentAt: string;
   status: string;
@@ -325,7 +326,8 @@ export type MatchEmailType =
 export type EmailType =
   | MatchEmailType
   | "attendee_invitation"
-  | "dashboard_ready";
+  | "dashboard_ready"
+  | "post_event_summary";
 
 /**
  * Canonical activity_log action names. Use this constant from API routes —
@@ -489,6 +491,7 @@ export const toEmailLog = (db: DbEmailLog): EmailLog => ({
   userId: db.user_id,
   attendeeId: db.attendee_id ?? null,
   matchId: db.match_id,
+  eventId: db.event_id ?? null,
   emailType: db.email_type,
   sentAt: db.sent_at,
   status: db.status,

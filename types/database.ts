@@ -145,6 +145,7 @@ export interface DbEmailLog {
   user_id: string | null;
   attendee_id: string | null;
   match_id: string | null;
+  event_id: string | null;
   email_type: string;
   sent_at: string;
   status: string;

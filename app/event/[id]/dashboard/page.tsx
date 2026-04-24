@@ -1,15 +1,16 @@
-import { redirect } from "next/navigation";
 import { format } from "date-fns";
-import { MapPin, Calendar, Users } from "lucide-react";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
+import { redirect } from "next/navigation";
 import { Badge } from "@/components/atoms/badge";
-import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
-import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
+import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import {
   AttendeeMatchesList,
   type AttendeeMatchView,
 } from "@/components/organisms/attendee-matches-list/attendee-matches-list";
+import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
+import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
   DbAttendeeProfile,
@@ -28,6 +29,7 @@ interface DbEventFull {
   description: string | null;
   category: string | null;
   cover_image_url: string | null;
+  logo_url: string | null;
   event_date: string | null;
   location: string | null;
   host_name: string | null;
@@ -69,7 +71,7 @@ export default async function AttendeeDashboardPage({
       admin
         .from("events")
         .select(
-          "name, description, category, cover_image_url, event_date, location, host_name, accent_color, attendee_cap",
+          "name, description, category, cover_image_url, logo_url, event_date, location, host_name, accent_color, attendee_cap",
         )
         .eq("id", eventId)
         .single<DbEventFull>(),
@@ -119,10 +121,13 @@ export default async function AttendeeDashboardPage({
           otherId
             ? admin
                 .from("attendee_profiles")
-                .select("full_name, photo_url, occupation")
+                .select("full_name, photo_url, occupation, phone")
                 .eq("attendee_id", otherId)
                 .maybeSingle<
-                  Pick<DbAttendeeProfile, "full_name" | "photo_url" | "occupation">
+                  Pick<
+                    DbAttendeeProfile,
+                    "full_name" | "photo_url" | "occupation" | "phone"
+                  >
                 >()
             : Promise.resolve({ data: null }),
           m.give_id
@@ -165,10 +170,9 @@ export default async function AttendeeDashboardPage({
       status: m.status,
       createdAt: m.created_at,
       otherName:
-        prof.otherProfile?.full_name ??
-        prof.otherAttendee?.name ??
-        "Unknown",
+        prof.otherProfile?.full_name ?? prof.otherAttendee?.name ?? "Unknown",
       otherEmail: prof.otherAttendee?.email ?? "",
+      otherPhone: prof.otherProfile?.phone ?? null,
       otherPhotoUrl: prof.otherProfile?.photo_url ?? null,
       otherOccupation: prof.otherProfile?.occupation ?? null,
       giveText: prof.giveText,
@@ -177,45 +181,53 @@ export default async function AttendeeDashboardPage({
   });
 
   return (
-    <div className='min-h-screen bg-[#f7f7f8]'>
+    <WhitelabelScope
+      accentColor={event?.accent_color}
+      className="min-h-screen bg-[#f7f7f8]"
+    >
+      <WhitelabelHeader
+        logoUrl={event?.logo_url}
+        eventName={event?.name}
+        className="bg-white border-b border-border/60"
+      />
       {/* ── Event Hero ──────────────────────────────────────────── */}
-      <div className='relative'>
+      <div className="relative">
         {event?.cover_image_url ? (
-          <div className='relative h-52 sm:h-72 overflow-hidden'>
+          <div className="relative h-52 sm:h-72 overflow-hidden">
             <img
               src={event.cover_image_url}
               alt={event.name}
-              className='w-full h-full object-cover'
+              className="w-full h-full object-cover"
             />
             {/* Gradient overlay */}
-            <div className='absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent' />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
             {/* Event info overlay */}
-            <div className='absolute bottom-0 left-0 right-0 px-5 pb-6 pt-4'>
-              <div className='max-w-3xl mx-auto'>
+            <div className="absolute bottom-0 left-0 right-0 px-5 pb-6 pt-4">
+              <div className="max-w-3xl mx-auto">
                 {event.category && (
-                  <span className='inline-block text-[10px] font-bold uppercase tracking-widest text-white/80 bg-white/20 border border-white/20 px-2.5 py-1 rounded-full mb-2 backdrop-blur-sm'>
+                  <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-white/80 bg-white/20 border border-white/20 px-2.5 py-1 rounded-full mb-2 backdrop-blur-sm">
                     {event.category}
                   </span>
                 )}
-                <h1 className='text-2xl sm:text-3xl font-bold text-white leading-tight mb-2'>
+                <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight mb-2">
                   {event.name}
                 </h1>
-                <div className='flex flex-wrap items-center gap-3 text-white/80 text-xs'>
+                <div className="flex flex-wrap items-center gap-3 text-white/80 text-xs">
                   {event.event_date && (
-                    <span className='flex items-center gap-1.5'>
-                      <Calendar size={12} className='shrink-0' />
+                    <span className="flex items-center gap-1.5">
+                      <Calendar size={12} className="shrink-0" />
                       {format(new Date(event.event_date), "PPP")}
                     </span>
                   )}
                   {event.location && (
-                    <span className='flex items-center gap-1.5'>
-                      <MapPin size={12} className='shrink-0' />
+                    <span className="flex items-center gap-1.5">
+                      <MapPin size={12} className="shrink-0" />
                       {event.location}
                     </span>
                   )}
                   {event.attendee_cap && (
-                    <span className='flex items-center gap-1.5'>
-                      <Users size={12} className='shrink-0' />
+                    <span className="flex items-center gap-1.5">
+                      <Users size={12} className="shrink-0" />
                       {event.attendee_cap.toLocaleString()} attendees
                     </span>
                   )}
@@ -226,34 +238,34 @@ export default async function AttendeeDashboardPage({
         ) : (
           /* No cover image — styled header band */
           <div
-            className='relative h-36 sm:h-48 flex items-end'
+            className="relative h-36 sm:h-48 flex items-end"
             style={{
               background: `linear-gradient(135deg, ${accentColor}22 0%, ${accentColor}44 100%)`,
             }}
           >
             <div
-              className='absolute inset-0'
+              className="absolute inset-0"
               style={{ backgroundColor: `${accentColor}18` }}
             />
-            <div className='relative max-w-3xl mx-auto px-5 pb-6 w-full'>
+            <div className="relative max-w-3xl mx-auto px-5 pb-6 w-full">
               {event?.category && (
-                <Badge variant='primary' className='text-[10px] mb-2'>
+                <Badge variant="primary" className="text-[10px] mb-2">
                   {event.category}
                 </Badge>
               )}
-              <h1 className='text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-2'>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-2">
                 {event?.name ?? "Your Event"}
               </h1>
-              <div className='flex flex-wrap items-center gap-3 text-muted-foreground text-xs'>
+              <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
                 {event?.event_date && (
-                  <span className='flex items-center gap-1.5'>
-                    <Calendar size={12} className='shrink-0' />
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={12} className="shrink-0" />
                     {format(new Date(event.event_date), "PPP")}
                   </span>
                 )}
                 {event?.location && (
-                  <span className='flex items-center gap-1.5'>
-                    <MapPin size={12} className='shrink-0' />
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={12} className="shrink-0" />
                     {event.location}
                   </span>
                 )}
@@ -264,23 +276,49 @@ export default async function AttendeeDashboardPage({
       </div>
 
       {/* ── Main content ────────────────────────────────────────── */}
-      <div className='max-w-3xl mx-auto px-5 py-6 space-y-5'>
+      <div className="max-w-3xl mx-auto px-5 py-6 space-y-5">
         {/* Event description (if any) */}
         {event?.description && (
-          <div className='bg-white border border-border/60 rounded-2xl px-5 py-4'>
-            <p className='text-sm text-muted-foreground leading-relaxed'>
+          <div className="bg-white border border-border/60 rounded-2xl px-5 py-4">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {event.description}
             </p>
             {event.host_name && (
-              <p className='text-xs text-muted-foreground/60 mt-2'>
+              <p className="text-xs text-muted-foreground/60 mt-2">
                 Hosted by{" "}
-                <span className='font-medium text-foreground'>
+                <span className="font-medium text-foreground">
                   {event.host_name}
                 </span>
               </p>
             )}
           </div>
         )}
+
+        {/* ── Match teaser ──────────────────────────────────────── */}
+        <div
+          className="rounded-2xl border px-4 py-4 flex items-start gap-3"
+          style={{
+            borderColor: `${accentColor}33`,
+            background: `linear-gradient(135deg, ${accentColor}10 0%, ${accentColor}22 100%)`,
+          }}
+        >
+          <div
+            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ backgroundColor: `${accentColor}22` }}
+          >
+            <Sparkles size={16} style={{ color: accentColor }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground leading-snug">
+              We&apos;re already searching for your matches.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+              Our matcher is scanning everyone&apos;s Dreams and Gives in this
+              community right now. You&apos;ll hear from us the moment the
+              organizer approves your first introduction.
+            </p>
+          </div>
+        </div>
 
         {/* ── Attendee profile card ─────────────────────────────── */}
         <AttendeeProfileCard
@@ -291,6 +329,8 @@ export default async function AttendeeDashboardPage({
           occupation={profile?.occupation ?? null}
           personalLink={profile?.personal_link ?? null}
           photoUrl={profile?.photo_url ?? null}
+          oneLiner={profile?.one_liner ?? null}
+          phone={profile?.phone ?? null}
           accentColor={accentColor}
         />
 
@@ -306,8 +346,8 @@ export default async function AttendeeDashboardPage({
         />
 
         {/* Footer spacer */}
-        <div className='h-6' />
+        <div className="h-6" />
       </div>
-    </div>
+    </WhitelabelScope>
   );
 }

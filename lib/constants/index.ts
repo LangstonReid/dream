@@ -3,7 +3,8 @@
  * Use SCREAMING_SNAKE_CASE for all constants
  */
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api";
 
 export const DEFAULT_PAGE_SIZE = 10;
 
@@ -24,14 +25,14 @@ export const EVENT_CATEGORIES = [
 ];
 
 export const EVENT_TYPES = [
-  { value: "co_work_session",      label: "Co-Work Session" },
-  { value: "founder_dinner",       label: "Founder Dinner" },
-  { value: "conference",           label: "Conference" },
-  { value: "hackathon",            label: "Hackathon" },
-  { value: "community_gathering",  label: "Community Gathering" },
+  { value: "co_work_session", label: "Co-Work Session" },
+  { value: "founder_dinner", label: "Founder Dinner" },
+  { value: "conference", label: "Conference" },
+  { value: "hackathon", label: "Hackathon" },
+  { value: "community_gathering", label: "Community Gathering" },
   { value: "accelerator_demo_day", label: "Accelerator Demo Day" },
-  { value: "hacker_house",         label: "Hacker House" },
-  { value: "other",                label: "Other" },
+  { value: "hacker_house", label: "Hacker House" },
+  { value: "other", label: "Other" },
 ];
 
 export const DREAM_GIVE_CATEGORIES = [
@@ -45,10 +46,19 @@ export const DREAM_GIVE_CATEGORIES = [
 ];
 
 export const OCCUPATION_OPTIONS = [
-  { value: "founder", label: "Founder" },
-  { value: "engineer", label: "Engineer" },
+  { value: "founder_cofounder", label: "Founder / Co-founder" },
+  {
+    value: "startup_operator",
+    label: "Startup Operator (COO, Chief of Staff)",
+  },
+  { value: "product_and_design", label: "Product & Design" },
+  { value: "engineer_developer", label: "Engineer / Developer" },
+  { value: "investor", label: "Investor (Angel / VC)" },
+  { value: "advisor_mentor", label: "Advisor / Mentor" },
+  { value: "sales_growth_gtm", label: "Sales & Growth / GTM" },
+  { value: "marketing_brand", label: "Marketing & Brand" },
   { value: "student", label: "Student" },
-  { value: "product_developer", label: "Product Developer" },
-  { value: "designer", label: "Designer" },
+  { value: "event_organizer", label: "Event Organizer" },
+  { value: "content_creator", label: "Content Creator / Social Media" },
   { value: "other", label: "Other" },
 ];

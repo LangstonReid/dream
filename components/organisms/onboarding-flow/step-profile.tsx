@@ -1,19 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { Upload, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
 
 import { Button } from "@/components/atoms/button/button";
 import { FormField } from "@/components/molecules/form-field/form-field";
-import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
+import { FormFieldSearchableSelect } from "@/components/molecules/form-field-searchable-select/form-field-searchable-select";
+import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { OCCUPATION_OPTIONS } from "@/lib/constants";
 import { StepIndicator } from "./step-indicator";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
+const ONE_LINER_MAX = 160;
 
 const schema = z.object({
   fullName: z
@@ -26,7 +28,21 @@ const schema = z.object({
     .optional()
     .refine(
       (v) => !v || v.startsWith("https://"),
-      "Please enter a valid URL starting with https://"
+      "Please enter a valid URL starting with https://",
+    ),
+  oneLiner: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.length <= ONE_LINER_MAX,
+      `Keep it under ${ONE_LINER_MAX} characters.`,
+    ),
+  phone: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || v.length <= 40,
+      "Phone number seems too long. Please double-check.",
     ),
 });
 
@@ -36,6 +52,8 @@ export interface ProfileData {
   fullName: string;
   occupation: string;
   personalLink: string;
+  oneLiner: string;
+  phone: string;
   photoFile: File | null;
   photoPreview: string | null;
 }
@@ -46,16 +64,23 @@ interface StepProfileProps {
   onNext: (data: ProfileData) => void;
 }
 
-export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps) {
+export function StepProfile({
+  attendeeEmail,
+  initial,
+  onNext,
+}: StepProfileProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(initial.photoFile);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(initial.photoPreview);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(
+    initial.photoPreview,
+  );
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     watch,
+    control,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -63,11 +88,14 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
       fullName: initial.fullName,
       occupation: initial.occupation,
       personalLink: initial.personalLink,
+      oneLiner: initial.oneLiner,
+      phone: initial.phone,
     },
   });
 
   const fullName = watch("fullName");
   const occupation = watch("occupation");
+  const oneLinerValue = watch("oneLiner") ?? "";
   const isNextEnabled = !!fullName?.trim() && !!occupation;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,6 +132,8 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
       fullName: data.fullName,
       occupation: data.occupation,
       personalLink: data.personalLink ?? "",
+      oneLiner: data.oneLiner ?? "",
+      phone: data.phone ?? "",
       photoFile,
       photoPreview,
     });
@@ -114,16 +144,16 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
       <div className="max-w-3xl w-full">
         <StepIndicator currentStep={1} />
 
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">Personal Profile</h1>
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-1">
+          Personal Profile
+        </h1>
         <p className="text-sm text-muted-foreground mb-8">
           Tell us a bit about yourself so others can connect with you.
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)}>
-          {/* Card */}
           <div className="bg-white border border-border rounded-2xl p-8">
             <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8 items-start">
-
               {/* Left: photo upload */}
               <div className="flex flex-col items-center gap-3">
                 <input
@@ -161,10 +191,14 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
                   </button>
                 )}
                 {photoError ? (
-                  <p className="text-xs text-destructive text-center">{photoError}</p>
+                  <p className="text-xs text-destructive text-center">
+                    {photoError}
+                  </p>
                 ) : (
                   <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
-                    Optional<br />JPG, PNG, WEBP · max 5 MB
+                    Optional
+                    <br />
+                    JPG, PNG, WEBP · max 5 MB
                   </p>
                 )}
               </div>
@@ -179,7 +213,9 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
                 />
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-foreground">Email Address</label>
+                  <label className="text-sm font-medium text-foreground">
+                    Email Address
+                  </label>
                   <input
                     type="email"
                     value={attendeeEmail}
@@ -188,11 +224,21 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
                   />
                 </div>
 
-                <FormFieldSelect
-                  label="Occupation"
-                  options={OCCUPATION_OPTIONS}
-                  error={errors.occupation?.message}
-                  {...register("occupation")}
+                <Controller
+                  name="occupation"
+                  control={control}
+                  render={({ field }) => (
+                    <FormFieldSearchableSelect
+                      label="Occupation"
+                      options={OCCUPATION_OPTIONS}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      placeholder="Select your occupation"
+                      searchPlaceholder="Search occupations…"
+                      error={errors.occupation?.message}
+                    />
+                  )}
                 />
 
                 <div>
@@ -204,6 +250,34 @@ export function StepProfile({ attendeeEmail, initial, onNext }: StepProfileProps
                   />
                   <p className="text-xs text-muted-foreground mt-1.5">
                     Optional — LinkedIn, website, or any public profile.
+                  </p>
+                </div>
+
+                <div>
+                  <FormField
+                    label="Phone"
+                    type="tel"
+                    placeholder="+1 415 555 0100"
+                    error={errors.phone?.message}
+                    {...register("phone")}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Optional — only revealed to people you match with.
+                  </p>
+                </div>
+
+                <div>
+                  <FormFieldTextarea
+                    label="One-liner"
+                    placeholder="A short personal statement or quote that sums you up."
+                    rows={2}
+                    maxLength={ONE_LINER_MAX}
+                    currentLength={oneLinerValue.length}
+                    error={errors.oneLiner?.message}
+                    {...register("oneLiner")}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1.5">
+                    Optional — a quick line about who you are.
                   </p>
                 </div>
               </div>

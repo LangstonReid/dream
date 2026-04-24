@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-import OpenAI from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import OpenAI from "openai";
 import { eventsService, matchSuggestionsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 interface RouteParams {
@@ -254,15 +253,16 @@ export async function GET(
         attendeeAName: giver.name,
         attendeeBId: s.attendeeBId,
         attendeeBName: receiver.name,
-        attendeeAGive: pickDescription(giver.gives),
-        attendeeBDream: pickDescription(receiver.dreams),
+        attendeeAGive: s.giveDescription ?? pickDescription(giver.gives),
+        attendeeBDream: s.dreamDescription ?? pickDescription(receiver.dreams),
         attendeeAOccupation: giver.occupation,
         attendeeBOccupation: receiver.occupation,
         reasoning: s.reasoning ?? "",
-        confidence: 0,
+        confidence: s.confidence ?? 0,
       };
     })
-    .filter((s): s is AISuggestion => s !== null);
+    .filter((s): s is AISuggestion => s !== null)
+    .sort((a, b) => b.confidence - a.confidence);
 
   return NextResponse.json({ data: hydrated, success: true });
 }
@@ -379,16 +379,22 @@ export async function POST(
       messages: [
         {
           role: "system",
-          content:
-            "You are a matchmaking assistant for a networking event. " +
-            "Your job is to suggest the best matches between attendees based on complementary Dreams and Gives. " +
-            "A match pairs a Giver (someone whose Give addresses a need) with a Receiver (someone whose Dream is fulfilled). " +
-            "Consider occupation, categories, tags, and description semantics to find the strongest pairings. " +
-            'Return JSON: { "suggestions": [{ "giverAttendeeId": string, "receiverAttendeeId": string, "giverGiveDescription": string, "receiverDreamDescription": string, "reasoning": string, "confidence": number }] }. ' +
-            '"confidence" is a score from 0 to 100 indicating match quality. ' +
-            "Return up to 10 suggestions, ranked by confidence (highest first). " +
-            "Do NOT suggest a pair if both attendee IDs appear in the excluded pairs list. " +
-            "Each attendee can appear in multiple suggestions.",
+          content: [
+            "You pair people at an invite-only community event.",
+            "For every pairing, one person is the Giver (offering something from their Give) and the other is the Receiver (whose Dream is being fulfilled).",
+            "Use occupation, categories, tags, and the exact wording of their Give and Dream to find strong pairings.",
+            'Return JSON: { "suggestions": [{ "giverAttendeeId": string, "receiverAttendeeId": string, "giverGiveDescription": string, "receiverDreamDescription": string, "reasoning": string, "confidence": number }] }.',
+            "Return up to 10 suggestions ranked by confidence (0-100). Do NOT suggest a pair whose IDs appear in the excluded pairs list. Each attendee may appear in multiple suggestions.",
+            "",
+            "Reasoning rules — read carefully:",
+            "- Write ONE sentence, 20 words or fewer, that a friend introducing them in person would actually say.",
+            "- Reference something concrete from BOTH the Give and the Dream — a topic, a skill, a specific ask.",
+            "- Sound human and conversational. No hedging, no marketing voice.",
+            "- Never use the words 'AI', 'algorithm', 'semantic', 'match', 'matching', 'pairing', 'suggest', 'recommend', 'likely', 'optimal', 'complementary', 'synergy', or 'fit'. Never reveal that this was computer-generated.",
+            "- Do not start with 'Because', 'This match', 'They both', 'Since', or any other formulaic opener.",
+            "- Bad: 'This is a strong complementary match between a Giver and Receiver.'",
+            "- Good: 'Priya mentors first-time founders on fundraising, which is exactly where Alex is stuck right now.'",
+          ].join(" "),
         },
         {
           role: "user",
@@ -459,7 +465,9 @@ export async function POST(
       });
     }
 
-    // Persist as pending_review rows
+    // Persist as pending_review rows — include confidence and the exact
+    // give/dream text the AI considered so the Generate tab can render the
+    // full (untruncated) strings and a stable likelihood percentage.
     const inserted = await matchSuggestionsService.insertPendingBatch(
       supabase,
       eventId,
@@ -467,6 +475,9 @@ export async function POST(
         attendeeAId: s.giverAttendeeId,
         attendeeBId: s.receiverAttendeeId,
         reasoning: s.reasoning,
+        confidence: Math.round(Math.min(100, Math.max(0, s.confidence ?? 0))),
+        giveDescription: s.giverGiveDescription,
+        dreamDescription: s.receiverDreamDescription,
       })),
     );
 

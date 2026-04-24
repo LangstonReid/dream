@@ -1,7 +1,12 @@
 "use client";
 
+import {
+  ArrowDownNarrowWide,
+  ArrowUpNarrowWide,
+  Gift,
+  Star,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, Gift, Star } from "lucide-react";
 
 import { AttendeeMatchCard } from "@/components/organisms/attendee-match-card/attendee-match-card";
 import type { MatchStatus } from "@/types/entities";
@@ -13,6 +18,7 @@ export interface AttendeeMatchView {
   createdAt: string;
   otherName: string;
   otherEmail: string;
+  otherPhone: string | null;
   otherPhotoUrl: string | null;
   otherOccupation: string | null;
   giveText: string | null;
@@ -43,7 +49,7 @@ function FilterButton({
 }: FilterButtonProps): React.ReactElement {
   return (
     <button
-      type='button'
+      type="button"
       onClick={onClick}
       aria-pressed={active}
       className={[
@@ -103,10 +109,10 @@ export function AttendeeMatchesList({
   return (
     <div>
       {/* Section heading */}
-      <div className='flex items-center gap-2 mb-4'>
-        <span className='text-sm font-bold text-foreground'>Your Matches</span>
+      <div className="flex items-center gap-2 mb-4">
+        <span className="text-sm font-bold text-foreground">Your Matches</span>
         {matches.length > 0 && (
-          <span className='text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full'>
+          <span className="text-xs text-muted-foreground bg-black/5 px-2 py-0.5 rounded-full">
             {matches.length}
           </span>
         )}
@@ -114,56 +120,56 @@ export function AttendeeMatchesList({
 
       {/* Filter buttons */}
       {matches.length > 0 && (
-        <div className='flex flex-wrap items-center gap-2 mb-4'>
+        <div className="flex flex-wrap items-center gap-2 mb-4">
           <FilterButton
             active={showReceiving}
             onClick={() => setShowReceiving((v) => !v)}
             icon={<Star size={12} />}
-            label='I am Receiving'
+            label="I am Receiving"
           />
           <FilterButton
             active={showGiving}
             onClick={() => setShowGiving((v) => !v)}
             icon={<Gift size={12} />}
-            label='I am Giving'
+            label="I am Giving"
           />
-          <span className='w-px h-5 bg-border mx-1' aria-hidden='true' />
+          <span className="w-px h-5 bg-border mx-1" aria-hidden="true" />
           <FilterButton
             active={sort === "recent"}
             onClick={() => toggleSort("recent")}
             icon={<ArrowDownNarrowWide size={12} />}
-            label='Most Recent'
+            label="Most Recent"
           />
           <FilterButton
             active={sort === "oldest"}
             onClick={() => toggleSort("oldest")}
             icon={<ArrowUpNarrowWide size={12} />}
-            label='Oldest to Newest'
+            label="Oldest to Newest"
           />
         </div>
       )}
 
       {/* Event group label */}
       {eventName && matches.length > 0 && (
-        <p className='text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3'>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-3">
           {eventName}
         </p>
       )}
 
       {matches.length === 0 ? (
-        <div className='bg-white border border-border/60 rounded-2xl py-14 text-center'>
-          <p className='text-sm text-muted-foreground'>
+        <div className="bg-white border border-border/60 rounded-2xl py-14 text-center">
+          <p className="text-sm text-muted-foreground">
             No matches yet. Check back soon — your organizer is working on it.
           </p>
         </div>
       ) : visibleMatches.length === 0 ? (
-        <div className='bg-white border border-border/60 rounded-2xl py-10 text-center'>
-          <p className='text-sm text-muted-foreground'>
+        <div className="bg-white border border-border/60 rounded-2xl py-10 text-center">
+          <p className="text-sm text-muted-foreground">
             No matches match your filters.
           </p>
         </div>
       ) : (
-        <div className='space-y-4'>
+        <div className="space-y-4">
           {visibleMatches.map((m) => (
             <AttendeeMatchCard
               key={m.id}
@@ -174,6 +180,7 @@ export function AttendeeMatchesList({
               status={m.status}
               otherName={m.otherName}
               otherEmail={m.otherEmail}
+              otherPhone={m.otherPhone}
               otherPhotoUrl={m.otherPhotoUrl}
               otherOccupation={m.otherOccupation}
               giveText={m.giveText}

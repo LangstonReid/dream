@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 
 import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-profile/route";
-import { StepProfile, type ProfileData } from "./step-profile";
-import { StepDreams, type DreamEntry } from "./step-dreams";
-import { StepGives, type GiveEntry } from "./step-gives";
-import { StepReview } from "./step-review";
-import { StepComplete } from "./step-complete";
 import {
   ReturningUserReview,
   type ReviewSubmitPayload,
 } from "./returning-user-review";
+import { StepComplete } from "./step-complete";
+import { type DreamEntry, StepDreams } from "./step-dreams";
+import { type GiveEntry, StepGives } from "./step-gives";
+import { type ProfileData, StepProfile } from "./step-profile";
+import { StepReview } from "./step-review";
 
 export interface AISuggestion {
   description: string;
@@ -31,6 +31,8 @@ const defaultProfile: ProfileData = {
   fullName: "",
   occupation: "",
   personalLink: "",
+  oneLiner: "",
+  phone: "",
   photoFile: null,
   photoPreview: null,
 };
@@ -278,6 +280,8 @@ export function OnboardingFlow({
         fullName: profile.fullName,
         occupation: profile.occupation,
         personalLink: profile.personalLink,
+        oneLiner: profile.oneLiner,
+        phone: profile.phone,
       }),
     );
     formData.append("dreams", JSON.stringify(dreams));
@@ -321,6 +325,8 @@ export function OnboardingFlow({
         fullName: payload.profile.fullName,
         occupation: payload.profile.occupation,
         personalLink: payload.profile.personalLink,
+        oneLiner: payload.profile.oneLiner,
+        phone: payload.profile.phone,
         existingPhotoUrl: payload.profile.existingPhotoUrl,
       }),
     );
@@ -408,6 +414,8 @@ export function OnboardingFlow({
             fullName: priorCheck.profile.fullName || attendeeName,
             occupation: priorCheck.profile.occupation,
             personalLink: priorCheck.profile.personalLink,
+            oneLiner: priorCheck.profile.oneLiner ?? "",
+            phone: priorCheck.profile.phone ?? "",
           });
           setDreams(
             priorCheck.dreams.map((d) => ({
@@ -446,6 +454,8 @@ export function OnboardingFlow({
   if (step === 2) {
     return (
       <StepDreams
+        eventId={eventId}
+        token={token}
         dreams={dreams}
         onAddDream={handleAddDream}
         onRemoveDream={handleRemoveDream}
@@ -462,6 +472,8 @@ export function OnboardingFlow({
   if (step === 3) {
     return (
       <StepGives
+        eventId={eventId}
+        token={token}
         gives={gives}
         inspirationDreams={inspirationDreams}
         isLoadingInspirationDreams={isLoadingInspirationDreams}

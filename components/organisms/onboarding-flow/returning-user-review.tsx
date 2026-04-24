@@ -1,23 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
-
-import { Button } from "@/components/atoms/button/button";
-import { DREAM_GIVE_CATEGORIES, OCCUPATION_OPTIONS } from "@/lib/constants";
+import { useRef, useState } from "react";
 import type {
   PriorDream,
   PriorGive,
 } from "@/app/api/onboarding/[eventId]/prior-profile/route";
+import { Button } from "@/components/atoms/button/button";
+import { SearchableSelect } from "@/components/atoms/searchable-select/searchable-select";
+import { DREAM_GIVE_CATEGORIES, OCCUPATION_OPTIONS } from "@/lib/constants";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const ONE_LINER_MAX = 160;
 
 export interface ReviewSubmitPayload {
   profile: {
     fullName: string;
     occupation: string;
     personalLink: string;
+    oneLiner: string;
+    phone: string;
     photoFile: File | null;
     existingPhotoUrl: string | null;
   };
@@ -34,6 +37,8 @@ interface ReturningUserReviewProps {
     occupation: string;
     personalLink: string;
     photoUrl: string | null;
+    oneLiner: string | null;
+    phone: string | null;
   };
   initialDreams: PriorDream[];
   initialGives: PriorGive[];
@@ -61,6 +66,8 @@ export function ReturningUserReview({
   const [fullName, setFullName] = useState(initialProfile.fullName);
   const [occupation, setOccupation] = useState(initialProfile.occupation);
   const [personalLink, setPersonalLink] = useState(initialProfile.personalLink);
+  const [oneLiner, setOneLiner] = useState(initialProfile.oneLiner ?? "");
+  const [phone, setPhone] = useState(initialProfile.phone ?? "");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(
@@ -130,6 +137,8 @@ export function ReturningUserReview({
         fullName: fullName.trim(),
         occupation,
         personalLink: personalLink.trim(),
+        oneLiner: oneLiner.trim().slice(0, ONE_LINER_MAX),
+        phone: phone.trim().slice(0, 40),
         photoFile,
         existingPhotoUrl,
       },
@@ -146,7 +155,7 @@ export function ReturningUserReview({
           <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
             Welcome back
           </p>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-2">
             Is this still accurate?
           </h1>
           <p className="text-sm text-muted-foreground max-w-xl mx-auto">
@@ -239,18 +248,13 @@ export function ReturningUserReview({
                 <label className="text-sm font-medium text-foreground">
                   Occupation
                 </label>
-                <select
+                <SearchableSelect
+                  options={OCCUPATION_OPTIONS}
                   value={occupation}
-                  onChange={(e) => setOccupation(e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="">Select…</option>
-                  {OCCUPATION_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setOccupation}
+                  placeholder="Select your occupation"
+                  searchPlaceholder="Search occupations…"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -267,6 +271,52 @@ export function ReturningUserReview({
                 <p className="text-xs text-muted-foreground mt-1">
                   Optional — LinkedIn, website, or any public profile.
                 </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Phone
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 415 555 0100"
+                  maxLength={40}
+                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Optional — only revealed to people you match with.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  One-liner
+                </label>
+                <textarea
+                  value={oneLiner}
+                  onChange={(e) => setOneLiner(e.target.value)}
+                  placeholder="A short personal statement or quote that sums you up."
+                  rows={2}
+                  maxLength={ONE_LINER_MAX}
+                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+                />
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Optional — a quick line about who you are.
+                  </p>
+                  <span
+                    className={[
+                      "text-[11px]",
+                      oneLiner.length > ONE_LINER_MAX
+                        ? "text-destructive"
+                        : "text-muted-foreground",
+                    ].join(" ")}
+                  >
+                    {oneLiner.length}/{ONE_LINER_MAX}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendDashboardEmail } from "@/lib/email/send-dashboard";
 import { activityLogService } from "@/lib/services";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
-import { sendDashboardEmail } from "@/lib/email/send-dashboard";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee, DbAttendeeProfile } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
@@ -44,6 +43,8 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     fullName: string;
     occupation: string;
     personalLink: string;
+    oneLiner?: string | null;
+    phone?: string | null;
     existingPhotoUrl?: string | null;
   };
   let dreams: { description: string; category: string; tags: string[] }[];
@@ -146,6 +147,8 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
 
   // ── 4. Insert attendee_profiles ────────────────────────────────────────────
+  const oneLiner = profile.oneLiner?.trim() ?? "";
+  const phone = profile.phone?.trim().slice(0, 40) ?? "";
   const { error: profileError } = await supabase
     .from("attendee_profiles")
     .insert({
@@ -155,6 +158,8 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       occupation: profile.occupation,
       photo_url: photoUrl,
       personal_link: profile.personalLink || null,
+      one_liner: oneLiner.slice(0, 160) || null,
+      phone: phone || null,
     })
     .select()
     .single<DbAttendeeProfile>();

@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbMatchSuggestion } from "@/types/database";
 import {
-  toMatchSuggestion,
+  type CreateMatchSuggestionInput,
   type MatchSuggestion,
   type SuggestionStatus,
-  type CreateMatchSuggestionInput,
+  toMatchSuggestion,
 } from "@/types/entities";
 
 import type { ServiceResult } from "./users.service";
@@ -106,6 +106,9 @@ export const matchSuggestionsService = {
       attendeeAId: string;
       attendeeBId: string;
       reasoning?: string | null;
+      confidence?: number | null;
+      giveDescription?: string | null;
+      dreamDescription?: string | null;
     }>,
   ): Promise<ServiceResult<MatchSuggestion[]>> {
     if (rows.length === 0) return { data: [], error: null };
@@ -118,6 +121,9 @@ export const matchSuggestionsService = {
           attendee_a_id: r.attendeeAId,
           attendee_b_id: r.attendeeBId,
           reasoning: r.reasoning ?? null,
+          confidence: r.confidence ?? null,
+          give_description: r.giveDescription ?? null,
+          dream_description: r.dreamDescription ?? null,
           status: "pending_review" as const,
         })),
       )

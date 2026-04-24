@@ -1,7 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
 import { activityLogService, attendeesService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS, type AttendeeProfile } from "@/types/entities";
@@ -34,6 +33,8 @@ export async function PATCH(
   const fullName = formData.get("fullName") as string | null;
   const occupation = formData.get("occupation") as string | null;
   const personalLinkRaw = formData.get("personalLink") as string | null;
+  const oneLinerRaw = formData.get("oneLiner") as string | null;
+  const phoneRaw = formData.get("phone") as string | null;
   const photo = formData.get("photo") as File | null;
 
   if (!token || !fullName || !occupation) {
@@ -49,7 +50,11 @@ export async function PATCH(
 
   if (fullName.trim().length < 2) {
     return NextResponse.json(
-      { data: null, success: false, message: "Full name must be at least 2 characters." },
+      {
+        data: null,
+        success: false,
+        message: "Full name must be at least 2 characters.",
+      },
       { status: 400 },
     );
   }
@@ -61,6 +66,30 @@ export async function PATCH(
         data: null,
         success: false,
         message: "Personal link must start with https://",
+      },
+      { status: 400 },
+    );
+  }
+
+  const oneLiner = oneLinerRaw?.trim() ?? "";
+  if (oneLiner.length > 160) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "One-liner must be 160 characters or fewer.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const phone = phoneRaw?.trim() ?? "";
+  if (phone.length > 40) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Phone number seems too long. Please double-check.",
       },
       { status: 400 },
     );
@@ -97,7 +126,11 @@ export async function PATCH(
     }
     if (photo.size > MAX_PHOTO_SIZE) {
       return NextResponse.json(
-        { data: null, success: false, message: "Profile photo must be under 5 MB." },
+        {
+          data: null,
+          success: false,
+          message: "Profile photo must be under 5 MB.",
+        },
         { status: 400 },
       );
     }
@@ -133,6 +166,8 @@ export async function PATCH(
       full_name: fullName.trim(),
       occupation,
       personal_link: personalLink || null,
+      one_liner: oneLiner || null,
+      phone: phone || null,
       ...(photoUrl ? { photo_url: photoUrl } : {}),
     });
 

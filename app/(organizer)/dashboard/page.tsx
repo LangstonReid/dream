@@ -1,35 +1,47 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import {
-  Users,
   Calendar,
-  MapPin,
+  Check,
   ImageIcon,
+  MapPin,
   Plus,
   Search,
+  Share2,
   Trash2,
-  Check,
-  X,
   User,
-  Tag,
+  Users,
+  X,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { EventCategoryBadge } from "@/components/atoms/event-category-badge/event-category-badge";
 import { StatBadge } from "@/components/atoms/stat-badge/stat-badge";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { OrganizerActivityWidget } from "@/components/organisms/organizer-activity-widget/organizer-activity-widget";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
-  useEventsByOrganizer,
   useDeleteEvent,
+  useEventsByOrganizer,
   useOrganizerEventStats,
 } from "@/lib/hooks/use-events";
 import type { Event, EventStatus } from "@/types/entities";
+
+async function copyShareLink(eventId: string): Promise<void> {
+  const url = `${window.location.origin}/event/${eventId}/join`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Invite link copied to clipboard.");
+  } catch {
+    toast.error("Could not copy link. Please try again.");
+  }
+}
 
 const STATUS_VARIANT: Record<EventStatus, "default" | "success" | "danger"> = {
   draft: "default",
@@ -114,10 +126,7 @@ function EventCard({
               {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
             </Badge>
             {event.category && (
-              <span className="flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-black/5 text-muted-foreground border border-border/60">
-                <Tag size={9} className="shrink-0" />
-                {event.category}
-              </span>
+              <EventCategoryBadge category={event.category} withIcon />
             )}
           </div>
 
@@ -179,48 +188,63 @@ function EventCard({
           Manage →
         </Link>
 
-        {confirming ? (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Delete?</span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                setConfirming(false);
-              }}
-              disabled={isDeleting}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
-              title="Cancel"
-            >
-              <X size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-40"
-              title="Confirm delete"
-            >
-              {isDeleting ? (
-                <span className="text-xs">…</span>
-              ) : (
-                <Check size={14} />
-              )}
-            </button>
-          </div>
-        ) : (
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={(e) => {
               e.preventDefault();
-              setConfirming(true);
+              void copyShareLink(event.id);
             }}
-            className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-            title="Delete event"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 text-xs font-medium transition-colors"
+            title="Copy invite link"
           >
-            <Trash2 size={14} />
+            <Share2 size={13} />
+            Share
           </button>
-        )}
+
+          {confirming ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Delete?</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setConfirming(false);
+                }}
+                disabled={isDeleting}
+                className="p-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+                title="Cancel"
+              >
+                <X size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isDeleting}
+                className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-40"
+                title="Confirm delete"
+              >
+                {isDeleting ? (
+                  <span className="text-xs">…</span>
+                ) : (
+                  <Check size={14} />
+                )}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setConfirming(true);
+              }}
+              className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              title="Delete event"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -99,7 +99,8 @@ interface TemplateArgs {
 }
 
 // Template A — viewer is the Giver emailing the Receiver.
-// Anchors on the receiver's Dream.
+// Anchors on the receiver's Dream. Copy is verbatim from spec L3 — do not
+// edit without a matching spec change; the client has signed off on tone.
 function buildTemplateA({
   theirName,
   yourName,
@@ -107,21 +108,28 @@ function buildTemplateA({
   cleanedPhrase,
 }: TemplateArgs): { subject: string; body: string } {
   return {
-    subject: `About your Dream at ${eventName}`,
+    subject: "someone thought we should meet.",
     body: [
       `Hi ${theirName},`,
       "",
-      `We were matched through ${eventName}, and I saw you're looking for help with: ${cleanedPhrase}. That's something I can help with — I'd be happy to jump on a quick call or meet up.`,
+      `I'm ${yourName}, I was matched with you through ${eventName}. Apparently I might be able to help with something you're working on. You shared:`,
       "",
-      "Let me know what works for you.",
+      `"${cleanedPhrase}"`,
       "",
-      `— ${yourName}`,
+      "I can help! I'd love to see if there's a way I can be useful for your dream.",
+      "",
+      "No agenda, just thought it was worth a quick hello :)",
+      "",
+      "Would love to connect via call sometime this week or next, at a time that works for you.",
+      "",
+      "I hope something good comes from this,",
+      yourName,
     ].join("\n"),
   };
 }
 
 // Template B — viewer is the Receiver emailing the Giver.
-// Anchors on the giver's Give.
+// Anchors on the giver's Give. Copy is verbatim from spec L3.
 function buildTemplateB({
   theirName,
   yourName,
@@ -129,15 +137,22 @@ function buildTemplateB({
   cleanedPhrase,
 }: TemplateArgs): { subject: string; body: string } {
   return {
-    subject: `About your Give at ${eventName}`,
+    subject: "someone thought we should meet.",
     body: [
       `Hi ${theirName},`,
       "",
-      `We were matched through ${eventName}, and I saw you shared that you can offer: ${cleanedPhrase}. That's exactly what I've been looking for — I'd love to grab a quick call or meet up if you're open to it.`,
+      `I'm ${yourName}, I was matched with you through ${eventName}. I think you might be exactly the kind of person I've been hoping to meet.`,
       "",
-      "Let me know what works for you.",
+      "You shared that you can offer:",
       "",
-      `— ${yourName}`,
+      `"${cleanedPhrase}"`,
+      "",
+      "...and from what I understand you're open to helping me get closer to this dream.",
+      "",
+      "I'd love to connect via a quick call sometime this week or next. Totally open to whatever times work for you :)",
+      "",
+      "I hope something good comes from this,",
+      yourName,
     ].join("\n"),
   };
 }
@@ -240,7 +255,8 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: "Unfortunately this email cannot be generated right now.",
+        message:
+          "Email could not be generated — this match is missing submission data",
       },
       { status: 422 },
     );
@@ -302,7 +318,8 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: "Unfortunately this email cannot be generated right now.",
+        message:
+          "Email could not be generated — this match is missing submission data",
       },
       { status: 422 },
     );

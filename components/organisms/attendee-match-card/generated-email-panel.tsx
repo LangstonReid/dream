@@ -70,7 +70,8 @@ async function generate(
   } catch {
     return {
       data: null,
-      message: "Unfortunately this email cannot be generated right now.",
+      message:
+        "Email could not be generated — this match is missing submission data",
     };
   }
 }
@@ -159,7 +160,8 @@ export function GeneratedEmailPanel({
     setGenerating(false);
     if (!data) {
       setError(
-        message ?? "Unfortunately this email cannot be generated right now.",
+        message ??
+          "Email could not be generated — this match is missing submission data",
       );
       return;
     }
@@ -246,7 +248,7 @@ export function GeneratedEmailPanel({
       >
         <span className="inline-flex items-center gap-2">
           <Mail size={14} className="text-primary" />
-          Email ready. Tap to expand.
+          Email draft ready — tap to expand
         </span>
         <ChevronDown size={14} className="text-muted-foreground" />
       </button>

@@ -7,7 +7,7 @@ import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface RouteParams {
-  params: Promise<{ id: string }>;
+  params: Promise<{ eventId: string }>;
 }
 
 interface Body {
@@ -42,7 +42,7 @@ export async function POST(
   request: NextRequest,
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<PublicJoinResult>>> {
-  const { id: eventId } = await params;
+  const { eventId } = await params;
 
   let body: Body;
   try {

@@ -2,6 +2,8 @@ import { format } from "date-fns";
 import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/atoms/badge";
+import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
+import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import {
   AttendeeMatchesList,
   type AttendeeMatchView,
@@ -27,6 +29,7 @@ interface DbEventFull {
   description: string | null;
   category: string | null;
   cover_image_url: string | null;
+  logo_url: string | null;
   event_date: string | null;
   location: string | null;
   host_name: string | null;
@@ -68,7 +71,7 @@ export default async function AttendeeDashboardPage({
       admin
         .from("events")
         .select(
-          "name, description, category, cover_image_url, event_date, location, host_name, accent_color, attendee_cap",
+          "name, description, category, cover_image_url, logo_url, event_date, location, host_name, accent_color, attendee_cap",
         )
         .eq("id", eventId)
         .single<DbEventFull>(),
@@ -177,7 +180,15 @@ export default async function AttendeeDashboardPage({
   });
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8]">
+    <WhitelabelScope
+      accentColor={event?.accent_color}
+      className="min-h-screen bg-[#f7f7f8]"
+    >
+      <WhitelabelHeader
+        logoUrl={event?.logo_url}
+        eventName={event?.name}
+        className="bg-white border-b border-border/60"
+      />
       {/* ── Event Hero ──────────────────────────────────────────── */}
       <div className="relative">
         {event?.cover_image_url ? (
@@ -335,6 +346,6 @@ export default async function AttendeeDashboardPage({
         {/* Footer spacer */}
         <div className="h-6" />
       </div>
-    </div>
+    </WhitelabelScope>
   );
 }

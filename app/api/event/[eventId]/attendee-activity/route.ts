@@ -17,6 +17,7 @@ const ALLOWED_ACTIONS = new Set<string>([
   ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED,
   ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
   ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
+  ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
 ]);
 
 // Actions that should be recorded at most once per attendee (or per
@@ -25,6 +26,14 @@ const ALLOWED_ACTIONS = new Set<string>([
 const DEDUPED_ACTIONS = new Set<string>([
   ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED,
   ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
+  ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
+]);
+
+// Actions whose dedup key includes the matchId from metadata — the same
+// attendee can log the action once per match but never twice for the same pair.
+const PER_MATCH_DEDUPED_ACTIONS = new Set<string>([
+  ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
+  ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
 ]);
 
 interface Body {
@@ -95,10 +104,7 @@ export async function POST(
       .eq("action", body.action)
       .limit(1);
 
-    if (
-      body.action === ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED &&
-      body.matchId
-    ) {
+    if (PER_MATCH_DEDUPED_ACTIONS.has(body.action) && body.matchId) {
       priorQuery = priorQuery.contains("metadata", { matchId: body.matchId });
     }
 

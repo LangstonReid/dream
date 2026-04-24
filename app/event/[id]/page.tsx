@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
+import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
+import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
 import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
@@ -61,12 +63,17 @@ export default async function EventJoinPage({
     );
   }
 
-  // Fetch event name + status
+  // Fetch event name + status (+ branding bits)
   const { data: event } = await supabase
     .from("events")
-    .select("name, status")
+    .select("name, status, logo_url, accent_color")
     .eq("id", eventId)
-    .single<{ name: string; status: string }>();
+    .single<{
+      name: string;
+      status: string;
+      logo_url: string | null;
+      accent_color: string | null;
+    }>();
 
   if (event?.status !== "active") {
     return (
@@ -75,11 +82,16 @@ export default async function EventJoinPage({
   }
 
   return (
-    <>
+    <WhitelabelScope accentColor={event.accent_color}>
       <AttendeeActivityTracker
         eventId={eventId}
         token={token}
         action={ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED}
+      />
+      <WhitelabelHeader
+        logoUrl={event.logo_url}
+        eventName={event.name}
+        className="bg-background border-b border-border/60"
       />
       <OnboardingFlow
         attendeeId={attendee.id}
@@ -89,7 +101,7 @@ export default async function EventJoinPage({
         attendeeEmail={attendee.email}
         eventName={event?.name ?? "this event"}
       />
-    </>
+    </WhitelabelScope>
   );
 }
 

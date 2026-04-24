@@ -1,5 +1,146 @@
 # Release Notes — Dream
 
+## Version 1.3.0 — April 23, 2026
+
+### Overview
+
+This release is the second round of client revisions. The theme is "make every surface feel like a product, not a dashboard": the organizer's match panel is now a proper two-tab workspace, the super admin can drop into any event's match panel from a single grid view, the attendee's match card leads with a human-written sentence explaining why the match exists, and a new Generate Email feature collapses the five-step copy-paste ritual into one tap. Underneath, match delivery timing is now configurable per event, AI language has been scrubbed from every user-visible string, and every freeform Dream/Give submission passes through a silent auto-correct before it commits.
+
+---
+
+### New Features
+
+#### Organizer Match Panel — Two-Tab Redesign
+- **Tab 1: Generate Matches** — default landing tab. Renders a clean centered orange **Find Matches** CTA with no suggestion cards. Tapping runs the AI matcher; the view populates with cards showing the giver's name, the receiver's name, the full untruncated Give, the full untruncated Dream, and a likelihood percentage (0–100). Each card has **Accept** and **Deny** actions. A search bar only appears after generation runs.
+- **Tab 2: Past Matches** — spreadsheet table with columns for **Match Date**, **Status** (Pending / Completed / Declined), **Giver**, **Receiver**, and a per-row **Re-notify** button on pending rows. Search bar is always visible.
+- Accept now **auto-sends the match-notification email** (honoring the event's delivery-timing setting — see below) and transitions the match to `notified`. Failures get logged through the existing orchestrator so organizers can resend from Past Matches without blocking the approval.
+- Deny permanently blacklists a pair — the pair will never resurface in future AI suggestions. Dedup is bidirectional against every non-deleted match, every previously-approved suggestion, and every previously-rejected suggestion.
+- The top-right orange CTA is now **Manual Match only**. The AI-suggestion modal is gone; everything lives inline in Tab 1.
+- Match-suggestion rows now persist the AI confidence score plus the exact Give/Dream text the model considered, so percentages and untruncated text survive page refreshes.
+- Super admins viewing a per-event match panel see the same redesign via the organizer route.
+
+#### Super Admin — Search, Filters, and Event-Cards Matches
+- **Events page**: real-time search over event name, organizer name, and organizer email. Status filter dropdown with live counts. Sortable columns (Event, Attendees, Date Created, Last Activity). New columns **Date Created** and **Last Activity** (latest `activity_log` row for the event, falling back to event creation time).
+- **Attendees page**: search by name or email. Event filter dropdown (auto-populated from events with attendees). Sortable columns. New columns **Date Joined** and **Last Activity**.
+- **Matches page — complete redesign.** The flat cross-tenant table is gone. Default view is a grid of event cards showing event name, organizer, attendee count, Date Created, and Last Activity. A search bar filters cards in real time. No orange CTA on the default grid per spec.
+- Tapping an event card opens a **large overlay** (`max-w-5xl`) containing the **full organizer Match Panel** — both tabs, AI generation, Accept/Deny, Past Matches table, re-notify, and the manual-match CTA. Super admins now work on behalf of any organizer without leaving the Matches surface.
+- The match-panel content is extracted into a new reusable `MatchPanelView` organism so the organizer page and the super admin overlay share exactly one implementation. React Query cache is shared between both surfaces.
+
+#### Activity Page — Repurposed as User Activity Feed
+- The per-event Activity page is no longer a mixed organizer/attendee timeline. It's now a read-only surveillance feed showing only what **attendees** are doing.
+- Renders each entry as a plain-language sentence with a relative-time subtitle below. Examples: "Jane Smith completed onboarding", "Jane Smith clicked their invite link", "Jane Smith copied a match's contact email".
+- Three new `ACTIVITY_ACTIONS` are captured:
+  - `ATTENDEE_INVITE_CLICKED` — fired on the onboarding landing page via a token-authed log endpoint (deduped to once per attendee lifetime)
+  - `ATTENDEE_MATCH_OPENED` — fired on match-card mount, deduped per (attendee, match)
+  - `ATTENDEE_CONTACT_COPIED` — fired inside `copyEmail()` on the unlocked match card
+- A new `POST /api/event/[eventId]/attendee-activity` endpoint token-authenticates the attendee and server-side-dedupes these events. Action allowlist rejects any attempt to spoof arbitrary log strings from the client.
+- The feed heading is now "User Activity Feed" (previously "Activity Feed"). Filter dropdown removed — the feed is curated by action type on the server side.
+- Organizer-side match lifecycle events (MATCH_CREATED, MATCH_NOTIFIED, SUGGESTION_REJECTED, etc.) are still logged but are intentionally hidden from this page — match activity lives in the Past Matches tab (spec A1/B1).
+
+#### Organizer Event Overview & Dashboard
+- **Event type pill restyled.** No more backend-looking `FOUNDER_DINNER` text. A new `EventCategoryBadge` atom converts stored values to readable labels ("Founder Dinner", "Hacker House", "Accelerator Demo Day") and applies a distinct soft-pastel accent per category (purple, indigo, pink, emerald, etc.). Values not in the curated map get a deterministic hash-based fallback palette so nothing ever regresses to gray.
+- **Share button** on every event widget on the organizer overview grid, and a prominent orange **Share Invite Link** CTA in the top-right of the per-event dashboard header. Copies a public invite URL to clipboard with a toast confirmation.
+- **Public self-join flow.** The shared link goes to a new `/event/[id]/join` landing page where the visitor enters their name and email, gets an `event_attendees` row created (with token rotation for returning emails), and is redirected straight into the existing onboarding flow. Only active events accept self-joins; attendee caps are enforced server-side. Self-joins surface in the User Activity Feed.
+- **Paid / Unpaid tag removed** from the per-event dashboard — both the header pill and the sidebar row. The organizer already knows their payment status; the visual indicator was noise.
+- **Event Recap block** added to the per-event dashboard stats. Four always-on success metrics: **Dreams Submitted**, **Gives Offered**, **Connections Made** (accepted-or-unlocked matches), **Contacts Unlocked** (count of `attendee.contact_copied` rows in `activity_log`). The existing Operational metrics (Invites Sent, Matches Created, Contact Reveals, Acceptances) remain below.
+
+#### Create Event Form — New Questions & Preview Fixes
+- New question **"When should matches be delivered?"** with two options: Before / During (immediate send) or After the event (hold until `event_date` passes). **Drives actual send behavior** — see the cron item below. Defaults to Before / During. Editable later from the Edit Event modal.
+- New question **"When do you want matches to be made?"** with four options: Before / During / After / Anytime. **Data collection only** per spec — stored for internal analytics on `events.match_timing_preference` and never surfaced anywhere attendee-facing, in matching logic, or in email triggers. Distinct from the delivery-timing setting above.
+- **Live Preview panel text fixes**: the green status pill now reads **Attendee View** (was "Live Preview"). The duplicate grey "attendee view" label with the Eye icon in the top-right of the preview has been removed entirely.
+
+#### Attendee Profile — New Field + Searchable Occupation
+- **One-liner field** — a short personal statement (≤160 chars, enforced client and server). Displayed on the attendee's event-page profile widget as an italic quote with a small quote icon, directly below the existing profile info. Editable via the Edit Profile modal, collected in onboarding step 1, and reflected in the returning-user review screen. Optional.
+- **Occupation is now a searchable dropdown.** New `SearchableSelect` atom supports click-to-open, live filter, ↑/↓/Enter/Esc keyboard navigation, and click-outside-to-close. `FormFieldSearchableSelect` wrapper slots into existing `react-hook-form` flows via `Controller`.
+- `OCCUPATION_OPTIONS` replaced with the client-supplied 12-item list: Founder / Co-founder, Startup Operator (COO, Chief of Staff), Product & Design, Engineer / Developer, Investor (Angel / VC), Advisor / Mentor, Sales & Growth / GTM, Marketing & Brand, Student, Event Organizer, Content Creator / Social Media, Other.
+- Legacy occupation values still stored on existing attendee rows (`founder`, `engineer`, etc.) render readably via the profile card's label lookup — they just aren't offered in the new dropdown. Existing attendees are prompted to the new list only when they next edit their profile.
+
+#### Attendee Match Cards — New Header, Match Reason, Generate Email
+- **Header redesigned** (unlocked state). Small circular avatar (`w-10 h-10 rounded-full`) left-aligned, full name on the same line. Occupation and email moved into a block below. Header feels lighter and more personal.
+- **Match reason sentence** — every match card (both `notified` and `unlocked` states) renders a single AI-generated, human-tone sentence explaining why the match exists, with viewer-specific framing:
+  - Attendee is the giver → *"You can help them land their first 10 enterprise customers."*
+  - Attendee is the receiver → *"They can help you hire early — eight years running talent at two YC startups."*
+  - Reads like editorial copy. The system prompt explicitly bans *match / pairing / synergy / complementary / optimal / fit / algorithm* and templated openers (*Because…*, *This match…*, *They both…*).
+  - Cached to `matches.why_sentence` on first fetch; every subsequent view is a single DB read.
+- **Generate Email feature.** A new primary CTA at the bottom of every unlocked match card.
+  - One tap → the system server-side-determines giver vs receiver from `match.direction`, runs the correct AI cleaning call (Template A cleans the receiver's Dream; Template B cleans the giver's Give), assembles the full template, persists subject + body to `matches.generated_email_subject` / `_body`, and renders the result inline at the bottom of the same card. No new page, no modal.
+  - The cleaning prompts are the client-supplied copy **verbatim** (I4). Max 60 tokens per call, enforced. Parallelizable when future templates add more dynamic fields.
+  - Expanded state has an **editable Subject** and **editable Body** with an independent one-tap **Copy** button next to each label. Clicking an unfocused field also triggers copy; once focused, further clicks stay in edit mode so typing works naturally.
+  - **Never regenerates.** Once persisted, the same subject + body is returned on every subsequent fetch — per spec, the first write wins.
+  - **Session-aware collapse.** Emails generated in the current session stay expanded until the user manually collapses. On the next page load, the default is always collapsed — the widget renders as *"Email ready. Tap to expand."* (exact spec wording).
+  - **Graceful degradation.** If the AI cleaning call fails, the raw submission text falls into the template so the user never sees an unfilled `[bracket]`. If Dream/Give text is missing entirely, the CTA surfaces the exact spec copy: *"Unfortunately this email cannot be generated right now."*
+
+#### AI Rephrase with Confirm Step
+- When an attendee adds a Dream or Give during onboarding, the text is posted to a new `/api/event/[eventId]/rephrase` endpoint (token-authed) before the entry commits to local state.
+- If the polished version differs meaningfully from the original, a small modal opens titled *"Does this sound right?"* with three buttons: **Edit mine** (returns to the textarea preloaded with the original), **Keep mine** (commits the original), **Use this** (commits the polished version). If the LLM returns no change, the modal silently self-commits — auto-correct is invisible when there's nothing to correct.
+- No AI-voice language anywhere. The modal copy frames it as tidying up a submission, never as an AI suggestion. Fallback on LLM failure returns the original text so submission is never blocked.
+
+#### Match Delivery Timing + Post-Event Cron
+- Each event now carries a `match_delivery_timing` setting (`before_during` or `after`). Organizers pick in Create Event and can change in Edit Event. Defaults to `before_during` (the previous immediate-send behavior).
+- On AI-suggestion accept, the auto-notify step is **gated** on this setting. With `before_during` the email sends immediately; with `after` the match stays `pending` and no email goes out until the cron flushes it.
+- New cron route `POST /api/cron/post-event-matches` (auth-gated by `CRON_SECRET`) scans events with `after` timing whose `event_date` has passed, flushes pending matches through the existing `orchestrateMatchEmail` + state-machine pipeline, transitions them to `notified`, and writes `MATCH_NOTIFIED` activity rows. Idempotent — the orchestrator dedupes on `(matchId, 'match_notification')`.
+- Attendee-facing UX is identical in both modes — the match card profile shows the same information regardless of timing.
+
+#### Outcome-First Copy, Round 2
+- The AI matchmaker reasoning prompt was rewritten with an explicit vocabulary blocklist (*algorithm, semantic, match, matching, pairing, suggest, recommend, likely, optimal, complementary, synergy, fit*) and templated openers blocklist (*Because, This match, They both, Since*). Good-vs-bad few-shot example included so the model writes "Priya mentors first-time founders on fundraising, which is exactly where Alex is stuck right now" instead of "This is a strong complementary match between a Giver and Receiver."
+- Same discipline applied to the match-reason sentence prompt (H2) and the Generate-Email cleaning prompts (I4).
+
+---
+
+### Migrations
+
+This release ships six SQL migrations. All are additive and use `ADD COLUMN IF NOT EXISTS` with safe defaults — every migration is safe to apply on a live table without downtime.
+
+| Order | Migration | Purpose |
+|---|---|---|
+| 1 | `20260422000026_add_confidence_and_text_to_match_suggestions.sql` | AI confidence percentage + stored give/dream text on `match_suggestions` |
+| 2 | `20260423000027_add_one_liner_to_attendee_profiles.sql` | Attendee one-liner field |
+| 3 | `20260423000028_add_match_delivery_timing_to_events.sql` | `before_during` / `after` send-gate column on `events` (defaults to `before_during`) |
+| 4 | `20260423000029_add_match_timing_preference_to_events.sql` | Analytics-only create-event survey question (nullable) |
+| 5 | `20260423000030_add_why_sentence_to_matches.sql` | Cached match-card reason sentence |
+| 6 | `20260423000031_add_generated_email_to_matches.sql` | Persisted Generate-Email subject + body |
+
+Apply in the order above. The application layer handles missing columns gracefully during the rollout window — all new reads coalesce to sensible defaults — but every feature requires its migration applied before it writes.
+
+---
+
+### New Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `CRON_SECRET` | required in production for both cron routes | Previously required for `/api/cron/match-reminders`; now also gates `/api/cron/post-event-matches`. Both routes refuse to run in production without it. |
+
+`OPENAI_API_KEY` remains required — it now powers match suggestions, match-reason sentences, Dream/Give rephrasing, and the Generate-Email cleaning calls.
+
+No other new environment variables.
+
+---
+
+### Schedule the New Cron
+
+Point your scheduler at:
+
+```
+POST /api/cron/post-event-matches
+Authorization: Bearer $CRON_SECRET
+```
+
+Hourly is a reasonable cadence. Only events with `match_delivery_timing = 'after'` whose `event_date` is in the past are touched, and the send orchestrator dedupes on `(matchId, 'match_notification')` — running more often is safe, just wasteful. The existing `/api/cron/match-reminders` schedule is unchanged.
+
+---
+
+### Technical Notes
+
+- **Shared `MatchPanelView` organism:** the match panel tab logic, AI suggestion flow, past-matches table, and manual-match modal were extracted into one reusable component keyed on `eventId`. The organizer page wraps it with a back link + title header; the super admin page wraps it in a `max-w-5xl` modal. React Query cache keys are shared, so data fetched on one surface is instant on the other.
+- **Attendee-authed activity endpoint:** the User Activity Feed's three new events (`invite_clicked`, `match_opened`, `contact_copied`) are logged from the client via a token-authenticated POST. An allowlist prevents clients from writing arbitrary action names, and server-side dedup (once per attendee for invite_clicked, once per `(attendee, matchId)` for match_opened, every time for contact_copied) means the client can fire liberally on mount without polluting the log.
+- **Cleaning prompt discipline:** the Generate-Email cleaning prompts are copy-pasted verbatim from the client spec with a comment warning not to rewrite them. The route runs `max_tokens: 60` per spec and strips stray wrapping quotes/trailing punctuation the model adds despite the rules.
+- **Session-aware email collapse:** the Generate-Email panel tracks `existedOnMountRef` so emails generated in the current session stay expanded until manually collapsed, while emails that already existed on mount default to collapsed. Manual collapse during a fresh session persists for the rest of that session — on the next page load the state resets to collapsed.
+- **AI failure fallback for email templates:** the cleaning call returns `null` on any exception; the route substitutes the raw submission text into the template so unfilled `[bracket]` placeholders never reach the UI. If required fields (name, event name, dream/give text) are missing entirely, the route returns 422 with the exact spec copy rather than a partial template.
+- **Event-cards grid uses the existing `/api/admin/events` endpoint** — extended in this release to include `lastActivity` computed from a batched `activity_log` query. No new endpoint required for the Matches grid.
+- **Match delivery timing is defensive:** the accept route reads `event.matchDeliveryTiming` directly from the hydrated event record and only calls the email orchestrator when the value is `before_during`. The cron is the single source of truth for `after` sends; idempotency means a misconfigured run won't double-fire.
+
+---
+
 ## Version 1.2.0 — April 15, 2026
 
 ### Overview

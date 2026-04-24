@@ -62,6 +62,10 @@ export interface Event {
   createdAt: string;
   hostName: string | null;
   coverImageUrl: string | null;
+  /** Optional custom logo URL (spec J1). Renders on attendee-facing pages in
+   *  place of the Dream wordmark when set. Organizer-facing surfaces always
+   *  show Dream branding regardless of this value. */
+  logoUrl: string | null;
   accentColor: string | null;
   eventDate: string | null;
   location: string | null;
@@ -205,6 +209,7 @@ export interface CreateEventInput {
   status?: EventStatus;
   hostName?: string;
   coverImageUrl?: string;
+  logoUrl?: string;
   accentColor?: string;
   eventDate?: string;
   location?: string;
@@ -220,6 +225,7 @@ export interface UpdateEventInput {
   status?: EventStatus;
   hostName?: string;
   coverImageUrl?: string;
+  logoUrl?: string | null;
   accentColor?: string;
   eventDate?: string;
   location?: string;
@@ -339,6 +345,7 @@ export const ACTIVITY_ACTIONS = {
   ATTENDEE_PROFILE_UPDATED: "attendee.profile_updated",
   ATTENDEE_MATCH_OPENED: "attendee.match_opened",
   ATTENDEE_CONTACT_COPIED: "attendee.contact_copied",
+  ATTENDEE_CONNECTED: "attendee.connected",
   MATCH_CREATED: "match.created",
   MATCH_AI_ACCEPTED: "match.ai_accepted",
   MATCH_NOTIFIED: "match.notified",
@@ -382,6 +389,7 @@ export const toEvent = (db: DbEvent): Event => ({
   createdAt: db.created_at,
   hostName: db.host_name ?? null,
   coverImageUrl: db.cover_image_url ?? null,
+  logoUrl: db.logo_url ?? null,
   accentColor: db.accent_color ?? null,
   eventDate: db.event_date ?? null,
   location: db.location ?? null,

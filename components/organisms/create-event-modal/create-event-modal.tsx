@@ -368,6 +368,13 @@ export function CreateEventModal({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // White-label logo (spec J1) — independent of cover image, optional.
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoPreview, setLogoPreview] = useState("");
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const { profile } = useAuth();
   const createEvent = useCreateEvent();
 
@@ -418,6 +425,38 @@ export function CreateEventModal({
     }
   };
 
+  const handleLogoUpload = async (file: File) => {
+    setLogoUploadError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setLogoUploadError("Logo must be under 2 MB.");
+      return;
+    }
+    setLogoUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const json = await res.json();
+      if (!json.success) {
+        setLogoUploadError(json.message ?? "Upload failed. Please try again.");
+      } else {
+        setLogoUrl(json.data.url);
+        setLogoPreview(URL.createObjectURL(file));
+      }
+    } catch {
+      setLogoUploadError("Upload failed. Please try again.");
+    } finally {
+      setLogoUploading(false);
+    }
+  };
+
+  const removeLogo = () => {
+    setLogoUrl("");
+    setLogoPreview("");
+    setLogoUploadError(null);
+    if (logoInputRef.current) logoInputRef.current.value = "";
+  };
+
   const onSubmitInfo = async (data: FormData) => {
     if (!profile) return;
     setServerError(null);
@@ -432,6 +471,7 @@ export function CreateEventModal({
         description: data.description,
         category: data.category,
         coverImageUrl: coverImageUrl || undefined,
+        logoUrl: logoUrl || undefined,
         accentColor: data.accentColor,
         eventDate: data.eventDate || undefined,
         location: data.location,
@@ -464,6 +504,9 @@ export function CreateEventModal({
       setCoverImageUrl("");
       setCoverPreview("");
       setUploadError(null);
+      setLogoUrl("");
+      setLogoPreview("");
+      setLogoUploadError(null);
     }, 300);
   };
 
@@ -653,6 +696,84 @@ export function CreateEventModal({
                 </div>
                 {uploadError && (
                   <p className="text-xs text-destructive mt-1">{uploadError}</p>
+                )}
+              </div>
+
+              {/* Row 5.5: White-label Logo (spec J1) */}
+              <div className="col-span-2 mb-3">
+                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  White-Label Logo{" "}
+                  <span className="normal-case font-normal text-muted-foreground/60">
+                    (optional)
+                  </span>
+                </label>
+                <p className="text-xs text-muted-foreground/70 mb-2">
+                  Replaces the Dream logo for attendees of this event.
+                  Transparent PNG recommended.
+                </p>
+                <div
+                  onClick={() => logoInputRef.current?.click()}
+                  className={[
+                    "flex items-center gap-3 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors",
+                    logoPreview
+                      ? "border-primary/30 bg-primary/[0.02]"
+                      : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+                  ].join(" ")}
+                >
+                  {logoPreview ? (
+                    <img
+                      src={logoPreview}
+                      alt="Logo preview"
+                      className="w-10 h-10 object-contain rounded-lg shrink-0 bg-white/50"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                      <ImageIcon
+                        size={14}
+                        className="text-muted-foreground/50"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-foreground">
+                      {logoUploading
+                        ? "Uploading…"
+                        : logoPreview
+                          ? "Click to replace"
+                          : "Click to upload"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      PNG, JPG, WEBP · max 2 MB
+                    </p>
+                  </div>
+                  {logoPreview && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeLogo();
+                      }}
+                      className="text-xs text-muted-foreground hover:text-destructive px-2 py-1 rounded"
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleLogoUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+                {logoUploadError && (
+                  <p className="text-xs text-destructive mt-1">
+                    {logoUploadError}
+                  </p>
                 )}
               </div>
 

@@ -81,6 +81,7 @@ export const eventsService = {
         status: input.status ?? "draft",
         host_name: input.hostName ?? null,
         cover_image_url: input.coverImageUrl ?? null,
+        logo_url: input.logoUrl ?? null,
         accent_color: input.accentColor ?? null,
         event_date: input.eventDate ?? null,
         location: input.location ?? null,
@@ -114,6 +115,9 @@ export const eventsService = {
         ...(input.hostName !== undefined && { host_name: input.hostName }),
         ...(input.coverImageUrl !== undefined && {
           cover_image_url: input.coverImageUrl,
+        }),
+        ...(input.logoUrl !== undefined && {
+          logo_url: input.logoUrl,
         }),
         ...(input.accentColor !== undefined && {
           accent_color: input.accentColor,

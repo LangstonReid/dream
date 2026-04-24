@@ -47,6 +47,7 @@ export interface DbEvent {
   created_at: string;
   host_name: string | null;
   cover_image_url: string | null;
+  logo_url: string | null;
   accent_color: string | null;
   event_date: string | null;
   location: string | null;

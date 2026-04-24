@@ -8,6 +8,7 @@ import {
   Mail,
   Sparkles,
   Star,
+  UserCheck,
   X as XIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -134,6 +135,12 @@ export function AttendeeMatchCard({
   const [whySentence, setWhySentence] = useState<string | null>(null);
   const [whyLoading, setWhyLoading] = useState(true);
 
+  // K1 + Section B: "I connected with them" tap. Ephemeral session confirmation
+  // — server dedupes per (attendee, match) so repeat taps across sessions don't
+  // double-count, but we don't bother fetching prior state on mount.
+  const [connected, setConnected] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+
   // Observational: log that the attendee opened this match. Server-side dedup
   // means this only inserts one row per (attendee, matchId) lifetime.
   useEffect(() => {
@@ -230,6 +237,24 @@ export function AttendeeMatchCard({
       setDraftCopied(true);
       setTimeout(() => setDraftCopied(false), 3000);
     });
+  }
+
+  async function handleMarkConnected() {
+    if (connected || connecting) return;
+    setConnecting(true);
+    try {
+      // The helper is fire-and-forget; we await a microtask so the optimistic
+      // state flip happens after the POST is queued.
+      logAttendeeActivity(
+        eventId,
+        token,
+        ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
+        matchId,
+      );
+      setConnected(true);
+    } finally {
+      setConnecting(false);
+    }
   }
 
   async function handleRespond(action: "accept" | "decline") {
@@ -560,6 +585,24 @@ export function AttendeeMatchCard({
           matchId={matchId}
           token={token}
         />
+
+        {/* "I connected with them" (spec K1 action + Section B feed) */}
+        {connected ? (
+          <div className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold">
+            <Check size={14} />
+            Connected
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleMarkConnected}
+            disabled={connecting}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <UserCheck size={14} />
+            I connected with them
+          </button>
+        )}
 
         {/* Safety message — always shown on unlocked */}
         <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">

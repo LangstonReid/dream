@@ -155,7 +155,7 @@ export function ReturningUserReview({
           <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
             Welcome back
           </p>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-2">
             Is this still accurate?
           </h1>
           <p className="text-sm text-muted-foreground max-w-xl mx-auto">

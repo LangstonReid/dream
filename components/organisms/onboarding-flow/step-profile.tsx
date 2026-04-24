@@ -144,7 +144,7 @@ export function StepProfile({
       <div className="max-w-3xl w-full">
         <StepIndicator currentStep={1} />
 
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-1">
           Personal Profile
         </h1>
         <p className="text-sm text-muted-foreground mb-8">

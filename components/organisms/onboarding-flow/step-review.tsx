@@ -109,7 +109,7 @@ export function StepReview({
       <div className="max-w-lg w-full">
         <StepIndicator currentStep={4} />
 
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">Review & Submit</h1>
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-1">Review & Submit</h1>
         <p className="text-sm text-muted-foreground mb-8">
           Take a look at what you've added. You can include tags on each entry to help describe it further.
         </p>

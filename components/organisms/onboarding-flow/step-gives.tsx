@@ -197,7 +197,7 @@ export function StepGives({
 
             <div className="flex items-center gap-2 mb-1">
               <Heart size={20} className="text-primary" />
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
                 Your Gives
               </h1>
             </div>

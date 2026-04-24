@@ -160,7 +160,7 @@ function InfoState({
         <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mx-auto mb-6">
           <span className="text-green-400 text-xl">✓</span>
         </div>
-        <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3">
+        <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-3">
           {title}
         </h1>
         <p className="text-muted-foreground text-sm leading-relaxed">

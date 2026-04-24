@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 interface StepCompleteProps {
   attendeeEmail: string;
@@ -17,28 +17,43 @@ export function StepComplete({
   giveCount,
   eventName,
 }: StepCompleteProps) {
+  // Read the event's accent color from the nearest ancestor so white-labeled
+  // events fire confetti in their own brand color instead of Dream orange
+  // (spec J). Falls back to Dream orange when no override is in effect.
+  const containerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    const accent =
+      (containerRef.current &&
+        getComputedStyle(containerRef.current)
+          .getPropertyValue("--primary")
+          .trim()) ||
+      "#f97316";
+
     confetti({
       particleCount: 130,
       spread: 80,
       origin: { y: 0.55 },
-      colors: ["#f97316", "#fb923c", "#fbbf24", "#1a1a1a", "#ffffff"],
+      colors: [accent, accent, "#fbbf24", "#1a1a1a", "#ffffff"],
     });
     setTimeout(() => {
       confetti({
         particleCount: 60,
         spread: 130,
         origin: { y: 0.5 },
-        colors: ["#f97316", "#fb923c", "#fbbf24"],
+        colors: [accent, "#fbbf24", "#ffffff"],
       });
     }, 350);
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden">
-      {/* Decorative blurs */}
+    <div
+      ref={containerRef}
+      className="min-h-screen bg-background flex items-center justify-center p-6 relative overflow-hidden"
+    >
+      {/* Decorative blurs — all CSS-var-backed so they tint with the event accent */}
       <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-56 h-56 bg-[#fb923c]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-56 h-56 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/2 right-1/3 w-40 h-40 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
 
       <div
@@ -53,7 +68,7 @@ export function StepComplete({
         </div>
 
         {/* Headline */}
-        <h1 className="text-5xl font-black tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-3 leading-tight">
+        <h1 className="text-5xl font-black tracking-tight bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-3 leading-tight">
           You're all set!
         </h1>
 

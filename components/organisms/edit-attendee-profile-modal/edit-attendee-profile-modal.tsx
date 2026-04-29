@@ -39,13 +39,6 @@ const schema = z.object({
       (v) => !v || v.length <= ONE_LINER_MAX,
       `Keep it under ${ONE_LINER_MAX} characters.`,
     ),
-  phone: z
-    .string()
-    .optional()
-    .refine(
-      (v) => !v || v.length <= 40,
-      "Phone number seems too long. Please double-check.",
-    ),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -100,7 +93,6 @@ export function EditAttendeeProfileModal({
       occupation: initialOccupation,
       personalLink: initialPersonalLink ?? "",
       oneLiner: initialOneLiner ?? "",
-      phone: initialPhone ?? "",
     },
   });
 
@@ -113,7 +105,6 @@ export function EditAttendeeProfileModal({
         occupation: initialOccupation,
         personalLink: initialPersonalLink ?? "",
         oneLiner: initialOneLiner ?? "",
-        phone: initialPhone ?? "",
       });
       setPhotoFile(null);
       setPhotoPreview(initialPhotoUrl);
@@ -127,7 +118,6 @@ export function EditAttendeeProfileModal({
     initialPersonalLink,
     initialPhotoUrl,
     initialOneLiner,
-    initialPhone,
     reset,
   ]);
 
@@ -170,7 +160,6 @@ export function EditAttendeeProfileModal({
     body.append("occupation", data.occupation);
     body.append("personalLink", data.personalLink ?? "");
     body.append("oneLiner", data.oneLiner ?? "");
-    body.append("phone", data.phone ?? "");
     if (photoFile) body.append("photo", photoFile);
 
     try {
@@ -276,13 +265,26 @@ export function EditAttendeeProfileModal({
           {...register("personalLink")}
         />
 
-        <FormField
-          label="Phone (optional)"
-          type="tel"
-          placeholder="+1 415 555 0100"
-          error={errors.phone?.message}
-          {...register("phone")}
-        />
+        {initialPhone && (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="locked-phone-display"
+              className="text-sm font-medium text-foreground"
+            >
+              Phone
+            </label>
+            <input
+              id="locked-phone-display"
+              type="tel"
+              value={initialPhone}
+              readOnly
+              className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+            />
+            <p className="text-[11px] text-muted-foreground/70">
+              Locked once set, just like your email.
+            </p>
+          </div>
+        )}
 
         <FormFieldTextarea
           label="One-liner"

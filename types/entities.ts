@@ -349,6 +349,8 @@ export const ACTIVITY_ACTIONS = {
   ATTENDEE_MATCH_OPENED: "attendee.match_opened",
   ATTENDEE_CONTACT_COPIED: "attendee.contact_copied",
   ATTENDEE_CONNECTED: "attendee.connected",
+  ATTENDEE_DREAM_DELETED: "attendee.dream_deleted",
+  ATTENDEE_GIVE_DELETED: "attendee.give_deleted",
   MATCH_CREATED: "match.created",
   MATCH_AI_ACCEPTED: "match.ai_accepted",
   MATCH_NOTIFIED: "match.notified",

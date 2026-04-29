@@ -2,7 +2,6 @@
 
 import {
   Check,
-  Copy,
   Gift,
   Lock,
   Mail,
@@ -118,14 +117,9 @@ export function AttendeeMatchCard({
 }: AttendeeMatchCardProps): React.ReactElement {
   const router = useRouter();
   const isGiver = role === "giver";
-  const isUnlocked = status === "unlocked";
 
   const [emailCopied, setEmailCopied] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [draftLoading, setDraftLoading] = useState(false);
-  const [draftError, setDraftError] = useState<string | null>(null);
-  const [draftCopied, setDraftCopied] = useState(false);
   const [responding, setResponding] = useState<"accept" | "decline" | null>(
     null,
   );
@@ -183,45 +177,6 @@ export function AttendeeMatchCard({
     };
   }, [eventId, matchId, token]);
 
-  // Only fetch the AI intro draft once the match is unlocked.
-  useEffect(() => {
-    if (!isUnlocked) return;
-    let cancelled = false;
-    setDraftLoading(true);
-    setDraftError(null);
-
-    fetch(`/api/event/${eventId}/ai-draft`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, matchId }),
-    })
-      .then((res) => res.json())
-      .then((json) => {
-        if (cancelled) return;
-        if (json.success && json.data?.draft) {
-          setDraft(json.data.draft);
-        } else {
-          setDraftError(
-            json.message ??
-              "No draft available right now. You can still reach out using the email address above.",
-          );
-        }
-      })
-      .catch(() => {
-        if (!cancelled)
-          setDraftError(
-            "No draft available right now. You can still reach out using the email address above.",
-          );
-      })
-      .finally(() => {
-        if (!cancelled) setDraftLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [matchId, eventId, token, isUnlocked]);
-
   function copyEmail() {
     navigator.clipboard.writeText(otherEmail).then(() => {
       setEmailCopied(true);
@@ -246,14 +201,6 @@ export function AttendeeMatchCard({
         ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
         matchId,
       );
-    });
-  }
-
-  function copyDraft() {
-    if (!draft) return;
-    navigator.clipboard.writeText(draft).then(() => {
-      setDraftCopied(true);
-      setTimeout(() => setDraftCopied(false), 3000);
     });
   }
 
@@ -486,7 +433,29 @@ export function AttendeeMatchCard({
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Matched person — H1: small circular avatar + name on one line */}
+        {/* Headline — what is being given/received (the actual Dream/Give text). */}
+        <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
+          {giveText && (
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
+                {isGiver ? "You're giving" : "They're giving"}
+              </p>
+              <p className="text-sm text-foreground leading-snug">{giveText}</p>
+            </div>
+          )}
+          {dreamText && (
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
+                {isGiver ? "Their dream" : "Your dream"}
+              </p>
+              <p className="text-sm text-foreground leading-snug">
+                {dreamText}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Matched person — name, occupation, email, phone */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-3">
             {otherPhotoUrl ? (
@@ -504,92 +473,42 @@ export function AttendeeMatchCard({
                 />
               </div>
             )}
-            <p className="font-bold text-foreground text-base leading-tight truncate">
-              {otherName}
-            </p>
+            <div className="min-w-0">
+              <p className="font-bold text-foreground text-base leading-tight truncate">
+                {otherName}
+              </p>
+              {otherOccupation && (
+                <p className="text-xs text-muted-foreground capitalize">
+                  {otherOccupation.replace(/_/g, " ")}
+                </p>
+              )}
+            </div>
           </div>
 
-          {/* H2: one-sentence reason, placed directly below avatar/name */}
-          <WhySentence sentence={whySentence} loading={whyLoading} />
-
-          <div className="space-y-1.5 pt-1">
-            {otherOccupation && (
-              <p className="text-xs text-muted-foreground capitalize">
-                {otherOccupation.replace(/_/g, " ")}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <a
+              href={`mailto:${otherEmail}`}
+              className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
+            >
+              <Mail size={11} className="shrink-0" />
+              {otherEmail}
+            </a>
+            {otherPhone && (
               <a
-                href={`mailto:${otherEmail}`}
+                href={`tel:${otherPhone.replace(/\s+/g, "")}`}
                 className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
               >
-                <Mail size={11} className="shrink-0" />
-                {otherEmail}
+                <Phone size={11} className="shrink-0" />
+                {otherPhone}
               </a>
-              {otherPhone && (
-                <a
-                  href={`tel:${otherPhone.replace(/\s+/g, "")}`}
-                  className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
-                >
-                  <Phone size={11} className="shrink-0" />
-                  {otherPhone}
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Suggested intro section */}
-        <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
-            Suggested Intro
-          </p>
-
-          {draftLoading ? (
-            <div className="space-y-2 animate-pulse">
-              <div className="h-3 bg-black/[0.07] rounded w-full" />
-              <div className="h-3 bg-black/[0.07] rounded w-5/6" />
-              <div className="h-3 bg-black/[0.07] rounded w-4/6" />
-              <div className="h-3 bg-black/[0.07] rounded w-3/6" />
-            </div>
-          ) : draftError ? (
-            <p className="text-xs text-muted-foreground/60 italic leading-relaxed">
-              {draftError}
-            </p>
-          ) : (
-            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-              {draft}
-            </p>
-          )}
-
-          <div className="pt-0.5 space-y-1.5">
-            <button
-              type="button"
-              onClick={copyDraft}
-              disabled={draftLoading || !!draftError || !draft}
-              className={[
-                "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors",
-                draftLoading || !!draftError || !draft
-                  ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
-                  : "border-border text-foreground hover:bg-black/5",
-              ].join(" ")}
-            >
-              {draftCopied ? (
-                <Check size={12} className="text-green-500" />
-              ) : (
-                <Copy size={12} />
-              )}
-              {draftCopied ? "Copied!" : "Copy Draft"}
-            </button>
-            {draftCopied && (
-              <p className="text-[11px] text-green-600 font-semibold">
-                Draft copied! Open your email app and paste to send.
-              </p>
             )}
           </div>
+
+          {/* Optional human-tone reason sentence */}
+          <WhySentence sentence={whySentence} loading={whyLoading} />
         </div>
 
-        {/* Generate Email (spec I) */}
+        {/* Generate Email — orange CTA gating the collapsible Suggested Intro panel */}
         <GeneratedEmailPanel
           eventId={eventId}
           matchId={matchId}

@@ -335,7 +335,12 @@ export default async function AttendeeDashboardPage({
         />
 
         {/* ── My Dreams & Gives (collapsible) ─────────────────────── */}
-        <MyDreamsAndGives dreams={dreams} gives={gives} />
+        <MyDreamsAndGives
+          dreams={dreams}
+          gives={gives}
+          eventId={eventId}
+          token={token}
+        />
 
         {/* ── Matches ────────────────────────────────────────────── */}
         <AttendeeMatchesList

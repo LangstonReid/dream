@@ -93,7 +93,7 @@ export function DashboardSidebar({
         ].join(" ")}
         title={collapsed ? item.label : undefined}
       >
-        <span className='shrink-0'>{item.icon}</span>
+        <span className="shrink-0">{item.icon}</span>
         {!collapsed && <span>{item.label}</span>}
       </Link>
     );
@@ -113,81 +113,78 @@ export function DashboardSidebar({
           collapsed ? "justify-center" : "",
         ].join(" ")}
       >
-        <span className='w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 text-primary'>
+        <span className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 text-primary">
           <Layers size={16} />
         </span>
         {!collapsed && (
-          <span className='text-lg font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
+          <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
             {brandName}
           </span>
         )}
       </div>
 
-      {/* ── Event Selector ────────────────────────────────────── */}
-      {!collapsed && (
-        <div className='flex items-center gap-1 pr-3 pt-3'>
-          <div className='flex-1 min-w-0'>
-            <EventSelector
-              events={events}
-              selectedEvent={selectedEvent}
-              onSelect={onSelectEvent}
-              loading={eventsLoading}
-            />
-          </div>
-          <button
-            type='button'
-            onClick={onCreateEvent}
-            title='Create new event'
-            className='shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all duration-200'
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      )}
-
       {/* ── Navigation ───────────────────────────────────────── */}
       <nav
-        className='flex-1 py-2 px-3 space-y-0.5 overflow-y-auto'
-        aria-label='Sidebar navigation'
+        className="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto"
+        aria-label="Sidebar navigation"
       >
-        {/* Top-level nav */}
+        {/* Top-level nav — Overview sits directly under the logo */}
         {TOP_NAV.map((item) => renderNavItem(item, true))}
 
-        {/* Event-scoped section */}
-        {!collapsed && selectedEvent && (
+        {/* Event-scoped section — selector lives under the Event subtitle */}
+        {!collapsed && (
           <>
-            <div className='pt-4 pb-1.5 px-3'>
-              <p className='text-[10px] font-semibold uppercase tracking-widest text-muted-foreground'>
+            <div className="pt-4 pb-1.5 px-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                 Event
               </p>
             </div>
-            {eventNavItems.map((item) => renderNavItem(item, true))}
+            <div className="flex items-center gap-1 pr-0 pb-1">
+              <div className="flex-1 min-w-0">
+                <EventSelector
+                  events={events}
+                  selectedEvent={selectedEvent}
+                  onSelect={onSelectEvent}
+                  loading={eventsLoading}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={onCreateEvent}
+                title="Create new event"
+                className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all duration-200"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+            {selectedEvent &&
+              eventNavItems.map((item) => renderNavItem(item, true))}
           </>
         )}
       </nav>
 
       {/* ── User pill ────────────────────────────────────────── */}
-      <div className='px-4 py-4 border-t border-border'>
+      <div className="px-4 py-4 border-t border-border">
         {collapsed ? (
-          <div className='flex justify-center'>
-            <Avatar email={user?.email} size='sm' />
+          <div className="flex justify-center">
+            <Avatar email={user?.email} size="sm" />
           </div>
         ) : (
           <>
-            <div className='flex items-center gap-3 mb-3'>
-              <Avatar email={user?.email} size='sm' />
-              <div className='flex-1 overflow-hidden'>
-                <p className='text-xs font-semibold text-foreground truncate'>
+            <div className="flex items-center gap-3 mb-3">
+              <Avatar email={user?.email} size="sm" />
+              <div className="flex-1 overflow-hidden">
+                <p className="text-xs font-semibold text-foreground truncate">
                   {user?.email}
                 </p>
-                <p className='text-[11px] text-muted-foreground'>Organizer</p>
+                <p className="text-[11px] text-muted-foreground">Organizer</p>
               </div>
             </div>
             <Button
-              variant='outline'
-              size='sm'
+              variant="outline"
+              size="sm"
               onClick={signOut}
-              className='w-full'
+              className="w-full"
             >
               Sign Out
             </Button>

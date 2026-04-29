@@ -39,11 +39,9 @@ const schema = z.object({
     ),
   phone: z
     .string()
-    .optional()
-    .refine(
-      (v) => !v || v.length <= 40,
-      "Phone number seems too long. Please double-check.",
-    ),
+    .min(1, "Required.")
+    .min(5, "Please enter a valid phone number.")
+    .max(40, "Phone number seems too long. Please double-check."),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -95,8 +93,9 @@ export function StepProfile({
 
   const fullName = watch("fullName");
   const occupation = watch("occupation");
+  const phone = watch("phone");
   const oneLinerValue = watch("oneLiner") ?? "";
-  const isNextEnabled = !!fullName?.trim() && !!occupation;
+  const isNextEnabled = !!fullName?.trim() && !!occupation && !!phone?.trim();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -262,7 +261,7 @@ export function StepProfile({
                     {...register("phone")}
                   />
                   <p className="text-xs text-muted-foreground mt-1.5">
-                    Optional — only revealed to people you match with.
+                    Required — only revealed to people you match with.
                   </p>
                 </div>
 

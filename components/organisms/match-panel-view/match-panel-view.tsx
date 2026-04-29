@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import { Button } from "@/components/atoms/button";
 import { CreateMatchModal } from "@/components/organisms/create-match-modal/create-match-modal";
+import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
 import {
   useAdminAttendees,
   useAdminMatches,
@@ -642,6 +643,7 @@ function PastMatchesTab({
 }): React.ReactElement {
   const [search, setSearch] = useState("");
   const [renotifyingId, setRenotifyingId] = useState<string | null>(null);
+  const [detailMatchId, setDetailMatchId] = useState<string | null>(null);
   const notify = useNotifyAdminMatch(eventId);
 
   const nameMap = useMemo(() => {
@@ -739,7 +741,15 @@ function PastMatchesTab({
                 rows.map((row) => (
                   <tr
                     key={row.id}
-                    className="hover:bg-black/[0.01] transition-colors"
+                    onClick={() => setDetailMatchId(row.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setDetailMatchId(row.id);
+                      }
+                    }}
+                    tabIndex={0}
+                    className="hover:bg-primary/[0.04] transition-colors cursor-pointer focus:outline-none focus:bg-primary/[0.04]"
                   >
                     <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
                       {formatDate(row.createdAt)}
@@ -753,7 +763,11 @@ function PastMatchesTab({
                     <td className="px-6 py-4 text-foreground">
                       {row.receiverName}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td
+                      className="px-6 py-4 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
                       {row.canRenotify ? (
                         <Button
                           variant="outline"
@@ -778,6 +792,13 @@ function PastMatchesTab({
           </table>
         </div>
       </div>
+
+      <MatchDetailModal
+        isOpen={detailMatchId !== null}
+        onClose={() => setDetailMatchId(null)}
+        eventId={eventId}
+        matchId={detailMatchId}
+      />
     </div>
   );
 }

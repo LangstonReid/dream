@@ -20,6 +20,8 @@ const ATTENDEE_ACTIONS = new Set<string>([
   "attendee.match_opened",
   "attendee.contact_copied",
   "attendee.connected",
+  "attendee.dream_deleted",
+  "attendee.give_deleted",
   "match.accepted",
   "match.declined",
 ]);
@@ -39,6 +41,10 @@ function phraseFor(action: string, actorName: string | null): string {
       return `${name} copied a match's contact email`;
     case "attendee.connected":
       return `${name} connected with their match`;
+    case "attendee.dream_deleted":
+      return `${name} removed one of their Dreams`;
+    case "attendee.give_deleted":
+      return `${name} removed one of their Gives`;
     case "match.accepted":
       return `${name} accepted a match`;
     case "match.declined":

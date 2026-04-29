@@ -91,6 +91,21 @@ export async function POST(
     );
   }
 
+  // Refuse to resend on stale matches whose underlying Dream or Give was
+  // deleted by the attendee. The cascade nulls the FK and we soft-delete the
+  // match — re-notifying would email the other side about a non-existent ask.
+  if (match.status === 'deleted') {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message:
+          'This match was removed because the attendee deleted the underlying Dream or Give. Re-notify is disabled.',
+      },
+      { status: 400 },
+    );
+  }
+
   const body = (await request.json().catch(() => ({}))) as ResendBody;
 
   // Determine which email type to resend. If the caller specified one, validate

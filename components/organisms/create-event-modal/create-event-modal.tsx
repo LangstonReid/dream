@@ -61,9 +61,6 @@ const createEventSchema = z.object({
   accentColor: z.string(),
   eventDate: z.string().optional(),
   matchDeliveryTiming: z.enum(["before_during", "after"]),
-  matchTimingPreference: z
-    .enum(["before", "during", "after", "anytime"])
-    .refine((v) => !!v, { message: "Please pick one." }),
   location: z
     .string()
     .min(1, { message: "Required." })
@@ -396,7 +393,6 @@ export function CreateEventModal({
       location: "",
       attendeeCap: "",
       matchDeliveryTiming: "before_during",
-      matchTimingPreference: "anytime",
     },
   });
 
@@ -478,7 +474,6 @@ export function CreateEventModal({
         attendeeCap: Number(data.attendeeCap),
         status: "draft",
         matchDeliveryTiming: data.matchDeliveryTiming,
-        matchTimingPreference: data.matchTimingPreference,
       });
       setCreatedEvent(event);
       setStep(3);
@@ -600,43 +595,6 @@ export function CreateEventModal({
                     register={register("matchDeliveryTiming")}
                   />
                 </div>
-              </div>
-
-              {/* Row 4.6: Match-timing preference (spec G1 — data only) */}
-              <div className="col-span-2 mb-5">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  When do you want matches to be made?
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(
-                    [
-                      { value: "before", label: "Before" },
-                      { value: "during", label: "During" },
-                      { value: "after", label: "After" },
-                      { value: "anytime", label: "Anytime" },
-                    ] as const
-                  ).map((opt) => (
-                    <label
-                      key={opt.value}
-                      className="relative flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]"
-                    >
-                      <input
-                        type="radio"
-                        value={opt.value}
-                        {...register("matchTimingPreference")}
-                        className="accent-primary"
-                      />
-                      <span className="text-sm font-medium text-foreground">
-                        {opt.label}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                {errors.matchTimingPreference?.message && (
-                  <p className="text-xs text-destructive mt-1.5">
-                    {errors.matchTimingPreference.message}
-                  </p>
-                )}
               </div>
 
               {/* Row 5: Cover Image (full width) */}

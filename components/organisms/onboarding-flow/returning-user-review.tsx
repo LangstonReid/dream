@@ -127,6 +127,10 @@ export function ReturningUserReview({
       setFormError("Personal link must start with https://");
       return;
     }
+    if (!phone.trim()) {
+      setFormError("Phone number is required.");
+      return;
+    }
     const validDreams = dreams.filter(
       (d) => d.description.trim() && d.category,
     );
@@ -283,10 +287,18 @@ export function ReturningUserReview({
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+1 415 555 0100"
                   maxLength={40}
-                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  readOnly={!!initialProfile.phone}
+                  className={[
+                    "w-full px-4 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30",
+                    initialProfile.phone
+                      ? "bg-black/5 border-black/10 text-muted-foreground cursor-not-allowed"
+                      : "bg-white border-border",
+                  ].join(" ")}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Optional — only revealed to people you match with.
+                  {initialProfile.phone
+                    ? "Locked once set, just like your email."
+                    : "Required — only revealed to people you match with."}
                 </p>
               </div>
 

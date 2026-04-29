@@ -1,5 +1,99 @@
 # Release Notes — Dream
 
+## Version 1.4.0 — April 25, 2026
+
+### Overview
+
+This release closes the remaining Milestone 3 gaps and layers a full white-label branding system on top of every attendee-facing surface. Organizers can now upload their own logo and pick an accent color that propagates through headers, buttons, badges, confetti, and gradients — the attendee experience visibly belongs to the event host, not to Dream. Match cards gain phone-number support (capture through onboarding, Copy Phone, click-to-call) plus a new "I connected with them" confirmation that feeds the organizer's User Activity Feed. And a new post-event summary email wraps every event with an automatic recap to the organizer once the event date has passed.
+
+---
+
+### New Features
+
+#### White-Label Event Branding (Section J)
+- Each event now carries a **custom logo URL** and a **custom accent color**. Both are optional; both are set in Create Event and editable in Edit Event.
+- New `WhitelabelHeader` atom renders the organizer's logo (or the Dream wordmark as fallback) on every attendee-facing page: the onboarding landing page, the dashboard, and the invalid-link / blocked-event states.
+- New `WhitelabelScope` atom wraps attendee surfaces and overrides the `--primary` and `--ring` CSS custom properties with the event's accent color. Every primary button, focus ring, badge, link, and blurred decorative circle picks up the override automatically — no component changes needed.
+- **Organizer-facing surfaces always show Dream branding** regardless of `logoUrl`/`accentColor`. The dashboard, admin, and super-admin routes are intentionally outside the scope.
+- Hardcoded orange gradients across six onboarding files (`step-profile`, `step-review`, `step-dreams`, `step-gives`, `step-complete`, `returning-user-review`) were removed so white-labeled events no longer flash Dream orange in a headline mid-wizard.
+- The success-screen confetti reads `--primary` from the live DOM at firing time via `getComputedStyle()`. White-labeled events fire confetti in the organizer's brand color; Dream-branded events fall back to the standard orange.
+- Logo upload accepts PNG/JPG/SVG; the existing Supabase Storage pipeline handles it. Removing the logo clears the field and falls back to the Dream wordmark.
+
+#### Phone Number Support on Attendee Profiles
+- New `phone` column on `attendee_profiles`. Captured during onboarding in the Profile step as an optional field, editable from the Edit Profile modal, and surfaced in the Returning User review screen alongside the other profile fields.
+- Every profile snapshot endpoint (`/api/onboarding/[eventId]/prior-profile`, `/api/event/[eventId]/attendee-profile`) now returns phone, so returning attendees carry their number across events.
+- **Unlocked match cards display phone as a clickable `tel:` link** next to the email address. Two new buttons in the card's K1 bottom action grid: **Copy Phone** (mirrors the existing Copy Email behavior — 2-second success flash, fires the `ATTENDEE_CONTACT_COPIED` activity log) and a responsive `sm:col-span-2` layout so Copy Phone renders only when the match actually has a number.
+- Attendee profile card on the event dashboard renders the phone in the same style as the personal link — small icon, tel-protocol anchor.
+
+#### "I Connected With Them" — Activity Feed Gap Closed (Section K1 + B)
+- New **"I connected with them"** action button in the unlocked match card's bottom action row. Taps silently log `ATTENDEE_CONNECTED` through the existing attendee-activity endpoint and flip the button to a disabled green "Connected ✓" pill for the rest of the session.
+- Server-side dedup scopes the action per `(attendee, matchId)` — repeat taps across sessions no-op silently, so the organizer's User Activity Feed never double-counts the same connection.
+- The route's dedup branch was refactored: `PER_MATCH_DEDUPED_ACTIONS` is now its own set (alongside the existing `DEDUPED_ACTIONS`), so `ATTENDEE_MATCH_OPENED` and `ATTENDEE_CONNECTED` share the "dedup by matchId from metadata" treatment cleanly instead of through an inline conditional.
+- New feed phrasing: **"{attendee name} connected with their match"**, added to `ATTENDEE_ACTIONS` on the User Activity Feed alongside the existing onboarding / invite / match lifecycle phrases.
+- Intentionally ephemeral UI: on page reload, the button resets to untapped. The spec treats this as an observational confirmation rather than persistent state; the server dedup is sufficient for the organizer's feed.
+
+#### Post-Event Summary Email (Section L / M3)
+- New cron route **`POST /api/cron/post-event-summaries`** sends every organizer a one-shot recap once their event's `event_date` has passed. Recap contents mirror the four **Event Recap** metrics on the organizer dashboard: Dreams Submitted, Gives Offered, Connections Made, Contacts Unlocked.
+- Dedup primitive: a successful send writes `email_log` with `email_type='post_event_summary'` and `event_id` set. Every subsequent cron run skips any event that already has a `sent` row. **Idempotent by design** — the cron can safely run hourly.
+- Authenticated with the existing `CRON_SECRET` Bearer header. Refuses to run in production if `CRON_SECRET` is unset (same pattern as `/api/cron/match-reminders` and `/api/cron/post-event-matches`).
+- New `EmailType` constant `post_event_summary` and a dedicated `lib/email/send-event-summary.ts` helper that assembles the metrics, renders the HTML, and logs success/failure through the standard pipeline.
+
+#### Email Generation Polish
+- The Generate-Email route (`/api/event/[eventId]/matches/[matchId]/generate-email`) got a prompt tune-up for subject-line concision and friendlier fallback error copy when Dream/Give text is missing or too short.
+- The inline `GeneratedEmailPanel` surfaces the updated error copy without breaking session-aware collapse behavior.
+
+---
+
+### Migrations
+
+Three additive SQL migrations, safe to apply on a live table without downtime:
+
+| Order | Migration | Purpose |
+|---|---|---|
+| 1 | `20260424000032_add_logo_url_to_events.sql` | Custom logo URL + accent color on `events` for white-label branding |
+| 2 | `20260424000033_add_phone_to_attendee_profiles.sql` | Optional phone number on `attendee_profiles` |
+| 3 | `20260424000034_add_event_id_to_email_log.sql` | `event_id` on `email_log` — powers per-event dedup for post-event summaries |
+
+Apply in order. Each uses `ADD COLUMN IF NOT EXISTS` with safe defaults; the application layer coalesces missing columns to `null` during the rollout window.
+
+---
+
+### New Environment Variables
+
+None. `CRON_SECRET` (already required in production since v1.1.0) now additionally gates the new post-event summaries cron, but no new variable is introduced.
+
+---
+
+### Schedule the New Cron
+
+Point your scheduler at:
+
+```
+POST /api/cron/post-event-summaries
+Authorization: Bearer $CRON_SECRET
+```
+
+Hourly is a reasonable cadence. Only events whose `event_date` is in the past and which do not yet have a `post_event_summary` `sent` row in `email_log` are touched. Running more often is safe — it just burns a few extra queries.
+
+Three crons are now active:
+- `POST /api/cron/match-reminders` — reminder emails for matches idle in `notified`
+- `POST /api/cron/post-event-matches` — flush deferred notifications for events with `after` delivery timing
+- `POST /api/cron/post-event-summaries` — one-shot recap email per event
+
+All three share the same `Authorization: Bearer $CRON_SECRET` scheme.
+
+---
+
+### Technical Notes
+
+- **CSS-var-driven white-labeling:** `WhitelabelScope` sets `--primary` and `--ring` on its root element via an inline style. Every child component that references `bg-primary`, `text-primary`, `border-primary`, `ring-primary`, etc. picks up the override through Tailwind's CSS-variable-backed tokens. Confetti reads the same variable at firing time via `getComputedStyle()`, so brand color propagates even through imperative calls that can't consume the React tree.
+- **Phone is optional everywhere:** onboarding validates format only when a value is present, the match card's Copy Phone button renders conditionally, and the returning-user prior-profile snapshot tolerates attendees who didn't supply a number on their last event.
+- **`ATTENDEE_CONNECTED` is observation-only:** the button does not mutate match state and does not block anything. A future ticket could add persistent UI ("you already told us you connected") by adding a GET probe on the endpoint, but the spec intentionally calls for a lightweight confirmation rather than a round-trippable match-accept analog.
+- **Event recap metrics are computed server-side:** `send-event-summary.ts` runs the same four count queries the dashboard already uses (dreams, gives, accepted-or-unlocked matches, `attendee.contact_copied` rows), so the email and the dashboard never disagree on the numbers.
+- **Dedup via `email_log.event_id`:** the new column is nullable (existing match-lifecycle rows don't have one). The post-event-summaries cron's `sent + event_id + email_type` filter is indexed through the existing `email_log` indexes; no new index was required.
+
+---
+
 ## Version 1.3.0 — April 23, 2026
 
 ### Overview

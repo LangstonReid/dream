@@ -648,8 +648,7 @@ export function AttendeeMatchCard({
                 otherPhone ? "sm:col-span-2" : "",
               ].join(" ")}
             >
-              <UserCheck size={14} />
-              I connected with them
+              <UserCheck size={14} />I connected with them
             </button>
           )}
         </div>

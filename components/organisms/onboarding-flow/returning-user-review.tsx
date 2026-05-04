@@ -1,18 +1,13 @@
 "use client";
 
-import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import type {
   PriorDream,
   PriorGive,
 } from "@/app/api/onboarding/[eventId]/prior-profile/route";
 import { Button } from "@/components/atoms/button/button";
-import { SearchableSelect } from "@/components/atoms/searchable-select/searchable-select";
-import { DREAM_GIVE_CATEGORIES, OCCUPATION_OPTIONS } from "@/lib/constants";
-
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
-const ONE_LINER_MAX = 160;
+import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 
 export interface ReviewSubmitPayload {
   profile: {
@@ -50,6 +45,24 @@ interface ReturningUserReviewProps {
 
 type DraftItem = PriorDream;
 
+function formatTimeAgo(isoDate: string): string {
+  const now = new Date();
+  const then = new Date(isoDate);
+  const diffMs = now.getTime() - then.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 1) return "Added today";
+  if (diffDays === 1) return "Added yesterday";
+  if (diffDays < 30) return `Added ${diffDays} days ago`;
+
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths === 1) return "Added 1 month ago";
+  if (diffMonths < 12) return `Added ${diffMonths} months ago`;
+
+  const diffYears = Math.floor(diffMonths / 12);
+  return diffYears === 1 ? "Added 1 year ago" : `Added ${diffYears} years ago`;
+}
+
 export function ReturningUserReview({
   attendeeEmail,
   eventName,
@@ -62,69 +75,16 @@ export function ReturningUserReview({
   isSubmitting,
   submitError,
 }: ReturningUserReviewProps) {
-  // Profile state
   const [fullName, setFullName] = useState(initialProfile.fullName);
-  const [occupation, setOccupation] = useState(initialProfile.occupation);
-  const [personalLink, setPersonalLink] = useState(initialProfile.personalLink);
-  const [oneLiner, setOneLiner] = useState(initialProfile.oneLiner ?? "");
   const [phone, setPhone] = useState(initialProfile.phone ?? "");
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(
-    initialProfile.photoUrl,
-  );
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [dreams, setDreams] = useState<DraftItem[]>(initialDreams);
   const [gives, setGives] = useState<DraftItem[]>(initialGives);
-
-  // Validation + submit gating
   const [formError, setFormError] = useState<string | null>(null);
-
-  const displayedPhoto = photoPreview ?? existingPhotoUrl;
-
-  function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPhotoError(null);
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      setPhotoError("Only JPG, PNG, and WEBP formats are supported.");
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_PHOTO_SIZE) {
-      setPhotoError("Profile photo must be under 5MB.");
-      e.target.value = "";
-      return;
-    }
-    setPhotoFile(file);
-    setExistingPhotoUrl(null);
-    const reader = new FileReader();
-    reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
-    reader.readAsDataURL(file);
-  }
-
-  function removePhoto() {
-    setPhotoFile(null);
-    setPhotoPreview(null);
-    setExistingPhotoUrl(null);
-    setPhotoError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }
 
   function handleSubmit() {
     setFormError(null);
     if (!fullName.trim()) {
       setFormError("Full name is required.");
-      return;
-    }
-    if (!occupation) {
-      setFormError("Occupation is required.");
-      return;
-    }
-    if (personalLink && !personalLink.startsWith("https://")) {
-      setFormError("Personal link must start with https://");
       return;
     }
     if (!phone.trim()) {
@@ -139,12 +99,13 @@ export function ReturningUserReview({
     onSubmit({
       profile: {
         fullName: fullName.trim(),
-        occupation,
-        personalLink: personalLink.trim(),
-        oneLiner: oneLiner.trim().slice(0, ONE_LINER_MAX),
+        // Pass through existing profile fields unchanged so they aren't nulled out
+        occupation: initialProfile.occupation,
+        personalLink: initialProfile.personalLink,
+        oneLiner: initialProfile.oneLiner ?? "",
         phone: phone.trim().slice(0, 40),
-        photoFile,
-        existingPhotoUrl,
+        photoFile: null,
+        existingPhotoUrl: initialProfile.photoUrl,
       },
       dreams: validDreams,
       gives: validGives,
@@ -153,183 +114,79 @@ export function ReturningUserReview({
 
   return (
     <div className="min-h-screen bg-background flex items-start justify-center py-12 px-6">
-      <div className="max-w-3xl w-full space-y-6">
+      <div className="max-w-2xl w-full space-y-6">
         {/* Header */}
         <div className="text-center">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
             Welcome back
           </p>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-2">
-            Is this still accurate?
+            Still accurate?
           </h1>
           <p className="text-sm text-muted-foreground max-w-xl mx-auto">
             We pulled your profile, Dreams, and Gives
             {priorEventName
               ? ` from ${priorEventName}`
               : " from your last event"}
-            . Update anything that&apos;s changed — maybe you&apos;ve raised,
-            found your cofounder, or have something new to offer — then join{" "}
+            . Update anything that&apos;s changed, then join{" "}
             <span className="font-medium text-foreground">{eventName}</span>.
           </p>
         </div>
 
-        {/* Profile card */}
+        {/* Profile card — simplified to name + contact only */}
         <section className="bg-white border border-border rounded-2xl p-6 sm:p-8">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-5">
             Your profile
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-6 items-start">
-            <div className="flex flex-col items-center gap-2">
+          <div className="space-y-4 max-w-sm">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Full Name
+              </label>
               <input
-                ref={fileInputRef}
-                type="file"
-                accept=".jpg,.jpeg,.png,.webp"
-                onChange={handlePhotoChange}
-                className="hidden"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Jane Smith"
+                className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
-              {displayedPhoto ? (
-                <div className="w-full aspect-square max-w-[160px] relative">
-                  <img
-                    src={displayedPhoto}
-                    alt="Profile"
-                    className="w-full h-full rounded-2xl object-cover border border-border"
-                  />
-                  <button
-                    type="button"
-                    onClick={removePhoto}
-                    className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/60 flex items-center justify-center text-white/70 hover:text-white transition-colors"
-                    aria-label="Remove photo"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full aspect-square max-w-[160px] flex flex-col items-center justify-center gap-3 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-black/5 flex items-center justify-center">
-                    <Upload size={18} />
-                  </div>
-                  <span className="text-xs">Upload photo</span>
-                </button>
-              )}
-              {photoError && (
-                <p className="text-xs text-destructive text-center">
-                  {photoError}
-                </p>
-              )}
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Jane Smith"
-                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Email
+              </label>
+              <input
+                type="email"
+                value={attendeeEmail}
+                readOnly
+                className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={attendeeEmail}
-                  readOnly
-                  className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Occupation
-                </label>
-                <SearchableSelect
-                  options={OCCUPATION_OPTIONS}
-                  value={occupation}
-                  onChange={setOccupation}
-                  placeholder="Select your occupation"
-                  searchPlaceholder="Search occupations…"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Personal Link
-                </label>
-                <input
-                  type="url"
-                  value={personalLink}
-                  onChange={(e) => setPersonalLink(e.target.value)}
-                  placeholder="https://linkedin.com/in/yourname"
-                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Optional — LinkedIn, website, or any public profile.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Phone
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+1 415 555 0100"
-                  maxLength={40}
-                  readOnly={!!initialProfile.phone}
-                  className={[
-                    "w-full px-4 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30",
-                    initialProfile.phone
-                      ? "bg-black/5 border-black/10 text-muted-foreground cursor-not-allowed"
-                      : "bg-white border-border",
-                  ].join(" ")}
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {initialProfile.phone
-                    ? "Locked once set, just like your email."
-                    : "Required — only revealed to people you match with."}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  One-liner
-                </label>
-                <textarea
-                  value={oneLiner}
-                  onChange={(e) => setOneLiner(e.target.value)}
-                  placeholder="A short personal statement or quote that sums you up."
-                  rows={2}
-                  maxLength={ONE_LINER_MAX}
-                  className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
-                />
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Optional — a quick line about who you are.
-                  </p>
-                  <span
-                    className={[
-                      "text-[11px]",
-                      oneLiner.length > ONE_LINER_MAX
-                        ? "text-destructive"
-                        : "text-muted-foreground",
-                    ].join(" ")}
-                  >
-                    {oneLiner.length}/{ONE_LINER_MAX}
-                  </span>
-                </div>
-              </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Phone
+              </label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+1 415 555 0100"
+                maxLength={40}
+                readOnly={!!initialProfile.phone}
+                className={[
+                  "w-full px-4 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30",
+                  initialProfile.phone
+                    ? "bg-black/5 border-black/10 text-muted-foreground cursor-not-allowed"
+                    : "bg-white border-border",
+                ].join(" ")}
+              />
+              <p className="text-xs text-muted-foreground">
+                {initialProfile.phone
+                  ? "Locked once set, just like your email."
+                  : "Required — only revealed to people you match with."}
+              </p>
             </div>
           </div>
         </section>
@@ -378,7 +235,7 @@ export function ReturningUserReview({
             onClick={onStartOver}
             disabled={isSubmitting}
           >
-            Start from scratch
+            Start fresh
           </Button>
         </div>
       </div>
@@ -437,12 +294,13 @@ function ItemListSection({
         description: draftDesc.trim(),
         category: draftCategory,
         tags: items[editingIndex].tags,
+        createdAt: items[editingIndex].createdAt,
       };
       onChange(next);
     } else if (isAdding) {
       onChange([
         ...items,
-        { description: draftDesc.trim(), category: draftCategory, tags: [] },
+        { description: draftDesc.trim(), category: draftCategory, tags: [], createdAt: new Date().toISOString() },
       ]);
     }
     cancelDraft();
@@ -491,8 +349,13 @@ function ItemListSection({
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-foreground">{item.description}</p>
                 {item.category && (
-                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground mt-1">
+                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground mt-0.5">
                     {item.category}
+                  </p>
+                )}
+                {item.createdAt && (
+                  <p className="text-[10px] text-muted-foreground/50 mt-0.5">
+                    {formatTimeAgo(item.createdAt)}
                   </p>
                 )}
               </div>

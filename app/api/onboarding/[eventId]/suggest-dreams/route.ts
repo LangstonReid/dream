@@ -1,8 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
 import { createAdminClient } from '@/lib/supabase/admin';
-import type { DbAttendee } from '@/types/database';
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -20,27 +19,40 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const supabase = createAdminClient();
 
   const body = await req.json().catch(() => null);
-  if (!body?.token || !body?.occupation) {
+
+  // Validate: either a valid token OR the event must simply be active (Path B before email capture)
+  const { data: event } = await supabase
+    .from('events')
+    .select('name, category, status')
+    .eq('id', eventId)
+    .single<{ name: string; category: string | null; status: string }>();
+
+  if (!event || event.status !== 'active') {
     return NextResponse.json(
-      { success: false, data: [], message: 'Missing token or occupation.' },
-      { status: 400 }
+      { success: false, data: [], message: 'Event not available.' },
+      { status: 404 }
     );
   }
 
-  // Validate token
-  const { data: attendee } = await supabase
-    .from('event_attendees')
-    .select('id')
-    .eq('event_id', eventId)
-    .eq('token', body.token)
-    .single<Pick<DbAttendee, 'id'>>();
+  if (body?.token) {
+    const { data: attendee } = await supabase
+      .from('event_attendees')
+      .select('id')
+      .eq('event_id', eventId)
+      .eq('token', body.token)
+      .single<{ id: string }>();
 
-  if (!attendee) {
-    return NextResponse.json(
-      { success: false, data: [], message: 'Invalid token.' },
-      { status: 401 }
-    );
+    if (!attendee) {
+      return NextResponse.json(
+        { success: false, data: [], message: 'Invalid token.' },
+        { status: 401 }
+      );
+    }
   }
+
+  const eventContext = event
+    ? `Event: "${event.name}"${event.category ? ` (${event.category})` : ''}`
+    : 'a professional networking event';
 
   try {
     const completion = await openai.chat.completions.create({
@@ -52,14 +64,14 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
           content:
             'You are a helpful assistant generating Dream suggestions for a networking event attendee. ' +
             'Dreams are things an attendee wants to receive, find, or achieve through the event. ' +
-            'Generate exactly 3 specific, realistic Dream suggestions based on the attendee\'s occupation. ' +
+            'Generate exactly 3 specific, realistic Dream suggestions relevant to the event context. ' +
             'Each suggestion should be a first-person sentence (e.g. "I\'m looking for..."). ' +
             'Return JSON: { "suggestions": [{ "description": string, "category": string }] }. ' +
             `Category must be one of: ${VALID_CATEGORIES.join(', ')}.`,
         },
         {
           role: 'user',
-          content: `Occupation: ${body.occupation}`,
+          content: eventContext,
         },
       ],
       temperature: 0.7,

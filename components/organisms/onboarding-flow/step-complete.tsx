@@ -5,14 +5,12 @@ import { Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 interface StepCompleteProps {
-  attendeeEmail: string;
   dreamCount: number;
   giveCount: number;
   eventName: string;
 }
 
 export function StepComplete({
-  attendeeEmail,
   dreamCount,
   giveCount,
   eventName,
@@ -86,11 +84,10 @@ export function StepComplete({
           </span>
         </div>
 
-        {/* Email note */}
+        {/* Status note */}
         <p className="text-muted-foreground text-sm leading-relaxed">
-          We&apos;ve sent a link to{" "}
-          <strong className="text-foreground">{attendeeEmail}</strong>.<br />
-          Open it to access your personal event dashboard.
+          Your profile is live. We&apos;ll send your matches from{" "}
+          <strong className="text-foreground">{eventName}</strong> as the room fills up.
         </p>
       </div>
     </div>

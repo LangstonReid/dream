@@ -1,7 +1,7 @@
 "use client";
 
 interface StepIndicatorProps {
-  currentStep: 1 | 2 | 3 | 4;
+  currentStep: number;
   totalSteps?: number;
 }
 

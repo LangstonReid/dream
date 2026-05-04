@@ -41,8 +41,8 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   let profile: {
     fullName: string;
-    occupation: string;
-    personalLink: string;
+    occupation?: string | null;
+    personalLink?: string | null;
     oneLiner?: string | null;
     phone?: string | null;
     existingPhotoUrl?: string | null;
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       attendee_id: attendee.id,
       event_id: eventId,
       full_name: profile.fullName,
-      occupation: profile.occupation,
+      occupation: profile.occupation ?? "",
       photo_url: photoUrl,
       personal_link: profile.personalLink || null,
       one_liner: oneLiner.slice(0, 160) || null,

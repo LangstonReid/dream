@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-profile/route";
@@ -491,6 +492,21 @@ export function OnboardingFlow({
         isSubmitting={isSubmitting}
         submitError={submitError}
       />
+    );
+  }
+
+  // Path A: hold the dreams step until the prior-profile check resolves, so
+  // returning users go straight to ReturningUserReview without flashing through
+  // the empty Dreams step.
+  if (step === "dreams" && pathType === "invited" && !priorCheckDone) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2
+          size={32}
+          className="text-primary/70 animate-spin"
+          aria-label="Loading"
+        />
+      </div>
     );
   }
 

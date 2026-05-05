@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { attendeesApi } from '@/lib/api/attendees';
-import { queryKeys } from '@/lib/query-keys';
+import { attendeesApi } from "@/lib/api/attendees";
+import { queryKeys } from "@/lib/query-keys";
 
 export function useAttendees(eventId: string | undefined) {
   return useQuery({
@@ -30,7 +30,8 @@ export function useAddAttendee(eventId: string) {
 export function useResendInvite(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (attendeeId: string) => attendeesApi.resend(eventId, attendeeId),
+    mutationFn: (attendeeId: string) =>
+      attendeesApi.resend(eventId, attendeeId),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.attendees.byEvent(eventId),
@@ -42,7 +43,8 @@ export function useResendInvite(eventId: string) {
 export function useDeleteAttendee(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (attendeeId: string) => attendeesApi.remove(eventId, attendeeId),
+    mutationFn: (attendeeId: string) =>
+      attendeesApi.remove(eventId, attendeeId),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.attendees.byEvent(eventId),

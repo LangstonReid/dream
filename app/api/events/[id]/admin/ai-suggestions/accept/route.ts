@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { sendMatchNotificationEmail } from "@/lib/email/send-match-notification";
+import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import {
   activityLogService,
   eventsService,
@@ -168,52 +168,34 @@ export async function POST(
   const shouldSendNow = event.matchDeliveryTiming !== "after";
 
   if (shouldSendNow && receiverAttendeeId) {
-    const { data: receiver } = await admin
-      .from("event_attendees")
-      .select("id, name, email, token")
-      .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>();
+    const organizerName =
+      profileResult.data?.name ?? profileResult.data?.email ?? "The Organizer";
 
-    if (receiver) {
-      const organizerName =
-        profileResult.data?.name ??
-        profileResult.data?.email ??
-        "The Organizer";
+    const orchestrated = await orchestrateMatchEmail(admin, {
+      userId: user.id,
+      matchId: match.id,
+      emailType: "match_notification",
+      send: () => sendMatchNotificationPair(admin, match, event, organizerName),
+    });
 
-      const orchestrated = await orchestrateMatchEmail(admin, {
+    if (orchestrated.success) {
+      const { data: notified } = await matchesService.transitionStatus(
+        admin,
+        match.id,
+        "notified",
+      );
+      if (notified) finalMatch = notified;
+
+      await activityLogService.logActivity(admin, {
+        eventId,
         userId: user.id,
-        matchId: match.id,
-        emailType: "match_notification",
-        send: () =>
-          sendMatchNotificationEmail({
-            to: receiver.email,
-            name: receiver.name,
-            eventName: event.name,
-            eventId,
-            token: receiver.token,
-            organizerName,
-          }),
+        action: ACTIVITY_ACTIONS.MATCH_NOTIFIED,
+        metadata: {
+          matchId: match.id,
+          receiverAttendeeId,
+          autoTriggeredByAccept: true,
+        },
       });
-
-      if (orchestrated.success) {
-        const { data: notified } = await matchesService.transitionStatus(
-          admin,
-          match.id,
-          "notified",
-        );
-        if (notified) finalMatch = notified;
-
-        await activityLogService.logActivity(admin, {
-          eventId,
-          userId: user.id,
-          action: ACTIVITY_ACTIONS.MATCH_NOTIFIED,
-          metadata: {
-            matchId: match.id,
-            receiverAttendeeId,
-            autoTriggeredByAccept: true,
-          },
-        });
-      }
     }
   }
 

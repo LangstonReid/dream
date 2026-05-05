@@ -42,11 +42,11 @@ export function Modal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className='fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6'>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
       {/* Backdrop */}
       <div
         ref={overlayRef}
-        className='fixed inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-200'
+        className="fixed inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-200"
         onClick={onClose}
       />
 
@@ -57,14 +57,14 @@ export function Modal({
       >
         {/* Header */}
         {title && (
-          <div className='flex items-center justify-between px-6 py-4 border-b border-black/5'>
-            <h3 className='text-lg font-semibold text-foreground'>
+          <div className="flex items-center justify-between px-6 py-4 border-b border-black/5">
+            <h3 className="text-lg font-semibold text-foreground">
               {title || " "}
             </h3>
             <button
               onClick={onClose}
-              className='p-2 -mr-2 text-muted-foreground hover:text-foreground transition-colors'
-              aria-label='Close modal'
+              className="p-2 -mr-2 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Close modal"
             >
               <X size={20} />
             </button>
@@ -72,7 +72,7 @@ export function Modal({
         )}
 
         {/* Body */}
-        <div className='flex-1 overflow-y-auto p-6'>{children}</div>
+        <div className="flex-1 overflow-y-auto p-6">{children}</div>
       </div>
     </div>,
     document.body,

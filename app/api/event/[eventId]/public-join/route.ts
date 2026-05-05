@@ -124,7 +124,11 @@ export async function POST(
   if (existing) {
     if (existing.onboarding_completed) {
       return NextResponse.json({
-        data: { token: existing.token, attendeeId: existing.id, existing: true },
+        data: {
+          token: existing.token,
+          attendeeId: existing.id,
+          existing: true,
+        },
         success: true,
       });
     }

@@ -1,23 +1,27 @@
-'use client';
+"use client";
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import * as z from 'zod';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 
-import { Button } from '@/components/atoms/button/button';
-import { FormField } from '@/components/molecules/form-field/form-field';
-import { updatePassword } from '@/lib/supabase/actions';
+import { Button } from "@/components/atoms/button/button";
+import { FormField } from "@/components/molecules/form-field/form-field";
+import { updatePassword } from "@/lib/supabase/actions";
 
 const schema = z
   .object({
-    password: z.string().min(8, { message: 'Password must be at least 8 characters' }),
-    confirmPassword: z.string().min(1, { message: 'Please confirm your password' }),
+    password: z
+      .string()
+      .min(8, { message: "Password must be at least 8 characters" }),
+    confirmPassword: z
+      .string()
+      .min(1, { message: "Please confirm your password" }),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
   });
 
 type FormValues = z.infer<typeof schema>;
@@ -32,7 +36,7 @@ export function ResetPasswordForm(): React.ReactElement {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { password: '', confirmPassword: '' },
+    defaultValues: { password: "", confirmPassword: "" },
   });
 
   const onSubmit = async (data: FormValues) => {
@@ -42,7 +46,7 @@ export function ResetPasswordForm(): React.ReactElement {
       setServerError(result.error);
       return;
     }
-    router.replace('/dashboard');
+    router.replace("/dashboard");
   };
 
   return (
@@ -54,7 +58,7 @@ export function ResetPasswordForm(): React.ReactElement {
         id="new-password"
         autoComplete="new-password"
         error={errors.password?.message}
-        {...register('password')}
+        {...register("password")}
       />
 
       <FormField
@@ -64,7 +68,7 @@ export function ResetPasswordForm(): React.ReactElement {
         id="confirm-password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
-        {...register('confirmPassword')}
+        {...register("confirmPassword")}
       />
 
       {serverError && (
@@ -73,8 +77,14 @@ export function ResetPasswordForm(): React.ReactElement {
         </p>
       )}
 
-      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
-        {isSubmitting ? 'Updating…' : 'Update Password'}
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full mt-2"
+      >
+        {isSubmitting ? "Updating…" : "Update Password"}
       </Button>
     </form>
   );

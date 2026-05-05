@@ -1,24 +1,24 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { DbDream } from '@/types/database';
+import type { DbDream } from "@/types/database";
 import {
   toDream,
   type Dream,
   type CreateDreamInput,
   type UpdateDreamInput,
-} from '@/types/entities';
+} from "@/types/entities";
 
-import type { ServiceResult } from './users.service';
+import type { ServiceResult } from "./users.service";
 
 export const dreamsService = {
   async getDream(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<Dream>> {
     const { data, error } = await supabase
-      .from('dreams')
-      .select('*')
-      .eq('id', id)
+      .from("dreams")
+      .select("*")
+      .eq("id", id)
       .single<DbDream>();
 
     if (error) return { data: null, error: error.message };
@@ -27,13 +27,13 @@ export const dreamsService = {
 
   async getDreamsByEvent(
     supabase: SupabaseClient,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Dream[]>> {
     const { data, error } = await supabase
-      .from('dreams')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('created_at', { ascending: false })
+      .from("dreams")
+      .select("*")
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
       .returns<DbDream[]>();
 
     if (error) return { data: null, error: error.message };
@@ -43,12 +43,12 @@ export const dreamsService = {
   async getDreamsByUser(
     supabase: SupabaseClient,
     userId: string,
-    eventId?: string
+    eventId?: string,
   ): Promise<ServiceResult<Dream[]>> {
-    let query = supabase.from('dreams').select('*').eq('user_id', userId);
-    if (eventId) query = query.eq('event_id', eventId);
+    let query = supabase.from("dreams").select("*").eq("user_id", userId);
+    if (eventId) query = query.eq("event_id", eventId);
     const { data, error } = await query
-      .order('created_at', { ascending: false })
+      .order("created_at", { ascending: false })
       .returns<DbDream[]>();
 
     if (error) return { data: null, error: error.message };
@@ -57,10 +57,10 @@ export const dreamsService = {
 
   async createDream(
     supabase: SupabaseClient,
-    input: CreateDreamInput
+    input: CreateDreamInput,
   ): Promise<ServiceResult<Dream>> {
     const { data, error } = await supabase
-      .from('dreams')
+      .from("dreams")
       .insert({
         user_id: input.userId,
         event_id: input.eventId,
@@ -79,16 +79,18 @@ export const dreamsService = {
   async updateDream(
     supabase: SupabaseClient,
     id: string,
-    input: UpdateDreamInput
+    input: UpdateDreamInput,
   ): Promise<ServiceResult<Dream>> {
     const { data, error } = await supabase
-      .from('dreams')
+      .from("dreams")
       .update({
-        ...(input.description !== undefined && { description: input.description }),
+        ...(input.description !== undefined && {
+          description: input.description,
+        }),
         ...(input.category !== undefined && { category: input.category }),
         ...(input.tags !== undefined && { tags: input.tags }),
       })
-      .eq('id', id)
+      .eq("id", id)
       .select()
       .single<DbDream>();
 
@@ -98,9 +100,9 @@ export const dreamsService = {
 
   async deleteDream(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<null>> {
-    const { error } = await supabase.from('dreams').delete().eq('id', id);
+    const { error } = await supabase.from("dreams").delete().eq("id", id);
     if (error) return { data: null, error: error.message };
     return { data: null, error: null };
   },

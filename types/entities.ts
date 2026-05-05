@@ -331,7 +331,8 @@ export type EmailType =
   | "dashboard_ready"
   | "post_event_summary"
   | "post_event_followup"
-  | "attendee_magic_link";
+  | "attendee_magic_link"
+  | "organizer_welcome";
 
 /**
  * Canonical activity_log action names. Use this constant from API routes —

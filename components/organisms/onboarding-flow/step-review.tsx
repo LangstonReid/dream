@@ -69,7 +69,11 @@ function ItemCard({
 
   function saveEdit() {
     if (!draftDesc.trim() || !draftCategory) return;
-    onUpdate({ ...item, description: draftDesc.trim(), category: draftCategory });
+    onUpdate({
+      ...item,
+      description: draftDesc.trim(),
+      category: draftCategory,
+    });
     setEditing(false);
   }
 
@@ -104,7 +108,12 @@ function ItemCard({
               ))}
             </select>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={cancelEdit}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={cancelEdit}
+              >
                 <X size={13} />
               </Button>
               <Button
@@ -122,9 +131,14 @@ function ItemCard({
       ) : (
         <>
           <div className="flex items-start justify-between gap-2 mb-2">
-            <p className="text-sm text-foreground leading-snug flex-1">{item.description}</p>
+            <p className="text-sm text-foreground leading-snug flex-1">
+              {item.description}
+            </p>
             <div className="flex items-center gap-1 shrink-0">
-              <Badge variant={label === "Dream" ? "primary" : "success"} className="text-[10px]">
+              <Badge
+                variant={label === "Dream" ? "primary" : "success"}
+                className="text-[10px]"
+              >
                 {item.category}
               </Badge>
               <button
@@ -150,8 +164,12 @@ function ItemCard({
             </div>
           ) : hasPolishSuggestion ? (
             <div className="mb-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 space-y-1.5">
-              <p className="text-[11px] font-semibold text-primary">We rephrased this slightly. Keep it or edit it. Your call.</p>
-              <p className="text-sm text-foreground leading-snug italic">&ldquo;{polished}&rdquo;</p>
+              <p className="text-[11px] font-semibold text-primary">
+                We rephrased this slightly. Keep it or edit it. Your call.
+              </p>
+              <p className="text-sm text-foreground leading-snug italic">
+                &ldquo;{polished}&rdquo;
+              </p>
               <div className="flex gap-2 pt-0.5">
                 <button
                   type="button"
@@ -283,7 +301,8 @@ export function StepReview({
           Here&apos;s what we have. Ready?
         </h1>
         <p className="text-sm text-muted-foreground mb-8">
-          Tap any entry to edit it inline. We&apos;ve noted a few suggestions below.
+          Tap any entry to edit it inline. We&apos;ve noted a few suggestions
+          below.
         </p>
 
         {/* Dreams */}
@@ -355,7 +374,12 @@ export function StepReview({
         )}
 
         <div className="flex gap-3 mt-6">
-          <Button variant="outline" onClick={onBack} disabled={isSubmitting} className="flex-1">
+          <Button
+            variant="outline"
+            onClick={onBack}
+            disabled={isSubmitting}
+            className="flex-1"
+          >
             ← Back
           </Button>
           <Button

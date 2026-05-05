@@ -68,9 +68,7 @@ export default async function MatchDeclinedPage({
       className="min-h-screen bg-background"
     >
       <WhitelabelHeader logoUrl={logoUrl} eventName={eventName} />
-      {match && token && (
-        <DeclineTrigger matchId={matchId} token={token} />
-      )}
+      {match && token && <DeclineTrigger matchId={matchId} token={token} />}
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto">

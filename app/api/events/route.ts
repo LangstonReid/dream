@@ -82,7 +82,7 @@ export async function POST(
 
   if (body.organizerId !== user.id) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }

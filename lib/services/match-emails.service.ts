@@ -1,7 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { emailLogService } from './email-log.service';
-import type { EmailType, MatchEmailType } from '@/types/entities';
+import { emailLogService } from "./email-log.service";
+import type { EmailType, MatchEmailType } from "@/types/entities";
 
 // Re-export the canonical type so existing call sites that imported
 // MatchEmailType from this module keep working unchanged.
@@ -63,11 +63,11 @@ export async function hasSuccessfulSend(
   emailType: EmailType,
 ): Promise<boolean> {
   const { data } = await supabase
-    .from('email_log')
-    .select('id')
-    .eq('match_id', matchId)
-    .eq('email_type', emailType)
-    .eq('status', 'sent')
+    .from("email_log")
+    .select("id")
+    .eq("match_id", matchId)
+    .eq("email_type", emailType)
+    .eq("status", "sent")
     .limit(1);
   return (data?.length ?? 0) > 0;
 }
@@ -85,10 +85,10 @@ export async function getLatestEmailLogForMatch(
   sentAt: string;
 } | null> {
   const { data } = await supabase
-    .from('email_log')
-    .select('email_type, status, sent_at')
-    .eq('match_id', matchId)
-    .order('sent_at', { ascending: false })
+    .from("email_log")
+    .select("email_type, status, sent_at")
+    .eq("match_id", matchId)
+    .order("sent_at", { ascending: false })
     .limit(1)
     .maybeSingle<{
       email_type: string;
@@ -113,11 +113,11 @@ export async function getLatestEmailLogByType(
   emailType: EmailType,
 ): Promise<{ status: string; sentAt: string } | null> {
   const { data } = await supabase
-    .from('email_log')
-    .select('status, sent_at')
-    .eq('match_id', matchId)
-    .eq('email_type', emailType)
-    .order('sent_at', { ascending: false })
+    .from("email_log")
+    .select("status, sent_at")
+    .eq("match_id", matchId)
+    .eq("email_type", emailType)
+    .order("sent_at", { ascending: false })
     .limit(1)
     .maybeSingle<{ status: string; sent_at: string }>();
   if (!data) return null;
@@ -159,7 +159,7 @@ export async function orchestrateEmailSend(
   } catch (err) {
     result = {
       success: false,
-      error: err instanceof Error ? err.message : 'Unknown send failure',
+      error: err instanceof Error ? err.message : "Unknown send failure",
     };
   }
 
@@ -168,7 +168,7 @@ export async function orchestrateEmailSend(
     attendeeId: opts.attendeeId,
     matchId: opts.matchId,
     emailType: opts.emailType,
-    status: result.success ? 'sent' : 'failed',
+    status: result.success ? "sent" : "failed",
   });
 
   return {

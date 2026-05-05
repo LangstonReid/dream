@@ -1,7 +1,7 @@
-import nodemailer from 'nodemailer';
+import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  service: "gmail",
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_APP_PASSWORD,
@@ -26,7 +26,7 @@ export async function sendFollowupEmail({
   /** The Give or Dream text that connected them */
   relevantText: string;
 }): Promise<{ success: boolean; error?: string }> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const connectedUrl = `${appUrl}/match/${matchId}/connected?token=${attendeeToken}`;
   const reachOutUrl = `${appUrl}/match/${matchId}/reach-out?token=${attendeeToken}`;
   const declinedUrl = `${appUrl}/match/${matchId}/declined?token=${attendeeToken}`;
@@ -139,7 +139,7 @@ export async function sendFollowupEmail({
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Unknown error',
+      error: err instanceof Error ? err.message : "Unknown error",
     };
   }
 }

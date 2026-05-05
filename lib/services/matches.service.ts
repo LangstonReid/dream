@@ -1,24 +1,24 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { DbMatch } from '@/types/database';
+import type { DbMatch } from "@/types/database";
 import {
   toMatch,
   type Match,
   type MatchStatus,
   type CreateMatchInput,
   type CreateAttendeeMatchInput,
-} from '@/types/entities';
+} from "@/types/entities";
 
-import { canTransition, MATCH_STATE_MESSAGES } from './match-state-machine';
-import type { ServiceResult } from './users.service';
+import { canTransition, MATCH_STATE_MESSAGES } from "./match-state-machine";
+import type { ServiceResult } from "./users.service";
 
 /**
  * Resolve which side of a match is the receiver (the one whose dream is being
  * fulfilled). Used to gate accept/decline to the correct attendee.
  */
 export function getReceiverAttendeeId(match: Match): string | null {
-  if (match.direction === 'a_gives_b') return match.attendeeBId;
-  if (match.direction === 'b_gives_a') return match.attendeeAId;
+  if (match.direction === "a_gives_b") return match.attendeeBId;
+  if (match.direction === "b_gives_a") return match.attendeeAId;
   return null;
 }
 
@@ -26,20 +26,20 @@ export function getReceiverAttendeeId(match: Match): string | null {
  * Resolve which side of a match is the giver.
  */
 export function getGiverAttendeeId(match: Match): string | null {
-  if (match.direction === 'a_gives_b') return match.attendeeAId;
-  if (match.direction === 'b_gives_a') return match.attendeeBId;
+  if (match.direction === "a_gives_b") return match.attendeeAId;
+  if (match.direction === "b_gives_a") return match.attendeeBId;
   return null;
 }
 
 export const matchesService = {
   async getMatch(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<Match>> {
     const { data, error } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('id', id)
+      .from("matches")
+      .select("*")
+      .eq("id", id)
       .single<DbMatch>();
 
     if (error) return { data: null, error: error.message };
@@ -48,13 +48,13 @@ export const matchesService = {
 
   async getMatchesByEvent(
     supabase: SupabaseClient,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Match[]>> {
     const { data, error } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('created_at', { ascending: false })
+      .from("matches")
+      .select("*")
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
       .returns<DbMatch[]>();
 
     if (error) return { data: null, error: error.message };
@@ -63,13 +63,13 @@ export const matchesService = {
 
   async getMatchesByUser(
     supabase: SupabaseClient,
-    userId: string
+    userId: string,
   ): Promise<ServiceResult<Match[]>> {
     const { data, error } = await supabase
-      .from('matches')
-      .select('*')
+      .from("matches")
+      .select("*")
       .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
-      .order('created_at', { ascending: false })
+      .order("created_at", { ascending: false })
       .returns<DbMatch[]>();
 
     if (error) return { data: null, error: error.message };
@@ -78,17 +78,17 @@ export const matchesService = {
 
   async createMatch(
     supabase: SupabaseClient,
-    input: CreateMatchInput
+    input: CreateMatchInput,
   ): Promise<ServiceResult<Match>> {
     const { data, error } = await supabase
-      .from('matches')
+      .from("matches")
       .insert({
         event_id: input.eventId,
         tenant_id: input.tenantId,
         user_a_id: input.userAId,
         user_b_id: input.userBId,
         direction: input.direction,
-        status: 'pending',
+        status: "pending",
       })
       .select()
       .single<DbMatch>();
@@ -99,17 +99,17 @@ export const matchesService = {
 
   async createAttendeeMatch(
     supabase: SupabaseClient,
-    input: CreateAttendeeMatchInput
+    input: CreateAttendeeMatchInput,
   ): Promise<ServiceResult<Match>> {
     const { data, error } = await supabase
-      .from('matches')
+      .from("matches")
       .insert({
         event_id: input.eventId,
         tenant_id: input.tenantId,
         attendee_a_id: input.attendeeAId,
         attendee_b_id: input.attendeeBId,
         direction: input.direction,
-        status: 'pending',
+        status: "pending",
         give_id: input.giveId ?? null,
         dream_id: input.dreamId ?? null,
       })
@@ -123,15 +123,15 @@ export const matchesService = {
   async getMatchesByAttendee(
     supabase: SupabaseClient,
     attendeeId: string,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Match[]>> {
     const { data, error } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('event_id', eventId)
+      .from("matches")
+      .select("*")
+      .eq("event_id", eventId)
       .or(`attendee_a_id.eq.${attendeeId},attendee_b_id.eq.${attendeeId}`)
-      .neq('status', 'deleted')
-      .order('created_at', { ascending: false })
+      .neq("status", "deleted")
+      .order("created_at", { ascending: false })
       .returns<DbMatch[]>();
 
     if (error) return { data: null, error: error.message };
@@ -140,15 +140,15 @@ export const matchesService = {
 
   async getAttendeeMatchesByEvent(
     supabase: SupabaseClient,
-    eventId: string
+    eventId: string,
   ): Promise<ServiceResult<Match[]>> {
     const { data, error } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('event_id', eventId)
-      .not('attendee_a_id', 'is', null)
-      .neq('status', 'deleted')
-      .order('created_at', { ascending: false })
+      .from("matches")
+      .select("*")
+      .eq("event_id", eventId)
+      .not("attendee_a_id", "is", null)
+      .neq("status", "deleted")
+      .order("created_at", { ascending: false })
       .returns<DbMatch[]>();
 
     if (error) return { data: null, error: error.message };
@@ -163,11 +163,11 @@ export const matchesService = {
   async transitionStatus(
     supabase: SupabaseClient,
     id: string,
-    to: MatchStatus
+    to: MatchStatus,
   ): Promise<ServiceResult<Match>> {
     const current = await matchesService.getMatch(supabase, id);
     if (current.error || !current.data) {
-      return { data: null, error: current.error ?? 'Match not found' };
+      return { data: null, error: current.error ?? "Match not found" };
     }
 
     if (!canTransition(current.data.status, to)) {
@@ -176,14 +176,14 @@ export const matchesService = {
 
     const now = new Date().toISOString();
     const update: Record<string, unknown> = { status: to };
-    if (to === 'notified') update.notified_at = now;
-    if (to === 'accepted' || to === 'declined') update.responded_at = now;
-    if (to === 'unlocked') update.unlocked_at = now;
+    if (to === "notified") update.notified_at = now;
+    if (to === "accepted" || to === "declined") update.responded_at = now;
+    if (to === "unlocked") update.unlocked_at = now;
 
     const { data, error } = await supabase
-      .from('matches')
+      .from("matches")
       .update(update)
-      .eq('id', id)
+      .eq("id", id)
       .select()
       .single<DbMatch>();
 
@@ -193,8 +193,8 @@ export const matchesService = {
 
   async deleteMatch(
     supabase: SupabaseClient,
-    id: string
+    id: string,
   ): Promise<ServiceResult<Match>> {
-    return matchesService.transitionStatus(supabase, id, 'deleted');
+    return matchesService.transitionStatus(supabase, id, "deleted");
   },
 };

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback } from "react";
 
-import { Button, Input } from '@/components/atoms';
+import { Button, Input } from "@/components/atoms";
 
 interface SearchBarProps {
   placeholder?: string;
@@ -10,14 +10,17 @@ interface SearchBarProps {
 }
 
 export function SearchBar({
-  placeholder = 'Search...',
+  placeholder = "Search...",
   onSearch,
 }: SearchBarProps): React.ReactElement {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
 
-  const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
-    setQuery(event.target.value);
-  }, []);
+  const handleChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      setQuery(event.target.value);
+    },
+    [],
+  );
 
   const handleSubmit = useCallback((): void => {
     if (query.trim()) {
@@ -27,11 +30,11 @@ export function SearchBar({
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>): void => {
-      if (event.key === 'Enter') {
+      if (event.key === "Enter") {
         handleSubmit();
       }
     },
-    [handleSubmit]
+    [handleSubmit],
   );
 
   return (

@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import * as z from 'zod';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import * as z from "zod";
 
-import { Button } from '@/components/atoms/button/button';
-import { FormField } from '@/components/molecules/form-field/form-field';
-import { signInWithMagicLink } from '@/lib/supabase/actions';
+import { Button } from "@/components/atoms/button/button";
+import { FormField } from "@/components/molecules/form-field/form-field";
+import { signInWithMagicLink } from "@/lib/supabase/actions";
 
 const magicLinkSchema = z.object({
-  email: z.string().email({ message: 'Please enter a valid email address' }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
 });
 
 type MagicLinkFormValues = z.infer<typeof magicLinkSchema>;
@@ -27,7 +27,7 @@ export function MagicLinkForm(): React.ReactElement {
     formState: { errors, isSubmitting },
   } = useForm<MagicLinkFormValues>({
     resolver: zodResolver(magicLinkSchema),
-    defaultValues: { email: '' },
+    defaultValues: { email: "" },
   });
 
   const onSubmit = async (data: MagicLinkFormValues) => {
@@ -38,7 +38,7 @@ export function MagicLinkForm(): React.ReactElement {
       setServerError(result.error);
       return;
     }
-    toast.success('Magic link sent! Check your email.');
+    toast.success("Magic link sent! Check your email.");
     setIsSubmitted(true);
   };
 
@@ -54,8 +54,11 @@ export function MagicLinkForm(): React.ReactElement {
           Check your email
         </h3>
         <p className="text-base text-muted-foreground mb-2 leading-relaxed">
-          We sent a magic link to{' '}
-          <span className="text-foreground font-medium">{getValues('email')}</span>.
+          We sent a magic link to{" "}
+          <span className="text-foreground font-medium">
+            {getValues("email")}
+          </span>
+          .
         </p>
         <p className="text-sm text-muted-foreground mb-8">
           Click the link to sign in — no password needed.
@@ -77,7 +80,7 @@ export function MagicLinkForm(): React.ReactElement {
         autoComplete="email"
         spellCheck={false}
         error={errors.email?.message}
-        {...register('email')}
+        {...register("email")}
       />
 
       {serverError && (
@@ -86,8 +89,14 @@ export function MagicLinkForm(): React.ReactElement {
         </p>
       )}
 
-      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
-        {isSubmitting ? 'Sending…' : 'Send Magic Link'}
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full mt-2"
+      >
+        {isSubmitting ? "Sending…" : "Send Magic Link"}
       </Button>
     </form>
   );

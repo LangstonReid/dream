@@ -49,9 +49,7 @@ export function ConnectedForm({ matchId, token }: ConnectedFormProps) {
         <p className="text-sm font-medium text-foreground">
           Thanks for letting us know.
         </p>
-        <p className="text-xs text-muted-foreground">
-          You can close this tab.
-        </p>
+        <p className="text-xs text-muted-foreground">You can close this tab.</p>
       </div>
     );
   }

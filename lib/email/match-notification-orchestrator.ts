@@ -1,0 +1,204 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { combineDescriptions, phraseForEmail } from "@/lib/ai/email-phrasing";
+import {
+  getGiverAttendeeId,
+  getReceiverAttendeeId,
+} from "@/lib/services/matches.service";
+import type { Event, Match } from "@/types/entities";
+import type { SendResult } from "./_transport";
+import { sendMatchNotificationEmail } from "./send-match-notification";
+
+interface AttendeeRow {
+  id: string;
+  name: string;
+  email: string;
+  token: string;
+}
+
+interface ProfileRow {
+  attendee_id: string;
+  full_name: string;
+  occupation: string;
+}
+
+interface DescriptionRow {
+  description: string;
+}
+
+function firstName(full: string): string {
+  return full.split(/\s+/)[0] ?? full;
+}
+
+/**
+ * Resolve all data for the dreamer + giver match notification pair, run AI
+ * phrasing in parallel, and send both emails. Returns a single SendResult —
+ * `success: true` only when both deliveries succeed.
+ */
+export async function sendMatchNotificationPair(
+  admin: SupabaseClient,
+  match: Match,
+  event: Pick<Event, "id" | "name" | "logoUrl" | "accentColor">,
+  organizerName: string,
+): Promise<SendResult> {
+  const giverAttendeeId = getGiverAttendeeId(match);
+  const dreamerAttendeeId = getReceiverAttendeeId(match);
+
+  if (!giverAttendeeId || !dreamerAttendeeId) {
+    return {
+      success: false,
+      error:
+        "Match is missing attendee references; cannot send match notification.",
+    };
+  }
+
+  const [attendeesRes, profilesRes] = await Promise.all([
+    admin
+      .from("event_attendees")
+      .select("id, name, email, token")
+      .in("id", [giverAttendeeId, dreamerAttendeeId])
+      .returns<AttendeeRow[]>(),
+    admin
+      .from("attendee_profiles")
+      .select("attendee_id, full_name, occupation")
+      .in("attendee_id", [giverAttendeeId, dreamerAttendeeId])
+      .returns<ProfileRow[]>(),
+  ]);
+
+  const attendees = attendeesRes.data ?? [];
+  const profiles = profilesRes.data ?? [];
+
+  const giver = attendees.find((a) => a.id === giverAttendeeId);
+  const dreamer = attendees.find((a) => a.id === dreamerAttendeeId);
+  if (!giver || !dreamer) {
+    return { success: false, error: "Could not load attendee records." };
+  }
+
+  const giverProfile = profiles.find((p) => p.attendee_id === giverAttendeeId);
+  const dreamerProfile = profiles.find(
+    (p) => p.attendee_id === dreamerAttendeeId,
+  );
+
+  const giverFullName = giverProfile?.full_name ?? giver.name;
+  const dreamerFullName = dreamerProfile?.full_name ?? dreamer.name;
+  const giverOccupation =
+    giverProfile?.occupation || "a member of this community";
+  const dreamerOccupation =
+    dreamerProfile?.occupation || "a member of this community";
+
+  const giverFirst = firstName(giverFullName);
+  const dreamerFirst = firstName(dreamerFullName);
+
+  const dreamRaw = await loadDreamSource(admin, match, dreamerAttendeeId);
+  const giveRaw = await loadGiveSource(admin, match, giverAttendeeId);
+
+  const [
+    dreamerDreamPhrase,
+    dreamerGiveOfferPhrase,
+    giverGivePhrase,
+    giverDreamGoalPhrase,
+  ] = await Promise.all([
+    phraseForEmail({ raw: dreamRaw, context: "match_dreamer_dream" }),
+    phraseForEmail({
+      raw: giveRaw,
+      context: "match_dreamer_give_offer",
+      matchedFirstName: giverFirst,
+    }),
+    phraseForEmail({ raw: giveRaw, context: "match_giver_give" }),
+    phraseForEmail({
+      raw: dreamRaw,
+      context: "match_giver_dream",
+      matchedFirstName: dreamerFirst,
+    }),
+  ]);
+
+  const [dreamerResult, giverResult] = await Promise.all([
+    sendMatchNotificationEmail({
+      version: "dreamer",
+      to: dreamer.email,
+      recipientFirstName: dreamerFirst,
+      matchedFullName: giverFullName,
+      matchedFirstName: giverFirst,
+      matchedOccupation: giverOccupation,
+      eventName: event.name,
+      eventId: event.id,
+      token: dreamer.token,
+      organizerName,
+      organizerLogoUrl: event.logoUrl,
+      organizerAccentColor: event.accentColor,
+      dreamPhrase: dreamerDreamPhrase,
+      giveOfferPhrase: dreamerGiveOfferPhrase,
+    }),
+    sendMatchNotificationEmail({
+      version: "giver",
+      to: giver.email,
+      recipientFirstName: giverFirst,
+      matchedFullName: dreamerFullName,
+      matchedFirstName: dreamerFirst,
+      matchedOccupation: dreamerOccupation,
+      eventName: event.name,
+      eventId: event.id,
+      token: giver.token,
+      organizerName,
+      organizerLogoUrl: event.logoUrl,
+      organizerAccentColor: event.accentColor,
+      givePhrase: giverGivePhrase,
+      dreamGoalPhrase: giverDreamGoalPhrase,
+    }),
+  ]);
+
+  if (dreamerResult.success && giverResult.success) {
+    return { success: true };
+  }
+  return {
+    success: false,
+    error:
+      dreamerResult.error ??
+      giverResult.error ??
+      "One or both match notification emails failed to send.",
+  };
+}
+
+async function loadDreamSource(
+  admin: SupabaseClient,
+  match: Match,
+  dreamerAttendeeId: string,
+): Promise<string> {
+  if (match.dreamId) {
+    const { data } = await admin
+      .from("dreams")
+      .select("description")
+      .eq("id", match.dreamId)
+      .single<DescriptionRow>();
+    if (data?.description) return data.description;
+  }
+  const { data } = await admin
+    .from("dreams")
+    .select("description")
+    .eq("attendee_id", dreamerAttendeeId)
+    .eq("event_id", match.eventId)
+    .returns<DescriptionRow[]>();
+  return combineDescriptions(data ?? []);
+}
+
+async function loadGiveSource(
+  admin: SupabaseClient,
+  match: Match,
+  giverAttendeeId: string,
+): Promise<string> {
+  if (match.giveId) {
+    const { data } = await admin
+      .from("gives")
+      .select("description")
+      .eq("id", match.giveId)
+      .single<DescriptionRow>();
+    if (data?.description) return data.description;
+  }
+  const { data } = await admin
+    .from("gives")
+    .select("description")
+    .eq("attendee_id", giverAttendeeId)
+    .eq("event_id", match.eventId)
+    .returns<DescriptionRow[]>();
+  return combineDescriptions(data ?? []);
+}

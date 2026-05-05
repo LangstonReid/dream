@@ -44,7 +44,9 @@ export function AdminCreateMatchModal({
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
-  const [selectedEventId, setSelectedEventId] = useState(preselectedEventId ?? "");
+  const [selectedEventId, setSelectedEventId] = useState(
+    preselectedEventId ?? "",
+  );
   const [attendees, setAttendees] = useState<AdminEventAttendee[]>([]);
   const [attendeesLoading, setAttendeesLoading] = useState(false);
 
@@ -146,11 +148,13 @@ export function AdminCreateMatchModal({
           receiverAttendeeId,
         }),
       });
-      const json = await res.json() as { success: boolean; message?: string; field?: string } | ApiErrorResponse;
+      const json = (await res.json()) as
+        | { success: boolean; message?: string; field?: string }
+        | ApiErrorResponse;
 
       if (json.success) {
         setSuccessMessage(
-          "Match created successfully. Both attendees will be notified when notifications are sent."
+          "Match created successfully. Both attendees will be notified when notifications are sent.",
         );
         setTimeout(() => {
           onSuccess();
@@ -166,7 +170,8 @@ export function AdminCreateMatchModal({
         setErrors({ [field]: errJson.message });
       } else {
         setErrors({
-          form: errJson.message ?? "Match could not be created. Please try again.",
+          form:
+            errJson.message ?? "Match could not be created. Please try again.",
         });
       }
     } catch {
@@ -179,7 +184,12 @@ export function AdminCreateMatchModal({
   // ── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <Modal isOpen={open} onClose={onClose} title="Create Match" maxWidth="max-w-lg">
+    <Modal
+      isOpen={open}
+      onClose={onClose}
+      title="Create Match"
+      maxWidth="max-w-lg"
+    >
       {successMessage ? (
         <div className="flex flex-col items-center gap-4 py-6 text-center">
           <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
@@ -190,10 +200,16 @@ export function AdminCreateMatchModal({
               stroke="currentColor"
               strokeWidth={2}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 13l4 4L19 7"
+              />
             </svg>
           </div>
-          <p className="text-sm text-foreground font-medium">{successMessage}</p>
+          <p className="text-sm text-foreground font-medium">
+            {successMessage}
+          </p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -202,7 +218,9 @@ export function AdminCreateMatchModal({
             <Label htmlFor="admin-match-event">Event</Label>
             <Select
               id="admin-match-event"
-              placeholder={eventsLoading ? "Loading events…" : "Select an event"}
+              placeholder={
+                eventsLoading ? "Loading events…" : "Select an event"
+              }
               options={events.map((e) => ({ value: e.id, label: e.name }))}
               value={selectedEventId}
               disabled={eventsLoading || submitting || !!preselectedEventId}
@@ -236,7 +254,8 @@ export function AdminCreateMatchModal({
               error={!!errors.giver}
               onChange={(ev) => {
                 setGiverAttendeeId(ev.target.value);
-                if (ev.target.value === receiverAttendeeId) setReceiverAttendeeId("");
+                if (ev.target.value === receiverAttendeeId)
+                  setReceiverAttendeeId("");
                 setErrors((prev) => ({ ...prev, giver: undefined }));
               }}
             />
@@ -273,9 +292,13 @@ export function AdminCreateMatchModal({
           {/* Direction label */}
           {directionLabel && (
             <p className="text-sm text-muted-foreground bg-black/[0.03] border border-border rounded-lg px-4 py-3">
-              <span className="font-medium text-foreground">{giverAttendee?.name}</span>
+              <span className="font-medium text-foreground">
+                {giverAttendee?.name}
+              </span>
               {" will give to "}
-              <span className="font-medium text-foreground">{receiverAttendee?.name}</span>
+              <span className="font-medium text-foreground">
+                {receiverAttendee?.name}
+              </span>
             </p>
           )}
 

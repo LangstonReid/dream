@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { dreamsApi } from '@/lib/api/dreams';
-import { queryKeys } from '@/lib/query-keys';
-import type { CreateDreamInput, UpdateDreamInput } from '@/types/entities';
+import { dreamsApi } from "@/lib/api/dreams";
+import { queryKeys } from "@/lib/query-keys";
+import type { CreateDreamInput, UpdateDreamInput } from "@/types/entities";
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -39,9 +39,13 @@ export function useCreateDream() {
   return useMutation({
     mutationFn: (input: CreateDreamInput) => dreamsApi.createDream(input),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byEvent(created.eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dreams.byEvent(created.eventId),
+      });
       if (created.userId) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byUser(created.userId) });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.dreams.byUser(created.userId),
+        });
       }
     },
   });
@@ -53,8 +57,12 @@ export function useUpdateDream() {
     mutationFn: ({ id, input }: { id: string; input: UpdateDreamInput }) =>
       dreamsApi.updateDream({ id, input }),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.dreams.detail(updated.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dreams.byEvent(updated.eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dreams.detail(updated.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dreams.byEvent(updated.eventId),
+      });
     },
   });
 }

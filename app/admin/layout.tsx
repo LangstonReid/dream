@@ -7,5 +7,5 @@ export default function Layout({
 }: {
   children: ReactNode;
 }): React.ReactElement {
-  return <DashboardLayout pageTitle='Dashboard'>{children}</DashboardLayout>;
+  return <DashboardLayout pageTitle="Dashboard">{children}</DashboardLayout>;
 }

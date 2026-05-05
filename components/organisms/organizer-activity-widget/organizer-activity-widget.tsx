@@ -36,79 +36,76 @@ export function OrganizerActivityWidget(): React.ReactElement {
   const { data: items = [], isLoading, isError } = useOrganizerActivity();
 
   return (
-    <section className='bg-white border border-border rounded-2xl p-6 mt-10'>
-      <div className='flex items-center justify-between gap-3 mb-4'>
+    <section className="bg-white border border-border rounded-2xl p-6 mt-10">
+      <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground'>
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Recent Activity
           </h2>
-          <p className='text-xs text-muted-foreground/70 mt-0.5'>
+          <p className="text-xs text-muted-foreground/70 mt-0.5">
             Across all of your events
           </p>
         </div>
       </div>
 
       {isError ? (
-        <div className='flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm'>
-          <AlertCircle size={15} className='shrink-0' />
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+          <AlertCircle size={15} className="shrink-0" />
           Activity feed could not be loaded. Please refresh the page.
         </div>
       ) : isLoading ? (
-        <div className='space-y-3'>
+        <div className="space-y-3">
           {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className='flex items-center gap-3 py-2 animate-pulse'
-            >
-              <div className='w-7 h-7 rounded-full bg-black/5 shrink-0' />
-              <div className='flex-1 space-y-1.5'>
-                <div className='h-3 w-2/3 bg-black/5 rounded' />
-                <div className='h-2.5 w-1/3 bg-black/5 rounded' />
+            <div key={i} className="flex items-center gap-3 py-2 animate-pulse">
+              <div className="w-7 h-7 rounded-full bg-black/5 shrink-0" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3 w-2/3 bg-black/5 rounded" />
+                <div className="h-2.5 w-1/3 bg-black/5 rounded" />
               </div>
             </div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className='text-center py-10 text-muted-foreground'>
-          <p className='text-sm italic'>
+        <div className="text-center py-10 text-muted-foreground">
+          <p className="text-sm italic">
             No activity yet. Activity will appear here as attendees join and
             matches are created.
           </p>
         </div>
       ) : (
-        <ul className='space-y-1 max-h-[28rem] overflow-y-auto pr-1'>
+        <ul className="space-y-1 max-h-[28rem] overflow-y-auto pr-1">
           {items.map((item) => (
             <li
               key={item.id}
-              className='flex items-start gap-3 py-2.5 border-b border-border/40 last:border-0'
+              className="flex items-start gap-3 py-2.5 border-b border-border/40 last:border-0"
             >
-              <div className='w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5'>
-                <Activity size={13} className='text-primary' />
+              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                <Activity size={13} className="text-primary" />
               </div>
-              <div className='flex-1 min-w-0'>
-                <p className='text-sm text-foreground leading-snug'>
-                  <span className='font-medium'>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-foreground leading-snug">
+                  <span className="font-medium">
                     {humanizeAction(item.action)}
                   </span>
                   {item.actorName && (
                     <>
-                      <span className='text-muted-foreground'> by </span>
-                      <span className='font-medium text-foreground'>
+                      <span className="text-muted-foreground"> by </span>
+                      <span className="font-medium text-foreground">
                         {item.actorName}
                       </span>
                     </>
                   )}
                 </p>
-                <div className='flex flex-wrap items-center gap-2 mt-0.5'>
+                <div className="flex flex-wrap items-center gap-2 mt-0.5">
                   {item.eventId && item.eventName && (
                     <Link
                       href={`/dashboard/events/${item.eventId}`}
-                      className='inline-flex items-center text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full hover:bg-primary/15 transition-colors'
+                      className="inline-flex items-center text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full hover:bg-primary/15 transition-colors"
                     >
                       {item.eventName}
                     </Link>
                   )}
-                  <span className='text-[11px] text-muted-foreground/70'>
+                  <span className="text-[11px] text-muted-foreground/70">
                     {formatDistanceToNow(new Date(item.createdAt), {
                       addSuffix: true,
                     })}

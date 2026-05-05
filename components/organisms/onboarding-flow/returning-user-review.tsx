@@ -300,7 +300,12 @@ function ItemListSection({
     } else if (isAdding) {
       onChange([
         ...items,
-        { description: draftDesc.trim(), category: draftCategory, tags: [], createdAt: new Date().toISOString() },
+        {
+          description: draftDesc.trim(),
+          category: draftCategory,
+          tags: [],
+          createdAt: new Date().toISOString(),
+        },
       ]);
     }
     cancelDraft();

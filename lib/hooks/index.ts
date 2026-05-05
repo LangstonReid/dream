@@ -3,8 +3,8 @@
  * Use camelCase for hook names, prefixed with "use"
  */
 
-export { useMediaQuery } from './use-media-query';
-export { useAuth } from './use-auth';
+export { useMediaQuery } from "./use-media-query";
+export { useAuth } from "./use-auth";
 
 // Events
 export {
@@ -16,7 +16,7 @@ export {
   useUpdateEvent,
   useActivateEvent,
   useDeleteEvent,
-} from './use-events';
+} from "./use-events";
 
 // Dreams
 export {
@@ -26,7 +26,7 @@ export {
   useCreateDream,
   useUpdateDream,
   useDeleteDream,
-} from './use-dreams';
+} from "./use-dreams";
 
 // Gives
 export {
@@ -36,7 +36,7 @@ export {
   useCreateGive,
   useUpdateGive,
   useDeleteGive,
-} from './use-gives';
+} from "./use-gives";
 
 // Matches
 export {
@@ -46,4 +46,4 @@ export {
   useCreateMatch,
   useUpdateMatchStatus,
   useDeleteMatch,
-} from './use-matches';
+} from "./use-matches";

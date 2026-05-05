@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from "next/navigation";
 
-import { EventPaymentScreen } from '@/components/organisms/event-payment-screen/event-payment-screen';
-import { useEvent } from '@/lib/hooks/use-events';
+import { EventPaymentScreen } from "@/components/organisms/event-payment-screen/event-payment-screen";
+import { useEvent } from "@/lib/hooks/use-events";
 
 export default function EventPaymentPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
@@ -13,7 +13,9 @@ export default function EventPaymentPage(): React.ReactElement {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <span className="text-muted-foreground text-sm animate-pulse">Loading…</span>
+        <span className="text-muted-foreground text-sm animate-pulse">
+          Loading…
+        </span>
       </div>
     );
   }
@@ -24,7 +26,7 @@ export default function EventPaymentPage(): React.ReactElement {
         <p className="text-destructive text-sm">Event not found.</p>
         <button
           type="button"
-          onClick={() => router.push('/dashboard')}
+          onClick={() => router.push("/dashboard")}
           className="text-sm text-primary hover:underline"
         >
           Back to Dashboard

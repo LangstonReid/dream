@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LayoutGrid, Layers, Menu, Calendar, Users, ArrowLeftRight } from "lucide-react";
+import {
+  LayoutGrid,
+  Layers,
+  Menu,
+  Calendar,
+  Users,
+  ArrowLeftRight,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -18,7 +25,12 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
   { href: "/admin/events", label: "Events", icon: Calendar, exact: false },
   { href: "/admin/attendees", label: "Attendees", icon: Users, exact: false },
-  { href: "/admin/matches", label: "Matches", icon: ArrowLeftRight, exact: false },
+  {
+    href: "/admin/matches",
+    label: "Matches",
+    icon: ArrowLeftRight,
+    exact: false,
+  },
 ];
 
 function AdminSidebar(): React.ReactElement {
@@ -41,7 +53,10 @@ function AdminSidebar(): React.ReactElement {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-2 px-3 space-y-0.5" aria-label="Admin navigation">
+      <nav
+        className="flex-1 py-2 px-3 space-y-0.5"
+        aria-label="Admin navigation"
+      >
         {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
           const isActive = exact
             ? pathname === href || pathname === `${href}/`
@@ -69,11 +84,18 @@ function AdminSidebar(): React.ReactElement {
         <div className="flex items-center gap-3 mb-3">
           <Avatar email={user?.email} size="sm" />
           <div className="flex-1 overflow-hidden">
-            <p className="text-xs font-semibold text-foreground truncate">{user?.email}</p>
+            <p className="text-xs font-semibold text-foreground truncate">
+              {user?.email}
+            </p>
             <p className="text-[11px] text-muted-foreground">Super Admin</p>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={signOut} className="w-full">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={signOut}
+          className="w-full"
+        >
           Sign Out
         </Button>
       </div>
@@ -120,7 +142,9 @@ export function DashboardLayout({
           >
             <Menu size={20} />
           </button>
-          <span className="text-sm font-semibold text-foreground">{pageTitle}</span>
+          <span className="text-sm font-semibold text-foreground">
+            {pageTitle}
+          </span>
         </div>
 
         <main className="flex-1 overflow-y-auto px-6 py-8 lg:px-8">

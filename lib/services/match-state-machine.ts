@@ -1,4 +1,4 @@
-import type { MatchStatus } from '@/types/database';
+import type { MatchStatus } from "@/types/database";
 
 /**
  * Match lifecycle state machine.
@@ -12,12 +12,20 @@ import type { MatchStatus } from '@/types/database';
  *   The 24-hour rate limit lives in the API route (depends on email_log) — not here.
  * - accepted → unlocked is chained automatically by the attendee respond route.
  */
-export const MATCH_TRANSITIONS: Record<MatchStatus, ReadonlySet<MatchStatus>> = {
-  pending: new Set<MatchStatus>(['notified', 'deleted']),
-  notified: new Set<MatchStatus>(['accepted', 'declined', 'notified', 'deleted']),
-  accepted: new Set<MatchStatus>(['unlocked', 'deleted']),
-  unlocked: new Set<MatchStatus>(['deleted']),
-  declined: new Set<MatchStatus>(['deleted']),
+export const MATCH_TRANSITIONS: Record<
+  MatchStatus,
+  ReadonlySet<MatchStatus>
+> = {
+  pending: new Set<MatchStatus>(["notified", "deleted"]),
+  notified: new Set<MatchStatus>([
+    "accepted",
+    "declined",
+    "notified",
+    "deleted",
+  ]),
+  accepted: new Set<MatchStatus>(["unlocked", "deleted"]),
+  unlocked: new Set<MatchStatus>(["deleted"]),
+  declined: new Set<MatchStatus>(["deleted"]),
   deleted: new Set<MatchStatus>([]),
 };
 
@@ -26,19 +34,19 @@ export function canTransition(from: MatchStatus, to: MatchStatus): boolean {
 }
 
 export const MATCH_STATE_MESSAGES = {
-  invalidTransition: 'This action is not allowed for the current match status.',
+  invalidTransition: "This action is not allowed for the current match status.",
   rateLimited:
-    'Re-notification is rate-limited to once every 24 hours. Please try again later.',
-  notificationSent: 'Notification sent. The match is now in notified status.',
-  notificationResent: 'Notification resent successfully.',
+    "Re-notification is rate-limited to once every 24 hours. Please try again later.",
+  notificationSent: "Notification sent. The match is now in notified status.",
+  notificationResent: "Notification resent successfully.",
   matchAccepted:
-    'Match accepted. Contact information is now visible on your dashboard.',
-  matchDeclined: 'You have declined this match.',
-  matchDeleted: 'Match has been deleted and both attendees have been notified.',
+    "Match accepted. Contact information is now visible on your dashboard.",
+  matchDeclined: "You have declined this match.",
+  matchDeleted: "Match has been deleted and both attendees have been notified.",
   archiveBlocked:
-    'This event has been archived and is no longer accepting new matches or registrations.',
+    "This event has been archived and is no longer accepting new matches or registrations.",
   eventArchived:
-    'Event has been archived. It is now read-only and no new activity will be accepted.',
+    "Event has been archived. It is now read-only and no new activity will be accepted.",
 } as const;
 
 export const MATCH_NOTIFICATION_RATE_LIMIT_MS = 24 * 60 * 60 * 1000;

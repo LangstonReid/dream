@@ -1,6 +1,6 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { ServiceResult } from './users.service';
+import type { ServiceResult } from "./users.service";
 
 export interface Coupon {
   id: string;
@@ -16,22 +16,28 @@ export const couponsService = {
    */
   async validateCoupon(
     supabase: SupabaseClient,
-    code: string
+    code: string,
   ): Promise<ServiceResult<Coupon>> {
     const { data, error } = await supabase
-      .from('coupons')
-      .select('*')
-      .eq('code', code.trim().toUpperCase())
-      .eq('is_active', true)
+      .from("coupons")
+      .select("*")
+      .eq("code", code.trim().toUpperCase())
+      .eq("is_active", true)
       .single();
 
     if (error || !data) {
-      return { data: null, error: 'This coupon code is invalid or has expired.' };
+      return {
+        data: null,
+        error: "This coupon code is invalid or has expired.",
+      };
     }
 
     // Check expiry
     if (data.expires_at && new Date(data.expires_at) < new Date()) {
-      return { data: null, error: 'This coupon code is invalid or has expired.' };
+      return {
+        data: null,
+        error: "This coupon code is invalid or has expired.",
+      };
     }
 
     return {

@@ -37,26 +37,33 @@ export function StepAccountCreation({
 }: StepAccountCreationProps) {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
-  const [errors, setErrors] = useState<{ lastName?: string; phone?: string }>({});
+  const [errors, setErrors] = useState<{ lastName?: string; phone?: string }>(
+    {},
+  );
 
   const canContinue =
-    lastName.trim().length >= 1 &&
-    phone.trim().length >= 5 &&
-    !isSubmitting;
+    lastName.trim().length >= 1 && phone.trim().length >= 5 && !isSubmitting;
 
   function validate() {
     const next: typeof errors = {};
     if (!lastName.trim()) next.lastName = "Last name is required.";
     if (!phone.trim()) next.phone = "Phone number is required.";
-    else if (phone.trim().length < 5) next.phone = "Please enter a valid phone number.";
-    else if (phone.trim().length > 40) next.phone = "Phone number seems too long.";
+    else if (phone.trim().length < 5)
+      next.phone = "Please enter a valid phone number.";
+    else if (phone.trim().length > 40)
+      next.phone = "Phone number seems too long.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
 
   function handleNext() {
     if (!validate()) return;
-    onNext({ firstName, lastName: lastName.trim(), email, phone: phone.trim() });
+    onNext({
+      firstName,
+      lastName: lastName.trim(),
+      email,
+      phone: phone.trim(),
+    });
   }
 
   return (

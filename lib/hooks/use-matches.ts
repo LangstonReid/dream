@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { matchesApi } from '@/lib/api/matches';
-import { queryKeys } from '@/lib/query-keys';
-import type { CreateMatchInput, MatchStatus } from '@/types/entities';
+import { matchesApi } from "@/lib/api/matches";
+import { queryKeys } from "@/lib/query-keys";
+import type { CreateMatchInput, MatchStatus } from "@/types/entities";
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -39,7 +39,9 @@ export function useCreateMatch() {
   return useMutation({
     mutationFn: (input: CreateMatchInput) => matchesApi.createMatch(input),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.matches.byEvent(created.eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.matches.byEvent(created.eventId),
+      });
     },
   });
 }
@@ -50,8 +52,12 @@ export function useUpdateMatchStatus() {
     mutationFn: ({ id, status }: { id: string; status: MatchStatus }) =>
       matchesApi.updateMatchStatus({ id, status }),
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.matches.detail(updated.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.matches.byEvent(updated.eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.matches.detail(updated.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.matches.byEvent(updated.eventId),
+      });
     },
   });
 }

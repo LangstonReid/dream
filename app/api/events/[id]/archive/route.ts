@@ -84,7 +84,10 @@ export async function POST(
     );
   }
 
-  const { data: archived, error } = await eventsService.archiveEvent(supabase, id);
+  const { data: archived, error } = await eventsService.archiveEvent(
+    supabase,
+    id,
+  );
   if (error || !archived) {
     return NextResponse.json(
       {

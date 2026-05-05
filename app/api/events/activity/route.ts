@@ -149,7 +149,9 @@ export async function GET(
       metadata: row.metadata,
       createdAt: row.created_at,
       eventId: row.event_id,
-      eventName: row.event_id ? (eventNameById.get(row.event_id) ?? null) : null,
+      eventName: row.event_id
+        ? (eventNameById.get(row.event_id) ?? null)
+        : null,
       actorName,
       actorEmail,
       actorKind,

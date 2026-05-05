@@ -1,16 +1,16 @@
-import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!;
 
 // Routes that require an authenticated session
-const PROTECTED_ROUTES = ['/dashboard', '/onboarding', '/profile', '/admin'];
+const PROTECTED_ROUTES = ["/dashboard", "/onboarding", "/profile", "/admin"];
 // Routes only accessible when NOT authenticated
-const AUTH_ROUTES = ['/login', '/register'];
+const AUTH_ROUTES = ["/login", "/register"];
 
 // Paths where we need to check the user's role
-const ROLE_CHECK_PATHS = ['/admin', '/dashboard', '/login', '/register'];
+const ROLE_CHECK_PATHS = ["/admin", "/dashboard", "/login", "/register"];
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   let supabaseResponse = NextResponse.next({ request });
@@ -21,10 +21,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
+          supabaseResponse.cookies.set(name, value, options),
         );
       },
     },
@@ -40,35 +42,35 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Redirect unauthenticated users away from protected pages
   if (!user && PROTECTED_ROUTES.some((route) => pathname.startsWith(route))) {
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirectTo', pathname);
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirectTo", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
   // For paths that need role awareness, fetch the user's role once
   if (user && ROLE_CHECK_PATHS.some((p) => pathname.startsWith(p))) {
     const { data: profile } = await supabase
-      .from('users_profiles')
-      .select('user_role')
-      .eq('id', user.id)
+      .from("users_profiles")
+      .select("user_role")
+      .eq("id", user.id)
       .single<{ user_role: string }>();
 
-    const isSuperAdmin = profile?.user_role === 'super_admin';
+    const isSuperAdmin = profile?.user_role === "super_admin";
 
     // Super admin hitting /dashboard → send to /admin
-    if (isSuperAdmin && pathname.startsWith('/dashboard')) {
-      return NextResponse.redirect(new URL('/admin', request.url));
+    if (isSuperAdmin && pathname.startsWith("/dashboard")) {
+      return NextResponse.redirect(new URL("/admin", request.url));
     }
 
     // Non-super-admin hitting /admin → send to /dashboard
-    if (!isSuperAdmin && pathname.startsWith('/admin')) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
+    if (!isSuperAdmin && pathname.startsWith("/admin")) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
     // Authenticated users hitting auth pages
     if (AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
       return NextResponse.redirect(
-        new URL(isSuperAdmin ? '/admin' : '/dashboard', request.url)
+        new URL(isSuperAdmin ? "/admin" : "/dashboard", request.url),
       );
     }
   }
@@ -88,6 +90,6 @@ export const config = {
      * - favicon.ico, public assets
      * - auth/callback (must be publicly accessible)
      */
-    '/((?!_next/static|_next/image|favicon.ico|auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    "/((?!_next/static|_next/image|favicon.ico|auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

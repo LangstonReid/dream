@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 /**
  * Admin Supabase client — uses the service-role key (SUPABASE_SECRET_KEY).

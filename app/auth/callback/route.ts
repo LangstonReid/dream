@@ -1,7 +1,10 @@
-import { cookies } from 'next/headers';
-import { type NextRequest, NextResponse } from 'next/server';
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
 
-import { createClient } from '@/lib/supabase/server';
+import { sendOrganizerWelcomeEmail } from "@/lib/email/send-organizer-welcome";
+import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Auth callback route.
@@ -14,8 +17,8 @@ import { createClient } from '@/lib/supabase/server';
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams, origin } = new URL(request.url);
-  const code = searchParams.get('code');
-  const next = searchParams.get('next');
+  const code = searchParams.get("code");
+  const next = searchParams.get("next");
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
@@ -37,13 +40,40 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // Otherwise determine destination based on user role
   const { data: profile } = await supabase
-    .from('users_profiles')
-    .select('user_role')
-    .eq('id', data.user.id)
-    .single();
+    .from("users_profiles")
+    .select("user_role, name, email")
+    .eq("id", data.user.id)
+    .single<{ user_role: string; name: string | null; email: string }>();
 
-  const role = profile?.user_role ?? 'organizer';
-  const destination = role === 'super_admin' ? '/admin' : '/dashboard';
+  const role = profile?.user_role ?? "organizer";
+
+  // Email 05 — fires once per organizer on first verified sign-in. Dedup
+  // against email_log so subsequent callbacks are no-ops. Attendees and
+  // super_admins are excluded.
+  if (role === "organizer") {
+    const admin = createAdminClient();
+    const { data: priorSends } = await admin
+      .from("email_log")
+      .select("id")
+      .eq("user_id", data.user.id)
+      .eq("email_type", "organizer_welcome")
+      .eq("status", "sent")
+      .limit(1);
+
+    if (!priorSends || priorSends.length === 0) {
+      void orchestrateEmailSend(admin, {
+        userId: data.user.id,
+        emailType: "organizer_welcome",
+        send: () =>
+          sendOrganizerWelcomeEmail({
+            to: profile?.email ?? data.user.email ?? "",
+            firstName: profile?.name?.split(/\s+/)[0] ?? "",
+          }),
+      });
+    }
+  }
+
+  const destination = role === "super_admin" ? "/admin" : "/dashboard";
 
   return NextResponse.redirect(`${origin}${destination}`);
 }

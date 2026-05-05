@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import { PasswordLoginForm } from '@/components/organisms/password-login-form/password-login-form';
+import { PasswordLoginForm } from "@/components/organisms/password-login-form/password-login-form";
 
 export default function LoginPage(): React.ReactElement {
   return (
@@ -20,7 +20,7 @@ export default function LoginPage(): React.ReactElement {
       {/* Footer */}
       <div className="mt-7 pt-5 border-t border-border text-center">
         <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
+          Don&apos;t have an account?{" "}
           <Link
             href="/register"
             className="text-primary font-medium no-underline hover:opacity-80 hover:underline transition-opacity duration-200"

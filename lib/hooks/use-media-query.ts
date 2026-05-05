@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 
 /**
  * Custom hook to detect if a media query matches
@@ -10,9 +10,9 @@ import { useSyncExternalStore } from 'react';
 export function useMediaQuery(query: string): boolean {
   const subscribe = (callback: () => void): (() => void) => {
     const mediaQuery = window.matchMedia(query);
-    mediaQuery.addEventListener('change', callback);
+    mediaQuery.addEventListener("change", callback);
     return (): void => {
-      mediaQuery.removeEventListener('change', callback);
+      mediaQuery.removeEventListener("change", callback);
     };
   };
 

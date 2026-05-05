@@ -251,11 +251,27 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   });
 
   // ── 10. Send + log dashboard email through the orchestrator ────────────────
-  const { data: eventNameRow } = await supabase
+  const { data: eventBranding } = await supabase
     .from("events")
-    .select("name")
+    .select("name, logo_url, accent_color, organizer_id")
     .eq("id", eventId)
-    .single<{ name: string }>();
+    .single<{
+      name: string;
+      logo_url: string | null;
+      accent_color: string | null;
+      organizer_id: string;
+    }>();
+
+  let organizerName = "the team";
+  if (eventBranding?.organizer_id) {
+    const { data: organizerProfile } = await supabase
+      .from("users_profiles")
+      .select("name, email")
+      .eq("id", eventBranding.organizer_id)
+      .single<{ name: string | null; email: string }>();
+    organizerName =
+      organizerProfile?.name ?? organizerProfile?.email ?? "the team";
+  }
 
   await orchestrateEmailSend(supabase, {
     attendeeId: attendee.id,
@@ -263,10 +279,13 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     send: () =>
       sendDashboardEmail({
         to: attendee.email,
-        name: attendee.name,
-        eventName: eventNameRow?.name ?? "your event",
+        firstName: profile.fullName.split(/\s+/)[0] ?? attendee.name,
+        eventName: eventBranding?.name ?? "your event",
         eventId,
         token: attendee.token,
+        organizerName,
+        organizerLogoUrl: eventBranding?.logo_url ?? null,
+        organizerAccentColor: eventBranding?.accent_color ?? null,
       }),
   });
 

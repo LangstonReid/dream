@@ -60,7 +60,8 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const { data: existing, error: fetchError } = await matchSuggestionsService.getSuggestion(supabase, id);
+  const { data: existing, error: fetchError } =
+    await matchSuggestionsService.getSuggestion(supabase, id);
   if (fetchError || !existing) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found" },
@@ -69,7 +70,10 @@ export async function PATCH(
   }
 
   // Only the event organizer can approve/reject suggestions
-  const { data: event } = await eventsService.getEvent(supabase, existing.eventId);
+  const { data: event } = await eventsService.getEvent(
+    supabase,
+    existing.eventId,
+  );
   if (!event || event.organizerId !== user.id) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },

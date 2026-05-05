@@ -136,13 +136,17 @@ export async function GET(
       .select("description, category, tags, created_at")
       .eq("attendee_id", prior.id)
       .order("created_at", { ascending: true })
-      .returns<Pick<DbDream, "description" | "category" | "tags" | "created_at">[]>(),
+      .returns<
+        Pick<DbDream, "description" | "category" | "tags" | "created_at">[]
+      >(),
     supabase
       .from("gives")
       .select("description, category, tags, created_at")
       .eq("attendee_id", prior.id)
       .order("created_at", { ascending: true })
-      .returns<Pick<DbGive, "description" | "category" | "tags" | "created_at">[]>(),
+      .returns<
+        Pick<DbGive, "description" | "category" | "tags" | "created_at">[]
+      >(),
     supabase
       .from("events")
       .select("name")

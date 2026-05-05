@@ -1,23 +1,22 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
-
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { eventsService, matchesService } from '@/lib/services';
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
+import { sendMatchReminderPair } from "@/lib/email/match-reminder-orchestrator";
+import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
+import { eventsService, matchesService } from "@/lib/services";
+import {
+  getLatestEmailLogByType,
+  type MatchEmailType,
+  orchestrateMatchEmail,
+} from "@/lib/services/match-emails.service";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
-} from '@/lib/services/matches.service';
-import {
-  getLatestEmailLogByType,
-  orchestrateMatchEmail,
-  type MatchEmailType,
-} from '@/lib/services/match-emails.service';
-import { sendMatchNotificationEmail } from '@/lib/email/send-match-notification';
-import { sendContactRevealEmail } from '@/lib/email/send-contact-reveal';
-import { sendCelebratoryEmail } from '@/lib/email/send-celebratory';
-import { sendMatchReminderEmail } from '@/lib/email/send-match-reminder';
-import type { ApiResponse } from '@/types';
+} from "@/lib/services/matches.service";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import type { ApiResponse } from "@/types";
 
 interface RouteParams {
   params: Promise<{ id: string; matchId: string }>;
@@ -28,10 +27,10 @@ interface ResendBody {
 }
 
 const ALL_TYPES: MatchEmailType[] = [
-  'match_notification',
-  'contact_reveal',
-  'celebratory',
-  'reminder',
+  "match_notification",
+  "contact_reveal",
+  "celebratory",
+  "reminder",
 ];
 
 /**
@@ -49,7 +48,7 @@ export async function POST(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -60,23 +59,23 @@ export async function POST(
   const [eventResult, profileResult] = await Promise.all([
     eventsService.getEvent(supabase, eventId),
     supabase
-      .from('users_profiles')
-      .select('user_role, name, email')
-      .eq('id', user.id)
+      .from("users_profiles")
+      .select("user_role, name, email")
+      .eq("id", user.id)
       .single<{ user_role: string; name: string | null; email: string }>(),
   ]);
 
   const event = eventResult.data;
-  const isSuperAdmin = profileResult.data?.user_role === 'super_admin';
+  const isSuperAdmin = profileResult.data?.user_role === "super_admin";
   if (!event) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Event not found' },
+      { data: null, success: false, message: "Event not found" },
       { status: 404 },
     );
   }
   if (event.organizerId !== user.id && !isSuperAdmin) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -86,7 +85,7 @@ export async function POST(
   const { data: match } = await matchesService.getMatch(admin, matchId);
   if (!match || match.eventId !== eventId) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Match not found' },
+      { data: null, success: false, message: "Match not found" },
       { status: 404 },
     );
   }
@@ -94,13 +93,13 @@ export async function POST(
   // Refuse to resend on stale matches whose underlying Dream or Give was
   // deleted by the attendee. The cascade nulls the FK and we soft-delete the
   // match — re-notifying would email the other side about a non-existent ask.
-  if (match.status === 'deleted') {
+  if (match.status === "deleted") {
     return NextResponse.json(
       {
         data: null,
         success: false,
         message:
-          'This match was removed because the attendee deleted the underlying Dream or Give. Re-notify is disabled.',
+          "This match was removed because the attendee deleted the underlying Dream or Give. Re-notify is disabled.",
       },
       { status: 400 },
     );
@@ -114,18 +113,22 @@ export async function POST(
   if (body.emailType) {
     if (!ALL_TYPES.includes(body.emailType)) {
       return NextResponse.json(
-        { data: null, success: false, message: 'Unknown email type.' },
+        { data: null, success: false, message: "Unknown email type." },
         { status: 400 },
       );
     }
-    const latest = await getLatestEmailLogByType(admin, matchId, body.emailType);
-    if (latest?.status !== 'failed') {
+    const latest = await getLatestEmailLogByType(
+      admin,
+      matchId,
+      body.emailType,
+    );
+    if (latest?.status !== "failed") {
       return NextResponse.json(
         {
           data: null,
           success: false,
           message:
-            'There is no failed email of that type to resend for this match.',
+            "There is no failed email of that type to resend for this match.",
         },
         { status: 400 },
       );
@@ -136,7 +139,7 @@ export async function POST(
     let latestFailedAt: string | null = null;
     for (const t of ALL_TYPES) {
       const row = await getLatestEmailLogByType(admin, matchId, t);
-      if (row?.status === 'failed') {
+      if (row?.status === "failed") {
         if (!latestFailedAt || row.sentAt > latestFailedAt) {
           latestFailedAt = row.sentAt;
           targetType = t;
@@ -148,7 +151,7 @@ export async function POST(
         {
           data: null,
           success: false,
-          message: 'There are no failed emails to resend for this match.',
+          message: "There are no failed emails to resend for this match.",
         },
         { status: 400 },
       );
@@ -162,16 +165,16 @@ export async function POST(
   const [giverRes, receiverRes] = await Promise.all([
     giverAttendeeId
       ? admin
-          .from('event_attendees')
-          .select('id, name, email, token')
-          .eq('id', giverAttendeeId)
+          .from("event_attendees")
+          .select("id, name, email, token")
+          .eq("id", giverAttendeeId)
           .single<{ id: string; name: string; email: string; token: string }>()
       : Promise.resolve({ data: null }),
     receiverAttendeeId
       ? admin
-          .from('event_attendees')
-          .select('id, name, email, token')
-          .eq('id', receiverAttendeeId)
+          .from("event_attendees")
+          .select("id, name, email, token")
+          .eq("id", receiverAttendeeId)
           .single<{ id: string; name: string; email: string; token: string }>()
       : Promise.resolve({ data: null }),
   ]);
@@ -180,15 +183,13 @@ export async function POST(
   const receiver = receiverRes.data;
   if (!receiver) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Receiver attendee not found.' },
+      { data: null, success: false, message: "Receiver attendee not found." },
       { status: 404 },
     );
   }
 
   const organizerName =
-    profileResult.data?.name ??
-    profileResult.data?.email ??
-    'The Organizer';
+    profileResult.data?.name ?? profileResult.data?.email ?? "The Organizer";
 
   // Dispatch the right send for the target type
   const result = await orchestrateMatchEmail(admin, {
@@ -197,24 +198,17 @@ export async function POST(
     emailType: targetType,
     send: async () => {
       switch (targetType) {
-        case 'match_notification':
-          return sendMatchNotificationEmail({
-            to: receiver.email,
-            name: receiver.name,
-            eventName: event.name,
-            eventId,
-            token: receiver.token,
-            organizerName,
-          });
-        case 'contact_reveal': {
-          if (!giver) return { success: false, error: 'Giver not found' };
+        case "match_notification":
+          return sendMatchNotificationPair(admin, match, event, organizerName);
+        case "contact_reveal": {
+          if (!giver) return { success: false, error: "Giver not found" };
           const [g, r] = await Promise.all([
             sendContactRevealEmail({
               to: giver.email,
               recipientName: giver.name,
               otherName: receiver.name,
               otherEmail: receiver.email,
-              role: 'giver',
+              role: "giver",
               eventName: event.name,
               eventId,
               token: giver.token,
@@ -224,7 +218,7 @@ export async function POST(
               recipientName: receiver.name,
               otherName: giver.name,
               otherEmail: giver.email,
-              role: 'receiver',
+              role: "receiver",
               eventName: event.name,
               eventId,
               token: receiver.token,
@@ -233,11 +227,11 @@ export async function POST(
           if (g.success && r.success) return { success: true };
           return {
             success: false,
-            error: g.error ?? r.error ?? 'Send failed',
+            error: g.error ?? r.error ?? "Send failed",
           };
         }
-        case 'celebratory':
-          if (!giver) return { success: false, error: 'Giver not found' };
+        case "celebratory":
+          if (!giver) return { success: false, error: "Giver not found" };
           return sendCelebratoryEmail({
             to: receiver.email,
             recipientName: receiver.name,
@@ -246,17 +240,10 @@ export async function POST(
             eventId,
             token: receiver.token,
           });
-        case 'reminder':
-          return sendMatchReminderEmail({
-            to: receiver.email,
-            recipientName: receiver.name,
-            eventName: event.name,
-            eventId,
-            token: receiver.token,
-            daysSinceNotified: 1,
-          });
+        case "reminder":
+          return sendMatchReminderPair(admin, match, event, organizerName);
         default:
-          return { success: false, error: 'Unknown email type' };
+          return { success: false, error: "Unknown email type" };
       }
     },
   });
@@ -266,8 +253,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message:
-          result.error ?? 'Email resend failed. Please try again later.',
+        message: result.error ?? "Email resend failed. Please try again later.",
       },
       { status: 502 },
     );
@@ -276,6 +262,6 @@ export async function POST(
   return NextResponse.json({
     data: { emailType: targetType },
     success: true,
-    message: 'Email resent successfully.',
+    message: "Email resent successfully.",
   });
 }

@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { queryKeys } from '@/lib/query-keys';
-import type { AttendeeWithDetails, Match, MatchStatus } from '@/types/entities';
-import type { ApiResponse } from '@/types';
+import { queryKeys } from "@/lib/query-keys";
+import type { AttendeeWithDetails, Match, MatchStatus } from "@/types/entities";
+import type { ApiResponse } from "@/types";
 import type {
   MatchEmailStatusMap,
   MatchEmailStatus,
-} from '@/app/api/events/[id]/admin/matches/email-statuses/route';
-import type { AdminActivityItem } from '@/app/api/admin/activity/route';
+} from "@/app/api/events/[id]/admin/matches/email-statuses/route";
+import type { AdminActivityItem } from "@/app/api/admin/activity/route";
 
 export type { MatchEmailStatus, MatchEmailStatusMap, AdminActivityItem };
 
@@ -42,10 +42,10 @@ export function useAdminStats(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.stats,
     queryFn: async (): Promise<AdminStatsResponse> => {
-      const res = await fetch('/api/admin/stats');
+      const res = await fetch("/api/admin/stats");
       const json = (await res.json()) as ApiResponse<AdminStatsResponse>;
       if (!json.success || !json.data) {
-        throw new Error(json.message ?? 'Could not load stats.');
+        throw new Error(json.message ?? "Could not load stats.");
       }
       return json.data;
     },
@@ -60,10 +60,10 @@ export function useAdminActivity(enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.admin.activity,
     queryFn: async (): Promise<AdminActivityItem[]> => {
-      const res = await fetch('/api/admin/activity');
+      const res = await fetch("/api/admin/activity");
       const json = (await res.json()) as ApiResponse<AdminActivityItem[]>;
       if (!json.success) {
-        throw new Error(json.message ?? 'Could not load activity.');
+        throw new Error(json.message ?? "Could not load activity.");
       }
       return json.data ?? [];
     },
@@ -80,7 +80,8 @@ export function useAdminAttendees(eventId: string | undefined) {
     queryFn: async (): Promise<AttendeeWithDetails[]> => {
       const res = await fetch(`/api/events/${eventId}/admin/attendees`);
       const json = (await res.json()) as ApiResponse<AttendeeWithDetails[]>;
-      if (!json.success) throw new Error(json.message ?? 'Failed to fetch attendees');
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to fetch attendees");
       return json.data ?? [];
     },
     enabled: !!eventId,
@@ -95,7 +96,8 @@ export function useAdminMatches(eventId: string | undefined) {
     queryFn: async (): Promise<Match[]> => {
       const res = await fetch(`/api/matches?eventId=${eventId}`);
       const json = (await res.json()) as ApiResponse<Match[]>;
-      if (!json.success) throw new Error(json.message ?? 'Failed to fetch matches');
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to fetch matches");
       // Filter to attendee-based matches only
       return (json.data ?? []).filter((m) => m.attendeeAId !== null);
     },
@@ -115,18 +117,30 @@ interface CreateAttendeeMatchBody {
 export function useUpdateAdminMatch(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ matchId, status }: { matchId: string; status: MatchStatus }): Promise<Match> => {
-      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
+    mutationFn: async ({
+      matchId,
+      status,
+    }: {
+      matchId: string;
+      status: MatchStatus;
+    }): Promise<Match> => {
+      const res = await fetch(
+        `/api/events/${eventId}/admin/matches/${matchId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        },
+      );
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success) throw new Error(json.message ?? 'Failed to update match');
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to update match");
       return json.data!;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matches(eventId),
+      });
     },
   });
 }
@@ -136,18 +150,28 @@ export function useUpdateAdminMatch(eventId: string) {
 export function useNotifyAdminMatch(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (matchId: string): Promise<{ match: Match; message: string }> => {
-      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}/notify`, {
-        method: 'POST',
-      });
+    mutationFn: async (
+      matchId: string,
+    ): Promise<{ match: Match; message: string }> => {
+      const res = await fetch(
+        `/api/events/${eventId}/admin/matches/${matchId}/notify`,
+        {
+          method: "POST",
+        },
+      );
       const json = (await res.json()) as ApiResponse<Match>;
       if (!json.success || !json.data) {
-        throw new Error(json.message ?? 'Failed to send notification');
+        throw new Error(json.message ?? "Failed to send notification");
       }
-      return { match: json.data, message: json.message ?? 'Notification sent.' };
+      return {
+        match: json.data,
+        message: json.message ?? "Notification sent.",
+      };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matches(eventId),
+      });
     },
   });
 }
@@ -158,15 +182,21 @@ export function useDeleteAdminMatch(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (matchId: string): Promise<Match> => {
-      const res = await fetch(`/api/events/${eventId}/admin/matches/${matchId}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(
+        `/api/events/${eventId}/admin/matches/${matchId}`,
+        {
+          method: "DELETE",
+        },
+      );
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success) throw new Error(json.message ?? 'Failed to delete match');
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to delete match");
       return json.data!;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matches(eventId),
+      });
     },
   });
 }
@@ -178,16 +208,19 @@ export function useCreateAttendeeMatch(eventId: string) {
   return useMutation({
     mutationFn: async (input: CreateAttendeeMatchBody): Promise<Match> => {
       const res = await fetch(`/api/events/${eventId}/admin/matches`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success) throw new Error(json.message ?? 'Failed to create match');
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to create match");
       return json.data!;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.matches(eventId) });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matches(eventId),
+      });
     },
   });
 }
@@ -198,10 +231,12 @@ export function useAdminMatchEmailStatuses(eventId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.admin.matchEmailStatuses(eventId!),
     queryFn: async (): Promise<MatchEmailStatusMap> => {
-      const res = await fetch(`/api/events/${eventId}/admin/matches/email-statuses`);
+      const res = await fetch(
+        `/api/events/${eventId}/admin/matches/email-statuses`,
+      );
       const json = (await res.json()) as ApiResponse<MatchEmailStatusMap>;
       if (!json.success) {
-        throw new Error(json.message ?? 'Failed to fetch email statuses');
+        throw new Error(json.message ?? "Failed to fetch email statuses");
       }
       return json.data ?? {};
     },
@@ -214,18 +249,22 @@ export function useAdminMatchEmailStatuses(eventId: string | undefined) {
 export function useResendMatchEmail(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (matchId: string): Promise<{ emailType: string; message: string }> => {
+    mutationFn: async (
+      matchId: string,
+    ): Promise<{ emailType: string; message: string }> => {
       const res = await fetch(
         `/api/events/${eventId}/admin/matches/${matchId}/resend-email`,
-        { method: 'POST' },
+        { method: "POST" },
       );
       const json = (await res.json()) as ApiResponse<{ emailType: string }>;
       if (!json.success || !json.data) {
-        throw new Error(json.message ?? 'Email resend failed. Please try again later.');
+        throw new Error(
+          json.message ?? "Email resend failed. Please try again later.",
+        );
       }
       return {
         emailType: json.data.emailType,
-        message: json.message ?? 'Email resent successfully.',
+        message: json.message ?? "Email resent successfully.",
       };
     },
     onSuccess: () => {

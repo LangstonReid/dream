@@ -7,7 +7,10 @@ interface ErrorPageProps {
   reset: () => void;
 }
 
-export default function GlobalError({ error, reset }: ErrorPageProps): React.ReactElement {
+export default function GlobalError({
+  error,
+  reset,
+}: ErrorPageProps): React.ReactElement {
   useEffect(() => {
     console.error("[GlobalError]", error);
   }, [error]);
@@ -15,7 +18,9 @@ export default function GlobalError({ error, reset }: ErrorPageProps): React.Rea
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center px-4">
       <p className="text-5xl font-bold text-primary mb-4">!</p>
-      <h1 className="text-2xl font-semibold text-foreground mb-2">Something went wrong</h1>
+      <h1 className="text-2xl font-semibold text-foreground mb-2">
+        Something went wrong
+      </h1>
       <p className="text-sm text-muted-foreground mb-8">
         An unexpected error occurred. Try refreshing the page.
       </p>

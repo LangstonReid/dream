@@ -57,7 +57,12 @@ export async function POST(
     .eq("event_id", eventId)
     .eq("email", email)
     .eq("onboarding_completed", true)
-    .single<{ id: string; name: string; email: string; onboarding_completed: boolean }>();
+    .single<{
+      id: string;
+      name: string;
+      email: string;
+      onboarding_completed: boolean;
+    }>();
 
   if (!attendee) {
     // Silent — caller will show "join event" suggestion based on empty response

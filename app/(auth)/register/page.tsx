@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import { RegisterForm } from '@/components/organisms/register-form/register-form';
+import { RegisterForm } from "@/components/organisms/register-form/register-form";
 
 export default function RegisterPage(): React.ReactElement {
   return (
@@ -20,8 +20,11 @@ export default function RegisterPage(): React.ReactElement {
       {/* Footer */}
       <div className="mt-7 pt-5 border-t border-border text-center">
         <p className="text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link href="/login" className="text-primary font-medium no-underline hover:opacity-80 hover:underline transition-opacity duration-200">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="text-primary font-medium no-underline hover:opacity-80 hover:underline transition-opacity duration-200"
+          >
             Sign In
           </Link>
         </p>

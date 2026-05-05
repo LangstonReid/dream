@@ -1,11 +1,13 @@
-'use server';
+"use server";
 
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
-import { createClient } from '@/lib/supabase/server';
+import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export interface AuthResult {
   error?: string;
@@ -19,7 +21,7 @@ export interface AuthResult {
 export async function registerWithPassword(
   fullName: string,
   email: string,
-  password: string
+  password: string,
 ): Promise<AuthResult> {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
@@ -34,13 +36,19 @@ export async function registerWithPassword(
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes('already registered') || error.message.toLowerCase().includes('already exists')) {
-      return { error: 'An account with this email already exists. Please sign in instead.' };
+    if (
+      error.message.toLowerCase().includes("already registered") ||
+      error.message.toLowerCase().includes("already exists")
+    ) {
+      return {
+        error:
+          "An account with this email already exists. Please sign in instead.",
+      };
     }
     return { error: error.message };
   }
 
-  return { successUrl: '/dashboard' };
+  return { successUrl: "/dashboard" };
 }
 
 /**
@@ -49,38 +57,46 @@ export async function registerWithPassword(
  */
 export async function signInWithPassword(
   email: string,
-  password: string
+  password: string,
 ): Promise<AuthResult> {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
 
-  const { data: authData, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: authData, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
 
   if (error) {
-    return { error: 'Invalid email or password. Please check your details and try again.' };
+    return {
+      error:
+        "Invalid email or password. Please check your details and try again.",
+    };
   }
 
   const { data: profile } = await supabase
-    .from('users_profiles')
-    .select('user_role, is_deleted')
-    .eq('id', authData.user.id)
+    .from("users_profiles")
+    .select("user_role, is_deleted")
+    .eq("id", authData.user.id)
     .single();
 
   if (profile?.is_deleted) {
     await supabase.auth.signOut();
-    return { error: 'This account has been deactivated.' };
+    return { error: "This account has been deactivated." };
   }
 
   // If no profile exists yet, allow through as organizer (profile created on first login)
-  const role = profile?.user_role ?? 'organizer';
+  const role = profile?.user_role ?? "organizer";
 
-  if (role === 'attendee') {
+  if (role === "attendee") {
     await supabase.auth.signOut();
-    return { error: 'Access denied. This login is for Organizers and Admins only.' };
+    return {
+      error: "Access denied. This login is for Organizers and Admins only.",
+    };
   }
 
-  const successUrl = role === 'super_admin' ? '/admin' : '/dashboard';
-  
+  const successUrl = role === "super_admin" ? "/admin" : "/dashboard";
+
   return { successUrl };
 }
 
@@ -114,24 +130,46 @@ export async function signOut(): Promise<void> {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
   await supabase.auth.signOut();
-  redirect('/login');
+  redirect("/login");
 }
 
 /**
- * Send a password reset email.
- * User clicks the link → /auth/callback → /reset-password.
+ * Send a password reset email using the Email 06 template via nodemailer.
+ * Generates a Supabase recovery action link and embeds it in our own email so
+ * the V1 Email Suite styling is consistent. User clicks the link →
+ * /auth/callback → /reset-password.
+ *
+ * Always returns success to the caller — never reveals whether an account
+ * exists for the given email.
  */
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
-  const cookieStore = cookies();
-  const supabase = createClient(cookieStore);
+  const admin = createAdminClient();
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${APP_URL}/auth/callback?next=/reset-password`,
+  const { data: linkData, error } = await admin.auth.admin.generateLink({
+    type: "recovery",
+    email,
+    options: {
+      redirectTo: `${APP_URL}/auth/callback?next=/reset-password`,
+    },
   });
 
-  if (error) {
-    return { error: error.message };
+  if (error || !linkData?.properties?.action_link) {
+    return {};
   }
+
+  const { data: profile } = await admin
+    .from("users_profiles")
+    .select("name")
+    .eq("email", email)
+    .maybeSingle<{ name: string | null }>();
+
+  const firstName = profile?.name?.split(/\s+/)[0] ?? "there";
+
+  await sendPasswordResetEmail({
+    to: email,
+    firstName,
+    resetUrl: linkData.properties.action_link,
+  });
 
   return {};
 }

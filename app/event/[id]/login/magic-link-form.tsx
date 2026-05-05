@@ -34,7 +34,9 @@ export function MagicLinkForm({ eventId, eventName }: MagicLinkFormProps) {
 
       if (!json.success) {
         setStatus("error");
-        setErrorMessage(json.message ?? "Something went wrong. Please try again.");
+        setErrorMessage(
+          json.message ?? "Something went wrong. Please try again.",
+        );
         return;
       }
 

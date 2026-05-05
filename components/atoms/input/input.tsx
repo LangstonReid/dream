@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { forwardRef } from 'react';
+import { forwardRef } from "react";
 
 interface InputProps {
-  type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'date';
+  type?: "text" | "email" | "password" | "number" | "tel" | "url" | "date";
   placeholder?: string;
   value?: string;
   disabled?: boolean;
@@ -23,7 +23,7 @@ interface InputProps {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
-    type = 'text',
+    type = "text",
     placeholder,
     value,
     disabled = false,
@@ -40,24 +40,24 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     onBlur,
     onKeyDown,
   },
-  ref
+  ref,
 ): React.ReactElement {
   return (
     <input
       ref={ref}
       className={[
-        'w-full px-4 py-3 text-base leading-normal',
-        'text-foreground bg-card border rounded-md outline-none',
-        'placeholder:text-muted-foreground',
-        'transition-[border-color,box-shadow] duration-200 ease-in-out',
-        'focus:border-primary focus:ring-1 focus:ring-primary',
-        'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted',
+        "w-full px-4 py-3 text-base leading-normal",
+        "text-foreground bg-card border rounded-md outline-none",
+        "placeholder:text-muted-foreground",
+        "transition-[border-color,box-shadow] duration-200 ease-in-out",
+        "focus:border-primary focus:ring-1 focus:ring-primary",
+        "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted",
         error
-          ? 'border-destructive focus:border-destructive focus:ring-destructive'
-          : 'border-input',
+          ? "border-destructive focus:border-destructive focus:ring-destructive"
+          : "border-input",
       ]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
       type={type}
       placeholder={placeholder}
       value={value}

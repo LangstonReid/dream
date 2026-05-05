@@ -1,22 +1,21 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
-
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import {
   activityLogService,
   eventsService,
   matchesService,
-} from '@/lib/services';
-import { getReceiverAttendeeId } from '@/lib/services/matches.service';
+} from "@/lib/services";
+import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
 import {
   MATCH_NOTIFICATION_RATE_LIMIT_MS,
   MATCH_STATE_MESSAGES,
-} from '@/lib/services/match-state-machine';
-import { orchestrateMatchEmail } from '@/lib/services/match-emails.service';
-import { sendMatchNotificationEmail } from '@/lib/email/send-match-notification';
-import type { ApiResponse } from '@/types';
-import type { Match } from '@/types/entities';
+} from "@/lib/services/match-state-machine";
+import { getReceiverAttendeeId } from "@/lib/services/matches.service";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import type { ApiResponse } from "@/types";
+import type { Match } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string; matchId: string }>;
@@ -32,7 +31,7 @@ export async function POST(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -43,24 +42,24 @@ export async function POST(
   const [eventResult, profileResult] = await Promise.all([
     eventsService.getEvent(supabase, eventId),
     supabase
-      .from('users_profiles')
-      .select('user_role, name, email')
-      .eq('id', user.id)
+      .from("users_profiles")
+      .select("user_role, name, email")
+      .eq("id", user.id)
       .single<{ user_role: string; name: string | null; email: string }>(),
   ]);
 
   const event = eventResult.data;
-  const isSuperAdmin = profileResult.data?.user_role === 'super_admin';
+  const isSuperAdmin = profileResult.data?.user_role === "super_admin";
 
   if (!event) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Event not found' },
+      { data: null, success: false, message: "Event not found" },
       { status: 404 },
     );
   }
   if (event.organizerId !== user.id && !isSuperAdmin) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -68,24 +67,31 @@ export async function POST(
   const admin = createAdminClient();
 
   // Fetch the match
-  const { data: match, error: matchError } = await matchesService.getMatch(admin, matchId);
+  const { data: match, error: matchError } = await matchesService.getMatch(
+    admin,
+    matchId,
+  );
   if (matchError || !match) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Match not found' },
+      { data: null, success: false, message: "Match not found" },
       { status: 404 },
     );
   }
   if (match.eventId !== eventId) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Match not found' },
+      { data: null, success: false, message: "Match not found" },
       { status: 404 },
     );
   }
 
   // Only pending or notified matches can be (re-)notified
-  if (match.status !== 'pending' && match.status !== 'notified') {
+  if (match.status !== "pending" && match.status !== "notified") {
     return NextResponse.json(
-      { data: null, success: false, message: MATCH_STATE_MESSAGES.invalidTransition },
+      {
+        data: null,
+        success: false,
+        message: MATCH_STATE_MESSAGES.invalidTransition,
+      },
       { status: 400 },
     );
   }
@@ -97,13 +103,13 @@ export async function POST(
     Date.now() - MATCH_NOTIFICATION_RATE_LIMIT_MS,
   ).toISOString();
   const { data: recentEmails } = await admin
-    .from('email_log')
-    .select('sent_at')
-    .eq('match_id', matchId)
-    .eq('email_type', 'match_notification')
-    .eq('status', 'sent')
-    .gte('sent_at', rateLimitCutoff)
-    .order('sent_at', { ascending: false })
+    .from("email_log")
+    .select("sent_at")
+    .eq("match_id", matchId)
+    .eq("email_type", "match_notification")
+    .eq("status", "sent")
+    .gte("sent_at", rateLimitCutoff)
+    .order("sent_at", { ascending: false })
     .limit(1);
 
   if (recentEmails && recentEmails.length > 0) {
@@ -113,54 +119,30 @@ export async function POST(
     );
   }
 
-  // Resolve the receiver attendee
+  // Resolve the receiver attendee (defensive — orchestrator validates too)
   const receiverAttendeeId = getReceiverAttendeeId(match);
   if (!receiverAttendeeId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: 'Match has no receiver — it may be a legacy user-based match.',
+        message: "Match has no receiver — it may be a legacy user-based match.",
       },
       { status: 422 },
     );
   }
 
-  const { data: receiver, error: receiverError } = await admin
-    .from('event_attendees')
-    .select('id, name, email, token')
-    .eq('id', receiverAttendeeId)
-    .single<{ id: string; name: string; email: string; token: string }>();
-
-  if (receiverError || !receiver) {
-    return NextResponse.json(
-      { data: null, success: false, message: 'Receiver attendee not found' },
-      { status: 404 },
-    );
-  }
-
   const organizerName =
-    profileResult.data?.name ??
-    profileResult.data?.email ??
-    'The Organizer';
+    profileResult.data?.name ?? profileResult.data?.email ?? "The Organizer";
 
-  // Send the email through the orchestrator. Dedup on prior successful sends
-  // is intrinsic to the helper. Failures get logged with status='failed' so the
-  // admin UI can surface a "Resend" button — we then abort the state transition
-  // so the match stays where it is and can be retried.
+  // Send dreamer + giver pair through the orchestrator. Dedup on prior
+  // successful sends is intrinsic to the helper. A failure on either side is
+  // logged status='failed' so the admin UI can surface a "Resend" button.
   const orchestrated = await orchestrateMatchEmail(admin, {
     userId: user.id,
     matchId,
-    emailType: 'match_notification',
-    send: () =>
-      sendMatchNotificationEmail({
-        to: receiver.email,
-        name: receiver.name,
-        eventName: event.name,
-        eventId,
-        token: receiver.token,
-        organizerName,
-      }),
+    emailType: "match_notification",
+    send: () => sendMatchNotificationPair(admin, match, event, organizerName),
   });
 
   if (!orchestrated.success) {
@@ -170,23 +152,23 @@ export async function POST(
         success: false,
         message:
           orchestrated.error ??
-          'Notification could not be sent. The failure has been logged — please try Resend.',
+          "Notification could not be sent. The failure has been logged — please try Resend.",
       },
       { status: 502 },
     );
   }
 
   // Transition state — works for pending → notified and notified → notified (re-notify)
-  const isRenotify = match.status === 'notified';
+  const isRenotify = match.status === "notified";
   const { data: updated, error: transitionError } =
-    await matchesService.transitionStatus(admin, matchId, 'notified');
+    await matchesService.transitionStatus(admin, matchId, "notified");
 
   if (transitionError || !updated) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: transitionError ?? 'Failed to update match status.',
+        message: transitionError ?? "Failed to update match status.",
       },
       { status: 500 },
     );
@@ -196,7 +178,7 @@ export async function POST(
   await activityLogService.logActivity(admin, {
     eventId,
     userId: user.id,
-    action: 'match.notified',
+    action: "match.notified",
     metadata: { matchId, receiverAttendeeId, isRenotify },
   });
 

@@ -139,7 +139,10 @@ export function OnboardingFlow({
       prev.map((d, i) => {
         if (i !== dreamIndex) return d;
         const has = d.tags.includes(tag);
-        return { ...d, tags: has ? d.tags.filter((t) => t !== tag) : [...d.tags, tag] };
+        return {
+          ...d,
+          tags: has ? d.tags.filter((t) => t !== tag) : [...d.tags, tag],
+        };
       }),
     );
   };
@@ -156,7 +159,10 @@ export function OnboardingFlow({
       prev.map((g, i) => {
         if (i !== giveIndex) return g;
         const has = g.tags.includes(tag);
-        return { ...g, tags: has ? g.tags.filter((t) => t !== tag) : [...g.tags, tag] };
+        return {
+          ...g,
+          tags: has ? g.tags.filter((t) => t !== tag) : [...g.tags, tag],
+        };
       }),
     );
   };
@@ -215,7 +221,10 @@ export function OnboardingFlow({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token: currentToken,
-        dreams: dreams.map((d) => ({ description: d.description, category: d.category })),
+        dreams: dreams.map((d) => ({
+          description: d.description,
+          category: d.category,
+        })),
       }),
     })
       .then((r) => r.json())
@@ -277,8 +286,14 @@ export function OnboardingFlow({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token: tok,
-        dreams: dreams.map((d) => ({ description: d.description, category: d.category })),
-        gives: gives.map((g) => ({ description: g.description, category: g.category })),
+        dreams: dreams.map((d) => ({
+          description: d.description,
+          category: d.category,
+        })),
+        gives: gives.map((g) => ({
+          description: g.description,
+          category: g.category,
+        })),
       }),
     })
       .then((r) => r.json())
@@ -307,9 +322,7 @@ export function OnboardingFlow({
           body: JSON.stringify({ token: tok, text }),
         })
           .then((r) => r.json())
-          .then((json) =>
-            json.success ? (json.data?.polished ?? text) : text,
-          )
+          .then((json) => (json.success ? (json.data?.polished ?? text) : text))
           .catch(() => text),
       ),
     )

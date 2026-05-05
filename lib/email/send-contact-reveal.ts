@@ -1,7 +1,7 @@
-import nodemailer from 'nodemailer';
+import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  service: "gmail",
   auth: {
     user: process.env.GMAIL_USER,
     pass: process.env.GMAIL_APP_PASSWORD,
@@ -13,7 +13,7 @@ interface SendContactRevealParams {
   recipientName: string;
   otherName: string;
   otherEmail: string;
-  role: 'giver' | 'receiver';
+  role: "giver" | "receiver";
   eventName: string;
   eventId: string;
   token: string;
@@ -35,7 +35,7 @@ export async function sendContactRevealEmail({
 }: SendContactRevealParams): Promise<{ success: boolean; error?: string }> {
   const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
   const roleLine =
-    role === 'giver'
+    role === "giver"
       ? `<strong>${otherName}</strong> would love to receive what you have to offer.`
       : `<strong>${otherName}</strong> can help with one of your dreams.`;
 
@@ -126,7 +126,7 @@ export async function sendContactRevealEmail({
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : 'Unknown error',
+      error: err instanceof Error ? err.message : "Unknown error",
     };
   }
 }

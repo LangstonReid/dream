@@ -71,7 +71,9 @@ export function StepComplete({
         </h1>
 
         {/* Event name */}
-        <p className="text-lg font-semibold text-foreground mb-6">{eventName}</p>
+        <p className="text-lg font-semibold text-foreground mb-6">
+          {eventName}
+        </p>
 
         {/* Summary badges */}
         <div className="flex items-center justify-center gap-3 mb-10">
@@ -87,7 +89,8 @@ export function StepComplete({
         {/* Status note */}
         <p className="text-muted-foreground text-sm leading-relaxed">
           Your profile is live. We&apos;ll send your matches from{" "}
-          <strong className="text-foreground">{eventName}</strong> as the room fills up.
+          <strong className="text-foreground">{eventName}</strong> as the room
+          fills up.
         </p>
       </div>
     </div>

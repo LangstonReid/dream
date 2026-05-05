@@ -1,18 +1,18 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createAdminClient } from '@/lib/supabase/admin';
-import { activityLogService, matchesService } from '@/lib/services';
+import { createAdminClient } from "@/lib/supabase/admin";
+import { activityLogService, matchesService } from "@/lib/services";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
-} from '@/lib/services/matches.service';
-import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
-import { orchestrateMatchEmail } from '@/lib/services/match-emails.service';
-import { sendContactRevealEmail } from '@/lib/email/send-contact-reveal';
-import { sendCelebratoryEmail } from '@/lib/email/send-celebratory';
-import type { ApiResponse } from '@/types';
-import type { DbAttendee } from '@/types/database';
-import { ACTIVITY_ACTIONS, type Match } from '@/types/entities';
+} from "@/lib/services/matches.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
+import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
+import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import type { ApiResponse } from "@/types";
+import type { DbAttendee } from "@/types/database";
+import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ eventId: string; matchId: string }>;
@@ -20,7 +20,7 @@ interface RouteParams {
 
 interface RespondBody {
   token?: string;
-  action?: 'accept' | 'decline';
+  action?: "accept" | "decline";
 }
 
 export async function POST(
@@ -30,12 +30,12 @@ export async function POST(
   const { eventId, matchId } = await params;
   const body = (await request.json()) as RespondBody;
 
-  if (!body.token || (body.action !== 'accept' && body.action !== 'decline')) {
+  if (!body.token || (body.action !== "accept" && body.action !== "decline")) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: 'token and action (accept|decline) are required',
+        message: "token and action (accept|decline) are required",
       },
       { status: 400 },
     );
@@ -45,24 +45,27 @@ export async function POST(
 
   // Token-authenticate the caller
   const { data: attendee } = await admin
-    .from('event_attendees')
-    .select('*')
-    .eq('event_id', eventId)
-    .eq('token', body.token)
+    .from("event_attendees")
+    .select("*")
+    .eq("event_id", eventId)
+    .eq("token", body.token)
     .single<DbAttendee>();
 
   if (!attendee || !attendee.onboarding_completed) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
 
   // Fetch the match
-  const { data: match, error: matchError } = await matchesService.getMatch(admin, matchId);
+  const { data: match, error: matchError } = await matchesService.getMatch(
+    admin,
+    matchId,
+  );
   if (matchError || !match || match.eventId !== eventId) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Match not found' },
+      { data: null, success: false, message: "Match not found" },
       { status: 404 },
     );
   }
@@ -71,17 +74,26 @@ export async function POST(
   const receiverAttendeeId = getReceiverAttendeeId(match);
   if (!receiverAttendeeId || receiverAttendeeId !== attendee.id) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
 
-  if (body.action === 'decline') {
-    const { data, error } = await matchesService.transitionStatus(admin, matchId, 'declined');
+  if (body.action === "decline") {
+    const { data, error } = await matchesService.transitionStatus(
+      admin,
+      matchId,
+      "declined",
+    );
     if (error || !data) {
-      const httpStatus = error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
+      const httpStatus =
+        error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
       return NextResponse.json(
-        { data: null, success: false, message: error ?? 'Failed to decline match.' },
+        {
+          data: null,
+          success: false,
+          message: error ?? "Failed to decline match.",
+        },
         { status: httpStatus },
       );
     }
@@ -101,7 +113,11 @@ export async function POST(
   }
 
   // accept: notified → accepted → unlocked
-  const acceptResult = await matchesService.transitionStatus(admin, matchId, 'accepted');
+  const acceptResult = await matchesService.transitionStatus(
+    admin,
+    matchId,
+    "accepted",
+  );
   if (acceptResult.error || !acceptResult.data) {
     const httpStatus =
       acceptResult.error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
@@ -109,19 +125,23 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: acceptResult.error ?? 'Failed to accept match.',
+        message: acceptResult.error ?? "Failed to accept match.",
       },
       { status: httpStatus },
     );
   }
 
-  const unlockResult = await matchesService.transitionStatus(admin, matchId, 'unlocked');
+  const unlockResult = await matchesService.transitionStatus(
+    admin,
+    matchId,
+    "unlocked",
+  );
   if (unlockResult.error || !unlockResult.data) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: unlockResult.error ?? 'Failed to unlock match.',
+        message: unlockResult.error ?? "Failed to unlock match.",
       },
       { status: 500 },
     );
@@ -173,19 +193,19 @@ async function dispatchUnlockEmails(
 
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
-      .from('event_attendees')
-      .select('id, name, email, token')
-      .eq('id', giverAttendeeId)
+      .from("event_attendees")
+      .select("id, name, email, token")
+      .eq("id", giverAttendeeId)
       .single<{ id: string; name: string; email: string; token: string }>(),
     admin
-      .from('event_attendees')
-      .select('id, name, email, token')
-      .eq('id', receiverAttendeeId)
+      .from("event_attendees")
+      .select("id, name, email, token")
+      .eq("id", receiverAttendeeId)
       .single<{ id: string; name: string; email: string; token: string }>(),
     admin
-      .from('events')
-      .select('name, organizer_id')
-      .eq('id', eventId)
+      .from("events")
+      .select("name, organizer_id")
+      .eq("id", eventId)
       .single<{ name: string; organizer_id: string }>(),
   ]);
 
@@ -200,7 +220,7 @@ async function dispatchUnlockEmails(
   await orchestrateMatchEmail(admin, {
     userId: event.organizer_id,
     matchId: match.id,
-    emailType: 'contact_reveal',
+    emailType: "contact_reveal",
     send: async () => {
       const [giverSend, receiverSend] = await Promise.all([
         sendContactRevealEmail({
@@ -208,7 +228,7 @@ async function dispatchUnlockEmails(
           recipientName: giver.name,
           otherName: receiver.name,
           otherEmail: receiver.email,
-          role: 'giver',
+          role: "giver",
           eventName: event.name,
           eventId,
           token: giver.token,
@@ -218,7 +238,7 @@ async function dispatchUnlockEmails(
           recipientName: receiver.name,
           otherName: giver.name,
           otherEmail: giver.email,
-          role: 'receiver',
+          role: "receiver",
           eventName: event.name,
           eventId,
           token: receiver.token,
@@ -230,7 +250,7 @@ async function dispatchUnlockEmails(
       return {
         success: false,
         error:
-          giverSend.error ?? receiverSend.error ?? 'Contact reveal send failed',
+          giverSend.error ?? receiverSend.error ?? "Contact reveal send failed",
       };
     },
   });
@@ -239,7 +259,7 @@ async function dispatchUnlockEmails(
   await orchestrateMatchEmail(admin, {
     userId: event.organizer_id,
     matchId: match.id,
-    emailType: 'celebratory',
+    emailType: "celebratory",
     send: () =>
       sendCelebratoryEmail({
         to: receiver.email,

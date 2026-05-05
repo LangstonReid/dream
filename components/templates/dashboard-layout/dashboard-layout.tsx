@@ -24,7 +24,12 @@ export function DashboardLayout({
 }: DashboardLayoutProps): React.ReactElement {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { events, selectedEvent, setSelectedEvent, loading: eventsLoading } = useEvents(user?.id);
+  const {
+    events,
+    selectedEvent,
+    setSelectedEvent,
+    loading: eventsLoading,
+  } = useEvents(user?.id);
   const router = useRouter();
   const pathname = usePathname();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -50,29 +55,37 @@ export function DashboardLayout({
     if (fromUrl) setSelectedEvent(fromUrl);
   }, [pathname, events, selectedEvent?.id, setSelectedEvent]);
 
-  const handleSelectEvent = useCallback((event: Event) => {
-    setSelectedEvent(event);
-    const match = pathname.match(/^\/dashboard\/events\/[^/]+(\/[^?#]*)?/);
-    if (match) {
-      const subPath = match[1] ?? '';
-      router.push(`/dashboard/events/${event.id}${subPath}`);
-    }
-  }, [setSelectedEvent, pathname, router]);
+  const handleSelectEvent = useCallback(
+    (event: Event) => {
+      setSelectedEvent(event);
+      const match = pathname.match(/^\/dashboard\/events\/[^/]+(\/[^?#]*)?/);
+      if (match) {
+        const subPath = match[1] ?? "";
+        router.push(`/dashboard/events/${event.id}${subPath}`);
+      }
+    },
+    [setSelectedEvent, pathname, router],
+  );
 
-  const handleModalSuccess = useCallback((event: Event) => {
-    setCreateModalOpen(false);
-    queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
-    if (user?.id) {
-      queryClient.invalidateQueries({ queryKey: queryKeys.events.byOrganizer(user.id) });
-    }
-    setSelectedEvent(event);
-    router.push(`/dashboard/events/${event.id}`);
-  }, [queryClient, user?.id, setSelectedEvent, router]);
+  const handleModalSuccess = useCallback(
+    (event: Event) => {
+      setCreateModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
+      if (user?.id) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.events.byOrganizer(user.id),
+        });
+      }
+      setSelectedEvent(event);
+      router.push(`/dashboard/events/${event.id}`);
+    },
+    [queryClient, user?.id, setSelectedEvent, router],
+  );
 
   return (
-    <div className='flex max-h-screen bg-background text-foreground'>
+    <div className="flex max-h-screen bg-background text-foreground">
       {/* ── Desktop Sidebar (always visible >= lg) ───────────── */}
-      <div className='hidden lg:flex'>
+      <div className="hidden lg:flex">
         <DashboardSidebar
           brandName={brandName}
           onCreateEvent={() => setCreateModalOpen(true)}
@@ -88,12 +101,12 @@ export function DashboardLayout({
         <>
           {/* Overlay */}
           <div
-            className='fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden'
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
             onClick={handleOverlayClick}
-            aria-hidden='true'
+            aria-hidden="true"
           />
           {/* Drawer */}
-          <div className='fixed left-0 top-0 z-50 h-full lg:hidden animate-[slideInLeft_0.25s_ease-out_both]'>
+          <div className="fixed left-0 top-0 z-50 h-full lg:hidden animate-[slideInLeft_0.25s_ease-out_both]">
             <DashboardSidebar
               brandName={brandName}
               onCreateEvent={() => setCreateModalOpen(true)}
@@ -107,8 +120,8 @@ export function DashboardLayout({
       )}
 
       {/* ── Content area ─────────────────────────────────────── */}
-      <div className='flex flex-1 flex-col min-w-0 overflow-hidden'>
-        <main className='flex-1 overflow-y-auto px-6 py-8 lg:px-8'>
+      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+        <main className="flex-1 overflow-y-auto px-6 py-8 lg:px-8">
           {children}
         </main>
       </div>

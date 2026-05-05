@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import { ForgotPasswordForm } from '@/components/organisms/forgot-password-form/forgot-password-form';
+import { ForgotPasswordForm } from "@/components/organisms/forgot-password-form/forgot-password-form";
 
 export default function ForgotPasswordPage(): React.ReactElement {
   return (
@@ -18,7 +18,7 @@ export default function ForgotPasswordPage(): React.ReactElement {
 
       <div className="mt-7 pt-5 border-t border-border text-center">
         <p className="text-sm text-muted-foreground">
-          Remembered it?{' '}
+          Remembered it?{" "}
           <Link
             href="/login"
             className="text-primary font-medium no-underline hover:opacity-80 hover:underline transition-opacity duration-200"

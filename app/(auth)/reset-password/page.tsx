@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from '@/components/organisms/reset-password-form/reset-password-form';
+import { ResetPasswordForm } from "@/components/organisms/reset-password-form/reset-password-form";
 
 export default function ResetPasswordPage(): React.ReactElement {
   return (

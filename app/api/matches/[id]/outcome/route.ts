@@ -7,7 +7,7 @@ import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
 
 interface RouteParams {
-  params: Promise<{ matchId: string }>;
+  params: Promise<{ id: string }>;
 }
 
 interface OutcomeBody {
@@ -22,7 +22,7 @@ export async function POST(
   request: NextRequest,
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<Match>>> {
-  const { matchId } = await params;
+  const { id: matchId } = await params;
   const body = (await request.json().catch(() => ({}))) as OutcomeBody;
 
   if (

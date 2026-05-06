@@ -73,6 +73,27 @@ export async function hasSuccessfulSend(
 }
 
 /**
+ * Per-recipient dedup. Used when both sides of a match get the same emailType
+ * (e.g. post_event_followup) but each side should only ever receive one.
+ */
+export async function hasSuccessfulSendForAttendee(
+  supabase: SupabaseClient,
+  matchId: string,
+  attendeeId: string,
+  emailType: EmailType,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("email_log")
+    .select("id")
+    .eq("match_id", matchId)
+    .eq("attendee_id", attendeeId)
+    .eq("email_type", emailType)
+    .eq("status", "sent")
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
  * Latest log entry for a match's most recent email of any type. Used by the
  * admin matches API to surface a status badge per row.
  */

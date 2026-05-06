@@ -1,13 +1,15 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { sendFollowupEmail } from "@/lib/email/send-followup";
+import { prepareFollowupSends } from "@/lib/email/followup-orchestrator";
 import { eventsService } from "@/lib/services";
-import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { emailLogService } from "@/lib/services/email-log.service";
+import { hasSuccessfulSendForAttendee } from "@/lib/services/match-emails.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
-import type { DbAttendee, DbDream, DbGive, DbMatch } from "@/types/database";
+import type { DbMatch } from "@/types/database";
+import { toMatch } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -19,6 +21,12 @@ interface FollowupResult {
   failed: number;
 }
 
+/**
+ * Manual trigger to flush post-event follow-ups for an event. The 48h cron
+ * (`/api/cron/post-event-followups`) does this automatically — this endpoint
+ * exists for organizers who want to send earlier or retry. Per-recipient
+ * dedup means re-running is safe and won't double-send.
+ */
 export async function POST(
   _req: NextRequest,
   { params }: RouteParams,
@@ -56,116 +64,73 @@ export async function POST(
 
   const admin = createAdminClient();
 
-  // Load all notified/accepted/unlocked matches for the event
-  const { data: matches } = await admin
+  const { data: organizerProfile } = await admin
+    .from("users_profiles")
+    .select("name, email")
+    .eq("id", user.id)
+    .single<{ name: string | null; email: string }>();
+
+  const organizerName =
+    organizerProfile?.name ?? organizerProfile?.email ?? "the team";
+
+  const { data: matchRows } = await admin
     .from("matches")
     .select("*")
     .eq("event_id", eventId)
     .in("status", ["notified", "accepted", "unlocked"])
-    .is("followup_sent_at", null)
     .returns<DbMatch[]>();
 
-  if (!matches || matches.length === 0) {
-    return NextResponse.json({
-      success: true,
-      data: { sent: 0, skipped: 0, failed: 0 },
-    });
-  }
+  const matches = (matchRows ?? []).map(toMatch);
 
   let sent = 0;
   let skipped = 0;
   let failed = 0;
 
   for (const match of matches) {
-    // We send to both attendees (if present) for each match
-    const attendeeIds = [match.attendee_a_id, match.attendee_b_id].filter(
-      Boolean,
-    ) as string[];
+    const prepared = await prepareFollowupSends(admin, {
+      match,
+      eventName: event.name,
+      organizerName,
+    });
 
-    for (const attendeeId of attendeeIds) {
-      const isA = attendeeId === match.attendee_a_id;
-      const otherAttendeeId = isA ? match.attendee_b_id : match.attendee_a_id;
-
-      if (!otherAttendeeId) {
+    for (const recipient of [prepared.dreamer, prepared.giver]) {
+      if (!recipient) {
         skipped++;
         continue;
       }
 
-      // Fetch attendee details
-      const [{ data: attendee }, { data: otherAttendee }] = await Promise.all([
-        admin
-          .from("event_attendees")
-          .select("name, email, token")
-          .eq("id", attendeeId)
-          .single<Pick<DbAttendee, "name" | "email" | "token">>(),
-        admin
-          .from("event_attendees")
-          .select("name")
-          .eq("id", otherAttendeeId)
-          .single<Pick<DbAttendee, "name">>(),
-      ]);
-
-      if (!attendee || !otherAttendee) {
+      const alreadySent = await hasSuccessfulSendForAttendee(
+        admin,
+        match.id,
+        recipient.attendeeId,
+        "post_event_followup",
+      );
+      if (alreadySent) {
         skipped++;
         continue;
       }
 
-      // Resolve relevant text: if attendee is giver (direction a_gives_b and is A, or b_gives_a and is B),
-      // show the Give; otherwise show the Dream
-      const isGiver =
-        (match.direction === "a_gives_b" && isA) ||
-        (match.direction === "b_gives_a" && !isA);
-
-      let relevantText = "";
-      if (isGiver && match.give_id) {
-        const { data: give } = await admin
-          .from("gives")
-          .select("description")
-          .eq("id", match.give_id)
-          .single<Pick<DbGive, "description">>();
-        relevantText = give?.description ?? "";
-      } else if (!isGiver && match.dream_id) {
-        const { data: dream } = await admin
-          .from("dreams")
-          .select("description")
-          .eq("id", match.dream_id)
-          .single<Pick<DbDream, "description">>();
-        relevantText = dream?.description ?? "";
-      }
-
-      const attendeeFirstName = attendee.name.split(" ")[0] ?? attendee.name;
-      const matchFirstName =
-        otherAttendee.name.split(" ")[0] ?? otherAttendee.name;
-
-      const result = await orchestrateEmailSend(admin, {
-        attendeeId,
+      const result = await recipient.send();
+      await emailLogService.logEmail(admin, {
+        attendeeId: recipient.attendeeId,
         matchId: match.id,
         emailType: "post_event_followup",
-        send: () =>
-          sendFollowupEmail({
-            to: attendee.email,
-            attendeeFirstName,
-            matchFirstName,
-            eventName: event.name,
-            matchId: match.id,
-            attendeeToken: attendee.token,
-            relevantText,
-          }),
+        status: result.success ? "sent" : "failed",
       });
 
-      if (result.skippedDuplicate) {
-        skipped++;
-      } else if (result.success) {
+      if (result.success) {
         sent++;
-        // Stamp followup_sent_at on the match row (only once, whichever attendee triggers first)
-        await admin
-          .from("matches")
-          .update({ followup_sent_at: new Date().toISOString() })
-          .eq("id", match.id)
-          .is("followup_sent_at", null);
       } else {
         failed++;
       }
+    }
+
+    if (sent > 0) {
+      await admin
+        .from("matches")
+        .update({ followup_sent_at: new Date().toISOString() })
+        .eq("id", match.id)
+        .is("followup_sent_at", null);
     }
   }
 

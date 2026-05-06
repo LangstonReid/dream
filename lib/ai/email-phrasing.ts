@@ -8,7 +8,9 @@ export type PhrasingContext =
   | "match_giver_give"
   | "match_giver_dream"
   | "reminder_dreamer_dream"
-  | "reminder_giver_dream";
+  | "reminder_giver_dream"
+  | "followup_dream_label"
+  | "followup_give_label";
 
 interface PhraseInput {
   /** Raw Dream or Give text from the database (one or many descriptions joined). */
@@ -65,6 +67,18 @@ ${raw}`,
 
   reminder_giver_dream: (raw, matched) =>
     `The giver is reading a reminder. Rephrase the dreamer's goal as a short phrase from the giver's perspective on what they're supporting, completing: "${matched ?? "their match"}'s dream of ___."
+
+Source:
+${raw}`,
+
+  followup_dream_label: (raw) =>
+    `The dreamer is reading a post-event follow-up. Rephrase their Dream as a short standalone phrase that fits below a "YOUR DREAM" pill label on a match card. 5-12 words. Title-case-ish but not capitalized — natural sentence case. Example: "Seed-stage investor intros in B2B SaaS."
+
+Source:
+${raw}`,
+
+  followup_give_label: (raw) =>
+    `The giver is reading a post-event follow-up. Rephrase their Give as a short standalone phrase that fits below a "YOUR GIVE" pill label on a match card. 5-12 words. Natural sentence case. Example: "Intros to seed-stage investors in B2B."
 
 Source:
 ${raw}`,
@@ -126,6 +140,10 @@ function fallbackPhrase(ctx: PhrasingContext): string {
       return "real support with what you shared";
     case "reminder_giver_dream":
       return "making meaningful progress on what they shared";
+    case "followup_dream_label":
+      return "the goals you shared";
+    case "followup_give_label":
+      return "the support you offered";
   }
 }
 

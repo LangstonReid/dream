@@ -3,9 +3,11 @@ import Link from "next/link";
 
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
-import { matchesService } from "@/lib/services";
+import { activityLogService, matchesService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
+import { ACTIVITY_ACTIONS } from "@/types/entities";
 import { ExpiredLinkRecovery } from "./expired-link-recovery";
 
 interface PageProps {
@@ -100,6 +102,26 @@ export default async function MatchReachOutPage({
 
   if (!otherAttendeeId) {
     return <ErrorScreen message="This match is not yet ready." />;
+  }
+
+  // Stamp the reach-out click once per (matchId, attendeeId) so the 72h
+  // reminder cron has a baseline timestamp. Best-effort, non-blocking.
+  const admin = createAdminClient();
+  const { data: priorClick } = await admin
+    .from("activity_log")
+    .select("id")
+    .eq("event_id", match.eventId)
+    .eq("attendee_id", attendee.id)
+    .eq("action", ACTIVITY_ACTIONS.ATTENDEE_REACH_OUT_CLICKED)
+    .contains("metadata", { matchId })
+    .limit(1);
+  if (!priorClick || priorClick.length === 0) {
+    void activityLogService.logActivity(admin, {
+      eventId: match.eventId,
+      attendeeId: attendee.id,
+      action: ACTIVITY_ACTIONS.ATTENDEE_REACH_OUT_CLICKED,
+      metadata: { matchId },
+    });
   }
 
   const { data: other } = await supabase

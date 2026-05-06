@@ -331,6 +331,7 @@ export type EmailType =
   | "dashboard_ready"
   | "post_event_summary"
   | "post_event_followup"
+  | "post_event_followup_reach_out_reminder"
   | "attendee_magic_link"
   | "organizer_welcome";
 
@@ -367,6 +368,7 @@ export const ACTIVITY_ACTIONS = {
   MATCH_OUTCOME_RECORDED: "match.outcome_recorded",
   MATCH_DECLINED_BY_LINK: "match.declined_by_link",
   ATTENDEE_MAGIC_LINK_REQUESTED: "attendee.magic_link_requested",
+  ATTENDEE_REACH_OUT_CLICKED: "attendee.reach_out_clicked",
 } as const;
 
 export type ActivityAction =

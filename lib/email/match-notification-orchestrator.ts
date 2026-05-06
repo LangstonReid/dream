@@ -20,6 +20,7 @@ interface ProfileRow {
   attendee_id: string;
   full_name: string;
   occupation: string;
+  photo_url: string | null;
 }
 
 interface DescriptionRow {
@@ -60,7 +61,7 @@ export async function sendMatchNotificationPair(
       .returns<AttendeeRow[]>(),
     admin
       .from("attendee_profiles")
-      .select("attendee_id, full_name, occupation")
+      .select("attendee_id, full_name, occupation, photo_url")
       .in("attendee_id", [giverAttendeeId, dreamerAttendeeId])
       .returns<ProfileRow[]>(),
   ]);
@@ -120,6 +121,7 @@ export async function sendMatchNotificationPair(
       matchedFullName: giverFullName,
       matchedFirstName: giverFirst,
       matchedOccupation: giverOccupation,
+      matchedPhotoUrl: giverProfile?.photo_url ?? null,
       eventName: event.name,
       eventId: event.id,
       token: dreamer.token,
@@ -136,6 +138,7 @@ export async function sendMatchNotificationPair(
       matchedFullName: dreamerFullName,
       matchedFirstName: dreamerFirst,
       matchedOccupation: dreamerOccupation,
+      matchedPhotoUrl: dreamerProfile?.photo_url ?? null,
       eventName: event.name,
       eventId: event.id,
       token: giver.token,

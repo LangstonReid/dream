@@ -47,9 +47,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const role = profile?.user_role ?? "organizer";
 
-  // Email 05 — fires once per organizer on first verified sign-in. Dedup
-  // against email_log so subsequent callbacks are no-ops. Attendees and
-  // super_admins are excluded.
+  // Email 05 — fires once per organizer on first verified sign-in. The same
+  // dedup check tells us whether to redirect the organizer to /dashboard with
+  // a ?welcome=1 query param so the dashboard can fire its celebration overlay.
+  let isFirstOrganizerSignIn = false;
   if (role === "organizer") {
     const admin = createAdminClient();
     const { data: priorSends } = await admin
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .limit(1);
 
     if (!priorSends || priorSends.length === 0) {
+      isFirstOrganizerSignIn = true;
       void orchestrateEmailSend(admin, {
         userId: data.user.id,
         emailType: "organizer_welcome",
@@ -74,6 +76,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const destination = role === "super_admin" ? "/admin" : "/dashboard";
+  const url = isFirstOrganizerSignIn
+    ? `${origin}${destination}?welcome=1`
+    : `${origin}${destination}`;
 
-  return NextResponse.redirect(`${origin}${destination}`);
+  return NextResponse.redirect(url);
 }

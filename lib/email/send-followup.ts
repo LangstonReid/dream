@@ -1,5 +1,5 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
-import { renderShell } from "./_layout";
+import { emailAvatar, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
 
 interface CommonFollowupArgs {
@@ -29,21 +29,11 @@ interface GiverFollowupArgs extends CommonFollowupArgs {
 
 export type FollowupArgs = DreamerFollowupArgs | GiverFollowupArgs;
 
-function initialsFor(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return (parts[0][0] ?? "?").toUpperCase();
-  return ((parts[0][0] ?? "") + (parts[parts.length - 1][0] ?? "")).toUpperCase();
-}
-
 function avatar(args: CommonFollowupArgs): string {
-  if (args.matchPhotoUrl) {
-    return `<img src="${args.matchPhotoUrl}" alt="" width="56" height="56" style="display:block;width:56px;height:56px;border-radius:50%;object-fit:cover;border:0;" />`;
-  }
-  return `
-    <div style="width:56px;height:56px;border-radius:50%;background:#f1f1f1;color:#0b0b0b;font-weight:700;font-size:18px;line-height:56px;text-align:center;letter-spacing:0.5px;">
-      ${initialsFor(args.matchFullName)}
-    </div>`;
+  return emailAvatar({
+    fullName: args.matchFullName,
+    photoUrl: args.matchPhotoUrl,
+  });
 }
 
 function matchCard(args: FollowupArgs): string {

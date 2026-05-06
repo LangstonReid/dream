@@ -35,7 +35,7 @@ const NAV_ITEMS = [
 
 function AdminSidebar(): React.ReactElement {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
 
   return (
     <aside className="flex flex-col min-h-screen w-64 border-r border-border bg-white">
@@ -82,10 +82,15 @@ function AdminSidebar(): React.ReactElement {
       {/* User pill */}
       <div className="px-4 py-4 border-t border-border">
         <div className="flex items-center gap-3 mb-3">
-          <Avatar email={user?.email} size="sm" />
+          <Avatar
+            photoUrl={profile?.photoUrl}
+            name={profile?.name}
+            email={user?.email}
+            size="sm"
+          />
           <div className="flex-1 overflow-hidden">
             <p className="text-xs font-semibold text-foreground truncate">
-              {user?.email}
+              {profile?.name ?? user?.email}
             </p>
             <p className="text-[11px] text-muted-foreground">Super Admin</p>
           </div>

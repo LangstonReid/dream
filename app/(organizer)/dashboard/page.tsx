@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { UrlGatedCelebration } from "@/components/atoms/celebration";
 import { EventCategoryBadge } from "@/components/atoms/event-category-badge/event-category-badge";
 import { StatBadge } from "@/components/atoms/stat-badge/stat-badge";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
@@ -275,6 +276,11 @@ export default function DashboardPage(): React.ReactElement {
 
   return (
     <div className="max-w-6xl mx-auto">
+      <UrlGatedCelebration
+        param="welcome"
+        title="Welcome to Dream"
+        subtitle="Your account is live. Create your first community and let the matching engine do the rest."
+      />
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>

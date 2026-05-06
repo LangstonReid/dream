@@ -16,7 +16,7 @@ export function DashboardNavbar({
   pageTitle,
   onMenuToggle,
 }: DashboardNavbarProps): React.ReactElement {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border bg-white/80 backdrop-blur-md">
@@ -53,9 +53,14 @@ export function DashboardNavbar({
 
           {/* User avatar */}
           <div className="flex items-center gap-2">
-            <Avatar email={user?.email} size="sm" />
+            <Avatar
+              photoUrl={profile?.photoUrl}
+              name={profile?.name}
+              email={user?.email}
+              size="sm"
+            />
             <span className="hidden sm:block text-xs text-muted-foreground max-w-[140px] truncate">
-              {user?.email}
+              {profile?.name ?? user?.email}
             </span>
           </div>
         </div>

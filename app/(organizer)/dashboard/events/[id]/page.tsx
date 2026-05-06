@@ -25,6 +25,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
+import { UrlGatedCelebration } from "@/components/atoms/celebration";
 import { EventCategoryBadge } from "@/components/atoms/event-category-badge/event-category-badge";
 import { Modal } from "@/components/atoms/modal";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
@@ -35,7 +36,9 @@ import {
   useArchiveEvent,
   useDeleteEvent,
   useEvent,
+  useEventsByOrganizer,
 } from "@/lib/hooks/use-events";
+import { useAuth } from "@/lib/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
 
 async function copyShareLink(eventId: string): Promise<void> {
@@ -55,6 +58,12 @@ export default function EventDetailPage(): React.ReactElement {
   const queryClient = useQueryClient();
   const { data: event, isLoading, isError } = useEvent(id);
   const { data: attendees = [] } = useAttendees(id);
+  const { user } = useAuth();
+  const { data: organizerEvents = [] } = useEventsByOrganizer(user?.id);
+  // First-publish detection: this is the organizer's only active event right now.
+  const isFirstActiveEvent =
+    organizerEvents.filter((e) => e.status === "active").length === 1 &&
+    event?.status === "active";
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
   const { mutate: archiveEvent, isPending: isArchiving } = useArchiveEvent();
   const [editOpen, setEditOpen] = useState(false);
@@ -104,6 +113,13 @@ export default function EventDetailPage(): React.ReactElement {
 
   return (
     <div className="max-w-5xl mx-auto">
+      <UrlGatedCelebration
+        param="first"
+        title={`${event.name} is live`}
+        subtitle="Invite your attendees and let the matching engine do the work."
+        alsoStrip={["payment"]}
+        enabled={isFirstActiveEvent}
+      />
       {/* ── Breadcrumbs ────────────────────────────────────────────────── */}
       <div className="mb-5">
         <Link

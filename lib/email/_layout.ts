@@ -112,3 +112,32 @@ export function dreamSignOff(line: string): string {
       — The Dream Team
     </p>`;
 }
+
+/**
+ * Email-safe avatar. Renders the photo when present, otherwise a circular tile
+ * with the recipient's initials. Used in match cards, follow-ups, and any
+ * surface where a profile photo appears in email.
+ */
+export function emailAvatar(opts: {
+  fullName: string;
+  photoUrl?: string | null;
+  size?: number;
+}): string {
+  const size = opts.size ?? 56;
+  if (opts.photoUrl) {
+    return `<img src="${opts.photoUrl}" alt="" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:0;" />`;
+  }
+  const parts = opts.fullName.trim().split(/\s+/).filter(Boolean);
+  let initials = "?";
+  if (parts.length === 1) initials = (parts[0][0] ?? "?").toUpperCase();
+  else if (parts.length > 1)
+    initials = (
+      (parts[0][0] ?? "") + (parts[parts.length - 1][0] ?? "")
+    ).toUpperCase();
+
+  const fontSize = Math.round(size * 0.32);
+  return `
+    <div style="width:${size}px;height:${size}px;border-radius:50%;background:#f1f1f1;color:#0b0b0b;font-weight:700;font-size:${fontSize}px;line-height:${size}px;text-align:center;letter-spacing:0.5px;">
+      ${initials}
+    </div>`;
+}

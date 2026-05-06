@@ -1,5 +1,5 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell, signOff } from "./_layout";
+import { ctaButton, emailAvatar, renderShell, signOff } from "./_layout";
 import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
 
 interface CommonArgs {
@@ -8,12 +8,30 @@ interface CommonArgs {
   matchedFullName: string;
   matchedFirstName: string;
   matchedOccupation: string;
+  /** Photo URL for the matched person, or null for initials avatar fallback. */
+  matchedPhotoUrl: string | null;
   eventName: string;
   eventId: string;
   token: string;
   organizerName: string;
   organizerLogoUrl: string | null;
   organizerAccentColor: string | null;
+}
+
+function lockup(args: CommonArgs): string {
+  return `
+    <table cellpadding="0" cellspacing="0" role="presentation" style="margin:8px 0 24px;">
+      <tr>
+        <td style="padding-right:14px;vertical-align:middle;">
+          ${emailAvatar({ fullName: args.matchedFullName, photoUrl: args.matchedPhotoUrl })}
+        </td>
+        <td style="vertical-align:middle;">
+          <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;color:#888888;text-transform:uppercase;">Your match</p>
+          <p style="margin:4px 0 0;font-size:17px;font-weight:700;color:#0b0b0b;line-height:1.2;">${args.matchedFullName}</p>
+          <p style="margin:2px 0 0;font-size:13px;color:#666666;line-height:1.4;">${args.matchedOccupation || ""}</p>
+        </td>
+      </tr>
+    </table>`;
 }
 
 export interface DreamerArgs extends CommonArgs {
@@ -87,7 +105,9 @@ function renderDreamerBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+
+    ${lockup(args)}
 
     <p style="margin:0 0 20px;">
       <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is offering to help you with the specific dream you shared recently. You mentioned you're looking for ${args.dreamPhrase}. ${args.matchedFirstName} is a ${args.matchedOccupation} and wanted our help reaching out in order to offer you ${args.giveOfferPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
@@ -116,7 +136,9 @@ function renderGiverBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+
+    ${lockup(args)}
 
     <p style="margin:0 0 20px;">
       <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is looking for your support with something you mentioned you can help with. You recently shared that you can offer ${args.givePhrase}. ${args.matchedFirstName} is a ${args.matchedOccupation} and we thought you'd be the perfect person to support them. Their goal is ${args.dreamGoalPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.

@@ -19,7 +19,13 @@ import {
 } from "@/lib/hooks/use-admin";
 import type { Match, MatchStatus } from "@/types/entities";
 
-type BadgeVariant = "success" | "danger" | "info" | "warning" | "default" | "gold";
+type BadgeVariant =
+  | "success"
+  | "danger"
+  | "info"
+  | "warning"
+  | "default"
+  | "gold";
 
 const STATUS_VARIANTS: Record<MatchStatus, BadgeVariant> = {
   pending: "warning",
@@ -31,17 +37,28 @@ const STATUS_VARIANTS: Record<MatchStatus, BadgeVariant> = {
 };
 
 export default function AttendeeMatchDetailPage(): React.ReactElement {
-  const { id: eventId, attendeeId } = useParams<{ id: string; attendeeId: string }>();
+  const { id: eventId, attendeeId } = useParams<{
+    id: string;
+    attendeeId: string;
+  }>();
   const { data: event, isLoading: eventLoading, isError } = useEvent(eventId);
-  const { data: adminAttendees = [], isLoading: attendeesLoading } = useAdminAttendees(eventId);
-  const { data: allMatches = [], isLoading: matchesLoading } = useAdminMatches(eventId);
+  const { data: adminAttendees = [], isLoading: attendeesLoading } =
+    useAdminAttendees(eventId);
+  const { data: allMatches = [], isLoading: matchesLoading } =
+    useAdminMatches(eventId);
   const { data: emailStatuses = {} } = useAdminMatchEmailStatuses(eventId);
-  const { mutate: notifyMatch, isPending: isNotifying } = useNotifyAdminMatch(eventId);
-  const { mutate: deleteMatch, isPending: isDeleting } = useDeleteAdminMatch(eventId);
-  const { mutate: resendEmail, isPending: isResending } = useResendMatchEmail(eventId);
+  const { mutate: notifyMatch, isPending: isNotifying } =
+    useNotifyAdminMatch(eventId);
+  const { mutate: deleteMatch, isPending: isDeleting } =
+    useDeleteAdminMatch(eventId);
+  const { mutate: resendEmail, isPending: isResending } =
+    useResendMatchEmail(eventId);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    text: string;
+    tone: "success" | "error";
+  } | null>(null);
 
   // Auto-dismiss status messages after 4s
   useEffect(() => {
@@ -52,10 +69,12 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
 
   function handleNotify(matchId: string) {
     notifyMatch(matchId, {
-      onSuccess: ({ message }) => setStatusMessage({ text: message, tone: "success" }),
+      onSuccess: ({ message }) =>
+        setStatusMessage({ text: message, tone: "success" }),
       onError: (err) =>
         setStatusMessage({
-          text: err instanceof Error ? err.message : "Failed to send notification.",
+          text:
+            err instanceof Error ? err.message : "Failed to send notification.",
           tone: "error",
         }),
     });
@@ -115,7 +134,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
           ? "Email failed"
           : "Email pending";
     return (
-      <Badge variant={variant} className='whitespace-nowrap'>
+      <Badge variant={variant} className="whitespace-nowrap">
         {label}
       </Badge>
     );
@@ -125,11 +144,11 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
 
   if (isLoading) {
     return (
-      <div className='max-w-4xl mx-auto animate-pulse space-y-4'>
-        <div className='h-6 w-28 bg-black/5 rounded' />
-        <div className='h-10 w-1/2 bg-black/5 rounded' />
-        <div className='h-32 bg-black/5 rounded-xl' />
-        <div className='h-48 bg-black/5 rounded-xl' />
+      <div className="max-w-4xl mx-auto animate-pulse space-y-4">
+        <div className="h-6 w-28 bg-black/5 rounded" />
+        <div className="h-10 w-1/2 bg-black/5 rounded" />
+        <div className="h-32 bg-black/5 rounded-xl" />
+        <div className="h-48 bg-black/5 rounded-xl" />
       </div>
     );
   }
@@ -156,26 +175,31 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
     const otherId = isGiver ? m.attendeeBId : m.attendeeAId;
     const otherEntry = adminAttendees.find((e) => e.attendee.id === otherId);
 
-    const giverEntry = adminAttendees.find((e) => e.attendee.id === m.attendeeAId);
-    const receiverEntry = adminAttendees.find((e) => e.attendee.id === m.attendeeBId);
+    const giverEntry = adminAttendees.find(
+      (e) => e.attendee.id === m.attendeeAId,
+    );
+    const receiverEntry = adminAttendees.find(
+      (e) => e.attendee.id === m.attendeeBId,
+    );
 
     const giveText = m.giveId
       ? (giverEntry?.gives.find((g) => g.id === m.giveId)?.description ?? "—")
       : "—";
     const dreamText = m.dreamId
-      ? (receiverEntry?.dreams.find((d) => d.id === m.dreamId)?.description ?? "—")
+      ? (receiverEntry?.dreams.find((d) => d.id === m.dreamId)?.description ??
+        "—")
       : "—";
 
     return { isGiver, otherEntry, giveText, dreamText };
   }
 
   return (
-    <div className='max-w-4xl mx-auto'>
+    <div className="max-w-4xl mx-auto">
       {/* Back */}
-      <div className='mb-6'>
+      <div className="mb-6">
         <Link
           href={`/dashboard/events/${eventId}/matches`}
-          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
         >
           ← Back to Match Panel
         </Link>
@@ -190,49 +214,51 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
               ? "bg-green-50 border-green-200 text-green-800"
               : "bg-red-50 border-red-200 text-red-700",
           ].join(" ")}
-          role='status'
+          role="status"
         >
           {statusMessage.text}
         </div>
       )}
 
       {/* Attendee Header */}
-      <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
             {attendee.name}
           </h1>
-          <p className='text-sm text-muted-foreground mt-1'>{attendee.email}</p>
+          <p className="text-sm text-muted-foreground mt-1">{attendee.email}</p>
           {attendee.invitedAt && (
-            <p className='text-xs text-muted-foreground/60 mt-0.5'>
+            <p className="text-xs text-muted-foreground/60 mt-0.5">
               Invited {format(new Date(attendee.invitedAt), "PPP")}
             </p>
           )}
         </div>
         {attendee.onboardingCompleted ? (
-          <Badge variant='success'>Joined</Badge>
+          <Badge variant="success">Joined</Badge>
         ) : (
-          <Badge variant='warning'>Invited</Badge>
+          <Badge variant="warning">Invited</Badge>
         )}
       </div>
 
-      <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mb-8'>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {/* Dreams */}
-        <div className='bg-white border border-border rounded-xl p-5'>
-          <h2 className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
+        <div className="bg-white border border-border rounded-xl p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
             Dreams
           </h2>
           {dreams.length === 0 ? (
-            <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+            <p className="text-xs text-muted-foreground/60 italic">None yet</p>
           ) : (
-            <div className='flex flex-wrap gap-1.5'>
+            <div className="flex flex-wrap gap-1.5">
               {dreams.map((d) => (
                 <span
                   key={d.id}
-                  className='inline-block text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100'
+                  className="inline-block text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100"
                   title={d.description}
                 >
-                  {d.description.length > 55 ? d.description.slice(0, 55) + "…" : d.description}
+                  {d.description.length > 55
+                    ? d.description.slice(0, 55) + "…"
+                    : d.description}
                 </span>
               ))}
             </div>
@@ -240,21 +266,23 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
         </div>
 
         {/* Gives */}
-        <div className='bg-white border border-border rounded-xl p-5'>
-          <h2 className='text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3'>
+        <div className="bg-white border border-border rounded-xl p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
             Gives
           </h2>
           {gives.length === 0 ? (
-            <p className='text-xs text-muted-foreground/60 italic'>None yet</p>
+            <p className="text-xs text-muted-foreground/60 italic">None yet</p>
           ) : (
-            <div className='flex flex-wrap gap-1.5'>
+            <div className="flex flex-wrap gap-1.5">
               {gives.map((g) => (
                 <span
                   key={g.id}
-                  className='inline-block text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100'
+                  className="inline-block text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100"
                   title={g.description}
                 >
-                  {g.description.length > 55 ? g.description.slice(0, 55) + "…" : g.description}
+                  {g.description.length > 55
+                    ? g.description.slice(0, 55) + "…"
+                    : g.description}
                 </span>
               ))}
             </div>
@@ -263,12 +291,12 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
       </div>
 
       {/* Matches Table */}
-      <div className='bg-white border border-border rounded-xl'>
-        <div className='px-6 py-4 border-b border-border/60'>
-          <h2 className='text-sm font-semibold uppercase tracking-widest text-muted-foreground'>
+      <div className="bg-white border border-border rounded-xl">
+        <div className="px-6 py-4 border-b border-border/60">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Matches
             {matches.length > 0 && (
-              <span className='ml-2 normal-case font-normal text-muted-foreground/60'>
+              <span className="ml-2 normal-case font-normal text-muted-foreground/60">
                 ({matches.length})
               </span>
             )}
@@ -276,71 +304,96 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
         </div>
 
         {matches.length === 0 ? (
-          <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
-            <p className='text-sm italic'>No matches yet for this attendee.</p>
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+            <p className="text-sm italic">No matches yet for this attendee.</p>
           </div>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
               <thead>
-                <tr className='border-b border-border/60 bg-black/[0.01]'>
-                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Role</th>
-                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>With</th>
-                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Give → Dream</th>
-                  <th className='text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Status</th>
-                  <th className='px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground'>Actions</th>
+                <tr className="border-b border-border/60 bg-black/[0.01]">
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Role
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    With
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Give → Dream
+                  </th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Status
+                  </th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody className='divide-y divide-border/50'>
+              <tbody className="divide-y divide-border/50">
                 {matches.map((m) => {
-                  const { isGiver, otherEntry, giveText, dreamText } = getMatchContext(m);
+                  const { isGiver, otherEntry, giveText, dreamText } =
+                    getMatchContext(m);
                   const isConfirmingDelete = confirmDeleteId === m.id;
                   const emailStatus = emailStatuses[m.id];
                   const isEmailFailed = emailStatus?.status === "failed";
                   const isResendingThis = isResending && resendingId === m.id;
 
                   return (
-                    <tr key={m.id} className='hover:bg-black/[0.01] transition-colors'>
+                    <tr
+                      key={m.id}
+                      className="hover:bg-black/[0.01] transition-colors"
+                    >
                       {/* Role */}
-                      <td className='px-5 py-4 whitespace-nowrap'>
+                      <td className="px-5 py-4 whitespace-nowrap">
                         {isGiver ? (
-                          <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700'>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
                             Giver
                           </span>
                         ) : (
-                          <span className='inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700'>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
                             Receiver
                           </span>
                         )}
                       </td>
 
                       {/* With */}
-                      <td className='px-5 py-4'>
-                        <p className='font-medium text-foreground text-sm'>
+                      <td className="px-5 py-4">
+                        <p className="font-medium text-foreground text-sm">
                           {otherEntry?.attendee.name ?? "Unknown"}
                         </p>
-                        <p className='text-xs text-muted-foreground'>
+                        <p className="text-xs text-muted-foreground">
                           {otherEntry?.attendee.email ?? ""}
                         </p>
                       </td>
 
                       {/* Give → Dream */}
-                      <td className='px-5 py-4 max-w-xs'>
-                        <div className='flex items-start gap-1.5 flex-wrap'>
-                          <span className='inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100 max-w-[140px] truncate' title={giveText}>
+                      <td className="px-5 py-4 max-w-xs">
+                        <div className="flex items-start gap-1.5 flex-wrap">
+                          <span
+                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100 max-w-[140px] truncate"
+                            title={giveText}
+                          >
                             {giveText}
                           </span>
-                          <ArrowRight size={12} className='text-muted-foreground shrink-0 mt-1' />
-                          <span className='inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 max-w-[140px] truncate' title={dreamText}>
+                          <ArrowRight
+                            size={12}
+                            className="text-muted-foreground shrink-0 mt-1"
+                          />
+                          <span
+                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 max-w-[140px] truncate"
+                            title={dreamText}
+                          >
                             {dreamText}
                           </span>
                         </div>
                       </td>
 
                       {/* Status */}
-                      <td className='px-5 py-4 whitespace-nowrap'>
-                        <div className='flex flex-col gap-1.5 items-start'>
-                          <Badge variant={STATUS_VARIANTS[m.status] ?? "warning"}>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <div className="flex flex-col gap-1.5 items-start">
+                          <Badge
+                            variant={STATUS_VARIANTS[m.status] ?? "warning"}
+                          >
                             {m.status}
                           </Badge>
                           {emailStatusBadge(emailStatus)}
@@ -348,34 +401,35 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                       </td>
 
                       {/* Actions */}
-                      <td className='px-5 py-4 whitespace-nowrap text-right'>
+                      <td className="px-5 py-4 whitespace-nowrap text-right">
                         {isConfirmingDelete ? (
-                          <div className='flex items-center justify-end gap-2'>
+                          <div className="flex items-center justify-end gap-2">
                             <button
-                              type='button'
+                              type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className='text-xs text-muted-foreground hover:text-foreground transition-colors'
+                              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                               disabled={isDeleting}
                             >
                               Cancel
                             </button>
                             <button
-                              type='button'
+                              type="button"
                               onClick={() => handleDelete(m.id)}
                               disabled={isDeleting}
-                              className='text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50'
+                              className="text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
                             >
                               {isDeleting ? "Removing…" : "Confirm"}
                             </button>
                           </div>
                         ) : (
-                          <div className='flex items-center justify-end gap-1'>
-                            {(m.status === "pending" || m.status === "notified") && (
+                          <div className="flex items-center justify-end gap-1">
+                            {(m.status === "pending" ||
+                              m.status === "notified") && (
                               <button
-                                type='button'
+                                type="button"
                                 onClick={() => handleNotify(m.id)}
                                 disabled={isNotifying}
-                                className='p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40'
+                                className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40"
                                 title={
                                   m.status === "notified"
                                     ? "Re-send notification (limited to once per 24h)"
@@ -387,23 +441,25 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                             )}
                             {isEmailFailed && (
                               <button
-                                type='button'
+                                type="button"
                                 onClick={() => handleResend(m.id)}
                                 disabled={isResendingThis}
-                                className='p-1.5 text-muted-foreground hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-40'
-                                title='Resend failed email'
+                                className="p-1.5 text-muted-foreground hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-40"
+                                title="Resend failed email"
                               >
                                 <RotateCw
                                   size={14}
-                                  className={isResendingThis ? "animate-spin" : ""}
+                                  className={
+                                    isResendingThis ? "animate-spin" : ""
+                                  }
                                 />
                               </button>
                             )}
                             <button
-                              type='button'
+                              type="button"
                               onClick={() => setConfirmDeleteId(m.id)}
-                              className='p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-0.5'
-                              title='Delete match'
+                              className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-0.5"
+                              title="Delete match"
                             >
                               <Trash2 size={14} />
                             </button>

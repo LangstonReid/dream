@@ -18,6 +18,8 @@ export interface GiveEntry {
 interface StepGivesProps {
   eventId: string;
   token: string;
+  currentStep: number;
+  totalSteps: number;
   gives: GiveEntry[];
   inspirationDreams: { description: string }[];
   isLoadingInspirationDreams: boolean;
@@ -35,6 +37,8 @@ interface StepGivesProps {
 export function StepGives({
   eventId,
   token,
+  currentStep,
+  totalSteps,
   gives,
   inspirationDreams,
   isLoadingInspirationDreams,
@@ -193,16 +197,16 @@ export function StepGives({
 
           {/* ── Center column ─────────────────────────────────────── */}
           <div>
-            <StepIndicator currentStep={3} />
+            <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
 
             <div className="flex items-center gap-2 mb-1">
               <Heart size={20} className="text-primary" />
               <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
-                Your Gives
+                What can you offer others here?
               </h1>
             </div>
             <p className="text-sm text-muted-foreground mb-6">
-              What can you offer to others? Add up to 3.
+              Add up to 3 things you can offer, share, or provide to others.
             </p>
 
             {/* Added gives list */}

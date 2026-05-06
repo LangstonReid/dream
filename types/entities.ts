@@ -139,6 +139,8 @@ export interface Match {
   generatedEmailSubject: string | null;
   /** Generated body text for the "Generate Email" feature (spec I). */
   generatedEmailBody: string | null;
+  outcomeNote: string | null;
+  followupSentAt: string | null;
 }
 
 export interface MatchSuggestion {
@@ -327,7 +329,11 @@ export type EmailType =
   | MatchEmailType
   | "attendee_invitation"
   | "dashboard_ready"
-  | "post_event_summary";
+  | "post_event_summary"
+  | "post_event_followup"
+  | "post_event_followup_reach_out_reminder"
+  | "attendee_magic_link"
+  | "organizer_welcome";
 
 /**
  * Canonical activity_log action names. Use this constant from API routes —
@@ -359,6 +365,10 @@ export const ACTIVITY_ACTIONS = {
   MATCH_DELETED: "match.deleted",
   CONTACT_REVEALED: "contact.revealed",
   SUGGESTION_REJECTED: "suggestion.rejected",
+  MATCH_OUTCOME_RECORDED: "match.outcome_recorded",
+  MATCH_DECLINED_BY_LINK: "match.declined_by_link",
+  ATTENDEE_MAGIC_LINK_REQUESTED: "attendee.magic_link_requested",
+  ATTENDEE_REACH_OUT_CLICKED: "attendee.reach_out_clicked",
 } as const;
 
 export type ActivityAction =
@@ -461,6 +471,8 @@ export const toMatch = (db: DbMatch): Match => ({
   whySentence: db.why_sentence ?? null,
   generatedEmailSubject: db.generated_email_subject ?? null,
   generatedEmailBody: db.generated_email_body ?? null,
+  outcomeNote: db.outcome_note ?? null,
+  followupSentAt: db.followup_sent_at ?? null,
 });
 
 export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({

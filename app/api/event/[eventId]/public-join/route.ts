@@ -17,6 +17,7 @@ interface Body {
 
 interface PublicJoinResult {
   token: string;
+  attendeeId: string;
   /** True if a matching attendee already existed for this email. */
   existing: boolean;
 }
@@ -123,7 +124,11 @@ export async function POST(
   if (existing) {
     if (existing.onboarding_completed) {
       return NextResponse.json({
-        data: { token: existing.token, existing: true },
+        data: {
+          token: existing.token,
+          attendeeId: existing.id,
+          existing: true,
+        },
         success: true,
       });
     }
@@ -141,7 +146,7 @@ export async function POST(
       );
     }
     return NextResponse.json({
-      data: { token, existing: true },
+      data: { token, attendeeId: existing.id, existing: true },
       success: true,
     });
   }
@@ -201,7 +206,7 @@ export async function POST(
   });
 
   return NextResponse.json({
-    data: { token: inserted.token, existing: false },
+    data: { token: inserted.token, attendeeId: inserted.id, existing: false },
     success: true,
   });
 }

@@ -18,7 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Dedup: one `email_log` row per event with `email_type='post_event_summary'`
  * and `status='sent'`. Repeat cron runs no-op for already-summarized events.
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handler(request: NextRequest): Promise<NextResponse> {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
   if (cronSecret) {
@@ -162,3 +162,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   });
 }
+
+export const GET = handler;
+export const POST = handler;

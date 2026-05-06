@@ -6,10 +6,12 @@ import { createClient } from "@/lib/supabase/server";
 import { eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
 
-const PLATFORM_FEE_CENTS = 4900; // $49.00 — adjust as needed
+const FLAT_RATE_CENTS = 50000; // $500 flat — see V1 pricing spec.
 
 interface CreatePaymentIntentBody {
   eventId: string;
+  /** Discount percent already validated server-side via /api/coupons/validate. */
+  discountPercent?: number;
 }
 
 interface CreatePaymentIntentResponse {
@@ -35,7 +37,8 @@ export async function POST(
     );
   }
 
-  const { eventId } = (await request.json()) as CreatePaymentIntentBody;
+  const { eventId, discountPercent } =
+    (await request.json()) as CreatePaymentIntentBody;
   if (!eventId) {
     return NextResponse.json(
       {
@@ -73,11 +76,24 @@ export async function POST(
     );
   }
 
-  // Create Stripe PaymentIntent
+  // Apply discount if provided. Clamp to a sane range so a buggy client can't
+  // request a free or negative-amount intent. 100%-off flows skip Stripe entirely
+  // via the coupon validate endpoint (which activates the event directly), so we
+  // never expect to get here with `discountPercent === 100`.
+  const safeDiscount = Math.max(
+    0,
+    Math.min(99, Math.floor(discountPercent ?? 0)),
+  );
+  const amount = Math.round(FLAT_RATE_CENTS * (1 - safeDiscount / 100));
+
   const paymentIntent = await stripe.paymentIntents.create({
-    amount: PLATFORM_FEE_CENTS,
+    amount,
     currency: "usd",
-    metadata: { eventId, organizerId: user.id },
+    metadata: {
+      eventId,
+      organizerId: user.id,
+      discountPercent: String(safeDiscount),
+    },
     automatic_payment_methods: { enabled: true },
   });
 

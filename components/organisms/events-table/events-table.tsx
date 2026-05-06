@@ -15,7 +15,10 @@ interface EventsTableProps {
   onCreateClick?: () => void;
 }
 
-export function EventsTable({ events, onCreateClick }: EventsTableProps): React.ReactElement {
+export function EventsTable({
+  events,
+  onCreateClick,
+}: EventsTableProps): React.ReactElement {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const { mutate: deleteEvent, isPending } = useDeleteEvent();
 
@@ -27,7 +30,9 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
     return (
       <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-white">
         <p className="text-muted-foreground mb-4">No events found.</p>
-        <Button variant="primary" onClick={onCreateClick}>Create your first event</Button>
+        <Button variant="primary" onClick={onCreateClick}>
+          Create your first event
+        </Button>
       </div>
     );
   }
@@ -60,8 +65,10 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
             const isDeleting = isPending && isConfirming;
 
             return (
-              <tr key={event.id} className="group hover:bg-black/[0.01] transition-colors">
-
+              <tr
+                key={event.id}
+                className="group hover:bg-black/[0.01] transition-colors"
+              >
                 {/* ── Event cell ─────────────────────────────── */}
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3 min-w-0">
@@ -75,19 +82,32 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
                     ) : (
                       <div
                         className="w-11 h-11 rounded-lg shrink-0 flex items-center justify-center border border-border/50"
-                        style={{ backgroundColor: event.accentColor ? `${event.accentColor}18` : undefined }}
+                        style={{
+                          backgroundColor: event.accentColor
+                            ? `${event.accentColor}18`
+                            : undefined,
+                        }}
                       >
-                        <ImageIcon size={14} className="text-muted-foreground/40" />
+                        <ImageIcon
+                          size={14}
+                          className="text-muted-foreground/40"
+                        />
                       </div>
                     )}
 
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{event.name}</p>
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {event.name}
+                      </p>
                       {event.hostName && (
-                        <p className="text-xs text-muted-foreground truncate">by {event.hostName}</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          by {event.hostName}
+                        </p>
                       )}
                       {event.category && (
-                        <p className="text-xs text-muted-foreground/60 truncate">{event.category}</p>
+                        <p className="text-xs text-muted-foreground/60 truncate">
+                          {event.category}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -98,7 +118,10 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
                   <div className="space-y-1">
                     {event.eventDate ? (
                       <div className="flex items-center gap-1.5 text-xs text-foreground">
-                        <Calendar size={11} className="text-muted-foreground/50 shrink-0" />
+                        <Calendar
+                          size={11}
+                          className="text-muted-foreground/50 shrink-0"
+                        />
                         {format(new Date(event.eventDate), "MMM d, yyyy")}
                       </div>
                     ) : (
@@ -124,9 +147,16 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
                 {/* ── Capacity ────────────────────────────────── */}
                 <td className="px-5 py-4 whitespace-nowrap">
                   <div className="flex items-center gap-1.5 text-sm text-foreground">
-                    <Users size={13} className="text-muted-foreground/50 shrink-0" />
-                    {event.attendeeCap ? event.attendeeCap.toLocaleString() : (
-                      <span className="text-muted-foreground/50 text-xs italic">Unlimited</span>
+                    <Users
+                      size={13}
+                      className="text-muted-foreground/50 shrink-0"
+                    />
+                    {event.attendeeCap ? (
+                      event.attendeeCap.toLocaleString()
+                    ) : (
+                      <span className="text-muted-foreground/50 text-xs italic">
+                        Unlimited
+                      </span>
                     )}
                   </div>
                 </td>
@@ -134,10 +164,16 @@ export function EventsTable({ events, onCreateClick }: EventsTableProps): React.
                 {/* ── Status ──────────────────────────────────── */}
                 <td className="px-5 py-4 whitespace-nowrap">
                   <div className="flex flex-col gap-1">
-                    <Badge variant={event.status === "active" ? "success" : "warning"}>
+                    <Badge
+                      variant={
+                        event.status === "active" ? "success" : "warning"
+                      }
+                    >
                       {event.status}
                     </Badge>
-                    <Badge variant={event.paymentCompleted ? "success" : "warning"}>
+                    <Badge
+                      variant={event.paymentCompleted ? "success" : "warning"}
+                    >
                       {event.paymentCompleted ? "Paid" : "Unpaid"}
                     </Badge>
                   </div>

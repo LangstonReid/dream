@@ -1,10 +1,10 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { eventsService } from '@/lib/services';
-import type { ApiResponse } from '@/types';
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { eventsService } from "@/lib/services";
+import type { ApiResponse } from "@/types";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -33,7 +33,7 @@ export async function GET(
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
@@ -44,23 +44,23 @@ export async function GET(
   const [eventResult, profileResult] = await Promise.all([
     eventsService.getEvent(supabase, eventId),
     supabase
-      .from('users_profiles')
-      .select('user_role')
-      .eq('id', user.id)
+      .from("users_profiles")
+      .select("user_role")
+      .eq("id", user.id)
       .single<{ user_role: string }>(),
   ]);
 
   const event = eventResult.data;
-  const isSuperAdmin = profileResult.data?.user_role === 'super_admin';
+  const isSuperAdmin = profileResult.data?.user_role === "super_admin";
   if (!event) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Event not found' },
+      { data: null, success: false, message: "Event not found" },
       { status: 404 },
     );
   }
   if (event.organizerId !== user.id && !isSuperAdmin) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
+      { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
@@ -71,10 +71,10 @@ export async function GET(
   // latest per matchId on the server side. We do this in two steps to keep the
   // SQL portable.
   const { data: matchRows } = await admin
-    .from('matches')
-    .select('id')
-    .eq('event_id', eventId)
-    .neq('status', 'deleted');
+    .from("matches")
+    .select("id")
+    .eq("event_id", eventId)
+    .neq("status", "deleted");
 
   const matchIds = (matchRows ?? []).map((m: { id: string }) => m.id);
   if (matchIds.length === 0) {
@@ -82,10 +82,10 @@ export async function GET(
   }
 
   const { data: logRows, error: logError } = await admin
-    .from('email_log')
-    .select('match_id, email_type, status, sent_at')
-    .in('match_id', matchIds)
-    .order('sent_at', { ascending: false })
+    .from("email_log")
+    .select("match_id, email_type, status, sent_at")
+    .in("match_id", matchIds)
+    .order("sent_at", { ascending: false })
     .returns<
       {
         match_id: string;

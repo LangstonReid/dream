@@ -1,23 +1,27 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { DbEmailLog } from '@/types/database';
-import { toEmailLog, type EmailLog, type LogEmailInput } from '@/types/entities';
+import type { DbEmailLog } from "@/types/database";
+import {
+  toEmailLog,
+  type EmailLog,
+  type LogEmailInput,
+} from "@/types/entities";
 
-import type { ServiceResult } from './users.service';
+import type { ServiceResult } from "./users.service";
 
 export const emailLogService = {
   async logEmail(
     supabase: SupabaseClient,
-    input: LogEmailInput
+    input: LogEmailInput,
   ): Promise<ServiceResult<EmailLog>> {
     if (!input.userId && !input.attendeeId) {
       return {
         data: null,
-        error: 'logEmail requires either userId or attendeeId',
+        error: "logEmail requires either userId or attendeeId",
       };
     }
     const { data, error } = await supabase
-      .from('email_log')
+      .from("email_log")
       .insert({
         user_id: input.userId ?? null,
         attendee_id: input.attendeeId ?? null,
@@ -35,13 +39,13 @@ export const emailLogService = {
 
   async getEmailLogByUser(
     supabase: SupabaseClient,
-    userId: string
+    userId: string,
   ): Promise<ServiceResult<EmailLog[]>> {
     const { data, error } = await supabase
-      .from('email_log')
-      .select('*')
-      .eq('user_id', userId)
-      .order('sent_at', { ascending: false })
+      .from("email_log")
+      .select("*")
+      .eq("user_id", userId)
+      .order("sent_at", { ascending: false })
       .returns<DbEmailLog[]>();
 
     if (error) return { data: null, error: error.message };
@@ -50,13 +54,13 @@ export const emailLogService = {
 
   async getEmailLogByMatch(
     supabase: SupabaseClient,
-    matchId: string
+    matchId: string,
   ): Promise<ServiceResult<EmailLog[]>> {
     const { data, error } = await supabase
-      .from('email_log')
-      .select('*')
-      .eq('match_id', matchId)
-      .order('sent_at', { ascending: false })
+      .from("email_log")
+      .select("*")
+      .eq("match_id", matchId)
+      .order("sent_at", { ascending: false })
       .returns<DbEmailLog[]>();
 
     if (error) return { data: null, error: error.message };

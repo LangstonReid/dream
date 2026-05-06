@@ -16,12 +16,14 @@ export interface PriorDream {
   description: string;
   category: string;
   tags: string[];
+  createdAt: string;
 }
 
 export interface PriorGive {
   description: string;
   category: string;
   tags: string[];
+  createdAt: string;
 }
 
 export interface PriorProfilePayload {
@@ -131,16 +133,20 @@ export async function GET(
       >(),
     supabase
       .from("dreams")
-      .select("description, category, tags")
+      .select("description, category, tags, created_at")
       .eq("attendee_id", prior.id)
       .order("created_at", { ascending: true })
-      .returns<Pick<DbDream, "description" | "category" | "tags">[]>(),
+      .returns<
+        Pick<DbDream, "description" | "category" | "tags" | "created_at">[]
+      >(),
     supabase
       .from("gives")
-      .select("description, category, tags")
+      .select("description, category, tags, created_at")
       .eq("attendee_id", prior.id)
       .order("created_at", { ascending: true })
-      .returns<Pick<DbGive, "description" | "category" | "tags">[]>(),
+      .returns<
+        Pick<DbGive, "description" | "category" | "tags" | "created_at">[]
+      >(),
     supabase
       .from("events")
       .select("name")
@@ -169,11 +175,13 @@ export async function GET(
       description: d.description,
       category: d.category ?? "",
       tags: d.tags ?? [],
+      createdAt: d.created_at,
     })),
     gives: (givesRes.data ?? []).map((g) => ({
       description: g.description,
       category: g.category ?? "",
       tags: g.tags ?? [],
+      createdAt: g.created_at,
     })),
     priorEventName: eventRes.data?.name ?? null,
     priorCompletedAt: prior.onboarding_completed_at,

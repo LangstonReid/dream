@@ -55,7 +55,7 @@ export default function RootLayout({
       // visual flicker before hydration. Hence the `suppressHydrationWarning`
       // prop is necessary to avoid the React hydration mismatch warning.
       // https://github.com/pacocoursey/next-themes?tab=readme-ov-file#with-app
-      lang='en'
+      lang="en"
       suppressHydrationWarning
     >
       <head>
@@ -66,17 +66,17 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className='antialiased'>
+      <body className="antialiased">
         <QueryProvider>
           <AuthProvider>
-          <ThemeProvider
-            attribute='class'
-            defaultTheme='light'
-            disableTransitionOnChange
-          >
-            <Toaster position="top-center" richColors />
-            {children}
-          </ThemeProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="light"
+              disableTransitionOnChange
+            >
+              <Toaster position="top-center" richColors />
+              {children}
+            </ThemeProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

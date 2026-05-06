@@ -56,7 +56,7 @@ export default function EventMembersPage(): React.ReactElement {
   });
 
   const confirmingAttendee = confirmingDeleteId
-    ? attendees.find((a) => a.id === confirmingDeleteId) ?? null
+    ? (attendees.find((a) => a.id === confirmingDeleteId) ?? null)
     : null;
 
   const handleConfirmDelete = () => {
@@ -87,10 +87,10 @@ export default function EventMembersPage(): React.ReactElement {
 
   if (eventLoading || attendeesLoading) {
     return (
-      <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
-        <div className='h-64 bg-black/5 rounded' />
+      <div className="max-w-5xl mx-auto animate-pulse">
+        <div className="h-8 w-32 bg-black/5 rounded mb-6" />
+        <div className="h-12 w-2/3 bg-black/5 rounded mb-4" />
+        <div className="h-64 bg-black/5 rounded" />
       </div>
     );
   }
@@ -100,38 +100,38 @@ export default function EventMembersPage(): React.ReactElement {
   }
 
   return (
-    <div className='max-w-5xl mx-auto'>
+    <div className="max-w-5xl mx-auto">
       {/* Back */}
-      <div className='mb-6'>
+      <div className="mb-6">
         <Link
           href={`/dashboard/events/${id}`}
-          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
         >
           ← Back to Event
         </Link>
       </div>
 
       {/* Header */}
-      <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
             Attendees
           </h1>
-          <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
+          <p className="text-sm text-muted-foreground mt-1">{event.name}</p>
         </div>
-        <div className='flex items-center gap-2'>
+        <div className="flex items-center gap-2">
           <Button
-            variant='outline'
+            variant="outline"
             onClick={() => setBulkOpen(true)}
-            className='flex items-center gap-2'
+            className="flex items-center gap-2"
           >
             <Upload size={16} />
             Bulk Invite
           </Button>
           <Button
-            variant='primary'
+            variant="primary"
             onClick={() => setAddOpen(true)}
-            className='flex items-center gap-2'
+            className="flex items-center gap-2"
           >
             <UserPlus size={16} />
             Invite Attendee
@@ -140,12 +140,12 @@ export default function EventMembersPage(): React.ReactElement {
       </div>
 
       {/* Stats + Search */}
-      <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4'>
-        <div className='flex items-center gap-6 text-sm text-muted-foreground'>
-          <div className='flex items-center gap-2'>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
+        <div className="flex items-center gap-6 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
             <Users size={15} />
             <span>
-              <span className='font-semibold text-foreground'>
+              <span className="font-semibold text-foreground">
                 {attendees.length}
               </span>
               {event.attendeeCap ? ` / ${event.attendeeCap}` : ""} invited
@@ -153,122 +153,122 @@ export default function EventMembersPage(): React.ReactElement {
           </div>
           {attendees.length > 0 && (
             <span>
-              <span className='font-semibold text-foreground'>
+              <span className="font-semibold text-foreground">
                 {attendees.filter((a) => a.onboardingCompleted).length}
               </span>{" "}
               joined
             </span>
           )}
         </div>
-        <div className='relative sm:ml-auto w-full sm:w-64'>
+        <div className="relative sm:ml-auto w-full sm:w-64">
           <Search
             size={14}
-            className='absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground'
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <input
-            type='text'
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder='Search by name or email…'
-            className='w-full pl-8 pr-3 py-2 text-sm border border-border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors'
+            placeholder="Search by name or email…"
+            className="w-full pl-8 pr-3 py-2 text-sm border border-border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
           />
         </div>
       </div>
 
       {/* Table */}
-      <div className='bg-white border border-border rounded-xl'>
+      <div className="bg-white border border-border rounded-xl">
         {attendees.length === 0 ? (
-          <div className='flex flex-col items-center justify-center py-16 text-muted-foreground gap-3'>
-            <Users size={32} className='opacity-30' />
-            <p className='text-sm italic'>No attendees yet.</p>
+          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
+            <Users size={32} className="opacity-30" />
+            <p className="text-sm italic">No attendees yet.</p>
             <Button
-              variant='outline'
-              size='sm'
+              variant="outline"
+              size="sm"
               onClick={() => setAddOpen(true)}
-              className='flex items-center gap-1.5 mt-1'
+              className="flex items-center gap-1.5 mt-1"
             >
               <UserPlus size={14} />
               Invite your first attendee
             </Button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className='flex flex-col items-center justify-center py-12 text-muted-foreground gap-2'>
-            <p className='text-sm italic'>No attendees match your search.</p>
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
+            <p className="text-sm italic">No attendees match your search.</p>
           </div>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm'>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
               <thead>
-                <tr className='border-b border-border bg-black/[0.01]'>
-                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
+                <tr className="border-b border-border bg-black/[0.01]">
+                  <th className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     Name
                   </th>
-                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
+                  <th className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     Email
                   </th>
-                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
+                  <th className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     Invited
                   </th>
-                  <th className='text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
+                  <th className="text-left px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     Status
                   </th>
-                  <th className='px-6 py-3 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
+                  <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className='divide-y divide-border/50'>
+              <tbody className="divide-y divide-border/50">
                 {filtered.map((a) => {
                   return (
                     <tr
                       key={a.id}
-                      className='group hover:bg-black/[0.02] transition-colors'
+                      className="group hover:bg-black/[0.02] transition-colors"
                     >
-                      <td className='px-6 py-3.5 font-medium text-foreground'>
+                      <td className="px-6 py-3.5 font-medium text-foreground">
                         {a.name}
                       </td>
-                      <td className='px-6 py-3.5 text-muted-foreground'>
+                      <td className="px-6 py-3.5 text-muted-foreground">
                         {a.email}
                       </td>
-                      <td className='px-6 py-3.5 text-muted-foreground whitespace-nowrap'>
+                      <td className="px-6 py-3.5 text-muted-foreground whitespace-nowrap">
                         {format(new Date(a.invitedAt), "MMM d, yyyy")}
                       </td>
-                      <td className='px-6 py-3.5'>
+                      <td className="px-6 py-3.5">
                         {a.onboardingCompleted ? (
-                          <Badge variant='success'>Joined</Badge>
+                          <Badge variant="success">Joined</Badge>
                         ) : (
-                          <Badge variant='warning'>Invited</Badge>
+                          <Badge variant="warning">Invited</Badge>
                         )}
                       </td>
-                      <td className='px-6 py-3.5'>
-                        <div className='flex items-center justify-end gap-1'>
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center justify-end gap-1">
                           {/* Manage icon */}
                           <button
-                            type='button'
+                            type="button"
                             onClick={() => setManagingAttendeeId(a.id)}
-                            className='p-1.5 text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-lg transition-colors'
-                            title='Manage attendee'
+                            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-lg transition-colors"
+                            title="Manage attendee"
                           >
                             <SlidersHorizontal size={15} />
                           </button>
                           {/* Resend icon */}
                           {!a.onboardingCompleted && (
                             <button
-                              type='button'
+                              type="button"
                               onClick={() => handleResend(a.id, a.email)}
                               disabled={resendInvite.isPending}
-                              className='p-1.5 text-muted-foreground hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40'
-                              title='Resend invite'
+                              className="p-1.5 text-muted-foreground hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40"
+                              title="Resend invite"
                             >
                               <RefreshCw size={15} />
                             </button>
                           )}
                           {/* Delete icon */}
                           <button
-                            type='button'
+                            type="button"
                             onClick={() => setConfirmingDeleteId(a.id)}
-                            className='p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors'
-                            title='Remove attendee'
+                            className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Remove attendee"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -305,47 +305,47 @@ export default function EventMembersPage(): React.ReactElement {
         onClose={() => {
           if (!isDeleting) setConfirmingDeleteId(null);
         }}
-        maxWidth='max-w-md'
+        maxWidth="max-w-md"
       >
-        <div className='space-y-5'>
-          <div className='flex items-start gap-3'>
-            <div className='shrink-0 w-10 h-10 rounded-full bg-red-50 border border-red-100 flex items-center justify-center'>
-              <AlertTriangle size={18} className='text-red-600' />
+        <div className="space-y-5">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 w-10 h-10 rounded-full bg-red-50 border border-red-100 flex items-center justify-center">
+              <AlertTriangle size={18} className="text-red-600" />
             </div>
-            <div className='flex-1 min-w-0'>
-              <h3 className='text-base font-semibold text-foreground'>
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base font-semibold text-foreground">
                 Remove this attendee?
               </h3>
-              <p className='text-sm text-muted-foreground mt-1 leading-relaxed'>
+              <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                 You are about to permanently remove{" "}
-                <span className='font-medium text-foreground'>
+                <span className="font-medium text-foreground">
                   {confirmingAttendee?.name}
                 </span>{" "}
-                <span className='text-muted-foreground/80'>
+                <span className="text-muted-foreground/80">
                   ({confirmingAttendee?.email})
                 </span>{" "}
                 from this event. Their dreams, gives, and any matches involving
                 them will also be removed.{" "}
-                <span className='font-medium text-red-600'>
+                <span className="font-medium text-red-600">
                   This action cannot be undone.
                 </span>
               </p>
             </div>
           </div>
 
-          <div className='flex items-center justify-end gap-2 pt-1'>
+          <div className="flex items-center justify-end gap-2 pt-1">
             <Button
-              variant='outline'
+              variant="outline"
               onClick={() => setConfirmingDeleteId(null)}
               disabled={isDeleting}
             >
               Cancel
             </Button>
             <button
-              type='button'
+              type="button"
               onClick={handleConfirmDelete}
               disabled={isDeleting}
-              className='inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 size={14} />
               {isDeleting ? "Removing…" : "Remove attendee"}

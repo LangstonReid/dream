@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import * as z from 'zod';
-import { Mail } from 'lucide-react';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { Mail } from "lucide-react";
 
-import { Button } from '@/components/atoms/button/button';
-import { FormField } from '@/components/molecules/form-field/form-field';
-import { requestPasswordReset } from '@/lib/supabase/actions';
+import { Button } from "@/components/atoms/button/button";
+import { FormField } from "@/components/molecules/form-field/form-field";
+import { requestPasswordReset } from "@/lib/supabase/actions";
 
 const schema = z.object({
-  email: z.string().email({ message: 'Please enter a valid email address' }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -27,7 +27,7 @@ export function ForgotPasswordForm(): React.ReactElement {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: { email: "" },
   });
 
   const onSubmit = async (data: FormValues) => {
@@ -50,8 +50,11 @@ export function ForgotPasswordForm(): React.ReactElement {
           Check your email
         </h3>
         <p className="text-base text-muted-foreground leading-relaxed">
-          We sent a password reset link to{' '}
-          <span className="text-foreground font-medium">{getValues('email')}</span>.
+          We sent a password reset link to{" "}
+          <span className="text-foreground font-medium">
+            {getValues("email")}
+          </span>
+          .
         </p>
       </div>
     );
@@ -67,7 +70,7 @@ export function ForgotPasswordForm(): React.ReactElement {
         autoComplete="email"
         spellCheck={false}
         error={errors.email?.message}
-        {...register('email')}
+        {...register("email")}
       />
 
       {serverError && (
@@ -76,8 +79,14 @@ export function ForgotPasswordForm(): React.ReactElement {
         </p>
       )}
 
-      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full mt-2">
-        {isSubmitting ? 'Sending…' : 'Send Reset Link'}
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full mt-2"
+      >
+        {isSubmitting ? "Sending…" : "Send Reset Link"}
       </Button>
     </form>
   );

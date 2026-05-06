@@ -125,22 +125,13 @@ function ProfilePanel({ side, attendee }: ProfilePanelProps) {
         {isGiver ? "Giver" : "Receiver"}
       </div>
       <div className="flex items-start gap-3">
-        {attendee.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={attendee.photoUrl}
-            alt={attendee.name}
-            className="w-12 h-12 rounded-full object-cover border-2 border-white shadow shrink-0"
-          />
-        ) : (
-          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white shadow shrink-0">
-            <Avatar
-              email={attendee.email}
-              size="md"
-              className="w-full h-full"
-            />
-          </div>
-        )}
+        <Avatar
+          photoUrl={attendee.photoUrl}
+          name={attendee.name}
+          email={attendee.email}
+          size="lg"
+          className="border-2 border-white shadow"
+        />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-foreground text-sm leading-tight truncate">
             {attendee.name}

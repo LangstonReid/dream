@@ -1,5 +1,97 @@
 # Release Notes — Dream
 
+## Version 1.5.0 — April 29, 2026
+
+### Overview
+
+Milestone 4 is a focused round of polish on top of the v1.4.0 surface. Organizers get a faster nav, a leaner Create Event flow, and a real "click the row" detail experience on Past Matches. Attendees get a redesigned match card that leads with the actual exchange (Give → Dream) instead of the other person's avatar, can finally remove individual Dreams or Gives from their profile, and now have to provide a phone number — which gets locked alongside their email after submission. Super admins inherit the new match-detail modal for free and get a proper expandable profile view on the Attendees page (the spreadsheet sprawl is gone).
+
+---
+
+### New Features
+
+#### Sidebar Restructure (Organizer)
+- The **Overview** link is now top-level, sitting directly under the Dream logo.
+- The active-event selector (gray button + the `+` to create a new event) moved into the **Event** section underneath the subtitle, where the event-scoped nav (Details, Attendees, Dreams, Gives, Matches, Activity) lives. The previous spot above the nav is gone.
+- Net effect is a tighter visual hierarchy: top-level destinations sit with the brand, event-scoped tools cluster with the event picker.
+
+#### Create Event — One Timing Question, Not Two
+- Removed the **"When do you want matches to be made?"** radio (Before / During / After / Anytime). It was data-collection only and added friction without driving any behavior.
+- The remaining timing question — **"When should matches be delivered?"** — is unchanged and still drives the post-event-matches cron gate. Existing events keep their stored `match_timing_preference` value; the column simply isn't surfaced in the form anymore.
+
+#### Phone Required & Locked Like Email
+- Phone is now a **required** field in onboarding (Step 1) and in the returning-user review screen — same weight as email.
+- Once submitted, **phone becomes non-editable** in every profile-edit surface, mirroring how email already behaves. The Edit Profile modal renders the phone as a read-only display ("Locked once set, just like your email."). The returning-user review locks the input when a prior phone is on file and only allows entry when none was previously set (legacy attendees).
+- Validation on the wire stays at app-level (Zod min/max). The DB column remains nullable so legacy rows aren't broken; they'll be prompted on next profile edit / next event join.
+
+#### Attendee Match Card — Lead With the Exchange
+- The unlocked match card was reordered so **the actual Give and Dream content sits at the top of the card**, regardless of role. Each is labeled with viewer-aware copy: a giver sees *"You're giving"* / *"Their dream"*; a receiver sees *"They're giving"* / *"Your dream"*.
+- The matched person's avatar, name, occupation, email, and phone now sit **below** the exchange — not above it.
+- The orange CTA reads **Generate Email**. The previously always-on "Suggested Intro" widget (with its eager `/ai-draft` fetch) was removed entirely — until the CTA is tapped, no panel exists. Tapping flips the CTA into the existing collapsible `GeneratedEmailPanel`, which keeps its session-aware default-collapsed-on-reload behavior from spec I6.
+- Copy Email, Copy Phone, and *I connected with them* stay in the bottom action grid as before.
+- Net effect: less screen real estate burned on the avatar, faster path to "what is this match actually about", no AI fetch on mount.
+
+#### Delete Dreams or Gives From Your Profile
+- Each item in the attendee dashboard's **My Dreams & Gives** widget now has a trash icon. Two-tap confirm pattern ("Tap delete again to confirm" with a 4-second auto-dismiss) — no destructive surprise on a misclick.
+- New token-authed endpoints `DELETE /api/event/[eventId]/dreams/[dreamId]?token=...` and `DELETE /api/event/[eventId]/gives/[giveId]?token=...`. Both verify ownership by attendee token before deleting.
+- **Cascade behavior is layered:**
+  1. The DB FK `matches.dream_id` / `matches.give_id` is `ON DELETE SET NULL` (already in place since v1.0). So any match that referenced the deleted item loses its link automatically.
+  2. The endpoint pre-fetches affected match ids before the delete, then flips each one to **`status='deleted'`** so the organizer's Past Matches view treats them as stale rather than zombie pending rows.
+  3. The match-resend route refuses with HTTP 400 on `status='deleted'` ("This match was removed because the attendee deleted the underlying Dream or Give. Re-notify is disabled.").
+  4. An `activity_log` row is written (`attendee.dream_deleted` / `attendee.give_deleted`) with the affected match IDs in metadata — visible in the User Activity Feed as *"{name} removed one of their Dreams"* / *"…their Gives"*.
+- The widget calls `router.refresh()` after a successful delete so any soft-flagged matches disappear from the attendee's matches list immediately.
+
+#### Past Matches — Click a Row, See Everything
+- Past Matches table rows on **both the organizer's match panel and the super admin's overlay** are now clickable (and keyboard-activatable via Enter / Space).
+- Clicking opens a new **Match Detail modal** that shows: status pill, created date, the **Give** and **Dream** content side-by-side (with category badges and explicit "removed by attendee" copy when the underlying submission was deleted), both sides' profiles (avatar, name, occupation, email, phone — clickable `mailto:` / `tel:` links), and a lifecycle timeline (notified at, responded at, unlocked at).
+- Two actions live in the modal footer: **Re-notify** (only shown when status is `pending` or `notified`) and **Delete match** (with the same two-tap confirm pattern as Dream/Give deletion). The pre-existing inline Re-notify button on the table row stays — clicking it stops event propagation so it doesn't also open the modal.
+- One round-trip per modal open: new endpoint `GET /api/events/[id]/admin/matches/[matchId]/detail` joins matches, both attendees, both profiles, and the dream/give in a single response. Authorizes both organizer (event owner) and `super_admin`.
+- Because `MatchPanelView` is the shared organism between the per-event organizer page and the super admin overlay at `/admin/matches`, the modal lights up on both surfaces with no extra wiring.
+
+#### Super Admin Attendees — Expandable Profile View
+- The Dreams and Gives spreadsheet columns are gone from `/admin/attendees`. They were dense, lossy, and made the row width spill horizontally.
+- Replaced with a **clickable row → full profile modal** showing: large photo, name, occupation, joined-date / event context, all contact methods (mailto, tel, personal link) on one row, the one-liner as a quoted block when present, the existing spreadsheet meta (Date Joined, Last Activity), and **Dreams / Gives rendered as proper profile sections** — full description, category badge, tags — not raw row data.
+- Phone is now a first-class column in the table itself.
+- The endpoint at `/api/admin/attendees` was extended to return phone, photo URL, personal link, one-liner, and dream/give category + tags so the modal renders without a second fetch.
+
+---
+
+### Activity Log — New Action Constants
+
+Two new entries added to `ACTIVITY_ACTIONS`:
+
+| Constant | Value | Where it surfaces |
+|---|---|---|
+| `ATTENDEE_DREAM_DELETED` | `attendee.dream_deleted` | User Activity Feed: *"{name} removed one of their Dreams"* |
+| `ATTENDEE_GIVE_DELETED` | `attendee.give_deleted` | User Activity Feed: *"{name} removed one of their Gives"* |
+
+Both carry `metadata.affectedMatchIds` so the audit trail records exactly which matches were soft-deleted by the cascade.
+
+---
+
+### Migrations
+
+**None.** Every change in this release rides on existing schema. The Dream/Give cascade uses the v1.0-era `ON DELETE SET NULL` FKs plus the v1.1-era `status='deleted'` enum value. The new Match Detail and Attendee Detail surfaces only read existing columns. `match_timing_preference` is left in place for backwards compatibility with stored values from v1.3 events.
+
+---
+
+### New Environment Variables
+
+None.
+
+---
+
+### Technical Notes
+
+- **`MatchPanelView` shared organism still pays off.** The detail modal was added to one component and surfaces in two products (organizer + super admin overlay) with zero duplicated wiring. The detail endpoint's auth gate accepts either `event.organizerId === user.id` or `users_profiles.user_role === 'super_admin'`.
+- **Soft-flag instead of hard-delete on cascade.** When an attendee deletes a Dream or Give, the SQL FK SET NULL fires automatically, but we then explicitly UPDATE affected matches to `status='deleted'`. This keeps the row + audit trail intact, lets the resend route refuse cleanly on a single status check, and means the organizer sees "Removed" in the Past Matches modal rather than a phantom pending row with empty give/dream blocks.
+- **Two-tap delete confirmation pattern** (My Dreams & Gives + Match Detail's Delete button) replaces a separate confirmation modal. The button itself flips into "Tap again to confirm" for 4 seconds, then resets. Cheaper UX than a full modal, still defends against single-click accidents.
+- **Match card no longer makes an `/ai-draft` request on mount.** With the Suggested Intro panel removed from the upfront layout, the card has zero AI calls until the user explicitly taps Generate Email. Faster card render, fewer OpenAI calls per session, identical post-tap UX.
+- **Phone required at app layer, not DB layer.** A NOT NULL constraint on `attendee_profiles.phone` would break existing rows. The validation is enforced in onboarding + returning-user review going forward; legacy rows with NULL phone get prompted to fill it in the next time they join an event (the returning-user review allows entry only when the prior phone is null).
+- **Detail-modal endpoint uses a single `Promise.all` fan-out** for attendee rows, profile rows, dream, and give — one request per modal open instead of N. Both dream and give are fetched conditionally so a soft-flagged match (where one side is null) doesn't issue a wasted query.
+
+---
+
 ## Version 1.4.0 — April 25, 2026
 
 ### Overview

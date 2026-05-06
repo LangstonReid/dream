@@ -3,13 +3,21 @@ interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   htmlFor?: string;
 }
 
-export function Label({ children, htmlFor, className, ...props }: LabelProps): React.ReactElement {
+export function Label({
+  children,
+  htmlFor,
+  className,
+  ...props
+}: LabelProps): React.ReactElement {
   return (
     <label
       htmlFor={htmlFor}
-      className={['block text-sm font-medium text-foreground mb-1.5 tracking-tight', className]
+      className={[
+        "block text-sm font-medium text-foreground mb-1.5 tracking-tight",
+        className,
+      ]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
       {...props}
     >
       {children}

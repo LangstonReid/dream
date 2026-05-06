@@ -58,7 +58,10 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const { data: existing, error: fetchError } = await matchesService.getMatch(supabase, id);
+  const { data: existing, error: fetchError } = await matchesService.getMatch(
+    supabase,
+    id,
+  );
   if (fetchError || !existing) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found" },
@@ -91,7 +94,8 @@ export async function PATCH(
     status,
   );
   if (error || !data) {
-    const httpStatus = error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
+    const httpStatus =
+      error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
     return NextResponse.json(
       {
         data: null,
@@ -121,7 +125,10 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const { data: existing, error: fetchError } = await matchesService.getMatch(supabase, id);
+  const { data: existing, error: fetchError } = await matchesService.getMatch(
+    supabase,
+    id,
+  );
   if (fetchError || !existing) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found" },
@@ -139,7 +146,8 @@ export async function DELETE(
   const { data, error } = await matchesService.deleteMatch(supabase, id);
 
   if (error || !data) {
-    const httpStatus = error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
+    const httpStatus =
+      error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
     return NextResponse.json(
       {
         data: null,

@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
 
 import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-profile/route";
 import {
   ReturningUserReview,
   type ReviewSubmitPayload,
 } from "./returning-user-review";
+import { StepAccountCreation, type AccountData } from "./step-account-creation";
 import { StepComplete } from "./step-complete";
 import { type DreamEntry, StepDreams } from "./step-dreams";
+import { StepEmailCapture } from "./step-email-capture";
+import { StepEntry } from "./step-entry";
 import { type GiveEntry, StepGives } from "./step-gives";
-import { type ProfileData, StepProfile } from "./step-profile";
 import { StepReview } from "./step-review";
 
 export interface AISuggestion {
@@ -18,81 +21,75 @@ export interface AISuggestion {
   category: string;
 }
 
-interface OnboardingFlowProps {
-  attendeeId: string;
-  token: string;
-  eventId: string;
-  attendeeName: string;
-  attendeeEmail: string;
-  eventName: string;
-}
+type FlowStep =
+  | "entry"
+  | "dreams"
+  | "gives"
+  | "email"
+  | "review"
+  | "account"
+  | "complete";
 
-const defaultProfile: ProfileData = {
-  fullName: "",
-  occupation: "",
-  personalLink: "",
-  oneLiner: "",
-  phone: "",
-  photoFile: null,
-  photoPreview: null,
-};
+interface OnboardingFlowProps {
+  pathType: "invited" | "public";
+  eventId: string;
+  eventName: string;
+  logoUrl?: string | null;
+  /** Provided for Path A (invited). */
+  attendeeId?: string;
+  token?: string;
+  attendeeName?: string;
+  attendeeEmail?: string;
+}
 
 const SUGGESTIONS_ERROR =
   "Suggestions could not be loaded at this time. You can continue without them.";
 
+// Step numbers for the indicator (entry is not numbered; account is the last numbered step)
+const PATH_A_TOTAL = 4; // dreams(1) gives(2) review(3) account(4)
+const PATH_B_TOTAL = 5; // dreams(1) gives(2) email(3) review(4) account(5)
+
+function stepNumber(step: FlowStep, pathType: "invited" | "public"): number {
+  const map: Record<FlowStep, number> = {
+    entry: 0,
+    dreams: 1,
+    gives: 2,
+    email: 3,
+    review: pathType === "public" ? 4 : 3,
+    account: pathType === "public" ? 5 : 4,
+    complete: pathType === "public" ? 6 : 5,
+  };
+  return map[step];
+}
+
 export function OnboardingFlow({
-  attendeeId,
-  token,
+  pathType,
   eventId,
-  attendeeName,
-  attendeeEmail,
   eventName,
+  logoUrl,
+  token,
+  attendeeName = "",
+  attendeeEmail = "",
 }: OnboardingFlowProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [isComplete, setIsComplete] = useState(false);
-  const [profile, setProfile] = useState<ProfileData>({
-    ...defaultProfile,
-    fullName: attendeeName,
-  });
+  const [step, setStep] = useState<FlowStep>("entry");
+  const [firstName, setFirstName] = useState(
+    attendeeName ? attendeeName.split(" ")[0] : "",
+  );
+  const [capturedEmail, setCapturedEmail] = useState(attendeeEmail);
+  const [currentToken, setCurrentToken] = useState<string | null>(
+    token ?? null,
+  );
   const [dreams, setDreams] = useState<DreamEntry[]>([]);
   const [gives, setGives] = useState<GiveEntry[]>([]);
 
-  // ── Returning-user detection ───────────────────────────────────────────────
-  // Null until the lookup finishes; once resolved, either { hasPrior: true, ... }
-  // or { hasPrior: false }.
+  // Returning-user detection — runs after entry step completes
   const [priorCheck, setPriorCheck] = useState<PriorProfileResponse | null>(
     null,
   );
-  const [showReview, setShowReview] = useState(true);
+  const [showReturning, setShowReturning] = useState(true);
+  const [priorCheckDone, setPriorCheckDone] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(
-      `/api/onboarding/${eventId}/prior-profile?token=${encodeURIComponent(token)}`,
-    )
-      .then((r) => r.json())
-      .then((json) => {
-        if (cancelled) return;
-        if (json.success && json.data) {
-          setPriorCheck(json.data as PriorProfileResponse);
-        } else {
-          setPriorCheck({ hasPrior: false });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPriorCheck({ hasPrior: false });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [eventId, token]);
-
-  // Step 4 tag suggestions (existing)
-  const [suggestedDreamTags, setSuggestedDreamTags] = useState<string[][]>([]);
-  const [suggestedGiveTags, setSuggestedGiveTags] = useState<string[][]>([]);
-  const [isLoadingTags, setIsLoadingTags] = useState(false);
-
-  // Step 2 Dream suggestions
+  // AI suggestions
   const [suggestedDreams, setSuggestedDreams] = useState<AISuggestion[]>([]);
   const [isLoadingDreamSuggestions, setIsLoadingDreamSuggestions] =
     useState(false);
@@ -100,7 +97,6 @@ export function OnboardingFlow({
     string | null
   >(null);
 
-  // Step 3 Give suggestions
   const [suggestedGives, setSuggestedGives] = useState<AISuggestion[]>([]);
   const [isLoadingGiveSuggestions, setIsLoadingGiveSuggestions] =
     useState(false);
@@ -108,7 +104,6 @@ export function OnboardingFlow({
     string | null
   >(null);
 
-  // Step 3 inspiration dreams (anonymous)
   const [inspirationDreams, setInspirationDreams] = useState<
     { description: string }[]
   >([]);
@@ -118,19 +113,27 @@ export function OnboardingFlow({
     string | null
   >(null);
 
+  // Review: tags + AI polish
+  const [suggestedDreamTags, setSuggestedDreamTags] = useState<string[][]>([]);
+  const [suggestedGiveTags, setSuggestedGiveTags] = useState<string[][]>([]);
+  const [isLoadingTags, setIsLoadingTags] = useState(false);
+  const [polishedDreams, setPolishedDreams] = useState<string[]>([]);
+  const [polishedGives, setPolishedGives] = useState<string[]>([]);
+  const [isLoadingPolish, setIsLoadingPolish] = useState(false);
+
+  // Submission
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const totalSteps = pathType === "public" ? PATH_B_TOTAL : PATH_A_TOTAL;
 
   // ── Dream helpers ───────────────────────────────────────────────────────────
   const handleAddDream = (dream: DreamEntry) =>
     setDreams((prev) => [...prev, dream]);
-
   const handleRemoveDream = (index: number) =>
     setDreams((prev) => prev.filter((_, i) => i !== index));
-
   const handleUpdateDream = (index: number, updated: DreamEntry) =>
     setDreams((prev) => prev.map((d, i) => (i === index ? updated : d)));
-
   const handleToggleDreamTag = (dreamIndex: number, tag: string) => {
     setDreams((prev) =>
       prev.map((d, i) => {
@@ -147,13 +150,10 @@ export function OnboardingFlow({
   // ── Give helpers ────────────────────────────────────────────────────────────
   const handleAddGive = (give: GiveEntry) =>
     setGives((prev) => [...prev, give]);
-
   const handleRemoveGive = (index: number) =>
     setGives((prev) => prev.filter((_, i) => i !== index));
-
   const handleUpdateGive = (index: number, updated: GiveEntry) =>
     setGives((prev) => prev.map((g, i) => (i === index ? updated : g)));
-
   const handleToggleGiveTag = (giveIndex: number, tag: string) => {
     setGives((prev) =>
       prev.map((g, i) => {
@@ -167,16 +167,38 @@ export function OnboardingFlow({
     );
   };
 
-  // ── Step 1 → 2: fetch Dream suggestions in background ──────────────────────
-  const handleProfileNext = (data: ProfileData) => {
-    setProfile(data);
-    setStep(2);
+  // ── Entry → Dreams ──────────────────────────────────────────────────────────
+  const handleEntryNext = (name: string) => {
+    setFirstName(name);
+    setStep("dreams");
+
+    // For Path A: kick off prior-profile check in background
+    if (pathType === "invited" && currentToken) {
+      fetch(
+        `/api/onboarding/${eventId}/prior-profile?token=${encodeURIComponent(currentToken)}`,
+      )
+        .then((r) => r.json())
+        .then((json) => {
+          if (json.success && json.data) {
+            setPriorCheck(json.data as PriorProfileResponse);
+          } else {
+            setPriorCheck({ hasPrior: false });
+          }
+        })
+        .catch(() => setPriorCheck({ hasPrior: false }))
+        .finally(() => setPriorCheckDone(true));
+    } else {
+      setPriorCheck({ hasPrior: false });
+      setPriorCheckDone(true);
+    }
+
+    // Kick off dream suggestions
     setIsLoadingDreamSuggestions(true);
     setDreamSuggestionsError(null);
     fetch(`/api/onboarding/${eventId}/suggest-dreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, occupation: data.occupation }),
+      body: JSON.stringify({ token: currentToken }),
     })
       .then((r) => r.json())
       .then((json) => {
@@ -187,19 +209,18 @@ export function OnboardingFlow({
       .finally(() => setIsLoadingDreamSuggestions(false));
   };
 
-  // ── Step 2 → 3: fetch Give suggestions + inspiration dreams in background ──
+  // ── Dreams → Gives ──────────────────────────────────────────────────────────
   const handleDreamsNext = () => {
-    setStep(3);
+    setStep("gives");
 
-    // Fetch Give suggestions
+    // Fetch give suggestions
     setIsLoadingGiveSuggestions(true);
     setGiveSuggestionsError(null);
     fetch(`/api/onboarding/${eventId}/suggest-gives`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        token,
-        occupation: profile.occupation,
+        token: currentToken,
         dreams: dreams.map((d) => ({
           description: d.description,
           category: d.category,
@@ -214,10 +235,13 @@ export function OnboardingFlow({
       .catch(() => setGiveSuggestionsError(SUGGESTIONS_ERROR))
       .finally(() => setIsLoadingGiveSuggestions(false));
 
-    // Fetch anonymous inspiration dreams
+    // Fetch inspiration dreams (token optional)
     setIsLoadingInspirationDreams(true);
     setInspirationDreamsError(null);
-    fetch(`/api/onboarding/${eventId}/inspiration-dreams?token=${token}`)
+    const inspirationUrl = currentToken
+      ? `/api/onboarding/${eventId}/inspiration-dreams?token=${currentToken}`
+      : `/api/onboarding/${eventId}/inspiration-dreams`;
+    fetch(inspirationUrl)
       .then((r) => r.json())
       .then((json) => {
         if (json.success) setInspirationDreams(json.data ?? []);
@@ -235,60 +259,114 @@ export function OnboardingFlow({
       .finally(() => setIsLoadingInspirationDreams(false));
   };
 
-  // ── Step 3 → 4: fetch AI tag suggestions ───────────────────────────────────
-  const handleGoToReview = async () => {
-    setStep(4);
-    setIsLoadingTags(true);
-    try {
-      const res = await fetch(`/api/onboarding/${eventId}/suggest-tags`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          dreams: dreams.map((d) => ({
-            description: d.description,
-            category: d.category,
-          })),
-          gives: gives.map((g) => ({
-            description: g.description,
-            category: g.category,
-          })),
-        }),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setSuggestedDreamTags(json.data.dreamTags ?? []);
-        setSuggestedGiveTags(json.data.giveTags ?? []);
-      }
-    } catch {
-      // Non-blocking — proceed without tag suggestions
-    } finally {
-      setIsLoadingTags(false);
+  // ── Gives → Email (Path B) or Review (Path A) ───────────────────────────────
+  const handleGivesNext = () => {
+    if (pathType === "public") {
+      setStep("email");
+    } else {
+      setStep("review");
+      kickOffReviewFetches(currentToken);
     }
   };
 
+  // ── Email → Review (Path B) ─────────────────────────────────────────────────
+  const handleEmailNext = (email: string, token: string) => {
+    setCapturedEmail(email);
+    setCurrentToken(token);
+    setStep("review");
+    kickOffReviewFetches(token);
+  };
+
+  // ── Kick off review background fetches ─────────────────────────────────────
+  function kickOffReviewFetches(tok: string | null) {
+    // Tags
+    setIsLoadingTags(true);
+    fetch(`/api/onboarding/${eventId}/suggest-tags`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: tok,
+        dreams: dreams.map((d) => ({
+          description: d.description,
+          category: d.category,
+        })),
+        gives: gives.map((g) => ({
+          description: g.description,
+          category: g.category,
+        })),
+      }),
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.success) {
+          setSuggestedDreamTags(json.data.dreamTags ?? []);
+          setSuggestedGiveTags(json.data.giveTags ?? []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsLoadingTags(false));
+
+    // AI polish for all entries
+    if (!tok) return;
+    setIsLoadingPolish(true);
+    const allEntries = [
+      ...dreams.map((d) => ({ text: d.description, kind: "dream" as const })),
+      ...gives.map((g) => ({ text: g.description, kind: "give" as const })),
+    ];
+
+    Promise.all(
+      allEntries.map(({ text }) =>
+        fetch(`/api/event/${eventId}/rephrase`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: tok, text }),
+        })
+          .then((r) => r.json())
+          .then((json) => (json.success ? (json.data?.polished ?? text) : text))
+          .catch(() => text),
+      ),
+    )
+      .then((results) => {
+        const polishedD = results.slice(0, dreams.length);
+        const polishedG = results.slice(dreams.length);
+        setPolishedDreams(polishedD);
+        setPolishedGives(polishedG);
+      })
+      .finally(() => setIsLoadingPolish(false));
+  }
+
+  // ── Accept polished dream/give ──────────────────────────────────────────────
+  const handleAcceptPolishedDream = (index: number) => {
+    const polished = polishedDreams[index];
+    if (!polished) return;
+    handleUpdateDream(index, { ...dreams[index], description: polished });
+    setPolishedDreams((prev) => prev.map((p, i) => (i === index ? "" : p)));
+  };
+
+  const handleAcceptPolishedGive = (index: number) => {
+    const polished = polishedGives[index];
+    if (!polished) return;
+    handleUpdateGive(index, { ...gives[index], description: polished });
+    setPolishedGives((prev) => prev.map((p, i) => (i === index ? "" : p)));
+  };
+
   // ── Final submission ────────────────────────────────────────────────────────
-  const handleSubmit = async () => {
+  const handleAccountNext = async (accountData: AccountData) => {
     setIsSubmitting(true);
     setSubmitError(null);
 
+    const fullName = `${accountData.firstName} ${accountData.lastName}`.trim();
     const formData = new FormData();
-    formData.append("token", token);
+    formData.append("token", currentToken ?? "");
     formData.append(
       "profile",
       JSON.stringify({
-        fullName: profile.fullName,
-        occupation: profile.occupation,
-        personalLink: profile.personalLink,
-        oneLiner: profile.oneLiner,
-        phone: profile.phone,
+        fullName,
+        phone: accountData.phone,
       }),
     );
     formData.append("dreams", JSON.stringify(dreams));
     formData.append("gives", JSON.stringify(gives));
-    if (profile.photoFile) {
-      formData.append("photo", profile.photoFile);
-    }
 
     try {
       const res = await fetch(`/api/onboarding/${eventId}/complete`, {
@@ -304,7 +382,7 @@ export function OnboardingFlow({
         return;
       }
 
-      setIsComplete(true);
+      setStep("complete");
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
@@ -312,13 +390,13 @@ export function OnboardingFlow({
     }
   };
 
-  // ── Returning-user submit (single review screen) ───────────────────────────
+  // ── Returning-user submit ───────────────────────────────────────────────────
   const handleReturningSubmit = async (payload: ReviewSubmitPayload) => {
     setIsSubmitting(true);
     setSubmitError(null);
 
     const formData = new FormData();
-    formData.append("token", token);
+    formData.append("token", currentToken ?? "");
     formData.append(
       "profile",
       JSON.stringify({
@@ -332,9 +410,6 @@ export function OnboardingFlow({
     );
     formData.append("dreams", JSON.stringify(payload.dreams));
     formData.append("gives", JSON.stringify(payload.gives));
-    if (payload.profile.photoFile) {
-      formData.append("photo", payload.profile.photoFile);
-    }
 
     try {
       const res = await fetch(`/api/onboarding/${eventId}/complete`, {
@@ -348,7 +423,6 @@ export function OnboardingFlow({
         );
         return;
       }
-      // Populate completion screen state so StepComplete shows the right counts
       setDreams(
         payload.dreams.map((d) => ({
           description: d.description,
@@ -363,7 +437,7 @@ export function OnboardingFlow({
           tags: g.tags,
         })),
       );
-      setIsComplete(true);
+      setStep("complete");
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
@@ -371,11 +445,10 @@ export function OnboardingFlow({
     }
   };
 
-  // ── Post-submit screen ──────────────────────────────────────────────────────
-  if (isComplete) {
+  // ── Complete ────────────────────────────────────────────────────────────────
+  if (step === "complete") {
     return (
       <StepComplete
-        attendeeEmail={attendeeEmail}
         dreamCount={dreams.length}
         giveCount={gives.length}
         eventName={eventName}
@@ -383,23 +456,29 @@ export function OnboardingFlow({
     );
   }
 
-  // ── Prior-profile lookup in flight — keep the screen quiet to avoid a flash ─
-  if (priorCheck === null) {
+  // ── Entry ───────────────────────────────────────────────────────────────────
+  if (step === "entry") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm">Getting things ready…</p>
-        </div>
-      </div>
+      <StepEntry
+        eventName={eventName}
+        logoUrl={logoUrl}
+        pathType={pathType}
+        initialFirstName={firstName}
+        onNext={handleEntryNext}
+      />
     );
   }
 
-  // ── Returning user: single review screen ───────────────────────────────────
-  if (priorCheck.hasPrior && showReview) {
+  // ── Returning user — only shown after prior-profile check resolves ──────────
+  if (
+    pathType === "invited" &&
+    priorCheckDone &&
+    priorCheck?.hasPrior &&
+    showReturning
+  ) {
     return (
       <ReturningUserReview
-        attendeeEmail={attendeeEmail}
+        attendeeEmail={capturedEmail}
         eventName={eventName}
         priorEventName={priorCheck.priorEventName}
         initialProfile={priorCheck.profile}
@@ -407,16 +486,6 @@ export function OnboardingFlow({
         initialGives={priorCheck.gives}
         onSubmit={handleReturningSubmit}
         onStartOver={() => {
-          // Seed the full-wizard state with the prior data so the user can
-          // keep editing from there if they prefer the step-by-step flow.
-          setProfile({
-            ...defaultProfile,
-            fullName: priorCheck.profile.fullName || attendeeName,
-            occupation: priorCheck.profile.occupation,
-            personalLink: priorCheck.profile.personalLink,
-            oneLiner: priorCheck.profile.oneLiner ?? "",
-            phone: priorCheck.profile.phone ?? "",
-          });
           setDreams(
             priorCheck.dreams.map((d) => ({
               description: d.description,
@@ -431,8 +500,7 @@ export function OnboardingFlow({
               tags: g.tags,
             })),
           );
-          setShowReview(false);
-          setStep(1);
+          setShowReturning(false);
         }}
         isSubmitting={isSubmitting}
         submitError={submitError}
@@ -440,28 +508,36 @@ export function OnboardingFlow({
     );
   }
 
-  // ── Render steps ────────────────────────────────────────────────────────────
-  if (step === 1) {
+  // Path A: hold the dreams step until the prior-profile check resolves, so
+  // returning users go straight to ReturningUserReview without flashing through
+  // the empty Dreams step.
+  if (step === "dreams" && pathType === "invited" && !priorCheckDone) {
     return (
-      <StepProfile
-        attendeeEmail={attendeeEmail}
-        initial={profile}
-        onNext={handleProfileNext}
-      />
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2
+          size={32}
+          className="text-primary/70 animate-spin"
+          aria-label="Loading"
+        />
+      </div>
     );
   }
 
-  if (step === 2) {
+  // ── Dreams ──────────────────────────────────────────────────────────────────
+  if (step === "dreams") {
     return (
       <StepDreams
         eventId={eventId}
-        token={token}
+        token={currentToken ?? ""}
+        firstName={firstName}
+        currentStep={stepNumber("dreams", pathType)}
+        totalSteps={totalSteps}
         dreams={dreams}
         onAddDream={handleAddDream}
         onRemoveDream={handleRemoveDream}
         onUpdateDream={handleUpdateDream}
         onNext={handleDreamsNext}
-        onBack={() => setStep(1)}
+        onBack={() => setStep("entry")}
         aiSuggestions={suggestedDreams}
         isLoadingSuggestions={isLoadingDreamSuggestions}
         suggestionsError={dreamSuggestionsError}
@@ -469,11 +545,14 @@ export function OnboardingFlow({
     );
   }
 
-  if (step === 3) {
+  // ── Gives ───────────────────────────────────────────────────────────────────
+  if (step === "gives") {
     return (
       <StepGives
         eventId={eventId}
-        token={token}
+        token={currentToken ?? ""}
+        currentStep={stepNumber("gives", pathType)}
+        totalSteps={totalSteps}
         gives={gives}
         inspirationDreams={inspirationDreams}
         isLoadingInspirationDreams={isLoadingInspirationDreams}
@@ -481,8 +560,8 @@ export function OnboardingFlow({
         onAddGive={handleAddGive}
         onRemoveGive={handleRemoveGive}
         onUpdateGive={handleUpdateGive}
-        onNext={handleGoToReview}
-        onBack={() => setStep(2)}
+        onNext={handleGivesNext}
+        onBack={() => setStep("dreams")}
         aiSuggestions={suggestedGives}
         isLoadingSuggestions={isLoadingGiveSuggestions}
         suggestionsError={giveSuggestionsError}
@@ -490,19 +569,57 @@ export function OnboardingFlow({
     );
   }
 
+  // ── Email capture (Path B only) ─────────────────────────────────────────────
+  if (step === "email") {
+    return (
+      <StepEmailCapture
+        eventId={eventId}
+        firstName={firstName}
+        onNext={handleEmailNext}
+        onBack={() => setStep("gives")}
+      />
+    );
+  }
+
+  // ── Review ──────────────────────────────────────────────────────────────────
+  if (step === "review") {
+    return (
+      <StepReview
+        dreams={dreams}
+        gives={gives}
+        suggestedDreamTags={suggestedDreamTags}
+        suggestedGiveTags={suggestedGiveTags}
+        polishedDreams={polishedDreams}
+        polishedGives={polishedGives}
+        isLoadingTags={isLoadingTags}
+        isLoadingPolish={isLoadingPolish}
+        currentStep={stepNumber("review", pathType)}
+        totalSteps={totalSteps}
+        onToggleDreamTag={handleToggleDreamTag}
+        onToggleGiveTag={handleToggleGiveTag}
+        onUpdateDream={handleUpdateDream}
+        onUpdateGive={handleUpdateGive}
+        onAcceptPolishedDream={handleAcceptPolishedDream}
+        onAcceptPolishedGive={handleAcceptPolishedGive}
+        onSubmit={() => setStep("account")}
+        onBack={() => setStep(pathType === "public" ? "email" : "gives")}
+        isSubmitting={false}
+        submitError={null}
+      />
+    );
+  }
+
+  // ── Account creation ────────────────────────────────────────────────────────
   return (
-    <StepReview
-      dreams={dreams}
-      gives={gives}
-      suggestedDreamTags={suggestedDreamTags}
-      suggestedGiveTags={suggestedGiveTags}
-      onToggleDreamTag={handleToggleDreamTag}
-      onToggleGiveTag={handleToggleGiveTag}
-      onSubmit={handleSubmit}
-      onBack={() => setStep(3)}
+    <StepAccountCreation
+      firstName={firstName}
+      email={capturedEmail}
+      currentStep={stepNumber("account", pathType)}
+      totalSteps={totalSteps}
+      onNext={handleAccountNext}
+      onBack={() => setStep("review")}
       isSubmitting={isSubmitting}
       submitError={submitError}
-      isLoadingTags={isLoadingTags}
     />
   );
 }

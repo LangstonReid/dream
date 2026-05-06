@@ -1,11 +1,18 @@
-'use client';
+"use client";
 
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 
-import { signOut as serverSignOut } from '@/lib/supabase/actions';
-import { createClient } from '@/lib/supabase/client';
+import { signOut as serverSignOut } from "@/lib/supabase/actions";
+import { createClient } from "@/lib/supabase/client";
 
-import type { User } from '@supabase/supabase-js';
+import type { User } from "@supabase/supabase-js";
 
 export interface UserProfile {
   id: string;
@@ -26,7 +33,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+export function AuthProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,9 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   const fetchProfile = useCallback(
     async (userId: string) => {
       const { data } = await supabase
-        .from('users_profiles')
-        .select('id, email, name, photo_url, tenant_id, user_role')
-        .eq('id', userId)
+        .from("users_profiles")
+        .select("id, email, name, photo_url, tenant_id, user_role")
+        .eq("id", userId)
         .single();
 
       if (data) {
@@ -55,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
         setProfile(null);
       }
     },
-    [supabase]
+    [supabase],
   );
 
   useEffect(() => {
@@ -86,7 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   }, [supabase, fetchProfile]);
 
   const refresh = useCallback(async (): Promise<void> => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     setUser(user);
     if (user) {
       await fetchProfile(user.id);
@@ -108,6 +121,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

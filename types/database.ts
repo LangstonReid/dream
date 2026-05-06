@@ -113,6 +113,8 @@ export interface DbMatch {
   why_sentence: string | null;
   generated_email_subject: string | null;
   generated_email_body: string | null;
+  outcome_note: string | null;
+  followup_sent_at: string | null;
 }
 
 export interface DbMatchSuggestion {

@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
-import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
 import { createClient } from "@/lib/supabase/server";
@@ -88,18 +87,15 @@ export default async function EventJoinPage({
         token={token}
         action={ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED}
       />
-      <WhitelabelHeader
-        logoUrl={event.logo_url}
-        eventName={event.name}
-        className="bg-background border-b border-border/60"
-      />
       <OnboardingFlow
+        pathType="invited"
         attendeeId={attendee.id}
         token={token}
         eventId={eventId}
         attendeeName={attendee.name}
         attendeeEmail={attendee.email}
         eventName={event?.name ?? "this event"}
+        logoUrl={event.logo_url}
       />
     </WhitelabelScope>
   );

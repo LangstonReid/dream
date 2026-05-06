@@ -29,15 +29,21 @@ export function CreateMatchModal({
 
   const [giverAttendeeId, setGiverAttendeeId] = useState<string | null>(null);
   const [giveId, setGiveId] = useState<string | null>(null);
-  const [receiverAttendeeId, setReceiverAttendeeId] = useState<string | null>(null);
+  const [receiverAttendeeId, setReceiverAttendeeId] = useState<string | null>(
+    null,
+  );
   const [dreamId, setDreamId] = useState<string | null>(null);
   const [giverSearch, setGiverSearch] = useState("");
   const [receiverSearch, setReceiverSearch] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const giverEntry = adminAttendees.find((e) => e.attendee.id === giverAttendeeId);
-  const receiverEntry = adminAttendees.find((e) => e.attendee.id === receiverAttendeeId);
+  const giverEntry = adminAttendees.find(
+    (e) => e.attendee.id === giverAttendeeId,
+  );
+  const receiverEntry = adminAttendees.find(
+    (e) => e.attendee.id === receiverAttendeeId,
+  );
   const selectedGive = giverEntry?.gives.find((g) => g.id === giveId);
   const selectedDream = receiverEntry?.dreams.find((d) => d.id === dreamId);
 
@@ -148,10 +154,23 @@ export function CreateMatchModal({
   }
 
   // ── Step indicator helper ─────────────────────────────────────────────────
-  const step = !giverAttendeeId ? 1 : !giveId ? 2 : !receiverAttendeeId ? 3 : !dreamId ? 4 : 5;
+  const step = !giverAttendeeId
+    ? 1
+    : !giveId
+      ? 2
+      : !receiverAttendeeId
+        ? 3
+        : !dreamId
+          ? 4
+          : 5;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Create Match" maxWidth="max-w-2xl">
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Create Match"
+      maxWidth="max-w-2xl"
+    >
       {/* Progress steps */}
       <div className="flex items-center gap-1.5 mb-6 text-xs">
         {["Giver", "Give", "Receiver", "Dream"].map((label, i) => {
@@ -160,14 +179,25 @@ export function CreateMatchModal({
           const active = step === num;
           return (
             <div key={label} className="flex items-center gap-1.5">
-              <div className={[
-                "flex items-center gap-1 px-2 py-1 rounded-full font-medium transition-colors",
-                done ? "bg-primary/15 text-primary" : active ? "bg-foreground text-white" : "bg-black/5 text-muted-foreground",
-              ].join(" ")}>
+              <div
+                className={[
+                  "flex items-center gap-1 px-2 py-1 rounded-full font-medium transition-colors",
+                  done
+                    ? "bg-primary/15 text-primary"
+                    : active
+                      ? "bg-foreground text-white"
+                      : "bg-black/5 text-muted-foreground",
+                ].join(" ")}
+              >
                 {done ? <Check size={10} /> : <span>{num}</span>}
                 <span>{label}</span>
               </div>
-              {i < 3 && <ChevronRight size={12} className="text-muted-foreground/40 shrink-0" />}
+              {i < 3 && (
+                <ChevronRight
+                  size={12}
+                  className="text-muted-foreground/40 shrink-0"
+                />
+              )}
             </div>
           );
         })}
@@ -184,7 +214,6 @@ export function CreateMatchModal({
       </div>
 
       <div className="space-y-5">
-
         {/* ── Step 1: Select Giver ─────────────────────────────────────────── */}
         <Section
           label="1. Select Giver"
@@ -194,7 +223,9 @@ export function CreateMatchModal({
           collapsed={!!giverAttendeeId}
         >
           {giverCandidates.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic">No attendees have gives yet.</p>
+            <p className="text-xs text-muted-foreground italic">
+              No attendees have gives yet.
+            </p>
           ) : (
             <div className="space-y-2">
               <div className="relative">
@@ -231,7 +262,9 @@ export function CreateMatchModal({
                       <div className="flex items-center justify-between">
                         <div>
                           <span className="font-medium">{attendee.name}</span>
-                          <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
+                          <span className="text-muted-foreground text-xs ml-2">
+                            {attendee.email}
+                          </span>
                         </div>
                         <span className="text-xs text-orange-600 font-medium shrink-0">
                           {gives.length} give{gives.length !== 1 ? "s" : ""}
@@ -250,12 +283,18 @@ export function CreateMatchModal({
           <Section
             label="2. Select Give"
             color="orange"
-            summary={selectedGive ? `"${selectedGive.description.slice(0, 60)}${selectedGive.description.length > 60 ? "…" : ""}"` : null}
+            summary={
+              selectedGive
+                ? `"${selectedGive.description.slice(0, 60)}${selectedGive.description.length > 60 ? "…" : ""}"`
+                : null
+            }
             onClear={() => selectGive(giveId!)}
             collapsed={!!giveId}
           >
             {giverEntry && giverEntry.gives.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">This attendee has no gives.</p>
+              <p className="text-xs text-muted-foreground italic">
+                This attendee has no gives.
+              </p>
             ) : (
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {giverEntry?.gives.map((g) => (
@@ -307,7 +346,9 @@ export function CreateMatchModal({
             collapsed={!!receiverAttendeeId}
           >
             {receiverCandidates.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">No other attendees have dreams yet.</p>
+              <p className="text-xs text-muted-foreground italic">
+                No other attendees have dreams yet.
+              </p>
             ) : (
               <div className="space-y-2">
                 <div className="relative">
@@ -344,10 +385,13 @@ export function CreateMatchModal({
                         <div className="flex items-center justify-between">
                           <div>
                             <span className="font-medium">{attendee.name}</span>
-                            <span className="text-muted-foreground text-xs ml-2">{attendee.email}</span>
+                            <span className="text-muted-foreground text-xs ml-2">
+                              {attendee.email}
+                            </span>
                           </div>
                           <span className="text-xs text-blue-600 font-medium shrink-0">
-                            {dreams.length} dream{dreams.length !== 1 ? "s" : ""}
+                            {dreams.length} dream
+                            {dreams.length !== 1 ? "s" : ""}
                           </span>
                         </div>
                       </button>
@@ -364,12 +408,18 @@ export function CreateMatchModal({
           <Section
             label="4. Select Dream"
             color="blue"
-            summary={selectedDream ? `"${selectedDream.description.slice(0, 60)}${selectedDream.description.length > 60 ? "…" : ""}"` : null}
+            summary={
+              selectedDream
+                ? `"${selectedDream.description.slice(0, 60)}${selectedDream.description.length > 60 ? "…" : ""}"`
+                : null
+            }
             onClear={() => selectDream(dreamId!)}
             collapsed={!!dreamId}
           >
             {receiverEntry && receiverEntry.dreams.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">This attendee has no dreams.</p>
+              <p className="text-xs text-muted-foreground italic">
+                This attendee has no dreams.
+              </p>
             ) : (
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {receiverEntry?.dreams.map((d) => (
@@ -412,27 +462,45 @@ export function CreateMatchModal({
         )}
 
         {/* ── Preview ──────────────────────────────────────────────────────── */}
-        {readyToSubmit && giverEntry && receiverEntry && selectedGive && selectedDream && (
-          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">Match Preview</p>
-            <div className="flex items-start gap-2">
-              <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">Giver</span>
-              <div>
-                <span className="font-semibold text-foreground">{giverEntry.attendee.name}</span>
-                <span className="text-muted-foreground"> offers: </span>
-                <span className="text-foreground">"{selectedGive.description}"</span>
+        {readyToSubmit &&
+          giverEntry &&
+          receiverEntry &&
+          selectedGive &&
+          selectedDream && (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+                Match Preview
+              </p>
+              <div className="flex items-start gap-2">
+                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">
+                  Giver
+                </span>
+                <div>
+                  <span className="font-semibold text-foreground">
+                    {giverEntry.attendee.name}
+                  </span>
+                  <span className="text-muted-foreground"> offers: </span>
+                  <span className="text-foreground">
+                    "{selectedGive.description}"
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">
+                  Receiver
+                </span>
+                <div>
+                  <span className="font-semibold text-foreground">
+                    {receiverEntry.attendee.name}
+                  </span>
+                  <span className="text-muted-foreground"> wants: </span>
+                  <span className="text-foreground">
+                    "{selectedDream.description}"
+                  </span>
+                </div>
               </div>
             </div>
-            <div className="flex items-start gap-2">
-              <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">Receiver</span>
-              <div>
-                <span className="font-semibold text-foreground">{receiverEntry.attendee.name}</span>
-                <span className="text-muted-foreground"> wants: </span>
-                <span className="text-foreground">"{selectedDream.description}"</span>
-              </div>
-            </div>
-          </div>
-        )}
+          )}
 
         {error && (
           <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
@@ -442,7 +510,12 @@ export function CreateMatchModal({
 
         {/* ── Footer ───────────────────────────────────────────────────────── */}
         <div className="flex gap-3 pt-1">
-          <Button variant="outline" type="button" className="flex-1" onClick={handleClose}>
+          <Button
+            variant="outline"
+            type="button"
+            className="flex-1"
+            onClick={handleClose}
+          >
             Cancel
           </Button>
           <Button
@@ -471,15 +544,27 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-function Section({ label, color, summary, onClear, collapsed, children }: SectionProps) {
-  const accent = color === "orange"
-    ? "text-orange-600 border-orange-200 bg-orange-50/60"
-    : "text-blue-600 border-blue-200 bg-blue-50/60";
+function Section({
+  label,
+  color,
+  summary,
+  onClear,
+  collapsed,
+  children,
+}: SectionProps) {
+  const accent =
+    color === "orange"
+      ? "text-orange-600 border-orange-200 bg-orange-50/60"
+      : "text-blue-600 border-blue-200 bg-blue-50/60";
 
   return (
-    <div className={`rounded-xl border p-4 transition-all ${collapsed ? accent : "border-border bg-white"}`}>
+    <div
+      className={`rounded-xl border p-4 transition-all ${collapsed ? accent : "border-border bg-white"}`}
+    >
       <div className="flex items-center justify-between mb-3">
-        <p className={`text-xs font-semibold uppercase tracking-widest ${collapsed ? (color === "orange" ? "text-orange-600" : "text-blue-600") : "text-muted-foreground"}`}>
+        <p
+          className={`text-xs font-semibold uppercase tracking-widest ${collapsed ? (color === "orange" ? "text-orange-600" : "text-blue-600") : "text-muted-foreground"}`}
+        >
           {label}
         </p>
         {collapsed && summary && (
@@ -493,7 +578,9 @@ function Section({ label, color, summary, onClear, collapsed, children }: Sectio
         )}
       </div>
       {collapsed && summary ? (
-        <p className={`text-sm font-medium ${color === "orange" ? "text-orange-800" : "text-blue-800"}`}>
+        <p
+          className={`text-sm font-medium ${color === "orange" ? "text-orange-800" : "text-blue-800"}`}
+        >
           {summary}
         </p>
       ) : (

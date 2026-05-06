@@ -1,13 +1,16 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
-
-import { createClient } from '@/lib/supabase/server';
-import { activityLogService, attendeesService, eventsService } from '@/lib/services';
-import { orchestrateEmailSend } from '@/lib/services/match-emails.service';
-import { MATCH_STATE_MESSAGES } from '@/lib/services/match-state-machine';
-import { sendInviteEmail } from '@/lib/email/send-invite';
-import type { ApiResponse } from '@/types';
-import { ACTIVITY_ACTIONS } from '@/types/entities';
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendInviteEmail } from "@/lib/email/send-invite";
+import {
+  activityLogService,
+  attendeesService,
+  eventsService,
+} from "@/lib/services";
+import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { createClient } from "@/lib/supabase/server";
+import type { ApiResponse } from "@/types";
+import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface BulkResult {
   added: number;
@@ -21,54 +24,69 @@ interface RouteParams {
 
 export async function POST(
   request: NextRequest,
-  { params }: RouteParams
+  { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<BulkResult>>> {
   const supabase = createClient(cookies());
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
-      { status: 401 }
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
     );
   }
 
   const { id: eventId } = await params;
 
   // Verify event exists and caller is the organizer
-  const { data: event, error: eventError } = await eventsService.getEvent(supabase, eventId);
+  const { data: event, error: eventError } = await eventsService.getEvent(
+    supabase,
+    eventId,
+  );
   if (eventError || !event) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Event not found' },
-      { status: 404 }
+      { data: null, success: false, message: "Event not found" },
+      { status: 404 },
     );
   }
   if (event.organizerId !== user.id) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
-      { status: 403 }
+      { data: null, success: false, message: "Forbidden" },
+      { status: 403 },
     );
   }
 
-  if (event.status === 'archived') {
+  if (event.status === "archived") {
     return NextResponse.json(
-      { data: null, success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
-      { status: 422 }
+      {
+        data: null,
+        success: false,
+        message: MATCH_STATE_MESSAGES.archiveBlocked,
+      },
+      { status: 422 },
     );
   }
 
-  const body = (await request.json()) as { attendees: { name: string; email: string }[] };
+  const body = (await request.json()) as {
+    attendees: { name: string; email: string }[];
+  };
 
   if (!Array.isArray(body.attendees) || body.attendees.length === 0) {
     return NextResponse.json(
-      { data: null, success: false, message: 'No attendees provided.' },
-      { status: 400 }
+      { data: null, success: false, message: "No attendees provided." },
+      { status: 400 },
     );
   }
 
   if (body.attendees.length > 200) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Maximum 200 attendees per bulk invite.' },
-      { status: 400 }
+      {
+        data: null,
+        success: false,
+        message: "Maximum 200 attendees per bulk invite.",
+      },
+      { status: 400 },
     );
   }
 
@@ -85,15 +103,19 @@ export async function POST(
   let cappedCount = 0; // how many were dropped due to cap
   if (event.attendeeCap !== null) {
     const { count: currentCount } = await supabase
-      .from('event_attendees')
-      .select('id', { count: 'exact', head: true })
-      .eq('event_id', eventId);
+      .from("event_attendees")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId);
 
     const available = event.attendeeCap - (currentCount ?? 0);
     if (available <= 0) {
       return NextResponse.json(
-        { data: null, success: false, message: `This event has reached its attendee cap of ${event.attendeeCap}. Increase the cap in event settings before adding more attendees.` },
-        { status: 422 }
+        {
+          data: null,
+          success: false,
+          message: `This event has reached its attendee cap of ${event.attendeeCap}. Increase the cap in event settings before adding more attendees.`,
+        },
+        { status: 422 },
       );
     }
     if (deduped.length > available) {
@@ -104,13 +126,13 @@ export async function POST(
 
   // Fetch organizer profile once
   const { data: organizerProfile } = await supabase
-    .from('users_profiles')
-    .select('name, email')
-    .eq('id', user.id)
+    .from("users_profiles")
+    .select("name, email")
+    .eq("id", user.id)
     .single();
 
-  const organizerName = organizerProfile?.name ?? organizerProfile?.email ?? 'The Organizer';
-  const organizerEmail = organizerProfile?.email ?? user.email ?? '';
+  const organizerName =
+    organizerProfile?.name ?? organizerProfile?.email ?? "The Organizer";
 
   // Insert all attendees — collect results
   let added = 0;
@@ -123,16 +145,22 @@ export async function POST(
   }[] = [];
 
   for (const { name, email } of deduped) {
-    const { data: attendee, error } = await attendeesService.addAttendee(supabase, {
-      eventId,
-      tenantId: event.tenantId,
-      name,
-      email,
-    });
+    const { data: attendee, error } = await attendeesService.addAttendee(
+      supabase,
+      {
+        eventId,
+        tenantId: event.tenantId,
+        name,
+        email,
+      },
+    );
 
     if (error) {
       // Duplicate email per event → skip silently
-      if (error.includes('event_attendees_unique_email_per_event') || error.includes('23505')) {
+      if (
+        error.includes("event_attendees_unique_email_per_event") ||
+        error.includes("23505")
+      ) {
         skipped++;
       }
       // Other errors — skip but count as skipped
@@ -172,28 +200,28 @@ export async function POST(
       orchestrateEmailSend(supabase, {
         userId: user.id,
         attendeeId: attendee.id,
-        emailType: 'attendee_invitation',
+        emailType: "attendee_invitation",
         send: () =>
           sendInviteEmail({
             to: attendee.email,
-            name: attendee.name,
+            firstName: attendee.name.split(/\s+/)[0] ?? attendee.name,
             eventName: event.name,
             eventId,
             token: attendee.token,
             organizerName,
-            organizerEmail,
+            organizerLogoUrl: event.logoUrl,
+            organizerAccentColor: event.accentColor,
           }),
       }),
     ),
   );
 
-  const cappedNote = cappedCount > 0
-    ? ` ${cappedCount} not invited — event cap reached.`
-    : '';
+  const cappedNote =
+    cappedCount > 0 ? ` ${cappedCount} not invited — event cap reached.` : "";
 
   return NextResponse.json({
     data: { added, skipped, total: deduped.length },
     success: true,
-    message: `${added} invite${added !== 1 ? 's' : ''} sent${skipped > 0 ? `, ${skipped} skipped` : ''}.${cappedNote}`,
+    message: `${added} invite${added !== 1 ? "s" : ""} sent${skipped > 0 ? `, ${skipped} skipped` : ""}.${cappedNote}`,
   });
 }

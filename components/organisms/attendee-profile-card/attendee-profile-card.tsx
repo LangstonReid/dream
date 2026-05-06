@@ -78,17 +78,14 @@ export function AttendeeProfileCard({
 
           <div className="flex items-start gap-4">
             <div className="shrink-0">
-              {photoUrl ? (
-                <img
-                  src={photoUrl}
-                  alt={fullName}
-                  className="w-16 h-16 rounded-2xl object-cover border border-border"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-2xl overflow-hidden border border-border">
-                  <Avatar email={email} size="lg" className="w-full h-full" />
-                </div>
-              )}
+              <Avatar
+                photoUrl={photoUrl}
+                name={fullName}
+                email={email}
+                size="xl"
+                shape="square"
+                className="border border-border"
+              />
             </div>
             <div className="flex-1 min-w-0 space-y-2">
               <div>

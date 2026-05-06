@@ -1,11 +1,14 @@
 "use client";
 
 interface StepIndicatorProps {
-  currentStep: 1 | 2 | 3 | 4;
+  currentStep: number;
   totalSteps?: number;
 }
 
-export function StepIndicator({ currentStep, totalSteps = 4 }: StepIndicatorProps) {
+export function StepIndicator({
+  currentStep,
+  totalSteps = 4,
+}: StepIndicatorProps) {
   return (
     <div className="mb-8">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">

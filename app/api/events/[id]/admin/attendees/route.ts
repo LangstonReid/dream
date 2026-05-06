@@ -1,12 +1,12 @@
-import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { createClient } from '@/lib/supabase/server';
-import { eventsService } from '@/lib/services';
-import { toAttendee, toDream, toGive } from '@/types/entities';
-import type { ApiResponse } from '@/types';
-import type { AttendeeWithDetails } from '@/types/entities';
-import type { DbAttendee, DbDream, DbGive } from '@/types/database';
+import { createClient } from "@/lib/supabase/server";
+import { eventsService } from "@/lib/services";
+import { toAttendee, toDream, toGive } from "@/types/entities";
+import type { ApiResponse } from "@/types";
+import type { AttendeeWithDetails } from "@/types/entities";
+import type { DbAttendee, DbDream, DbGive } from "@/types/database";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -14,44 +14,49 @@ interface RouteParams {
 
 export async function GET(
   _request: NextRequest,
-  { params }: RouteParams
+  { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<AttendeeWithDetails[]>>> {
   const supabase = createClient(cookies());
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Unauthorized' },
-      { status: 401 }
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
     );
   }
 
   const { id: eventId } = await params;
 
-  const { data: event, error: eventError } = await eventsService.getEvent(supabase, eventId);
+  const { data: event, error: eventError } = await eventsService.getEvent(
+    supabase,
+    eventId,
+  );
   if (eventError || !event) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Event not found' },
-      { status: 404 }
+      { data: null, success: false, message: "Event not found" },
+      { status: 404 },
     );
   }
   if (event.organizerId !== user.id) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Forbidden' },
-      { status: 403 }
+      { data: null, success: false, message: "Forbidden" },
+      { status: 403 },
     );
   }
 
   const { data: attendeeRows, error: attendeesError } = await supabase
-    .from('event_attendees')
-    .select('*')
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: true })
+    .from("event_attendees")
+    .select("*")
+    .eq("event_id", eventId)
+    .order("created_at", { ascending: true })
     .returns<DbAttendee[]>();
 
   if (attendeesError || !attendeeRows) {
     return NextResponse.json(
-      { data: null, success: false, message: 'Failed to fetch attendees' },
-      { status: 500 }
+      { data: null, success: false, message: "Failed to fetch attendees" },
+      { status: 500 },
     );
   }
 
@@ -59,16 +64,16 @@ export async function GET(
     attendeeRows.map(async (row) => {
       const [dreamsRes, givesRes] = await Promise.all([
         supabase
-          .from('dreams')
-          .select('*')
-          .eq('attendee_id', row.id)
-          .order('created_at', { ascending: false })
+          .from("dreams")
+          .select("*")
+          .eq("attendee_id", row.id)
+          .order("created_at", { ascending: false })
           .returns<DbDream[]>(),
         supabase
-          .from('gives')
-          .select('*')
-          .eq('attendee_id', row.id)
-          .order('created_at', { ascending: false })
+          .from("gives")
+          .select("*")
+          .eq("attendee_id", row.id)
+          .order("created_at", { ascending: false })
           .returns<DbGive[]>(),
       ]);
 
@@ -77,7 +82,7 @@ export async function GET(
         dreams: (dreamsRes.data ?? []).map(toDream),
         gives: (givesRes.data ?? []).map(toGive),
       };
-    })
+    }),
   );
 
   return NextResponse.json({ data: results, success: true });

@@ -1,12 +1,20 @@
-'use client';
+"use client";
 
-import { ThemeProvider as NextThemesProvider } from 'next-themes';
+import { ThemeProvider as NextThemesProvider } from "next-themes";
 
-import type { ThemeProviderProps } from 'next-themes';
+import type { ThemeProviderProps } from "next-themes";
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps): React.ReactElement {
+export function ThemeProvider({
+  children,
+  ...props
+}: ThemeProviderProps): React.ReactElement {
   return (
-    <NextThemesProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange {...props}>
+    <NextThemesProvider
+      defaultTheme="light"
+      enableSystem={false}
+      disableTransitionOnChange
+      {...props}
+    >
       {children}
     </NextThemesProvider>
   );

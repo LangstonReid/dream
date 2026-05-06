@@ -6,18 +6,20 @@
 /**
  * Combines multiple class names into a single string
  */
-export function classNames(...classes: (string | undefined | null | false)[]): string {
-  return classes.filter(Boolean).join(' ');
+export function classNames(
+  ...classes: (string | undefined | null | false)[]
+): string {
+  return classes.filter(Boolean).join(" ");
 }
 
 /**
  * Formats a date to a localized string
  */
-export function formatDate(date: Date, locale: string = 'en-US'): string {
+export function formatDate(date: Date, locale: string = "en-US"): string {
   return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   }).format(date);
 }
 

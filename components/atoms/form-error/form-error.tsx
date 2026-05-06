@@ -3,16 +3,19 @@ interface FormErrorProps {
   className?: string;
 }
 
-export function FormError({ message, className }: FormErrorProps): React.ReactElement | null {
+export function FormError({
+  message,
+  className,
+}: FormErrorProps): React.ReactElement | null {
   if (!message) {
     return null;
   }
 
   return (
     <p
-      className={['text-[13px] text-destructive mt-1.5 font-normal', className]
+      className={["text-[13px] text-destructive mt-1.5 font-normal", className]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
     >
       {message}
     </p>

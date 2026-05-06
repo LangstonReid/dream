@@ -13,11 +13,11 @@ export default function EventActivityPage(): React.ReactElement {
 
   if (isLoading) {
     return (
-      <div className='max-w-5xl mx-auto animate-pulse'>
-        <div className='h-8 w-32 bg-black/5 rounded mb-6' />
-        <div className='h-12 w-2/3 bg-black/5 rounded mb-4' />
-        <div className='h-24 bg-black/5 rounded mb-6' />
-        <div className='h-64 bg-black/5 rounded' />
+      <div className="max-w-5xl mx-auto animate-pulse">
+        <div className="h-8 w-32 bg-black/5 rounded mb-6" />
+        <div className="h-12 w-2/3 bg-black/5 rounded mb-4" />
+        <div className="h-24 bg-black/5 rounded mb-6" />
+        <div className="h-64 bg-black/5 rounded" />
       </div>
     );
   }
@@ -27,29 +27,29 @@ export default function EventActivityPage(): React.ReactElement {
   }
 
   return (
-    <div className='max-w-5xl mx-auto'>
+    <div className="max-w-5xl mx-auto">
       {/* Back */}
-      <div className='mb-6'>
+      <div className="mb-6">
         <Link
           href={`/dashboard/events/${id}`}
-          className='text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2'
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
         >
           ← Back to Event
         </Link>
       </div>
 
       {/* Header */}
-      <div className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border'>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className='text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent'>
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
             Activity
           </h1>
-          <p className='text-sm text-muted-foreground mt-1'>{event.name}</p>
+          <p className="text-sm text-muted-foreground mt-1">{event.name}</p>
         </div>
       </div>
 
       {/* Engagement stats */}
-      <div className='mb-8'>
+      <div className="mb-8">
         <EventStatsGrid eventId={id} />
       </div>
 

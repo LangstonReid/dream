@@ -1,10 +1,9 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 
-import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
 import { createClient } from "@/lib/supabase/server";
-import { PublicJoinForm } from "./public-join-form";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -18,18 +17,13 @@ export default async function PublicJoinPage({
   const supabase = createClient(cookies());
   const { data: event } = await supabase
     .from("events")
-    .select(
-      "name, host_name, status, cover_image_url, logo_url, accent_color, category",
-    )
+    .select("name, status, logo_url, accent_color")
     .eq("id", eventId)
     .single<{
       name: string;
-      host_name: string | null;
       status: string;
-      cover_image_url: string | null;
       logo_url: string | null;
       accent_color: string | null;
-      category: string | null;
     }>();
 
   if (!event) {
@@ -44,65 +38,17 @@ export default async function PublicJoinPage({
     );
   }
 
-  const accent = event.accent_color ?? "#ed295d";
-
   return (
     <WhitelabelScope
       accentColor={event.accent_color}
       className="min-h-screen bg-background"
     >
-      <WhitelabelHeader logoUrl={event.logo_url} eventName={event.name} />
-      <div className="flex items-center justify-center p-6 pt-2">
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
-          {event.cover_image_url ? (
-            <img
-              src={event.cover_image_url}
-              alt={event.name}
-              className="w-full h-36 object-cover"
-            />
-          ) : (
-            <div
-              className="h-20"
-              style={{
-                background: `linear-gradient(135deg, ${accent}33 0%, ${accent}66 100%)`,
-              }}
-            />
-          )}
-
-          <div className="p-6 sm:p-8 space-y-5">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70 mb-1">
-                You&apos;re invited
-              </p>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground leading-tight">
-                {event.name}
-              </h1>
-              {event.host_name && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Hosted by{" "}
-                  <span className="font-medium text-foreground">
-                    {event.host_name}
-                  </span>
-                </p>
-              )}
-            </div>
-
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Enter your name and email below to join the event. You&apos;ll
-              then share one thing you&apos;re looking for (a Dream) and one
-              thing you can offer (a Give) — and we&apos;ll help you find the
-              right person in the room.
-            </p>
-
-            <PublicJoinForm eventId={eventId} />
-
-            <p className="text-[11px] text-muted-foreground/60 text-center leading-relaxed">
-              By joining, you agree the organizer can match you with other
-              attendees based on what you share.
-            </p>
-          </div>
-        </div>
-      </div>
+      <OnboardingFlow
+        pathType="public"
+        eventId={eventId}
+        eventName={event.name}
+        logoUrl={event.logo_url}
+      />
     </WhitelabelScope>
   );
 }

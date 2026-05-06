@@ -156,22 +156,14 @@ function AttendeeDetail({
     <div className="space-y-5">
       {/* Profile header */}
       <div className="flex items-start gap-4">
-        {attendee.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={attendee.photoUrl}
-            alt={attendee.name}
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow shrink-0"
-          />
-        ) : (
-          <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white shadow shrink-0">
-            <Avatar
-              email={attendee.email}
-              size="lg"
-              className="w-full h-full"
-            />
-          </div>
-        )}
+        <Avatar
+          photoUrl={attendee.photoUrl}
+          name={attendee.name}
+          email={attendee.email}
+          size="xl"
+          shape="square"
+          className="border-2 border-white shadow"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="font-bold text-foreground text-lg leading-tight">
             {attendee.name}

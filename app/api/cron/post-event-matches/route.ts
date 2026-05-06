@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { sendMatchNotificationEmail } from "@/lib/email/send-match-notification";
+import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import { activityLogService, matchesService } from "@/lib/services";
 import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
 import { getReceiverAttendeeId } from "@/lib/services/matches.service";
@@ -20,7 +20,7 @@ import { ACTIVITY_ACTIONS, toMatch } from "@/types/entities";
  * repeated runs will not double-send. Matches are transitioned from `pending`
  * to `notified` only after a successful send.
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handler(request: NextRequest): Promise<NextResponse> {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
   if (cronSecret) {
@@ -49,7 +49,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // avoids pulling every event on every cron tick.
   const { data: dueEvents } = await admin
     .from("events")
-    .select("id, name, organizer_id, event_date, match_delivery_timing")
+    .select(
+      "id, name, organizer_id, event_date, match_delivery_timing, logo_url, accent_color",
+    )
     .eq("match_delivery_timing", "after")
     .not("event_date", "is", null)
     .lte("event_date", now)
@@ -60,6 +62,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         organizer_id: string;
         event_date: string;
         match_delivery_timing: string;
+        logo_url: string | null;
+        accent_color: string | null;
       }>
     >();
 
@@ -100,17 +104,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
-    const { data: receiver } = await admin
-      .from("event_attendees")
-      .select("id, name, email, token")
-      .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>();
-
-    if (!receiver) {
-      skipped++;
-      continue;
-    }
-
     const { data: organizerProfile } = await admin
       .from("users_profiles")
       .select("name, email")
@@ -125,14 +118,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       matchId: match.id,
       emailType: "match_notification",
       send: () =>
-        sendMatchNotificationEmail({
-          to: receiver.email,
-          name: receiver.name,
-          eventName: event.name,
-          eventId: match.eventId,
-          token: receiver.token,
+        sendMatchNotificationPair(
+          admin,
+          match,
+          {
+            id: event.id,
+            name: event.name,
+            logoUrl: event.logo_url,
+            accentColor: event.accent_color,
+          },
           organizerName,
-        }),
+        ),
     });
 
     if (!result.attempted) {
@@ -171,3 +167,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   });
 }
+
+export const GET = handler;
+export const POST = handler;

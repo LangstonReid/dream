@@ -18,6 +18,9 @@ export interface DreamEntry {
 interface StepDreamsProps {
   eventId: string;
   token: string;
+  firstName: string;
+  currentStep: number;
+  totalSteps: number;
   dreams: DreamEntry[];
   onAddDream: (dream: DreamEntry) => void;
   onRemoveDream: (index: number) => void;
@@ -32,6 +35,9 @@ interface StepDreamsProps {
 export function StepDreams({
   eventId,
   token,
+  firstName,
+  currentStep,
+  totalSteps,
   dreams,
   onAddDream,
   onRemoveDream,
@@ -185,16 +191,16 @@ export function StepDreams({
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start">
           {/* ── Center column ─────────────────────────────────────── */}
           <div>
-            <StepIndicator currentStep={2} />
+            <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
 
             <div className="flex items-center gap-2 mb-1">
               <Sparkles size={20} className="text-primary" />
               <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
-                Your Dreams
+                {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
             <p className="text-sm text-muted-foreground mb-6">
-              What are you looking for or hoping to receive? Add up to 3.
+              What are you looking for here? Add up to 3.
             </p>
 
             {/* Added dreams list */}

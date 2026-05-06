@@ -14,8 +14,10 @@ import type { AdminEventAttendee } from "@/app/api/admin/events/[id]/attendees/r
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function statusBadge(status: string): string {
-  if (status === "active") return "text-green-600 bg-green-500/10 border-green-500/20";
-  if (status === "draft") return "text-yellow-600 bg-yellow-500/10 border-yellow-500/20";
+  if (status === "active")
+    return "text-green-600 bg-green-500/10 border-green-500/20";
+  if (status === "draft")
+    return "text-yellow-600 bg-yellow-500/10 border-yellow-500/20";
   return "text-zinc-500 bg-zinc-500/10 border-zinc-500/20";
 }
 
@@ -54,7 +56,8 @@ export default function AdminEventDetailPage(): React.ReactElement {
   // Auth guard
   useEffect(() => {
     if (!user) router.replace("/login");
-    if (profile && profile.userRole !== "super_admin") router.replace("/dashboard");
+    if (profile && profile.userRole !== "super_admin")
+      router.replace("/dashboard");
   }, [user, profile, router]);
 
   useEffect(() => {
@@ -67,11 +70,14 @@ export default function AdminEventDetailPage(): React.ReactElement {
     ])
       .then(([eventsJson, attendeesJson]) => {
         if (eventsJson.success) {
-          const found = (eventsJson.data as AdminEvent[]).find((e) => e.id === eventId);
+          const found = (eventsJson.data as AdminEvent[]).find(
+            (e) => e.id === eventId,
+          );
           setEvent(found ?? null);
         }
         if (attendeesJson.success) setAttendees(attendeesJson.data ?? []);
-        if (!eventsJson.success || !attendeesJson.success) setError("Could not load event data.");
+        if (!eventsJson.success || !attendeesJson.success)
+          setError("Could not load event data.");
       })
       .catch(() => setError("Could not load event data."))
       .finally(() => setLoading(false));
@@ -108,7 +114,9 @@ export default function AdminEventDetailPage(): React.ReactElement {
       {event && (
         <div className="bg-white border border-border rounded-xl px-6 py-5 flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">{event.name}</h1>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">
+              {event.name}
+            </h1>
             <p className="text-sm text-muted-foreground">
               Organizer:{" "}
               <span className="text-foreground font-medium">
@@ -129,7 +137,12 @@ export default function AdminEventDetailPage(): React.ReactElement {
                 statusBadge(event.status),
               ].join(" ")}
             >
-              <span className={["w-1.5 h-1.5 rounded-full", statusDot(event.status)].join(" ")} />
+              <span
+                className={[
+                  "w-1.5 h-1.5 rounded-full",
+                  statusDot(event.status),
+                ].join(" ")}
+              />
               {event.status}
             </span>
             <Button
@@ -148,7 +161,9 @@ export default function AdminEventDetailPage(): React.ReactElement {
       <div className="bg-white border border-border rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-border flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground">Attendees</h2>
-          <span className="text-xs text-muted-foreground">{attendees.length} total</span>
+          <span className="text-xs text-muted-foreground">
+            {attendees.length} total
+          </span>
         </div>
         <table className="w-full text-sm">
           <thead>
@@ -166,14 +181,22 @@ export default function AdminEventDetailPage(): React.ReactElement {
               [0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)
             ) : attendees.length === 0 ? (
               <tr>
-                <td colSpan={2} className="px-6 py-12 text-center text-sm text-muted-foreground">
+                <td
+                  colSpan={2}
+                  className="px-6 py-12 text-center text-sm text-muted-foreground"
+                >
                   No attendees registered for this event.
                 </td>
               </tr>
             ) : (
               attendees.map((a) => (
-                <tr key={a.id} className="hover:bg-black/[0.01] transition-colors">
-                  <td className="px-6 py-4 font-medium text-foreground">{a.name}</td>
+                <tr
+                  key={a.id}
+                  className="hover:bg-black/[0.01] transition-colors"
+                >
+                  <td className="px-6 py-4 font-medium text-foreground">
+                    {a.name}
+                  </td>
                   <td className="px-6 py-4 text-muted-foreground">{a.email}</td>
                 </tr>
               ))

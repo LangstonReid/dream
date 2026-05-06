@@ -61,7 +61,10 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const { data: existing, error: fetchError } = await eventsService.getEvent(supabase, id);
+  const { data: existing, error: fetchError } = await eventsService.getEvent(
+    supabase,
+    id,
+  );
   if (fetchError || !existing) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found" },
@@ -80,21 +83,32 @@ export async function PATCH(
   if (body.attendeeCap !== undefined && body.attendeeCap !== null) {
     // Cannot reduce cap below current attendee count
     const { count: currentCount } = await supabase
-      .from('event_attendees')
-      .select('id', { count: 'exact', head: true })
-      .eq('event_id', id);
+      .from("event_attendees")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", id);
 
     if (body.attendeeCap < (currentCount ?? 0)) {
       return NextResponse.json(
-        { data: null, success: false, message: `Attendee cap cannot be set below the current attendee count (${currentCount ?? 0}).` },
+        {
+          data: null,
+          success: false,
+          message: `Attendee cap cannot be set below the current attendee count (${currentCount ?? 0}).`,
+        },
         { status: 422 },
       );
     }
 
     // Cannot reduce cap below the existing cap
-    if (existing.attendeeCap !== null && body.attendeeCap < existing.attendeeCap) {
+    if (
+      existing.attendeeCap !== null &&
+      body.attendeeCap < existing.attendeeCap
+    ) {
       return NextResponse.json(
-        { data: null, success: false, message: `Attendee cap cannot be decreased. Current cap is ${existing.attendeeCap}.` },
+        {
+          data: null,
+          success: false,
+          message: `Attendee cap cannot be decreased. Current cap is ${existing.attendeeCap}.`,
+        },
         { status: 422 },
       );
     }
@@ -138,7 +152,10 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const { data: existing, error: fetchError } = await eventsService.getEvent(supabase, id);
+  const { data: existing, error: fetchError } = await eventsService.getEvent(
+    supabase,
+    id,
+  );
   if (fetchError || !existing) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found" },

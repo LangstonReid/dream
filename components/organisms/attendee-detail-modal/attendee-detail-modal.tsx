@@ -81,9 +81,14 @@ export function AttendeeDetailModal({
                 {detail.attendee.email}
               </p>
               <p className="text-xs mt-2">
-                {detail.attendee.onboardingCompleted && detail.attendee.onboardingCompletedAt ? (
+                {detail.attendee.onboardingCompleted &&
+                detail.attendee.onboardingCompletedAt ? (
                   <span className="text-green-600 font-medium">
-                    Joined {format(new Date(detail.attendee.onboardingCompletedAt), "PPP")}
+                    Joined{" "}
+                    {format(
+                      new Date(detail.attendee.onboardingCompletedAt),
+                      "PPP",
+                    )}
                   </span>
                 ) : (
                   <span className="text-muted-foreground italic">

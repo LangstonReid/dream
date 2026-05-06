@@ -17,7 +17,10 @@ function deriveNameFromEmail(email: string): string {
     .join(" ");
 }
 
-function parseEmails(raw: string): { valid: { name: string; email: string }[]; invalid: string[] } {
+function parseEmails(raw: string): {
+  valid: { name: string; email: string }[];
+  invalid: string[];
+} {
   const tokens = raw
     .split(/[\n,]+/)
     .map((t) => t.trim().toLowerCase())
@@ -39,15 +42,22 @@ function parseEmails(raw: string): { valid: { name: string; email: string }[]; i
   return { valid, invalid };
 }
 
-function parseCsv(text: string): { valid: { name: string; email: string }[]; invalid: string[] } {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+function parseCsv(text: string): {
+  valid: { name: string; email: string }[];
+  invalid: string[];
+} {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (lines.length === 0) return { valid: [], invalid: [] };
 
   // Detect and skip header
   const firstLower = lines[0].toLowerCase();
-  const dataLines = (firstLower.includes("email") || firstLower.includes("name"))
-    ? lines.slice(1)
-    : lines;
+  const dataLines =
+    firstLower.includes("email") || firstLower.includes("name")
+      ? lines.slice(1)
+      : lines;
 
   const seen = new Set<string>();
   const valid: { name: string; email: string }[] = [];
@@ -72,7 +82,10 @@ function parseCsv(text: string): { valid: { name: string; email: string }[]; inv
       }
     }
 
-    if (!email) { invalid.push(line); continue; }
+    if (!email) {
+      invalid.push(line);
+      continue;
+    }
     if (seen.has(email)) continue;
     seen.add(email);
 
@@ -93,17 +106,28 @@ interface BulkInviteModalProps {
   onClose: () => void;
 }
 
-export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps) {
+export function BulkInviteModal({
+  event,
+  isOpen,
+  onClose,
+}: BulkInviteModalProps) {
   const [tab, setTab] = useState<Tab>("paste");
   const [pasteValue, setPasteValue] = useState("");
-  const [csvResult, setCsvResult] = useState<{ valid: { name: string; email: string }[]; invalid: string[] } | null>(null);
+  const [csvResult, setCsvResult] = useState<{
+    valid: { name: string; email: string }[];
+    invalid: string[];
+  } | null>(null);
   const [csvFileName, setCsvFileName] = useState("");
-  const [result, setResult] = useState<{ added: number; skipped: number } | null>(null);
+  const [result, setResult] = useState<{
+    added: number;
+    skipped: number;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bulkInvite = useBulkInvite(event.id);
 
   const pasteResult = parseEmails(pasteValue);
-  const activeResult = tab === "paste" ? pasteResult : csvResult ?? { valid: [], invalid: [] };
+  const activeResult =
+    tab === "paste" ? pasteResult : (csvResult ?? { valid: [], invalid: [] });
   const canSubmit = activeResult.valid.length > 0 && !bulkInvite.isPending;
 
   // Reset on close
@@ -138,7 +162,10 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
     if (!canSubmit) return;
     try {
       const res = await bulkInvite.mutateAsync(activeResult.valid);
-      setResult({ added: res.data?.added ?? 0, skipped: res.data?.skipped ?? 0 });
+      setResult({
+        added: res.data?.added ?? 0,
+        skipped: res.data?.skipped ?? 0,
+      });
       setTimeout(() => onClose(), 2500);
     } catch {
       // error shown via bulkInvite.error
@@ -149,12 +176,17 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={onClose}
+      />
       <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Bulk Invite</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              Bulk Invite
+            </h2>
             <p className="text-xs text-muted-foreground mt-0.5">{event.name}</p>
           </div>
           <button
@@ -207,14 +239,17 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
                     value={pasteValue}
                     onChange={(e) => setPasteValue(e.target.value)}
                     rows={8}
-                    placeholder={"jane@example.com, bob@company.com\nalice@startup.io"}
+                    placeholder={
+                      "jane@example.com, bob@company.com\nalice@startup.io"
+                    }
                     className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none font-mono"
                   />
                   {pasteValue.trim() && (
                     <div className="space-y-1">
                       {pasteResult.valid.length > 0 && (
                         <p className="text-xs text-primary font-medium">
-                          {pasteResult.valid.length} valid email{pasteResult.valid.length !== 1 ? "s" : ""} detected
+                          {pasteResult.valid.length} valid email
+                          {pasteResult.valid.length !== 1 ? "s" : ""} detected
                         </p>
                       )}
                       {pasteResult.invalid.length > 0 && (
@@ -224,7 +259,10 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {pasteResult.invalid.map((v) => (
-                              <span key={v} className="text-[11px] bg-destructive/10 text-destructive px-2 py-0.5 rounded-full">
+                              <span
+                                key={v}
+                                className="text-[11px] bg-destructive/10 text-destructive px-2 py-0.5 rounded-full"
+                              >
                                 {v}
                               </span>
                             ))}
@@ -245,8 +283,15 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
                       {csvFileName || "Click to upload a CSV file"}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Accepts <code className="text-xs bg-black/5 px-1 rounded">email</code> or{" "}
-                      <code className="text-xs bg-black/5 px-1 rounded">name, email</code> columns · max 200 rows
+                      Accepts{" "}
+                      <code className="text-xs bg-black/5 px-1 rounded">
+                        email
+                      </code>{" "}
+                      or{" "}
+                      <code className="text-xs bg-black/5 px-1 rounded">
+                        name, email
+                      </code>{" "}
+                      columns · max 200 rows
                     </p>
                     <input
                       ref={fileInputRef}
@@ -262,21 +307,31 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
                       {csvResult.valid.length > 0 && (
                         <div>
                           <p className="text-xs text-primary font-medium mb-2">
-                            {csvResult.valid.length} row{csvResult.valid.length !== 1 ? "s" : ""} ready to send
+                            {csvResult.valid.length} row
+                            {csvResult.valid.length !== 1 ? "s" : ""} ready to
+                            send
                           </p>
                           <div className="border border-border rounded-lg overflow-hidden max-h-48 overflow-y-auto">
                             <table className="w-full text-xs">
                               <thead className="bg-black/[0.03] sticky top-0">
                                 <tr>
-                                  <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Name</th>
-                                  <th className="text-left px-3 py-2 font-semibold text-muted-foreground">Email</th>
+                                  <th className="text-left px-3 py-2 font-semibold text-muted-foreground">
+                                    Name
+                                  </th>
+                                  <th className="text-left px-3 py-2 font-semibold text-muted-foreground">
+                                    Email
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-border/50">
                                 {csvResult.valid.map((r) => (
                                   <tr key={r.email}>
-                                    <td className="px-3 py-1.5 text-foreground">{r.name}</td>
-                                    <td className="px-3 py-1.5 text-muted-foreground">{r.email}</td>
+                                    <td className="px-3 py-1.5 text-foreground">
+                                      {r.name}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-muted-foreground">
+                                      {r.email}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -286,7 +341,9 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
                       )}
                       {csvResult.invalid.length > 0 && (
                         <p className="text-xs text-destructive">
-                          {csvResult.invalid.length} row{csvResult.invalid.length !== 1 ? "s" : ""} skipped (invalid format)
+                          {csvResult.invalid.length} row
+                          {csvResult.invalid.length !== 1 ? "s" : ""} skipped
+                          (invalid format)
                         </p>
                       )}
                     </>
@@ -296,14 +353,21 @@ export function BulkInviteModal({ event, isOpen, onClose }: BulkInviteModalProps
 
               {bulkInvite.isError && (
                 <p className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
-                  {bulkInvite.error instanceof Error ? bulkInvite.error.message : "Something went wrong. Please try again."}
+                  {bulkInvite.error instanceof Error
+                    ? bulkInvite.error.message
+                    : "Something went wrong. Please try again."}
                 </p>
               )}
             </div>
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-border shrink-0 flex gap-3">
-              <Button variant="outline" onClick={onClose} className="flex-1" disabled={bulkInvite.isPending}>
+              <Button
+                variant="outline"
+                onClick={onClose}
+                className="flex-1"
+                disabled={bulkInvite.isPending}
+              >
                 Cancel
               </Button>
               <Button

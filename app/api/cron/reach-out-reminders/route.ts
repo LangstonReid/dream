@@ -30,7 +30,7 @@ interface ClickRow {
  *
  * Auth: set CRON_SECRET and call with `Authorization: Bearer <secret>`.
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handler(request: NextRequest): Promise<NextResponse> {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
   if (cronSecret) {
@@ -261,3 +261,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   });
 }
+
+export const GET = handler;
+export const POST = handler;

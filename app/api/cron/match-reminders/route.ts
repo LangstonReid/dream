@@ -20,7 +20,7 @@ import { toMatch } from "@/types/entities";
  * orchestrator dedupes per (matchId, 'reminder'), so a match will receive at
  * most one reminder for its lifetime even if this route is called repeatedly.
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handler(request: NextRequest): Promise<NextResponse> {
   // ── Auth ──────────────────────────────────────────────────────────────────
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
@@ -137,3 +137,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   });
 }
+
+export const GET = handler;
+export const POST = handler;

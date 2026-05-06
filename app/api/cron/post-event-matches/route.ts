@@ -20,7 +20,7 @@ import { ACTIVITY_ACTIONS, toMatch } from "@/types/entities";
  * repeated runs will not double-send. Matches are transitioned from `pending`
  * to `notified` only after a successful send.
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handler(request: NextRequest): Promise<NextResponse> {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
   if (cronSecret) {
@@ -167,3 +167,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   });
 }
+
+export const GET = handler;
+export const POST = handler;

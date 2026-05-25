@@ -100,7 +100,7 @@ export async function POST(
     .single();
 
   const organizerName =
-    organizerProfile?.name ?? organizerProfile?.email ?? "The Organizer";
+    organizerProfile?.name ?? user.user_metadata?.full_name ?? organizerProfile?.email ?? "The Organizer";
 
   const body = (await request.json()) as { name: string; email: string };
 

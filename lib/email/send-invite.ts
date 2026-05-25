@@ -1,5 +1,5 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell, signOff } from "./_layout";
+import { ctaButton, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
 
 interface SendInviteArgs {
@@ -31,38 +31,50 @@ export async function sendInviteEmail(
     <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
 
     <p style="margin:0 0 20px;">
-      <strong>${args.organizerName}</strong> requires you join their opportunity network.
+      ${args.eventName} has set up something special for every attendee.
     </p>
 
     <p style="margin:0 0 20px;">
-      As a member, briefly tell us what opportunities, skills, or physical things you're most looking for right now to move yourself or your career forward, as well as what you can offer others. We'll match you directly with someone in this community who can genuinely offer what you want most to support your goals, and who can benefit from what you bring to the table too. This is something <strong>${args.organizerName}</strong> is offering to every member at no cost. Completely free. Just people exchanging expertise, resources, and opportunities to help each other move forward.
+      Before you arrive, you'll be matched with someone in this community who can offer
+      exactly what you need right now... an opportunity, a skill, a resource, or the right advice
+      to move you forward.
     </p>
 
-    <p style="margin:0 0 8px;">
-      Simply tap below now to join and we'll handle the rest.
+    <p style="margin:0 0 20px;">
+      Not random networking. A specific introduction, made for you.
     </p>
 
-    ${ctaButton("Join the Event →", entryUrl, brand.accentColor)}
-
-    <p style="margin:0 0 20px;font-size:15px;color:#444;">
-      Takes two minutes and is worth a LOT more than that.
+    <p style="margin:0 0 20px;">
+      This is a required step for all ${args.eventName} attendees, and it's completely free. No
+      spray-and-pray networking. No pitching. No awkward small talk. Just two people who
+      should have already met.
     </p>
 
-    ${signOff(args.organizerName)}
+    ${ctaButton("Join the network →", entryUrl, brand.accentColor)}
+
+    <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
+      See you there,
+    </p>
+    <p style="margin:4px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
+      ${args.organizerName}
+    </p>
+    <p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#555555;font-style:italic;">
+      Powered by Dream
+    </p>
   `;
 
   const html = renderShell({
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `${args.organizerName} requires you join their opportunity network.`,
+    preheader: `${args.eventName} has set up something special for every attendee.`,
   });
 
   try {
     await transporter.sendMail({
       from: EMAIL_FROM,
       to: args.to,
-      subject: `Join ${args.eventName}'s exclusive opportunity network for attendees.`,
+      subject: `Your invitation to ${args.eventName}'s exclusive opportunity network`,
       html,
     });
     return { success: true };

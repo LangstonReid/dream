@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Sparkles, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
@@ -63,6 +63,28 @@ export function StepDreams({
   const [polishOriginal, setPolishOriginal] = useState("");
   const [polishPolished, setPolishPolished] = useState("");
   const [pendingCategory, setPendingCategory] = useState("");
+
+  const firstDreamPlaceholders = [
+    "I'm looking for a mentor in product management",
+    "Find a technical cofounder",
+    "Get my first 10 customers",
+    "Break into VC",
+  ];
+  const laterDreamPlaceholders = [
+    "Access to a warm intro to Series A investors",
+    "A mentor who has scaled a B2B SaaS company",
+    "Short-term stay housing in London",
+  ];
+  const placeholders =
+    dreams.length === 0 ? firstDreamPlaceholders : laterDreamPlaceholders;
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [placeholders.length]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editDesc, setEditDesc] = useState("");
@@ -199,8 +221,10 @@ export function StepDreams({
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground mb-6">
-              What are you looking for here? Add up to 3.
+            <p className="text-base text-foreground mb-6">
+              {dreams.length === 0
+                ? "What's your biggest Dream right now? Think: one thing that would move you forward most."
+                : "What's another opportunity, skill, physical thing or experience that would move your personal/career goals forward right now?"}
             </p>
 
             {/* Added dreams list */}
@@ -322,7 +346,9 @@ export function StepDreams({
                       setDescInput(e.target.value);
                       setDescError(null);
                     }}
-                    placeholder="I'm looking for a mentor in product management..."
+                    placeholder={
+                      placeholders[placeholderIndex % placeholders.length]
+                    }
                     rows={3}
                     className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                   />

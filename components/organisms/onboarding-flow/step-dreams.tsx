@@ -6,7 +6,6 @@ import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import type { AISuggestion } from "./index";
-import { fetchPolished, PolishReviewModal } from "./polish-review-modal";
 import { StepIndicator } from "./step-indicator";
 
 export interface DreamEntry {
@@ -56,13 +55,6 @@ export function StepDreams({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<string | null>(null);
 
-  // Polish confirm modal — opened after clicking "Add Dream" when we have a
-  // cleaner version of what the attendee wrote.
-  const [polishOpen, setPolishOpen] = useState(false);
-  const [polishLoading, setPolishLoading] = useState(false);
-  const [polishOriginal, setPolishOriginal] = useState("");
-  const [polishPolished, setPolishPolished] = useState("");
-  const [pendingCategory, setPendingCategory] = useState("");
 
   const firstDreamPlaceholders = [
     "I'm looking for a mentor in product management",
@@ -129,21 +121,7 @@ export function StepDreams({
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
-  const commitDream = (description: string) => {
-    onAddDream({
-      description: description.trim(),
-      category: pendingCategory || categoryInput,
-      tags: [],
-    });
-    setDescInput("");
-    setCategoryInput("");
-    setPendingCategory("");
-    setPolishOriginal("");
-    setPolishPolished("");
-    setPolishOpen(false);
-  };
-
-  const handleAdd = async () => {
+  const handleAdd = () => {
     setLimitError(null);
     setDescError(null);
     setCategoryError(null);
@@ -164,38 +142,9 @@ export function StepDreams({
     }
     if (!valid) return;
 
-    // Stash the category so it survives the confirm round-trip, then ask the
-    // server for a cleaner version. If nothing meaningful changed, skip the
-    // modal and add straight away — "auto-correct" should be invisible when
-    // there's nothing to correct.
-    setPendingCategory(categoryInput);
-    setPolishLoading(true);
-    setPolishOpen(true);
-    setPolishOriginal(trimmed);
-
-    const { polished, changed } = await fetchPolished(
-      eventId,
-      token,
-      "dream",
-      trimmed,
-    );
-    setPolishPolished(polished);
-    setPolishLoading(false);
-
-    if (!changed) {
-      commitDream(trimmed);
-    }
-  };
-
-  const handlePolishEdit = () => {
-    // Keep the original in the textarea so the user can tweak without losing work.
-    setDescInput(polishOriginal);
-    setCategoryInput(pendingCategory);
-    setPolishOpen(false);
-    setPolishOriginal("");
-    setPolishPolished("");
-    setPendingCategory("");
-    setTimeout(() => textareaRef.current?.focus(), 50);
+    onAddDream({ description: trimmed, category: categoryInput, tags: [] });
+    setDescInput("");
+    setCategoryInput("");
   };
 
   const handleNext = () => {
@@ -217,7 +166,7 @@ export function StepDreams({
 
             <div className="flex items-center gap-2 mb-1">
               <Sparkles size={20} className="text-primary" />
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
+              <h1 className="text-2xl font-bold bg-linear-to-r from-primary to-foreground bg-clip-text text-transparent">
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
@@ -483,16 +432,6 @@ export function StepDreams({
         </div>
       </div>
 
-      <PolishReviewModal
-        isOpen={polishOpen}
-        loading={polishLoading}
-        original={polishOriginal}
-        polished={polishPolished}
-        noun="Dream"
-        onAccept={commitDream}
-        onEdit={handlePolishEdit}
-        onClose={handlePolishEdit}
-      />
     </div>
   );
 }

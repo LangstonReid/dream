@@ -18,6 +18,7 @@ export interface GiveEntry {
 interface StepGivesProps {
   eventId: string;
   token: string;
+  eventName: string;
   currentStep: number;
   totalSteps: number;
   gives: GiveEntry[];
@@ -37,6 +38,7 @@ interface StepGivesProps {
 export function StepGives({
   eventId,
   token,
+  eventName,
   currentStep,
   totalSteps,
   gives,
@@ -401,11 +403,11 @@ export function StepGives({
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Suggestions
+                  Suggested Gives
                 </p>
               </div>
               <p className="text-[11px] text-muted-foreground/60 mb-4">
-                Click any suggestion to prefill the form.
+                What {eventName} is looking for in this room.
               </p>
 
               {isLoadingSuggestions && (
@@ -439,7 +441,7 @@ export function StepGives({
                             onClick={() => handleUseSuggestion(suggestion)}
                             className="text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0"
                           >
-                            Use this →
+                            I can offer this.
                           </button>
                         </div>
                       </div>
@@ -453,10 +455,10 @@ export function StepGives({
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                  What others are looking for
+                  Recent Dreams
                 </p>
                 <p className="text-[11px] text-muted-foreground/60 mb-4">
-                  Click to use as inspiration for your Give.
+                  The most recently requested things members in this community are looking for.
                 </p>
 
                 {isLoadingInspirationDreams && (

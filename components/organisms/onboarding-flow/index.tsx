@@ -551,6 +551,7 @@ export function OnboardingFlow({
       <StepGives
         eventId={eventId}
         token={currentToken ?? ""}
+        eventName={eventName}
         currentStep={stepNumber("gives", pathType)}
         totalSteps={totalSteps}
         gives={gives}

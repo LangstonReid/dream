@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
@@ -63,7 +64,10 @@ export default async function EventJoinPage({
   }
 
   // Fetch event name + status (+ branding bits)
-  const { data: event } = await supabase
+  // Use admin client since the attendee token was already validated above
+  // and the events table RLS only allows organizer reads.
+  const admin = createAdminClient();
+  const { data: event } = await admin
     .from("events")
     .select("name, status, logo_url, accent_color")
     .eq("id", eventId)

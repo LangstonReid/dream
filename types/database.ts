@@ -19,6 +19,11 @@ export type MatchStatus =
   | "deleted";
 export type SuggestionStatus = "pending_review" | "approved" | "rejected";
 
+export interface DbSuggestedGive {
+  description: string;
+  category: string;
+}
+
 export interface DbUser {
   id: string;
   name: string | null;
@@ -54,6 +59,7 @@ export interface DbEvent {
   payment_completed: boolean;
   match_delivery_timing: MatchDeliveryTiming;
   match_timing_preference: MatchTimingPreference | null;
+  suggested_gives: DbSuggestedGive[] | null;
 }
 
 export interface DbDream {

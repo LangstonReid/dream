@@ -148,11 +148,9 @@ export function StepDreams({
   };
 
   const handleNext = () => {
-    if (dreams.length === 0) {
-      setSectionError("Please add at least one Dream to continue.");
+    if (dreams.length < 3) {
       return;
     }
-    setSectionError(null);
     onNext();
   };
 
@@ -349,18 +347,25 @@ export function StepDreams({
             {limitError && dreams.length >= 3 && (
               <p className="text-xs text-destructive mb-4">{limitError}</p>
             )}
-            {sectionError && (
-              <p className="text-xs text-destructive mb-4">{sectionError}</p>
-            )}
 
             <div className="flex gap-3">
               <Button variant="outline" onClick={onBack} className="flex-1">
                 ← Back
               </Button>
-              <Button variant="primary" onClick={handleNext} className="flex-1">
+              <Button
+                variant="primary"
+                onClick={handleNext}
+                disabled={dreams.length < 3}
+                className="flex-1"
+              >
                 Next →
               </Button>
             </div>
+            {dreams.length < 3 && (
+              <p className="text-sm text-foreground/70 font-medium text-center mt-3">
+                You must add 3. Thoughtful &amp; intentional input = better results.
+              </p>
+            )}
           </div>
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}

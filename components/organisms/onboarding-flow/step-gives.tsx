@@ -396,6 +396,7 @@ export function StepGives({
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
           <div className="flex flex-col gap-4">
+            {(isLoadingSuggestions || aiSuggestions.length > 0) && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
@@ -418,17 +419,10 @@ export function StepGives({
                 </div>
               )}
 
-              {suggestionsError && !isLoadingSuggestions && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {suggestionsError}
-                </p>
-              )}
-
               {!isLoadingSuggestions &&
-                !suggestionsError &&
                 aiSuggestions.length > 0 && (
                   <div className="space-y-2">
-                    {aiSuggestions.map((suggestion, i) => (
+                    {aiSuggestions.slice(0, 3).map((suggestion, i) => (
                       <div
                         key={i}
                         className="bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3"
@@ -453,14 +447,9 @@ export function StepGives({
                   </div>
                 )}
 
-              {!isLoadingSuggestions &&
-                !suggestionsError &&
-                aiSuggestions.length === 0 && (
-                  <p className="text-xs text-muted-foreground/60">
-                    No suggestions available.
-                  </p>
-                )}
             </div>
+            )}
+            {(isLoadingInspirationDreams || inspirationDreams.length > 0) && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
@@ -481,17 +470,10 @@ export function StepGives({
                   </div>
                 )}
 
-                {inspirationDreamsError && !isLoadingInspirationDreams && (
-                  <p className="text-xs text-muted-foreground/60 leading-relaxed">
-                    {inspirationDreamsError}
-                  </p>
-                )}
-
                 {!isLoadingInspirationDreams &&
-                  !inspirationDreamsError &&
                   inspirationDreams.length > 0 && (
                     <div className="space-y-2">
-                      {inspirationDreams.map((dream, i) => (
+                      {inspirationDreams.slice(0, 3).map((dream, i) => (
                         <div
                           key={i}
                           className="bg-primary/[0.01] border border-primary/15 rounded-xl px-3 py-3"
@@ -516,15 +498,9 @@ export function StepGives({
                     </div>
                   )}
 
-                {!isLoadingInspirationDreams &&
-                  !inspirationDreamsError &&
-                  inspirationDreams.length === 0 && (
-                    <p className="text-xs text-muted-foreground/40">
-                      No dreams from others yet.
-                    </p>
-                  )}
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>

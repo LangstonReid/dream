@@ -14,6 +14,7 @@ export interface MatchEmailStatus {
   emailType: string;
   status: string;
   sentAt: string;
+  notifyCount: number;
 }
 
 export type MatchEmailStatusMap = Record<string, MatchEmailStatus>;
@@ -102,16 +103,22 @@ export async function GET(
     );
   }
 
-  // First row per matchId wins (rows are already ordered by sent_at desc).
+  // Count all sends per match, and keep the latest row for status display.
+  const counts: Record<string, number> = {};
   const map: MatchEmailStatusMap = {};
   for (const row of logRows ?? []) {
+    counts[row.match_id] = (counts[row.match_id] ?? 0) + 1;
     if (!map[row.match_id]) {
       map[row.match_id] = {
         emailType: row.email_type,
         status: row.status,
         sentAt: row.sent_at,
+        notifyCount: 0,
       };
     }
+  }
+  for (const matchId of Object.keys(map)) {
+    map[matchId].notifyCount = counts[matchId] ?? 0;
   }
 
   return NextResponse.json({ data: map, success: true });

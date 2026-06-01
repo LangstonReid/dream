@@ -20,6 +20,7 @@ import { CreateMatchModal } from "@/components/organisms/create-match-modal/crea
 import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
 import {
   useAdminAttendees,
+  useAdminMatchEmailStatuses,
   useAdminMatches,
   useNotifyAdminMatch,
 } from "@/lib/hooks/use-admin";
@@ -52,6 +53,7 @@ export function MatchPanelView({
   const { data: adminAttendees = [], isLoading: attendeesLoading } =
     useAdminAttendees(eventId);
   const { data: existingMatches = [] } = useAdminMatches(eventId);
+  const { data: emailStatuses = {} } = useAdminMatchEmailStatuses(eventId);
 
   const [tab, setTab] = useState<Tab>("generate");
   const [manualOpen, setManualOpen] = useState(false);
@@ -111,6 +113,7 @@ export function MatchPanelView({
           eventId={eventId}
           matches={existingMatches}
           attendees={adminAttendees}
+          emailStatuses={emailStatuses}
         />
       )}
 
@@ -636,10 +639,12 @@ function PastMatchesTab({
   eventId,
   matches,
   attendees,
+  emailStatuses,
 }: {
   eventId: string;
   matches: Match[];
   attendees: { attendee: { id: string; name: string } }[];
+  emailStatuses: Record<string, { notifyCount: number }>;
 }): React.ReactElement {
   const [search, setSearch] = useState("");
   const [renotifyingId, setRenotifyingId] = useState<string | null>(null);
@@ -720,6 +725,9 @@ function PastMatchesTab({
                 <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Receiver
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Notified
+                </th>
                 <th className="px-6 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Action
                 </th>
@@ -729,7 +737,7 @@ function PastMatchesTab({
               {rows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-6 py-12 text-center text-sm text-muted-foreground italic"
                   >
                     {search.trim()
@@ -762,6 +770,11 @@ function PastMatchesTab({
                     </td>
                     <td className="px-6 py-4 text-foreground">
                       {row.receiverName}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm text-foreground">
+                        {emailStatuses[row.id]?.notifyCount ?? 0}
+                      </span>
                     </td>
                     <td
                       className="px-6 py-4 text-right"

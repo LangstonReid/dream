@@ -93,13 +93,10 @@ export function ctaButton(
     </table>`;
 }
 
-export function signOff(organizerName: string): string {
+export function signOff(eventName: string): string {
   return `
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      I hope something good comes from this,
-    </p>
-    <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#555555;font-style:italic;">
-      — Langston from ${organizerName}
+      We know some good will come from this, - Langston from ${eventName}
     </p>`;
 }
 

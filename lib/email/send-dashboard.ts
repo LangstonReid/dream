@@ -54,10 +54,7 @@ export async function sendDashboardEmail(
     ${ctaButton("View Your Profile →", dashboardUrl, brand.accentColor)}
 
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      We hope something good comes from this,
-    </p>
-    <p style="margin:4px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      Langston from ${args.eventName}
+      We know some good will come from this, - Langston from ${args.eventName}
     </p>
   `;
 

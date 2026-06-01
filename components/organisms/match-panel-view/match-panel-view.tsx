@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
+  Eye,
   PencilLine,
   RefreshCw,
   Search,
@@ -781,6 +782,7 @@ function PastMatchesTab({
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => e.stopPropagation()}
                     >
+                      <div className="flex items-center justify-end gap-3">
                       {row.canRenotify ? (
                         <Button
                           variant="outline"
@@ -792,11 +794,16 @@ function PastMatchesTab({
                           <Send size={13} />
                           {renotifyingId === row.id ? "Sending…" : "Re-notify"}
                         </Button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground/60">
-                          —
-                        </span>
-                      )}
+                      ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setDetailMatchId(row.id)}
+                          className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                          title="View match details"
+                        >
+                          <Eye size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

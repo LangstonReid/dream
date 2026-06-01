@@ -32,6 +32,11 @@ const schema = z.object({
       (v) => !v || v.startsWith("https://"),
       "Please enter a valid URL starting with https://",
     ),
+  phone: z
+    .string()
+    .min(1, "Required.")
+    .min(5, "Please enter a valid phone number.")
+    .max(40, "Phone number seems too long."),
   oneLiner: z
     .string()
     .optional()
@@ -55,6 +60,7 @@ interface EditAttendeeProfileModalProps {
   initialPhotoUrl: string | null;
   initialOneLiner: string | null;
   initialPhone: string | null;
+  attendeeEmail: string;
 }
 
 export function EditAttendeeProfileModal({
@@ -69,6 +75,7 @@ export function EditAttendeeProfileModal({
   initialPhotoUrl,
   initialOneLiner,
   initialPhone,
+  attendeeEmail,
 }: EditAttendeeProfileModalProps): React.ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -92,6 +99,7 @@ export function EditAttendeeProfileModal({
       fullName: initialFullName,
       occupation: initialOccupation,
       personalLink: initialPersonalLink ?? "",
+      phone: initialPhone ?? "",
       oneLiner: initialOneLiner ?? "",
     },
   });
@@ -104,6 +112,7 @@ export function EditAttendeeProfileModal({
         fullName: initialFullName,
         occupation: initialOccupation,
         personalLink: initialPersonalLink ?? "",
+        phone: initialPhone ?? "",
         oneLiner: initialOneLiner ?? "",
       });
       setPhotoFile(null);
@@ -159,6 +168,7 @@ export function EditAttendeeProfileModal({
     body.append("fullName", data.fullName);
     body.append("occupation", data.occupation);
     body.append("personalLink", data.personalLink ?? "");
+    body.append("phone", data.phone);
     body.append("oneLiner", data.oneLiner ?? "");
     if (photoFile) body.append("photo", photoFile);
 
@@ -265,26 +275,23 @@ export function EditAttendeeProfileModal({
           {...register("personalLink")}
         />
 
-        {initialPhone && (
-          <div className="space-y-1.5">
-            <label
-              htmlFor="locked-phone-display"
-              className="text-sm font-medium text-foreground"
-            >
-              Phone
-            </label>
-            <input
-              id="locked-phone-display"
-              type="tel"
-              value={initialPhone}
-              readOnly
-              className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
-            />
-            <p className="text-[11px] text-muted-foreground/70">
-              Locked once set, just like your email.
-            </p>
-          </div>
-        )}
+        <FormField
+          label="Phone"
+          type="tel"
+          placeholder="+1 415 555 0100"
+          error={errors.phone?.message}
+          {...register("phone")}
+        />
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">Email</label>
+          <input
+            type="email"
+            value={attendeeEmail}
+            readOnly
+            className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+          />
+        </div>
 
         <FormFieldTextarea
           label="One-liner"

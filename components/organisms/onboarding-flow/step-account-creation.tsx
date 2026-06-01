@@ -35,17 +35,24 @@ export function StepAccountCreation({
   isSubmitting,
   submitError,
 }: StepAccountCreationProps) {
+  const [firstNameInput, setFirstNameInput] = useState(firstName);
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
-  const [errors, setErrors] = useState<{ lastName?: string; phone?: string }>(
-    {},
-  );
+  const [errors, setErrors] = useState<{
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+  }>({});
 
   const canContinue =
-    lastName.trim().length >= 1 && phone.trim().length >= 5 && !isSubmitting;
+    firstNameInput.trim().length >= 1 &&
+    lastName.trim().length >= 1 &&
+    phone.trim().length >= 5 &&
+    !isSubmitting;
 
   function validate() {
     const next: typeof errors = {};
+    if (!firstNameInput.trim()) next.firstName = "First name is required.";
     if (!lastName.trim()) next.lastName = "Last name is required.";
     if (!phone.trim()) next.phone = "Phone number is required.";
     else if (phone.trim().length < 5)
@@ -59,7 +66,7 @@ export function StepAccountCreation({
   function handleNext() {
     if (!validate()) return;
     onNext({
-      firstName,
+      firstName: firstNameInput.trim(),
       lastName: lastName.trim(),
       email,
       phone: phone.trim(),
@@ -79,18 +86,15 @@ export function StepAccountCreation({
         </p>
 
         <div className="bg-white border border-border rounded-2xl p-6 sm:p-8 space-y-5">
-          {/* First name — read-only */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
-              First Name
-            </label>
-            <input
-              type="text"
-              value={firstName}
-              readOnly
-              className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
-            />
-          </div>
+          {/* First name — editable */}
+          <FormField
+            label="First Name"
+            placeholder="Daniel"
+            value={firstNameInput}
+            onChange={(e) => setFirstNameInput(e.target.value)}
+            error={errors.firstName}
+            autoComplete="given-name"
+          />
 
           {/* Last name — required */}
           <FormField

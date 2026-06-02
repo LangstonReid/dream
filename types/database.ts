@@ -5,6 +5,7 @@
 
 export type EventStatus = "draft" | "active" | "archived";
 export type MatchDeliveryTiming = "before_during" | "after";
+export type MatchingMode = "ongoing" | "pre_event";
 /** Organizer's stated preference for when matches should happen, captured at
  *  event creation. Purely a data-collection field — distinct from
  *  match_delivery_timing, which actually drives when notification emails fire. */
@@ -60,6 +61,7 @@ export interface DbEvent {
   match_delivery_timing: MatchDeliveryTiming;
   match_timing_preference: MatchTimingPreference | null;
   suggested_gives: DbSuggestedGive[] | null;
+  matching_mode: string;
 }
 
 export interface DbDream {

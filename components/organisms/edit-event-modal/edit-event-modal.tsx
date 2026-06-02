@@ -45,6 +45,7 @@ const editEventSchema = z.object({
       { message: "Must be a positive whole number." },
     ),
   matchDeliveryTiming: z.enum(["before_during", "after"]),
+  matchingMode: z.enum(["ongoing", "pre_event"]),
 });
 
 type FormData = z.infer<typeof editEventSchema>;
@@ -99,6 +100,7 @@ export function EditEventModal({
       location: event.location ?? "",
       attendeeCap: event.attendeeCap?.toString() ?? "",
       matchDeliveryTiming: event.matchDeliveryTiming ?? "before_during",
+      matchingMode: event.matchingMode ?? "pre_event",
     },
   });
 
@@ -196,6 +198,7 @@ export function EditEventModal({
           location: data.location,
           attendeeCap: Number(data.attendeeCap),
           matchDeliveryTiming: data.matchDeliveryTiming,
+          matchingMode: data.matchingMode,
         },
       });
       toast.success("Event updated successfully.");
@@ -303,6 +306,47 @@ export function EditEventModal({
                   </p>
                   <p className="text-xs text-muted-foreground mt-1 leading-snug">
                     Hold all notifications until the event date passes.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* Row 4.6: Matching mode */}
+          <div className="col-span-2 mb-5">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+              Matching mode
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+                <input
+                  type="radio"
+                  value="pre_event"
+                  {...register("matchingMode")}
+                  className="mt-0.5 accent-primary"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground leading-tight">
+                    Pre-Event
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                    For time-bounded events like hackathons or conferences.
+                  </p>
+                </div>
+              </label>
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+                <input
+                  type="radio"
+                  value="ongoing"
+                  {...register("matchingMode")}
+                  className="mt-0.5 accent-primary"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground leading-tight">
+                    Ongoing Community
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                    For communities where matching runs continuously.
                   </p>
                 </div>
               </label>

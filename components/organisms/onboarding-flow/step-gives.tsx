@@ -18,6 +18,7 @@ export interface GiveEntry {
 interface StepGivesProps {
   eventId: string;
   token: string;
+  eventName: string;
   currentStep: number;
   totalSteps: number;
   gives: GiveEntry[];
@@ -37,6 +38,7 @@ interface StepGivesProps {
 export function StepGives({
   eventId,
   token,
+  eventName,
   currentStep,
   totalSteps,
   gives,
@@ -181,11 +183,9 @@ export function StepGives({
   };
 
   const handleNext = () => {
-    if (gives.length === 0) {
-      setSectionError("Please add at least one Give to continue.");
+    if (gives.length < 3) {
       return;
     }
-    setSectionError(null);
     onNext();
   };
 
@@ -380,31 +380,39 @@ export function StepGives({
             {limitError && gives.length >= 3 && (
               <p className="text-xs text-destructive mb-4">{limitError}</p>
             )}
-            {sectionError && (
-              <p className="text-xs text-destructive mb-4">{sectionError}</p>
-            )}
 
             <div className="flex gap-3">
               <Button variant="outline" onClick={onBack} className="flex-1">
                 ← Back
               </Button>
-              <Button variant="primary" onClick={handleNext} className="flex-1">
+              <Button
+                variant="primary"
+                onClick={handleNext}
+                disabled={gives.length < 3}
+                className="flex-1"
+              >
                 Next →
               </Button>
             </div>
+            {gives.length < 3 && (
+              <p className="text-sm text-foreground/70 font-medium text-center mt-3">
+                You must add 3. Thoughtful &amp; intentional input = better results.
+              </p>
+            )}
           </div>
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
           <div className="flex flex-col gap-4">
+            {(isLoadingSuggestions || aiSuggestions.length > 0) && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Suggestions
+                  Suggested Gives
                 </p>
               </div>
               <p className="text-[11px] text-muted-foreground/60 mb-4">
-                Click any suggestion to prefill the form.
+                What {eventName} is looking for in this room.
               </p>
 
               {isLoadingSuggestions && (
@@ -418,17 +426,10 @@ export function StepGives({
                 </div>
               )}
 
-              {suggestionsError && !isLoadingSuggestions && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {suggestionsError}
-                </p>
-              )}
-
               {!isLoadingSuggestions &&
-                !suggestionsError &&
                 aiSuggestions.length > 0 && (
                   <div className="space-y-2">
-                    {aiSuggestions.map((suggestion, i) => (
+                    {aiSuggestions.slice(0, 3).map((suggestion, i) => (
                       <div
                         key={i}
                         className="bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3"
@@ -445,7 +446,7 @@ export function StepGives({
                             onClick={() => handleUseSuggestion(suggestion)}
                             className="text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0"
                           >
-                            Use this →
+                            I can offer this.
                           </button>
                         </div>
                       </div>
@@ -453,21 +454,16 @@ export function StepGives({
                   </div>
                 )}
 
-              {!isLoadingSuggestions &&
-                !suggestionsError &&
-                aiSuggestions.length === 0 && (
-                  <p className="text-xs text-muted-foreground/60">
-                    No suggestions available.
-                  </p>
-                )}
             </div>
+            )}
+            {(isLoadingInspirationDreams || inspirationDreams.length > 0) && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                  What others are looking for
+                  Recent Dreams
                 </p>
                 <p className="text-[11px] text-muted-foreground/60 mb-4">
-                  Click to use as inspiration for your Give.
+                  The most recently requested things members in this community are looking for.
                 </p>
 
                 {isLoadingInspirationDreams && (
@@ -481,17 +477,10 @@ export function StepGives({
                   </div>
                 )}
 
-                {inspirationDreamsError && !isLoadingInspirationDreams && (
-                  <p className="text-xs text-muted-foreground/60 leading-relaxed">
-                    {inspirationDreamsError}
-                  </p>
-                )}
-
                 {!isLoadingInspirationDreams &&
-                  !inspirationDreamsError &&
                   inspirationDreams.length > 0 && (
                     <div className="space-y-2">
-                      {inspirationDreams.map((dream, i) => (
+                      {inspirationDreams.slice(0, 3).map((dream, i) => (
                         <div
                           key={i}
                           className="bg-primary/[0.01] border border-primary/15 rounded-xl px-3 py-3"
@@ -516,15 +505,9 @@ export function StepGives({
                     </div>
                   )}
 
-                {!isLoadingInspirationDreams &&
-                  !inspirationDreamsError &&
-                  inspirationDreams.length === 0 && (
-                    <p className="text-xs text-muted-foreground/40">
-                      No dreams from others yet.
-                    </p>
-                  )}
               </div>
             </div>
+            )}
           </div>
         </div>
       </div>

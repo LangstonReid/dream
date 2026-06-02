@@ -127,6 +127,9 @@ export const eventsService = {
         ...(input.matchDeliveryTiming !== undefined && {
           match_delivery_timing: input.matchDeliveryTiming,
         }),
+        ...(input.matchingMode !== undefined && {
+          matching_mode: input.matchingMode,
+        }),
       })
       .eq("id", id)
       .select()

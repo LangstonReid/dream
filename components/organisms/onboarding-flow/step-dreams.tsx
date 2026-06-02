@@ -1,12 +1,11 @@
 "use client";
 
 import { Pencil, Sparkles, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import type { AISuggestion } from "./index";
-import { fetchPolished, PolishReviewModal } from "./polish-review-modal";
 import { StepIndicator } from "./step-indicator";
 
 export interface DreamEntry {
@@ -56,13 +55,28 @@ export function StepDreams({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [sectionError, setSectionError] = useState<string | null>(null);
 
-  // Polish confirm modal — opened after clicking "Add Dream" when we have a
-  // cleaner version of what the attendee wrote.
-  const [polishOpen, setPolishOpen] = useState(false);
-  const [polishLoading, setPolishLoading] = useState(false);
-  const [polishOriginal, setPolishOriginal] = useState("");
-  const [polishPolished, setPolishPolished] = useState("");
-  const [pendingCategory, setPendingCategory] = useState("");
+
+  const firstDreamPlaceholders = [
+    "I'm looking for a mentor in product management",
+    "Find a technical cofounder",
+    "Get my first 10 customers",
+    "Break into VC",
+  ];
+  const laterDreamPlaceholders = [
+    "Access to a warm intro to Series A investors",
+    "A mentor who has scaled a B2B SaaS company",
+    "Short-term stay housing in London",
+  ];
+  const placeholders =
+    dreams.length === 0 ? firstDreamPlaceholders : laterDreamPlaceholders;
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [placeholders.length]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editDesc, setEditDesc] = useState("");
@@ -107,21 +121,7 @@ export function StepDreams({
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
-  const commitDream = (description: string) => {
-    onAddDream({
-      description: description.trim(),
-      category: pendingCategory || categoryInput,
-      tags: [],
-    });
-    setDescInput("");
-    setCategoryInput("");
-    setPendingCategory("");
-    setPolishOriginal("");
-    setPolishPolished("");
-    setPolishOpen(false);
-  };
-
-  const handleAdd = async () => {
+  const handleAdd = () => {
     setLimitError(null);
     setDescError(null);
     setCategoryError(null);
@@ -142,46 +142,15 @@ export function StepDreams({
     }
     if (!valid) return;
 
-    // Stash the category so it survives the confirm round-trip, then ask the
-    // server for a cleaner version. If nothing meaningful changed, skip the
-    // modal and add straight away — "auto-correct" should be invisible when
-    // there's nothing to correct.
-    setPendingCategory(categoryInput);
-    setPolishLoading(true);
-    setPolishOpen(true);
-    setPolishOriginal(trimmed);
-
-    const { polished, changed } = await fetchPolished(
-      eventId,
-      token,
-      "dream",
-      trimmed,
-    );
-    setPolishPolished(polished);
-    setPolishLoading(false);
-
-    if (!changed) {
-      commitDream(trimmed);
-    }
-  };
-
-  const handlePolishEdit = () => {
-    // Keep the original in the textarea so the user can tweak without losing work.
-    setDescInput(polishOriginal);
-    setCategoryInput(pendingCategory);
-    setPolishOpen(false);
-    setPolishOriginal("");
-    setPolishPolished("");
-    setPendingCategory("");
-    setTimeout(() => textareaRef.current?.focus(), 50);
+    onAddDream({ description: trimmed, category: categoryInput, tags: [] });
+    setDescInput("");
+    setCategoryInput("");
   };
 
   const handleNext = () => {
-    if (dreams.length === 0) {
-      setSectionError("Please add at least one Dream to continue.");
+    if (dreams.length < 3) {
       return;
     }
-    setSectionError(null);
     onNext();
   };
 
@@ -195,12 +164,14 @@ export function StepDreams({
 
             <div className="flex items-center gap-2 mb-1">
               <Sparkles size={20} className="text-primary" />
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent">
+              <h1 className="text-2xl font-bold bg-linear-to-r from-primary to-foreground bg-clip-text text-transparent">
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground mb-6">
-              What are you looking for here? Add up to 3.
+            <p className="text-base text-foreground mb-6">
+              {dreams.length === 0
+                ? "What's your biggest Dream right now? Think: one thing that would move you forward most."
+                : "What's another opportunity, skill, physical thing or experience that would move your personal/career goals forward right now?"}
             </p>
 
             {/* Added dreams list */}
@@ -322,7 +293,9 @@ export function StepDreams({
                       setDescInput(e.target.value);
                       setDescError(null);
                     }}
-                    placeholder="I'm looking for a mentor in product management..."
+                    placeholder={
+                      placeholders[placeholderIndex % placeholders.length]
+                    }
                     rows={3}
                     className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                   />
@@ -374,18 +347,25 @@ export function StepDreams({
             {limitError && dreams.length >= 3 && (
               <p className="text-xs text-destructive mb-4">{limitError}</p>
             )}
-            {sectionError && (
-              <p className="text-xs text-destructive mb-4">{sectionError}</p>
-            )}
 
             <div className="flex gap-3">
               <Button variant="outline" onClick={onBack} className="flex-1">
                 ← Back
               </Button>
-              <Button variant="primary" onClick={handleNext} className="flex-1">
+              <Button
+                variant="primary"
+                onClick={handleNext}
+                disabled={dreams.length < 3}
+                className="flex-1"
+              >
                 Next →
               </Button>
             </div>
+            {dreams.length < 3 && (
+              <p className="text-sm text-foreground/70 font-medium text-center mt-3">
+                You must add 3. Thoughtful &amp; intentional input = better results.
+              </p>
+            )}
           </div>
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
@@ -457,16 +437,6 @@ export function StepDreams({
         </div>
       </div>
 
-      <PolishReviewModal
-        isOpen={polishOpen}
-        loading={polishLoading}
-        original={polishOriginal}
-        polished={polishPolished}
-        noun="Dream"
-        onAccept={commitDream}
-        onEdit={handlePolishEdit}
-        onClose={handlePolishEdit}
-      />
     </div>
   );
 }

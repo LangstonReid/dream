@@ -126,7 +126,7 @@ function renderDreamerBody(
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.organizerName)}
+    ${signOff(args.eventName)}
   `;
 }
 
@@ -157,6 +157,6 @@ function renderGiverBody(
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.organizerName)}
+    ${signOff(args.eventName)}
   `;
 }

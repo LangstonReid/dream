@@ -100,7 +100,7 @@ function renderDreamerBody(
       <li>Send a time that works best for a brief chat. One email, one conversation… and you might finally get your dream off the ground.</li>
     </ol>
 
-    ${signOff(args.organizerName)}
+    ${signOff(args.eventName)}
   `;
 }
 
@@ -136,6 +136,6 @@ function renderGiverBody(
       That's it. One email, one conversation, and you might just change someone's entire trajectory for the better.
     </p>
 
-    ${signOff(args.organizerName)}
+    ${signOff(args.eventName)}
   `;
 }

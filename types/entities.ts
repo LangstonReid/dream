@@ -13,10 +13,12 @@ import type {
   DbGive,
   DbMatch,
   DbMatchSuggestion,
+  DbSuggestedGive,
   DbUser,
   EventStatus,
   MatchDeliveryTiming,
   MatchDirection,
+  MatchingMode,
   MatchStatus,
   MatchTimingPreference,
   SuggestionStatus,
@@ -75,6 +77,8 @@ export interface Event {
   /** Data-collection-only preference captured at event creation (spec G1).
    *  Never affects attendee UI, matching, or email triggers. */
   matchTimingPreference: MatchTimingPreference | null;
+  suggestedGives: DbSuggestedGive[] | null;
+  matchingMode: MatchingMode;
 }
 
 export interface Dream {
@@ -234,6 +238,7 @@ export interface UpdateEventInput {
   eventDate?: string;
   location?: string;
   matchDeliveryTiming?: MatchDeliveryTiming;
+  matchingMode?: MatchingMode;
 }
 
 export interface CreateDreamInput {
@@ -412,6 +417,8 @@ export const toEvent = (db: DbEvent): Event => ({
   attendeeCount: 0,
   matchDeliveryTiming: db.match_delivery_timing ?? "before_during",
   matchTimingPreference: db.match_timing_preference ?? null,
+  suggestedGives: db.suggested_gives ?? null,
+  matchingMode: (db.matching_mode as MatchingMode) ?? "pre_event",
 });
 
 export const toDream = (db: DbDream): Dream => ({

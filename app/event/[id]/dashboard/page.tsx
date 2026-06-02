@@ -10,6 +10,7 @@ import {
 } from "@/components/organisms/attendee-matches-list/attendee-matches-list";
 import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
 import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import { PeopleWorthMeeting } from "@/components/organisms/people-worth-meeting/people-worth-meeting";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -293,6 +294,9 @@ export default async function AttendeeDashboardPage({
             )}
           </div>
         )}
+
+        {/* ── People Worth Meeting ─────────────────────────────── */}
+        <PeopleWorthMeeting eventId={eventId} token={token} />
 
         {/* ── Match teaser ──────────────────────────────────────── */}
         <div

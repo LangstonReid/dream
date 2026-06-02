@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Archive,
   Calendar,
+  Heart,
   ImageIcon,
   MapPin,
   Palette,
@@ -39,7 +40,9 @@ import {
   useEventsByOrganizer,
 } from "@/lib/hooks/use-events";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
+import type { DbSuggestedGive } from "@/types/database";
 
 async function copyShareLink(eventId: string): Promise<void> {
   const url = `${window.location.origin}/event/${eventId}/join`;
@@ -70,6 +73,16 @@ export default function EventDetailPage(): React.ReactElement {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
 
+  // Suggested Gives
+  const emptyGive = (): DbSuggestedGive => ({ description: "", category: "" });
+  const [suggestedGives, setSuggestedGives] = useState<DbSuggestedGive[]>([
+    emptyGive(),
+    emptyGive(),
+    emptyGive(),
+  ]);
+  const [isSavingGives, setIsSavingGives] = useState(false);
+  const [givesInitialized, setGivesInitialized] = useState(false);
+
   function handleDelete() {
     deleteEvent(id, {
       onSuccess: () => router.push("/dashboard"),
@@ -95,6 +108,54 @@ export default function EventDetailPage(): React.ReactElement {
       queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) });
     }
   }, [id, searchParams, queryClient]);
+
+  // Initialize suggested gives from event data
+  useEffect(() => {
+    if (event && !givesInitialized) {
+      const existing = event.suggestedGives ?? [];
+      setSuggestedGives([
+        existing[0] ?? emptyGive(),
+        existing[1] ?? emptyGive(),
+        existing[2] ?? emptyGive(),
+      ]);
+      setGivesInitialized(true);
+    }
+  }, [event, givesInitialized]);
+
+  async function handleSaveGives() {
+    const filled = suggestedGives.filter((g) => g.description.trim());
+    if (filled.length === 0) {
+      toast.error("Please fill in at least one Suggested Give.");
+      return;
+    }
+    for (const g of filled) {
+      if (!g.category) {
+        toast.error("Please select a category for each Suggested Give.");
+        return;
+      }
+    }
+    setIsSavingGives(true);
+    try {
+      const res = await fetch(`/api/events/${id}/suggested-gives`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gives: filled }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success("Suggested Gives saved.");
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.events.detail(id),
+        });
+      } else {
+        toast.error(json.message ?? "Failed to save.");
+      }
+    } catch {
+      toast.error("Failed to save Suggested Gives.");
+    } finally {
+      setIsSavingGives(false);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -285,6 +346,65 @@ export default function EventDetailPage(): React.ReactElement {
             <p className="text-foreground leading-relaxed whitespace-pre-wrap">
               {event.description || "No description provided for this event."}
             </p>
+          </section>
+
+          {/* Suggested Gives */}
+          <section className="bg-white border border-border rounded-xl p-6">
+            <div className="flex items-center gap-2 mb-1">
+              <Heart size={15} className="text-primary" />
+              <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                Suggested Gives
+              </h2>
+            </div>
+            <p className="text-xs text-muted-foreground mb-4">
+              Write up to 3 Suggested Gives that will appear as prompts for
+              attendees during onboarding.
+            </p>
+            <div className="space-y-3">
+              {suggestedGives.map((give, i) => (
+                <div key={i} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder={`Suggested Give #${i + 1}`}
+                    value={give.description}
+                    onChange={(e) => {
+                      const updated = [...suggestedGives];
+                      updated[i] = {
+                        ...updated[i],
+                        description: e.target.value,
+                      };
+                      setSuggestedGives(updated);
+                    }}
+                    className="flex-1 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                  />
+                  <select
+                    value={give.category}
+                    onChange={(e) => {
+                      const updated = [...suggestedGives];
+                      updated[i] = { ...updated[i], category: e.target.value };
+                      setSuggestedGives(updated);
+                    }}
+                    className="w-40 px-2 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                  >
+                    <option value="">Category</option>
+                    {DREAM_GIVE_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveGives}
+              disabled={isSavingGives}
+              className="mt-4"
+            >
+              {isSavingGives ? "Saving…" : "Save Suggested Gives"}
+            </Button>
           </section>
 
           {/* Activity Feed */}

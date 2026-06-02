@@ -148,6 +148,7 @@ export function AttendeeProfileCard({
         initialPhotoUrl={photoUrl}
         initialOneLiner={oneLiner}
         initialPhone={phone}
+        attendeeEmail={email}
       />
     </>
   );

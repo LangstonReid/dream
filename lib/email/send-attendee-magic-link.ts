@@ -1,10 +1,12 @@
 import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.resend.com",
+  port: 465,
+  secure: true,
   auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
+    user: "resend",
+    pass: process.env.RESEND_API_KEY,
   },
 });
 
@@ -25,7 +27,7 @@ export async function sendAttendeeMagicLinkEmail({
 
   try {
     await transporter.sendMail({
-      from: `"The Dream Team" <${process.env.GMAIL_USER}>`,
+      from: `"The Dream Team" <${process.env.EMAIL_FROM}>`,
       to,
       subject: `Your sign-in link for ${eventName}`,
       html: `

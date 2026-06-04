@@ -80,19 +80,25 @@ export async function POST(
 
   const body = (await request.json()) as CreateEventInput;
 
-  if (body.organizerId !== user.id) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Forbidden" },
-      { status: 403 },
-    );
+  // Always use the authenticated user's ID as organizerId — never trust the client
+  body.organizerId = user.id;
+
+  // If tenantId is missing, derive it from the user's profile (mirrors get_my_tenant_id())
+  if (!body.tenantId) {
+    const { data: profile } = await supabase
+      .from("users_profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
+      .single<{ tenant_id: string | null }>();
+    body.tenantId = profile?.tenant_id ?? user.id;
   }
 
-  if (!body.tenantId || !body.organizerId || !body.name) {
+  if (!body.name) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "tenantId, organizerId, and name are required",
+        message: "Event name is required",
       },
       { status: 400 },
     );

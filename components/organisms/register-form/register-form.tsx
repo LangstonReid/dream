@@ -74,7 +74,7 @@ export function RegisterForm(): React.ReactElement {
       return;
     }
     if (result?.successUrl) {
-      toast.success("Account created successfully. Welcome to Dream!");
+      toast.success("Account created! Please sign in to continue.");
       router.push(result.successUrl);
     }
   };

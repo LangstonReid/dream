@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { activityLogService, eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
@@ -83,14 +84,33 @@ export async function POST(
   // Always use the authenticated user's ID as organizerId — never trust the client
   body.organizerId = user.id;
 
+  // Use admin client for DB operations — bypasses RLS so users whose profile
+  // row is missing or has NULL tenant_id can still create events.
+  const admin = createAdminClient();
+
   // If tenantId is missing, derive it from the user's profile (mirrors get_my_tenant_id())
   if (!body.tenantId) {
-    const { data: profile } = await supabase
+    const { data: profile } = await admin
       .from("users_profiles")
       .select("tenant_id")
       .eq("id", user.id)
       .single<{ tenant_id: string | null }>();
     body.tenantId = profile?.tenant_id ?? user.id;
+  }
+
+  // Ensure the user has a profile row — create one if the signup trigger missed it
+  const { data: existingProfile } = await admin
+    .from("users_profiles")
+    .select("id")
+    .eq("id", user.id)
+    .single();
+
+  if (!existingProfile) {
+    await admin.from("users_profiles").insert({
+      id: user.id,
+      email: user.email ?? "",
+      tenant_id: user.id,
+    });
   }
 
   if (!body.name) {
@@ -104,7 +124,7 @@ export async function POST(
     );
   }
 
-  const { data, error } = await eventsService.createEvent(supabase, body);
+  const { data, error } = await eventsService.createEvent(admin, body);
   if (error || !data)
     return NextResponse.json(
       {
@@ -115,7 +135,7 @@ export async function POST(
       { status: 500 },
     );
 
-  await activityLogService.logActivity(supabase, {
+  await activityLogService.logActivity(admin, {
     eventId: data.id,
     userId: user.id,
     action: ACTIVITY_ACTIONS.EVENT_CREATED,

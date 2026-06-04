@@ -88,30 +88,24 @@ export async function POST(
   // row is missing or has NULL tenant_id can still create events.
   const admin = createAdminClient();
 
-  // If tenantId is missing, derive it from the user's profile (mirrors get_my_tenant_id())
-  if (!body.tenantId) {
-    const { data: profile } = await admin
-      .from("users_profiles")
-      .select("tenant_id")
-      .eq("id", user.id)
-      .single<{ tenant_id: string | null }>();
-    body.tenantId = profile?.tenant_id ?? user.id;
-  }
+  // Single query to check profile existence and get tenant_id
+  const { data: profile } = await admin
+    .from("users_profiles")
+    .select("tenant_id")
+    .eq("id", user.id)
+    .maybeSingle<{ tenant_id: string | null }>();
 
   // Ensure the user has a profile row — create one if the signup trigger missed it
-  const { data: existingProfile } = await admin
-    .from("users_profiles")
-    .select("id")
-    .eq("id", user.id)
-    .single();
-
-  if (!existingProfile) {
+  if (!profile) {
     await admin.from("users_profiles").insert({
       id: user.id,
       email: user.email ?? "",
       tenant_id: user.id,
     });
   }
+
+  // Always derive tenantId server-side — never trust the client
+  body.tenantId = profile?.tenant_id ?? user.id;
 
   if (!body.name) {
     return NextResponse.json(

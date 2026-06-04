@@ -461,7 +461,7 @@ export function CreateEventModal({
     try {
       const event = await createEvent.mutateAsync({
         organizerId: profile.id,
-        tenantId: profile.tenantId ?? "",
+        tenantId: profile.tenantId ?? profile.id,
         name: data.name,
         hostName: data.hostName,
         description: data.description,

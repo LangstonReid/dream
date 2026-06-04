@@ -135,7 +135,7 @@ export function CreateEventForm(): React.ReactElement {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         organizerId: profile.id,
-        tenantId: profile.tenantId,
+        tenantId: profile.tenantId ?? profile.id,
         name: data.name,
         hostName: data.hostName,
         description: data.description,

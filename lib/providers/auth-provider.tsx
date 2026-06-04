@@ -44,7 +44,7 @@ export function AuthProvider({
   const supabase = useRef(createClient()).current;
 
   const fetchProfile = useCallback(
-    async (userId: string) => {
+    async (userId: string, retries = 2) => {
       const { data } = await supabase
         .from("users_profiles")
         .select("id, email, name, photo_url, tenant_id, user_role")
@@ -60,8 +60,12 @@ export function AuthProvider({
           tenantId: data.tenant_id ?? null,
           userRole: data.user_role,
         });
+      } else if (retries > 0) {
+        // Profile may not be ready yet (DB trigger lag) — retry after a short delay
+        await new Promise((r) => setTimeout(r, 1000));
+        return fetchProfile(userId, retries - 1);
       } else {
-        // Query returned no data (profile missing or RLS blocked) — clear any stale profile
+        // Query returned no data after retries — clear any stale profile
         // so the auth guard in protected pages can react (redirect to /login).
         setProfile(null);
       }

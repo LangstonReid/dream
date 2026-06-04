@@ -1,14 +1,16 @@
 import nodemailer from "nodemailer";
 
 export const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.resend.com",
+  port: 465,
+  secure: true,
   auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD,
+    user: "resend",
+    pass: process.env.RESEND_API_KEY,
   },
 });
 
-export const EMAIL_FROM = `"Dream" <${process.env.GMAIL_USER}>`;
+export const EMAIL_FROM = `"Dream" <${process.env.EMAIL_FROM}>`;
 
 export interface SendResult {
   success: boolean;

@@ -48,7 +48,11 @@ export async function registerWithPassword(
     return { error: error.message };
   }
 
-  return { successUrl: "/dashboard" };
+  // Sign out so the user must log in manually — this ensures the profile
+  // (created by the DB trigger) is fully available before the first session.
+  await supabase.auth.signOut();
+
+  return { successUrl: "/login?registered=true" };
 }
 
 /**

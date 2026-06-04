@@ -64,7 +64,7 @@ export function CreateEventForm(): React.ReactElement {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const { profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
   const {
     register,
@@ -123,9 +123,10 @@ export function CreateEventForm(): React.ReactElement {
   const onSubmit = async (data: CreateEventFormValues) => {
     setServerError(null);
 
-    if (!profile) {
+    const userId = profile?.id ?? user?.id;
+    if (!userId) {
       setServerError(
-        "Could not load your profile. Please refresh and try again.",
+        "Could not load your profile. Please sign out and sign back in.",
       );
       return;
     }
@@ -134,8 +135,8 @@ export function CreateEventForm(): React.ReactElement {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        organizerId: profile.id,
-        tenantId: profile.tenantId,
+        organizerId: userId,
+        tenantId: profile?.tenantId ?? userId,
         name: data.name,
         hostName: data.hostName,
         description: data.description,

@@ -372,7 +372,7 @@ export function CreateEventModal({
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const createEvent = useCreateEvent();
 
   const {
@@ -454,14 +454,18 @@ export function CreateEventModal({
   };
 
   const onSubmitInfo = async (data: FormData) => {
-    if (!profile) return;
+    const userId = profile?.id ?? user?.id;
+    if (!userId) {
+      setServerError("Unable to load your profile. Please sign out and sign back in.");
+      return;
+    }
     setServerError(null);
     setStep(2);
 
     try {
       const event = await createEvent.mutateAsync({
-        organizerId: profile.id,
-        tenantId: profile.tenantId ?? "",
+        organizerId: userId,
+        tenantId: profile?.tenantId ?? userId,
         name: data.name,
         hostName: data.hostName,
         description: data.description,

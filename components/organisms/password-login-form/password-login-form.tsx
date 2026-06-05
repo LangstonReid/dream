@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -25,6 +26,13 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export function PasswordLoginForm(): React.ReactElement {
   const [showPassword, setShowPassword] = useState(false);
   const [credentialError, setCredentialError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("password_updated") === "true") {
+      toast.success("Password updated successfully. Please sign in with your new password.", { id: "password-updated" });
+    }
+  }, [searchParams]);
 
   const {
     register,

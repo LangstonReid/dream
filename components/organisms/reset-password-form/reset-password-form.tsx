@@ -2,13 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
 import { Button } from "@/components/atoms/button/button";
 import { FormField } from "@/components/molecules/form-field/form-field";
-import { updatePassword } from "@/lib/supabase/actions";
 
 const schema = z
   .object({
@@ -26,9 +25,26 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>;
 
+function getAccessTokenFromHash(): string | null {
+  if (typeof window === "undefined") return null;
+  const hash = window.location.hash.substring(1);
+  const params = new URLSearchParams(hash);
+  return params.get("access_token");
+}
+
 export function ResetPasswordForm(): React.ReactElement {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    const token = getAccessTokenFromHash();
+    setAccessToken(token);
+    // Clean the hash from the URL to avoid leaking the token in browser history
+    if (token) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
 
   const {
     register,
@@ -41,12 +57,33 @@ export function ResetPasswordForm(): React.ReactElement {
 
   const onSubmit = async (data: FormValues) => {
     setServerError(null);
-    const result = await updatePassword(data.password);
-    if (result?.error) {
-      setServerError(result.error);
+
+    if (!accessToken) {
+      setServerError("Reset link is invalid or expired. Please request a new one.");
       return;
     }
-    router.replace("/dashboard");
+
+    // Call Supabase REST API directly with the recovery access token
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!,
+        },
+        body: JSON.stringify({ password: data.password }),
+      },
+    );
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      setServerError(err?.msg ?? "Failed to update password. Please try again.");
+      return;
+    }
+
+    router.replace("/login?password_updated=true");
   };
 
   return (
@@ -77,11 +114,17 @@ export function ResetPasswordForm(): React.ReactElement {
         </p>
       )}
 
+      {!accessToken && !serverError && (
+        <p className="text-sm text-destructive mb-4 -mt-2">
+          No reset token found. Please use the link from your email.
+        </p>
+      )}
+
       <Button
         type="submit"
         variant="primary"
         size="lg"
-        disabled={isSubmitting}
+        disabled={isSubmitting || !accessToken}
         className="w-full mt-2"
       >
         {isSubmitting ? "Updating…" : "Update Password"}

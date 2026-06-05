@@ -161,6 +161,15 @@ export async function requestPasswordReset(email: string): Promise<AuthResult> {
     return {};
   }
 
+  // Replace the redirect target in the action link so Supabase sends the user
+  // straight to /reset-password (skipping /auth/callback). The AuthProvider's
+  // onAuthStateChange picks up the #access_token fragment automatically and
+  // establishes the session client-side.
+  const resetUrl = linkData.properties.action_link.replace(
+    /redirect_to=[^&]*/,
+    `redirect_to=${encodeURIComponent(`${APP_URL}/reset-password`)}`,
+  );
+
   const { data: profile } = await admin
     .from("users_profiles")
     .select("name")
@@ -172,7 +181,7 @@ export async function requestPasswordReset(email: string): Promise<AuthResult> {
   await sendPasswordResetEmail({
     to: email,
     firstName,
-    resetUrl: linkData.properties.action_link,
+    resetUrl,
   });
 
   return {};

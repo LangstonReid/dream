@@ -41,12 +41,10 @@ function formatUSD(cents: number): string {
 function CouponSection({
   eventId,
   onApplied,
-  onActivated,
   disabled,
 }: {
   eventId: string;
   onApplied: (discountPercent: number) => void;
-  onActivated: () => void;
   disabled: boolean;
 }) {
   const [coupon, setCoupon] = useState("");
@@ -80,12 +78,7 @@ function CouponSection({
     };
 
     setCouponSuccess(message);
-
-    if (activated) {
-      setTimeout(onActivated, 1500);
-    } else {
-      onApplied(discountPercent);
-    }
+    onApplied(discountPercent);
   };
 
   return (
@@ -124,10 +117,12 @@ function CouponSection({
 
 function StripePaymentForm({
   eventId,
+  mode,
   onSuccess,
   onBack,
 }: {
   eventId: string;
+  mode: "payment" | "setup";
   onSuccess: () => void;
   onBack: () => void;
 }) {
@@ -143,22 +138,55 @@ function StripePaymentForm({
     setProcessing(true);
     setPayError(null);
 
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
-      },
-      redirect: "if_required",
-    });
+    if (mode === "setup") {
+      // 100% off — validate card only, no charge
+      const { error } = await stripe.confirmSetup({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
+        },
+        redirect: "if_required",
+      });
 
-    setProcessing(false);
+      if (error) {
+        setProcessing(false);
+        setPayError(
+          "Card validation failed. Please check your card details and try again.",
+        );
+        return;
+      }
 
-    if (error) {
-      setPayError(
-        "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
-      );
+      // Card is valid — activate the event
+      const res = await fetch(`/api/events/${eventId}/activate`, {
+        method: "POST",
+      });
+
+      setProcessing(false);
+
+      if (!res.ok) {
+        setPayError("Card verified but failed to activate event. Please try again.");
+      } else {
+        onSuccess();
+      }
     } else {
-      onSuccess();
+      // Partial or no discount — charge the card
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
+        },
+        redirect: "if_required",
+      });
+
+      setProcessing(false);
+
+      if (error) {
+        setPayError(
+          "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
+        );
+      } else {
+        onSuccess();
+      }
     }
   };
 
@@ -190,7 +218,11 @@ function StripePaymentForm({
           disabled={!stripe || !elements || processing}
           className="flex-1"
         >
-          {processing ? "Processing…" : "Complete Payment"}
+          {processing
+            ? "Processing…"
+            : mode === "setup"
+              ? "Verify & Activate"
+              : "Complete Payment"}
         </Button>
       </div>
     </form>
@@ -214,6 +246,7 @@ export function EventPaymentScreen({
   const [activated, setActivated] = useState(false);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [intentLoading, setIntentLoading] = useState(false);
+  const [stripeMode, setStripeMode] = useState<"payment" | "setup">("payment");
 
   const dueCents = Math.round(FLAT_RATE_CENTS * (1 - discountPercent / 100));
 
@@ -241,6 +274,7 @@ export function EventPaymentScreen({
       .then((res) => {
         if (res.success) {
           setClientSecret(res.data.clientSecret);
+          setStripeMode(res.data.mode ?? "payment");
         } else {
           setLoadError(res.message ?? "Failed to load payment.");
         }
@@ -262,16 +296,6 @@ export function EventPaymentScreen({
       () =>
         router.push(`/dashboard/events/${event.id}?payment=success&first=1`),
       400,
-    );
-  };
-
-  const handleCouponActivated = () => {
-    invalidateEventCache();
-    setActivated(true);
-    setTimeout(
-      () =>
-        router.push(`/dashboard/events/${event.id}?payment=success&first=1`),
-      1500,
     );
   };
 
@@ -354,7 +378,6 @@ export function EventPaymentScreen({
           <CouponSection
             eventId={event.id}
             onApplied={handleCouponApplied}
-            onActivated={handleCouponActivated}
             disabled={intentLoading}
           />
 
@@ -380,6 +403,7 @@ export function EventPaymentScreen({
             >
               <StripePaymentForm
                 eventId={event.id}
+                mode={stripeMode}
                 onSuccess={handleSuccess}
                 onBack={handleBack}
               />

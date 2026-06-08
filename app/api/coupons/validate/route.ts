@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { stripe } from "@/lib/clients/stripe";
-import { eventsService } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
@@ -99,34 +98,18 @@ export async function POST(
   const coupon = await stripe.coupons.retrieve(couponId);
   const discountPercent = coupon.percent_off ?? 0;
 
-  // Full-comp coupon → activate immediately and bypass Stripe payment.
-  if (discountPercent >= 100) {
-    const { error: activateError } = await eventsService.activateEvent(
-      supabase,
-      eventId,
-    );
-    if (activateError) {
-      return NextResponse.json(
-        { data: null, success: false, message: "Failed to activate event." },
-        { status: 500 },
-      );
-    }
-    return NextResponse.json({
-      data: {
-        discountPercent: 100,
-        activated: true,
-        message: "Coupon applied successfully. Your event is now live.",
-      },
-      success: true,
-    });
-  }
+  // Return the discount — frontend handles both 100% (SetupIntent) and partial
+  // (PaymentIntent) flows. Event activation happens after card validation.
+  const message =
+    discountPercent >= 100
+      ? "Coupon applied — 100% off. Please add a card to verify."
+      : `Coupon applied — ${discountPercent}% off.`;
 
-  // Partial discount → frontend re-creates a PaymentIntent at the reduced amount.
   return NextResponse.json({
     data: {
       discountPercent,
       activated: false,
-      message: `Coupon applied — ${discountPercent}% off.`,
+      message,
     },
     success: true,
   });

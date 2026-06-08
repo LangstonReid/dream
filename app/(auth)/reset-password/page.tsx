@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { ResetPasswordForm } from "@/components/organisms/reset-password-form/reset-password-form";
 
 export default function ResetPasswordPage(): React.ReactElement {
@@ -12,7 +14,9 @@ export default function ResetPasswordPage(): React.ReactElement {
         </p>
       </div>
 
-      <ResetPasswordForm />
+      <Suspense>
+        <ResetPasswordForm />
+      </Suspense>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -25,25 +25,63 @@ const schema = z
 
 type FormValues = z.infer<typeof schema>;
 
-function getAccessTokenFromHash(): string | null {
-  if (typeof window === "undefined") return null;
-  const hash = window.location.hash.substring(1);
-  const params = new URLSearchParams(hash);
-  return params.get("access_token");
-}
-
 export function ResetPasswordForm(): React.ReactElement {
   const [serverError, setServerError] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(true);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   useEffect(() => {
-    const token = getAccessTokenFromHash();
-    setAccessToken(token);
-    // Clean the hash from the URL to avoid leaking the token in browser history
-    if (token) {
-      window.history.replaceState(null, "", window.location.pathname);
+    async function verifyToken() {
+      // Try token_hash from query params (new approach — Gmail-safe)
+      const tokenHash = searchParams.get("token_hash");
+      const type = searchParams.get("type");
+
+      if (tokenHash && type === "recovery") {
+        // Verify via Supabase REST API (POST, not GET — won't be pre-fetched)
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/verify`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!,
+            },
+            body: JSON.stringify({ token_hash: tokenHash, type: "recovery" }),
+          },
+        );
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.access_token) {
+            setAccessToken(data.access_token);
+            window.history.replaceState(null, "", window.location.pathname);
+          } else {
+            setServerError("Reset link is invalid or expired. Please request a new one.");
+          }
+        } else {
+          setServerError("Reset link is invalid or expired. Please request a new one.");
+        }
+        setVerifying(false);
+        return;
+      }
+
+      // Fallback: try #access_token from hash (legacy approach)
+      const hash = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+      const token = params.get("access_token");
+
+      if (token) {
+        setAccessToken(token);
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+
+      setVerifying(false);
     }
+
+    verifyToken();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const {
@@ -63,7 +101,6 @@ export function ResetPasswordForm(): React.ReactElement {
       return;
     }
 
-    // Call Supabase REST API directly with the recovery access token
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`,
       {
@@ -114,7 +151,13 @@ export function ResetPasswordForm(): React.ReactElement {
         </p>
       )}
 
-      {!accessToken && !serverError && (
+      {verifying && (
+        <p className="text-sm text-muted-foreground mb-4 -mt-2">
+          Verifying your reset link…
+        </p>
+      )}
+
+      {!accessToken && !verifying && !serverError && (
         <p className="text-sm text-destructive mb-4 -mt-2">
           No reset token found. Please use the link from your email.
         </p>

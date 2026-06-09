@@ -403,7 +403,7 @@ export function StepGives({
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
           <div className="flex flex-col gap-4">
-            {(isLoadingSuggestions || aiSuggestions.length > 0) && (
+            {aiSuggestions.length > 0 && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
@@ -415,20 +415,7 @@ export function StepGives({
                 What {eventName} is looking for in this room.
               </p>
 
-              {isLoadingSuggestions && (
-                <div className="space-y-2">
-                  {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="h-16 bg-black/[0.03] border border-border rounded-xl animate-pulse"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {!isLoadingSuggestions &&
-                aiSuggestions.length > 0 && (
-                  <div className="space-y-2">
+              <div className="space-y-2">
                     {aiSuggestions.slice(0, 3).map((suggestion, i) => (
                       <div
                         key={i}
@@ -452,11 +439,10 @@ export function StepGives({
                       </div>
                     ))}
                   </div>
-                )}
 
             </div>
             )}
-            {(isLoadingInspirationDreams || inspirationDreams.length > 0) && (
+            {inspirationDreams.length > 0 && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">

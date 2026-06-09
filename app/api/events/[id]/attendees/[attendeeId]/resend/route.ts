@@ -74,7 +74,7 @@ export async function POST(
     .single();
 
   const organizerName =
-    organizerProfile?.name ?? user.user_metadata?.full_name ?? organizerProfile?.email ?? "The Organizer";
+    event.hostName ?? organizerProfile?.name ?? user.user_metadata?.full_name ?? organizerProfile?.email ?? "The Organizer";
 
   // Activity log: invite resent (best-effort)
   await activityLogService.logActivity(supabase, {

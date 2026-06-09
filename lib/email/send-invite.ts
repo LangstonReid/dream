@@ -58,9 +58,6 @@ export async function sendInviteEmail(
     <p style="margin:4px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
       ${args.organizerName}
     </p>
-    <p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#555555;font-style:italic;">
-      Powered by Dream
-    </p>
   `;
 
   const html = renderShell({

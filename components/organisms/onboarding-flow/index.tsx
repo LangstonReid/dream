@@ -10,6 +10,10 @@ import {
 } from "./returning-user-review";
 import { StepAccountCreation, type AccountData } from "./step-account-creation";
 import { StepComplete } from "./step-complete";
+import {
+  StepDemographics,
+  type DemographicsData,
+} from "./step-demographics";
 import { type DreamEntry, StepDreams } from "./step-dreams";
 import { StepEmailCapture } from "./step-email-capture";
 import { StepEntry } from "./step-entry";
@@ -27,6 +31,7 @@ type FlowStep =
   | "gives"
   | "email"
   | "review"
+  | "demographics"
   | "account"
   | "complete";
 
@@ -46,8 +51,8 @@ const SUGGESTIONS_ERROR =
   "Suggestions could not be loaded at this time. You can continue without them.";
 
 // Step numbers for the indicator (entry is not numbered; account is the last numbered step)
-const PATH_A_TOTAL = 4; // dreams(1) gives(2) review(3) account(4)
-const PATH_B_TOTAL = 5; // dreams(1) gives(2) email(3) review(4) account(5)
+const PATH_A_TOTAL = 5; // dreams(1) gives(2) review(3) demographics(4) account(5)
+const PATH_B_TOTAL = 6; // dreams(1) gives(2) email(3) review(4) demographics(5) account(6)
 
 function stepNumber(step: FlowStep, pathType: "invited" | "public"): number {
   const map: Record<FlowStep, number> = {
@@ -56,8 +61,9 @@ function stepNumber(step: FlowStep, pathType: "invited" | "public"): number {
     gives: 2,
     email: 3,
     review: pathType === "public" ? 4 : 3,
-    account: pathType === "public" ? 5 : 4,
-    complete: pathType === "public" ? 6 : 5,
+    demographics: pathType === "public" ? 5 : 4,
+    account: pathType === "public" ? 6 : 5,
+    complete: pathType === "public" ? 7 : 6,
   };
   return map[step];
 }
@@ -120,6 +126,13 @@ export function OnboardingFlow({
   const [polishedDreams, setPolishedDreams] = useState<string[]>([]);
   const [polishedGives, setPolishedGives] = useState<string[]>([]);
   const [isLoadingPolish, setIsLoadingPolish] = useState(false);
+
+  // Demographics
+  const [demographics, setDemographics] = useState<DemographicsData>({
+    ageRange: "",
+    race: "",
+    region: "",
+  });
 
   // Submission
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -370,6 +383,9 @@ export function OnboardingFlow({
     if (accountData.notificationEmail && accountData.notificationEmail !== capturedEmail) {
       formData.append("notificationEmail", accountData.notificationEmail);
     }
+    if (demographics.ageRange || demographics.race || demographics.region) {
+      formData.append("demographics", JSON.stringify(demographics));
+    }
 
     try {
       const res = await fetch(`/api/onboarding/${eventId}/complete`, {
@@ -606,10 +622,25 @@ export function OnboardingFlow({
         onUpdateGive={handleUpdateGive}
         onAcceptPolishedDream={handleAcceptPolishedDream}
         onAcceptPolishedGive={handleAcceptPolishedGive}
-        onSubmit={() => setStep("account")}
+        onSubmit={() => setStep("demographics")}
         onBack={() => setStep(pathType === "public" ? "email" : "gives")}
         isSubmitting={false}
         submitError={null}
+      />
+    );
+  }
+
+  // ── Demographics (optional) ─────────────────────────────────────────────────
+  if (step === "demographics") {
+    return (
+      <StepDemographics
+        currentStep={stepNumber("demographics", pathType)}
+        totalSteps={totalSteps}
+        onNext={(data) => {
+          setDemographics(data);
+          setStep("account");
+        }}
+        onBack={() => setStep("review")}
       />
     );
   }
@@ -622,7 +653,7 @@ export function OnboardingFlow({
       currentStep={stepNumber("account", pathType)}
       totalSteps={totalSteps}
       onNext={handleAccountNext}
-      onBack={() => setStep("review")}
+      onBack={() => setStep("demographics")}
       isSubmitting={isSubmitting}
       submitError={submitError}
     />

@@ -1,9 +1,8 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -14,7 +13,7 @@ export default async function PublicJoinPage({
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId } = await params;
 
-  const supabase = createClient(cookies());
+  const supabase = createAdminClient();
   const { data: event } = await supabase
     .from("events")
     .select("name, status, logo_url, accent_color")

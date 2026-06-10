@@ -104,6 +104,9 @@ export interface DbAttendeeProfile {
   personal_link: string | null;
   one_liner: string | null;
   phone: string | null;
+  age_range: string | null;
+  race: string | null;
+  region: string | null;
   created_at: string;
 }
 

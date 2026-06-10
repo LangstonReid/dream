@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { eventsService } from "@/lib/services";
 import { toAttendee, toDream, toGive } from "@/types/entities";
@@ -39,14 +40,27 @@ export async function GET(
       { status: 404 },
     );
   }
+  let isSuperAdmin = false;
   if (event.organizerId !== user.id) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Forbidden" },
-      { status: 403 },
-    );
+    // Allow super_admin to access any event's attendees
+    const { data: profile } = await supabase
+      .from("users_profiles")
+      .select("user_role")
+      .eq("id", user.id)
+      .single<{ user_role: string }>();
+    if (profile?.user_role !== "super_admin") {
+      return NextResponse.json(
+        { data: null, success: false, message: "Forbidden" },
+        { status: 403 },
+      );
+    }
+    isSuperAdmin = true;
   }
 
-  const { data: attendeeRows, error: attendeesError } = await supabase
+  // Super admins need the admin client to bypass RLS
+  const db = isSuperAdmin ? createAdminClient() : supabase;
+
+  const { data: attendeeRows, error: attendeesError } = await db
     .from("event_attendees")
     .select("*")
     .eq("event_id", eventId)
@@ -63,13 +77,13 @@ export async function GET(
   const results = await Promise.all(
     attendeeRows.map(async (row) => {
       const [dreamsRes, givesRes] = await Promise.all([
-        supabase
+        db
           .from("dreams")
           .select("*")
           .eq("attendee_id", row.id)
           .order("created_at", { ascending: false })
           .returns<DbDream[]>(),
-        supabase
+        db
           .from("gives")
           .select("*")
           .eq("attendee_id", row.id)

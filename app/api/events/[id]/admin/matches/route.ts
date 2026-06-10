@@ -44,10 +44,17 @@ export async function POST(
     );
   }
   if (event.organizerId !== user.id) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Forbidden" },
-      { status: 403 },
-    );
+    const { data: profile } = await supabase
+      .from("users_profiles")
+      .select("user_role")
+      .eq("id", user.id)
+      .single<{ user_role: string }>();
+    if (profile?.user_role !== "super_admin") {
+      return NextResponse.json(
+        { data: null, success: false, message: "Forbidden" },
+        { status: 403 },
+      );
+    }
   }
 
   if (event.status === "archived") {

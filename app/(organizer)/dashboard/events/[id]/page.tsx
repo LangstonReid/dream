@@ -7,6 +7,7 @@ import {
   Archive,
   Calendar,
   Heart,
+  Sparkles,
   ImageIcon,
   MapPin,
   Palette,
@@ -42,7 +43,7 @@ import {
 import { useAuth } from "@/lib/hooks/use-auth";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
-import type { DbSuggestedGive } from "@/types/database";
+import type { DbSuggestedDream, DbSuggestedGive } from "@/types/database";
 
 async function copyShareLink(eventId: string): Promise<void> {
   const url = `${window.location.origin}/event/${eventId}/join`;
@@ -83,6 +84,16 @@ export default function EventDetailPage(): React.ReactElement {
   const [isSavingGives, setIsSavingGives] = useState(false);
   const [givesInitialized, setGivesInitialized] = useState(false);
 
+  // Suggested Dreams
+  const emptyDream = (): DbSuggestedDream => ({ description: "", category: "" });
+  const [suggestedDreams, setSuggestedDreams] = useState<DbSuggestedDream[]>([
+    emptyDream(),
+    emptyDream(),
+    emptyDream(),
+  ]);
+  const [isSavingDreams, setIsSavingDreams] = useState(false);
+  const [dreamsInitialized, setDreamsInitialized] = useState(false);
+
   function handleDelete() {
     deleteEvent(id, {
       onSuccess: () => router.push("/dashboard"),
@@ -122,6 +133,19 @@ export default function EventDetailPage(): React.ReactElement {
     }
   }, [event, givesInitialized]);
 
+  // Initialize suggested dreams from event data
+  useEffect(() => {
+    if (event && !dreamsInitialized) {
+      const existing = event.suggestedDreams ?? [];
+      setSuggestedDreams([
+        existing[0] ?? emptyDream(),
+        existing[1] ?? emptyDream(),
+        existing[2] ?? emptyDream(),
+      ]);
+      setDreamsInitialized(true);
+    }
+  }, [event, dreamsInitialized]);
+
   async function handleSaveGives() {
     const filled = suggestedGives.filter((g) => g.description.trim());
     if (filled.length === 0) {
@@ -154,6 +178,41 @@ export default function EventDetailPage(): React.ReactElement {
       toast.error("Failed to save Suggested Gives.");
     } finally {
       setIsSavingGives(false);
+    }
+  }
+
+  async function handleSaveDreams() {
+    const filled = suggestedDreams.filter((d) => d.description.trim());
+    if (filled.length === 0) {
+      toast.error("Please fill in at least one Suggested Dream.");
+      return;
+    }
+    for (const d of filled) {
+      if (!d.category) {
+        toast.error("Please select a category for each Suggested Dream.");
+        return;
+      }
+    }
+    setIsSavingDreams(true);
+    try {
+      const res = await fetch(`/api/events/${id}/suggested-dreams`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dreams: filled }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success("Suggested Dreams saved.");
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.events.detail(id),
+        });
+      } else {
+        toast.error(json.message ?? "Failed to save.");
+      }
+    } catch {
+      toast.error("Failed to save Suggested Dreams.");
+    } finally {
+      setIsSavingDreams(false);
     }
   }
 
@@ -404,6 +463,65 @@ export default function EventDetailPage(): React.ReactElement {
               className="mt-4"
             >
               {isSavingGives ? "Saving…" : "Save Suggested Gives"}
+            </Button>
+          </section>
+
+          {/* Suggested Dreams */}
+          <section className="bg-white border border-border rounded-xl p-6">
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles size={15} className="text-primary" />
+              <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                Suggested Dreams
+              </h2>
+            </div>
+            <p className="text-xs text-muted-foreground mb-4">
+              Write up to 3 Suggested Dreams that will appear as prompts for
+              attendees during onboarding.
+            </p>
+            <div className="space-y-3">
+              {suggestedDreams.map((dream, i) => (
+                <div key={i} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder={`Suggested Dream #${i + 1}`}
+                    value={dream.description}
+                    onChange={(e) => {
+                      const updated = [...suggestedDreams];
+                      updated[i] = {
+                        ...updated[i],
+                        description: e.target.value,
+                      };
+                      setSuggestedDreams(updated);
+                    }}
+                    className="flex-1 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                  />
+                  <select
+                    value={dream.category}
+                    onChange={(e) => {
+                      const updated = [...suggestedDreams];
+                      updated[i] = { ...updated[i], category: e.target.value };
+                      setSuggestedDreams(updated);
+                    }}
+                    className="w-40 px-2 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                  >
+                    <option value="">Category</option>
+                    {DREAM_GIVE_CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveDreams}
+              disabled={isSavingDreams}
+              className="mt-4"
+            >
+              {isSavingDreams ? "Saving…" : "Save Suggested Dreams"}
             </Button>
           </section>
 

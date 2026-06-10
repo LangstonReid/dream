@@ -18,6 +18,7 @@ interface StepDreamsProps {
   eventId: string;
   token: string;
   firstName: string;
+  eventName: string;
   currentStep: number;
   totalSteps: number;
   dreams: DreamEntry[];
@@ -35,6 +36,7 @@ export function StepDreams({
   eventId,
   token,
   firstName,
+  eventName,
   currentStep,
   totalSteps,
   dreams,
@@ -372,72 +374,47 @@ export function StepDreams({
             )}
           </div>
 
-          {/* ── Right panel — AI suggestions ──────────────────────── */}
-          {/* <div className='bg-gray-50 border border-primary/10 rounded-2xl max-w-[800px] p-5 sticky top-6'>
-            <div className='flex items-center gap-2 mb-1'>
-              <Sparkles size={13} className='text-primary/70' />
-              <p className='text-xs font-semibold text-muted-foreground uppercase tracking-wider'>
-                AI suggestions
+          {/* ── Right panel — Suggested Dreams ──────────────────────── */}
+          <div className="flex flex-col gap-4">
+            {aiSuggestions.length > 0 && (
+            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles size={13} className="text-primary/70" />
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Suggested Dreams
+                </p>
+              </div>
+              <p className="text-[11px] text-muted-foreground/60 mb-4">
+                What {eventName} thinks you should be dreaming about.
               </p>
-            </div>
-            <p className='text-[11px] text-muted-foreground/60 mb-4'>
-              Based on your role — click to prefill the form.
-            </p>
 
-            {isLoadingSuggestions && (
-              <div className='space-y-2'>
-                {[1, 2, 3].map((i) => (
+              <div className="space-y-2">
+                {aiSuggestions.slice(0, 3).map((suggestion, i) => (
                   <div
                     key={i}
-                    className='h-16 bg-black/[0.03] border border-border rounded-xl animate-pulse'
-                  />
+                    className="bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3"
+                  >
+                    <p className="text-sm text-foreground leading-snug mb-2">
+                      {suggestion.description}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="primary" className="text-[10px]">
+                        {suggestion.category}
+                      </Badge>
+                      <button
+                        type="button"
+                        onClick={() => handleUseSuggestion(suggestion)}
+                        className="text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0"
+                      >
+                        This is my dream.
+                      </button>
+                    </div>
+                  </div>
                 ))}
               </div>
+            </div>
             )}
-
-            {suggestionsError && !isLoadingSuggestions && (
-              <p className='text-xs text-muted-foreground leading-relaxed'>
-                {suggestionsError}
-              </p>
-            )}
-
-            {!isLoadingSuggestions &&
-              !suggestionsError &&
-              aiSuggestions.length > 0 && (
-                <div className='space-y-2'>
-                  {aiSuggestions.map((suggestion, i) => (
-                    <div
-                      key={i}
-                      className='bg-primary/[0.04] border border-primary/15 rounded-xl px-4 py-3'
-                    >
-                      <p className='text-sm text-foreground leading-snug mb-2'>
-                        {suggestion.description}
-                      </p>
-                      <div className='flex items-center justify-between gap-2'>
-                        <Badge variant='primary' className='text-[10px]'>
-                          {suggestion.category}
-                        </Badge>
-                        <button
-                          type='button'
-                          onClick={() => handleUseSuggestion(suggestion)}
-                          className='text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0'
-                        >
-                          Use this →
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-            {!isLoadingSuggestions &&
-              !suggestionsError &&
-              aiSuggestions.length === 0 && (
-                <p className='text-xs text-muted-foreground/60'>
-                  No suggestions available.
-                </p>
-              )}
-          </div> */}
+          </div>
         </div>
       </div>
 

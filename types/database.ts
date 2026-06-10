@@ -25,6 +25,11 @@ export interface DbSuggestedGive {
   category: string;
 }
 
+export interface DbSuggestedDream {
+  description: string;
+  category: string;
+}
+
 export interface DbUser {
   id: string;
   name: string | null;
@@ -61,6 +66,7 @@ export interface DbEvent {
   match_delivery_timing: MatchDeliveryTiming;
   match_timing_preference: MatchTimingPreference | null;
   suggested_gives: DbSuggestedGive[] | null;
+  suggested_dreams: DbSuggestedDream[] | null;
   matching_mode: string;
 }
 

@@ -381,6 +381,10 @@ export function StepGives({
               <p className="text-xs text-destructive mb-4">{limitError}</p>
             )}
 
+            <p className="text-xs text-muted-foreground/60 text-center mb-3">
+              Your information is private and never shared without your permission.
+            </p>
+
             <div className="flex gap-3">
               <Button variant="outline" onClick={onBack} className="flex-1">
                 ← Back

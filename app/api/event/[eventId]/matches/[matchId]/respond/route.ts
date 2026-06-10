@@ -204,9 +204,9 @@ async function dispatchUnlockEmails(
       .single<{ id: string; name: string; email: string; token: string }>(),
     admin
       .from("events")
-      .select("name, organizer_id")
+      .select("name, organizer_id, logo_url, accent_color")
       .eq("id", eventId)
-      .single<{ name: string; organizer_id: string }>(),
+      .single<{ name: string; organizer_id: string; logo_url: string | null; accent_color: string | null }>(),
   ]);
 
   const giver = giverRes.data;
@@ -232,6 +232,8 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: giver.token,
+          organizerLogoUrl: event.logo_url,
+          organizerAccentColor: event.accent_color,
         }),
         sendContactRevealEmail({
           to: receiver.email,
@@ -242,6 +244,8 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: receiver.token,
+          organizerLogoUrl: event.logo_url,
+          organizerAccentColor: event.accent_color,
         }),
       ]);
       if (giverSend.success && receiverSend.success) {
@@ -268,6 +272,8 @@ async function dispatchUnlockEmails(
         eventName: event.name,
         eventId,
         token: receiver.token,
+        organizerLogoUrl: event.logo_url,
+        organizerAccentColor: event.accent_color,
       }),
   });
 }

@@ -212,6 +212,8 @@ export async function POST(
               eventName: event.name,
               eventId,
               token: giver.token,
+              organizerLogoUrl: event.logoUrl,
+              organizerAccentColor: event.accentColor,
             }),
             sendContactRevealEmail({
               to: receiver.email,
@@ -222,6 +224,8 @@ export async function POST(
               eventName: event.name,
               eventId,
               token: receiver.token,
+              organizerLogoUrl: event.logoUrl,
+              organizerAccentColor: event.accentColor,
             }),
           ]);
           if (g.success && r.success) return { success: true };
@@ -239,6 +243,8 @@ export async function POST(
             eventName: event.name,
             eventId,
             token: receiver.token,
+            organizerLogoUrl: event.logoUrl,
+            organizerAccentColor: event.accentColor,
           });
         case "reminder":
           return sendMatchReminderPair(admin, match, event, organizerName);

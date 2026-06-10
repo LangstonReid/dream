@@ -194,14 +194,14 @@ async function dispatchUnlockEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .eq("id", giverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>(),
+      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>(),
+      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
     admin
       .from("events")
       .select("name, organizer_id, logo_url, accent_color")
@@ -224,10 +224,10 @@ async function dispatchUnlockEmails(
     send: async () => {
       const [giverSend, receiverSend] = await Promise.all([
         sendContactRevealEmail({
-          to: giver.email,
+          to: giver.notification_email ?? giver.email,
           recipientName: giver.name,
           otherName: receiver.name,
-          otherEmail: receiver.email,
+          otherEmail: receiver.notification_email ?? receiver.email,
           role: "giver",
           eventName: event.name,
           eventId,
@@ -236,10 +236,10 @@ async function dispatchUnlockEmails(
           organizerAccentColor: event.accent_color,
         }),
         sendContactRevealEmail({
-          to: receiver.email,
+          to: receiver.notification_email ?? receiver.email,
           recipientName: receiver.name,
           otherName: giver.name,
-          otherEmail: giver.email,
+          otherEmail: giver.notification_email ?? giver.email,
           role: "receiver",
           eventName: event.name,
           eventId,
@@ -266,7 +266,7 @@ async function dispatchUnlockEmails(
     emailType: "celebratory",
     send: () =>
       sendCelebratoryEmail({
-        to: receiver.email,
+        to: receiver.notification_email ?? receiver.email,
         recipientName: receiver.name,
         otherName: giver.name,
         eventName: event.name,

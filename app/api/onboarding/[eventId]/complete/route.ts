@@ -31,6 +31,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const dreamsRaw = formData.get("dreams") as string | null;
   const givesRaw = formData.get("gives") as string | null;
   const photo = formData.get("photo") as File | null;
+  const notificationEmail = (formData.get("notificationEmail") as string | null)?.trim() || null;
 
   if (!token || !profileRaw || !dreamsRaw || !givesRaw) {
     return NextResponse.json(
@@ -219,6 +220,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .update({
       onboarding_completed: true,
       onboarding_completed_at: new Date().toISOString(),
+      ...(notificationEmail ? { notification_email: notificationEmail } : {}),
     })
     .eq("id", attendee.id);
 
@@ -278,7 +280,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     emailType: "dashboard_ready",
     send: () =>
       sendDashboardEmail({
-        to: attendee.email,
+        to: notificationEmail ?? attendee.email,
         firstName: profile.fullName.split(/\s+/)[0] ?? attendee.name,
         eventName: eventBranding?.name ?? "your event",
         eventId,

@@ -11,6 +11,7 @@ export interface AccountData {
   firstName: string;
   lastName: string;
   email: string;
+  notificationEmail: string;
   phone: string;
 }
 
@@ -37,16 +38,20 @@ export function StepAccountCreation({
 }: StepAccountCreationProps) {
   const [firstNameInput, setFirstNameInput] = useState(firstName);
   const [lastName, setLastName] = useState("");
+  const [notificationEmail, setNotificationEmail] = useState(email);
   const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<{
     firstName?: string;
     lastName?: string;
+    notificationEmail?: string;
     phone?: string;
   }>({});
 
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail.trim());
   const canContinue =
     firstNameInput.trim().length >= 1 &&
     lastName.trim().length >= 1 &&
+    emailValid &&
     phone.trim().length >= 5 &&
     !isSubmitting;
 
@@ -54,6 +59,8 @@ export function StepAccountCreation({
     const next: typeof errors = {};
     if (!firstNameInput.trim()) next.firstName = "First name is required.";
     if (!lastName.trim()) next.lastName = "Last name is required.";
+    if (!notificationEmail.trim()) next.notificationEmail = "Email is required.";
+    else if (!emailValid) next.notificationEmail = "Please enter a valid email address.";
     if (!phone.trim()) next.phone = "Phone number is required.";
     else if (phone.trim().length < 5)
       next.phone = "Please enter a valid phone number.";
@@ -69,6 +76,7 @@ export function StepAccountCreation({
       firstName: firstNameInput.trim(),
       lastName: lastName.trim(),
       email,
+      notificationEmail: notificationEmail.trim(),
       phone: phone.trim(),
     });
   }
@@ -106,17 +114,24 @@ export function StepAccountCreation({
             autoComplete="family-name"
           />
 
-          {/* Email — read-only */}
+          {/* Email — where to send matches */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
-              Email Address
+              Where should we send your matches?
             </label>
             <input
               type="email"
-              value={email}
-              readOnly
-              className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+              value={notificationEmail}
+              onChange={(e) => setNotificationEmail(e.target.value)}
+              autoComplete="email"
+              className="w-full px-4 py-2.5 text-sm bg-white border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors"
             />
+            {errors.notificationEmail && (
+              <p className="text-xs text-destructive">{errors.notificationEmail}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              You can use a different email than the one you registered with.
+            </p>
           </div>
 
           {/* Phone — required */}

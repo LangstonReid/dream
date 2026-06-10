@@ -60,9 +60,8 @@ export async function sendDashboardEmail(
 
   const html = renderShell({
     body,
-    logoUrl: null,
+    logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    dreamHeader: true,
     preheader: `You're officially part of ${args.eventName}'s exclusive dream network!`,
   });
 

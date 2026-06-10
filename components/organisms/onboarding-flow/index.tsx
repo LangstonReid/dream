@@ -367,6 +367,9 @@ export function OnboardingFlow({
     );
     formData.append("dreams", JSON.stringify(dreams));
     formData.append("gives", JSON.stringify(gives));
+    if (accountData.notificationEmail && accountData.notificationEmail !== capturedEmail) {
+      formData.append("notificationEmail", accountData.notificationEmail);
+    }
 
     try {
       const res = await fetch(`/api/onboarding/${eventId}/complete`, {

@@ -237,14 +237,10 @@ export function AttendeeMatchCard({
   }
 
   // Visual treatment shared across states
-  const cardBorder = isGiver ? "border-orange-200" : "border-blue-200";
-  const cardBg = isGiver
-    ? "bg-gradient-to-br from-orange-50/60 to-amber-50/40"
-    : "bg-gradient-to-br from-blue-50/60 to-indigo-50/40";
-  const roleColor = isGiver ? "text-orange-700" : "text-blue-700";
-  const roleBg = isGiver
-    ? "bg-orange-100 border-orange-200"
-    : "bg-blue-100 border-blue-200";
+  const cardBorder = "border-primary/20";
+  const cardBg = "bg-gradient-to-br from-primary/[0.04] to-primary/[0.08]";
+  const roleColor = "text-primary";
+  const roleBg = "bg-primary/10 border-primary/20";
   const roleLabel = isGiver ? "You are giving" : "You are receiving";
   const roleIcon = isGiver ? (
     <Gift size={11} className="shrink-0" />
@@ -288,7 +284,7 @@ export function AttendeeMatchCard({
         <div
           className={[
             "flex items-center gap-2 px-5 py-3 border-b",
-            isGiver ? "border-orange-200/60" : "border-blue-200/60",
+            "border-primary/10",
           ].join(" ")}
         >
           <span
@@ -417,7 +413,7 @@ export function AttendeeMatchCard({
       <div
         className={[
           "flex items-center gap-2 px-5 py-3 border-b",
-          isGiver ? "border-orange-200/60" : "border-blue-200/60",
+          "border-primary/10",
         ].join(" ")}
       >
         <span

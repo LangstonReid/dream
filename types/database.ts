@@ -173,6 +173,7 @@ export interface DbAttendee {
   tenant_id: string;
   name: string;
   email: string;
+  notification_email: string | null;
   token: string;
   token_expires_at: string | null;
   onboarding_completed: boolean;

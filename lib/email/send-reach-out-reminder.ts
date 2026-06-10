@@ -14,6 +14,8 @@ interface CommonReminderArgs {
   matchId: string;
   attendeeToken: string;
   organizerName: string;
+  organizerLogoUrl?: string | null;
+  organizerAccentColor?: string | null;
 }
 
 interface DreamerReminderArgs extends CommonReminderArgs {
@@ -161,11 +163,11 @@ export async function sendReachOutReminderEmail(
     ${footer(args)}
   `;
 
+  const accentColor = args.organizerAccentColor?.trim() || DREAM_ORANGE;
   const html = renderShell({
     body,
-    logoUrl: null,
-    accentColor: DREAM_ORANGE,
-    dreamHeader: true,
+    logoUrl: args.organizerLogoUrl ?? null,
+    accentColor,
     preheader: `Still want to reach out to ${args.matchFirstName}?`,
   });
 

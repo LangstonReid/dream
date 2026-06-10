@@ -75,6 +75,6 @@ export function Modal({
         <div className="flex-1 overflow-y-auto p-6">{children}</div>
       </div>
     </div>,
-    document.body,
+    document.getElementById("whitelabel-scope") ?? document.body,
   );
 }

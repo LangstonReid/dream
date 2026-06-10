@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, Pencil, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
@@ -57,6 +57,27 @@ export function StepGives({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [descInput, setDescInput] = useState("");
   const [categoryInput, setCategoryInput] = useState("");
+
+  const firstGivePlaceholders = [
+    "Warm intros to Series A investors in climate tech",
+    "Product design feedback from someone who has shipped to 100K+ users",
+    "Access to a distribution network of 50K+ newsletter subscribers",
+  ];
+  const laterGivePlaceholders = [
+    "Executive coaching from a former Fortune 500 COO",
+    "Beta testing with a 10K-user developer community",
+    "A warm intro to hiring managers at top-tier tech companies",
+  ];
+  const placeholders =
+    gives.length === 0 ? firstGivePlaceholders : laterGivePlaceholders;
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [placeholders.length]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editDesc, setEditDesc] = useState("");
@@ -328,7 +349,7 @@ export function StepGives({
                       setDescInput(e.target.value);
                       setDescError(null);
                     }}
-                    placeholder="I can make introductions to VCs in Southeast Asia..."
+                    placeholder={placeholders[placeholderIndex % placeholders.length]}
                     rows={3}
                     className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                   />

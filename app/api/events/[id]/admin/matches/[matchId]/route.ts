@@ -237,14 +237,14 @@ async function dispatchDeletionEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .eq("id", giverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>(),
+      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; token: string }>(),
+      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
     admin
       .from("events")
       .select("name")
@@ -264,14 +264,14 @@ async function dispatchDeletionEmails(
     send: async () => {
       const [g, r] = await Promise.all([
         sendMatchDeletedEmail({
-          to: giver.email,
+          to: giver.notification_email ?? giver.email,
           recipientName: giver.name,
           eventName: event.name,
           eventId: match.eventId,
           token: giver.token,
         }),
         sendMatchDeletedEmail({
-          to: receiver.email,
+          to: receiver.notification_email ?? receiver.email,
           recipientName: receiver.name,
           eventName: event.name,
           eventId: match.eventId,

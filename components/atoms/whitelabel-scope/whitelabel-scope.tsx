@@ -37,6 +37,13 @@ export function WhitelabelScope({
   }
 
   const overrides = {
+    // Tailwind v4 @theme variables (what bg-primary, text-primary, etc. read)
+    "--color-primary": accentColor,
+    "--color-ring": accentColor,
+    "--color-chart-1": accentColor,
+    "--color-sidebar-primary": accentColor,
+    "--color-sidebar-ring": accentColor,
+    // Legacy aliases (used by inline style reads & non-Tailwind references)
     "--primary": accentColor,
     "--ring": accentColor,
     "--chart-1": accentColor,
@@ -45,7 +52,7 @@ export function WhitelabelScope({
   } as CSSProperties;
 
   return (
-    <div className={className} style={overrides}>
+    <div id="whitelabel-scope" className={className} style={overrides}>
       {children}
     </div>
   );

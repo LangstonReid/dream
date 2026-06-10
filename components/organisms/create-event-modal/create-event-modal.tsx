@@ -91,27 +91,42 @@ function PaymentStep({
   onClose: () => void;
 }) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [stripeMode, setStripeMode] = useState<"payment" | "setup">("payment");
   const [error, setError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState("");
+  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+  const [discountPercent, setDiscountPercent] = useState(0);
 
-  useEffect(() => {
+  const fetchIntent = (percent: number) => {
+    setClientSecret(null);
     fetch("/api/stripe/create-payment-intent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventId: event.id }),
+      body: JSON.stringify({ eventId: event.id, discountPercent: percent }),
     })
       .then((r) => r.json())
       .then((res) => {
-        if (res.success) setClientSecret(res.data.clientSecret);
-        else setError(res.message || "Failed to load payment session.");
+        if (res.success) {
+          setClientSecret(res.data.clientSecret);
+          setStripeMode(res.data.mode ?? "payment");
+        } else {
+          setError(res.message || "Failed to load payment session.");
+        }
       })
       .catch(() => setError("Failed to load payment session."));
+  };
+
+  useEffect(() => {
+    fetchIntent(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event.id]);
 
   const handleCoupon = async () => {
     if (!coupon.trim()) return;
     setApplying(true);
+    setError(null);
+    setCouponSuccess(null);
     const res = await fetch("/api/coupons/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -120,7 +135,13 @@ function PaymentStep({
     const result = await res.json();
     setApplying(false);
     if (res.ok && result.success) {
-      onActivated();
+      const { discountPercent: dp, message } = result.data as {
+        discountPercent: number;
+        message: string;
+      };
+      setCouponSuccess(message);
+      setDiscountPercent(dp);
+      fetchIntent(dp);
     } else {
       setError("This coupon code is invalid or has expired.");
     }
@@ -133,7 +154,7 @@ function PaymentStep({
           Event Saved as Draft
         </p>
         <p className="text-xs text-muted-foreground">
-          Activate "{event.name}" now to start accepting registrations.
+          Activate &ldquo;{event.name}&rdquo; now to start accepting registrations.
         </p>
       </div>
 
@@ -158,6 +179,12 @@ function PaymentStep({
             {applying ? "..." : "Apply"}
           </Button>
         </div>
+        {couponSuccess && (
+          <p className="text-xs text-green-500 mt-1.5">{couponSuccess}</p>
+        )}
+        {error && !clientSecret && (
+          <p className="text-xs text-destructive mt-1.5">{error}</p>
+        )}
       </div>
 
       <div className="relative py-2">
@@ -166,17 +193,18 @@ function PaymentStep({
         </div>
         <div className="relative flex justify-center text-xs uppercase">
           <span className="bg-white px-2 text-muted-foreground">
-            or pay with card
+            {discountPercent >= 100 ? "verify card to activate" : "or pay with card"}
           </span>
         </div>
       </div>
 
       {clientSecret ? (
         <Elements
+          key={clientSecret}
           stripe={stripePromise}
           options={{ clientSecret, appearance: stripeAppearance }}
         >
-          <StripeForm eventId={event.id} onSuccess={onActivated} />
+          <StripeForm eventId={event.id} mode={stripeMode} onSuccess={onActivated} />
         </Elements>
       ) : error ? (
         <p className="text-xs text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20">
@@ -191,7 +219,7 @@ function PaymentStep({
         className="w-full text-muted-foreground text-xs"
         onClick={onClose}
       >
-        I'll activate this later
+        I&apos;ll activate this later
       </Button>
     </div>
   );
@@ -199,9 +227,11 @@ function PaymentStep({
 
 function StripeForm({
   eventId,
+  mode,
   onSuccess,
 }: {
   eventId: string;
+  mode: "payment" | "setup";
   onSuccess: () => void;
 }) {
   const stripe = useStripe();
@@ -213,19 +243,46 @@ function StripeForm({
     e.preventDefault();
     if (!stripe || !elements) return;
     setProcessing(true);
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
-      },
-      redirect: "if_required",
-    });
-    setProcessing(false);
-    if (error)
-      setErr(
-        "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
-      );
-    else onSuccess();
+    setErr(null);
+
+    if (mode === "setup") {
+      const { error } = await stripe.confirmSetup({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
+        },
+        redirect: "if_required",
+      });
+
+      if (error) {
+        setProcessing(false);
+        setErr("Card validation failed. Please check your card details and try again.");
+        return;
+      }
+
+      // Card valid — activate the event
+      const res = await fetch(`/api/events/${eventId}/activate`, { method: "POST" });
+      setProcessing(false);
+      if (!res.ok) {
+        setErr("Card verified but failed to activate event. Please try again.");
+      } else {
+        onSuccess();
+      }
+    } else {
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
+        },
+        redirect: "if_required",
+      });
+      setProcessing(false);
+      if (error)
+        setErr(
+          "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
+        );
+      else onSuccess();
+    }
   };
 
   return (
@@ -239,7 +296,11 @@ function StripeForm({
         size="lg"
         disabled={processing || !stripe}
       >
-        {processing ? "Processing..." : "Pay & Activate"}
+        {processing
+          ? "Processing..."
+          : mode === "setup"
+            ? "Verify & Activate"
+            : "Pay & Activate"}
       </Button>
     </form>
   );

@@ -1,6 +1,6 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
 import { emailAvatar, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonFollowupArgs {
   to: string;
@@ -13,6 +13,8 @@ interface CommonFollowupArgs {
   matchId: string;
   attendeeToken: string;
   organizerName: string;
+  organizerLogoUrl?: string | null;
+  organizerAccentColor?: string | null;
 }
 
 interface DreamerFollowupArgs extends CommonFollowupArgs {
@@ -136,16 +138,16 @@ export async function sendFollowupEmail(
     ${footer(args)}
   `;
 
+  const accentColor = args.organizerAccentColor?.trim() || DREAM_ORANGE;
   const html = renderShell({
     body,
-    logoUrl: null,
-    accentColor: DREAM_ORANGE,
-    dreamHeader: true,
+    logoUrl: args.organizerLogoUrl ?? null,
+    accentColor,
     preheader: `${args.recipientFirstName}, did you connect with ${args.matchFirstName}?`,
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject,

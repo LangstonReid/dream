@@ -307,6 +307,10 @@ export function EditAttendeeProfileModal({
           <p className="text-xs text-destructive text-center">{serverError}</p>
         )}
 
+        <p className="text-xs text-muted-foreground/60 text-center pt-2">
+          Your information is private and never shared without your permission.
+        </p>
+
         <div className="flex gap-3 pt-2">
           <Button
             variant="outline"

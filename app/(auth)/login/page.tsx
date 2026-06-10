@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { PasswordLoginForm } from "@/components/organisms/password-login-form/password-login-form";
 
@@ -15,7 +16,9 @@ export default function LoginPage(): React.ReactElement {
         </p>
       </div>
 
-      <PasswordLoginForm />
+      <Suspense>
+        <PasswordLoginForm />
+      </Suspense>
 
       {/* Footer */}
       <div className="mt-7 pt-5 border-t border-border text-center">

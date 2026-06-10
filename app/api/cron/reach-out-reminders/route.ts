@@ -141,14 +141,14 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     ] = await Promise.all([
       admin
         .from("event_attendees")
-        .select("id, name, email, token")
+        .select("id, name, email, notification_email, token")
         .eq("id", attendeeId)
-        .single<{ id: string; name: string; email: string; token: string }>(),
+        .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
       admin
         .from("event_attendees")
-        .select("id, name, email")
+        .select("id, name, email, notification_email")
         .eq("id", otherAttendeeId)
-        .single<{ id: string; name: string; email: string }>(),
+        .single<{ id: string; name: string; email: string; notification_email: string | null }>(),
       admin
         .from("attendee_profiles")
         .select("full_name, occupation, photo_url")
@@ -209,13 +209,13 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       isDreamer
         ? {
             version: "dreamer",
-            to: recipient.email,
+            to: recipient.notification_email ?? recipient.email,
             recipientFirstName,
             matchFirstName,
             matchFullName,
             matchOccupation,
             matchPhotoUrl: otherProfile?.photo_url ?? null,
-            matchEmail: other.email,
+            matchEmail: other.notification_email ?? other.email,
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,
@@ -224,13 +224,13 @@ async function handler(request: NextRequest): Promise<NextResponse> {
           }
         : {
             version: "giver",
-            to: recipient.email,
+            to: recipient.notification_email ?? recipient.email,
             recipientFirstName,
             matchFirstName,
             matchFullName,
             matchOccupation,
             matchPhotoUrl: otherProfile?.photo_url ?? null,
-            matchEmail: other.email,
+            matchEmail: other.notification_email ?? other.email,
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,

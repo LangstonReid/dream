@@ -31,6 +31,12 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const dreamsRaw = formData.get("dreams") as string | null;
   const givesRaw = formData.get("gives") as string | null;
   const photo = formData.get("photo") as File | null;
+  const notificationEmail = (formData.get("notificationEmail") as string | null)?.trim() || null;
+  const demographicsRaw = formData.get("demographics") as string | null;
+  let demographicsData: { ageRange?: string; race?: string; region?: string } = {};
+  if (demographicsRaw) {
+    try { demographicsData = JSON.parse(demographicsRaw); } catch { /* ignore */ }
+  }
 
   if (!token || !profileRaw || !dreamsRaw || !givesRaw) {
     return NextResponse.json(
@@ -160,6 +166,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       personal_link: profile.personalLink || null,
       one_liner: oneLiner.slice(0, 160) || null,
       phone: phone || null,
+      age_range: demographicsData.ageRange || null,
+      race: demographicsData.race || null,
+      region: demographicsData.region?.trim().slice(0, 100) || null,
     })
     .select()
     .single<DbAttendeeProfile>();
@@ -219,6 +228,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     .update({
       onboarding_completed: true,
       onboarding_completed_at: new Date().toISOString(),
+      ...(notificationEmail ? { notification_email: notificationEmail } : {}),
     })
     .eq("id", attendee.id);
 
@@ -278,7 +288,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     emailType: "dashboard_ready",
     send: () =>
       sendDashboardEmail({
-        to: attendee.email,
+        to: notificationEmail ?? attendee.email,
         firstName: profile.fullName.split(/\s+/)[0] ?? attendee.name,
         eventName: eventBranding?.name ?? "your event",
         eventId,

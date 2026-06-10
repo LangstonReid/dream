@@ -1,6 +1,6 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendWelcomeArgs {
   to: string;
@@ -60,14 +60,13 @@ export async function sendDashboardEmail(
 
   const html = renderShell({
     body,
-    logoUrl: null,
+    logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    dreamHeader: true,
     preheader: `You're officially part of ${args.eventName}'s exclusive dream network!`,
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject: `You're officially part of ${args.eventName}'s exclusive dream network!`,

@@ -283,11 +283,15 @@ export function StepProfile({
             </div>
           </div>
 
+          <p className="text-xs text-muted-foreground/60 text-center mt-6 mb-3">
+            Your information is private and never shared without your permission.
+          </p>
+
           <Button
             type="submit"
             variant="primary"
             size="lg"
-            className="w-full mt-6"
+            className="w-full"
             disabled={!isNextEnabled}
           >
             Next →

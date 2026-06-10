@@ -1,14 +1,4 @@
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.resend.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: "resend",
-    pass: process.env.RESEND_API_KEY,
-  },
-});
+import { sendEmail } from "./_transport";
 
 interface SendMatchDeletedParams {
   to: string;
@@ -34,8 +24,8 @@ export async function sendMatchDeletedEmail({
   const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
 
   try {
-    await transporter.sendMail({
-      from: `"The Dream Team" <${process.env.EMAIL_FROM}>`,
+    await sendEmail({
+      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
       to,
       subject: `A match in ${eventName} has been removed`,
       html: `
@@ -73,7 +63,7 @@ export async function sendMatchDeletedEmail({
 
                       <table cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
                         <tr>
-                          <td style="border-radius:8px;background:#ed295d;">
+                          <td style="border-radius:8px;background:#FF6B35;">
                             <a href="${dashboardUrl}"
                                style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
                               Open Your Dashboard →
@@ -98,6 +88,11 @@ export async function sendMatchDeletedEmail({
                   </tr>
 
                 </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
+                Powered by www.dream.inc
               </td>
             </tr>
           </table>

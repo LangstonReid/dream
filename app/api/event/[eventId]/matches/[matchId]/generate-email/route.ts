@@ -250,18 +250,6 @@ export async function POST(
   // ── Resolve the counterparty attendee ─────────────────────────────────────
   const otherAttendeeId = viewerIsA ? match.attendee_b_id : match.attendee_a_id;
 
-  if (!otherAttendeeId) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message:
-          "Email could not be generated — this match is missing submission data",
-      },
-      { status: 422 },
-    );
-  }
-
   // ── Parallel fan-out: counterparty name + event name + raw Dream/Give ─────
   const anchorId = viewerIsGiver ? match.dream_id : match.give_id;
   const anchorTable = viewerIsGiver ? "dreams" : "gives";
@@ -273,16 +261,20 @@ export async function POST(
     viewerProfileRes,
     anchorRes,
   ] = await Promise.all([
-    admin
-      .from("event_attendees")
-      .select("name")
-      .eq("id", otherAttendeeId)
-      .single<{ name: string }>(),
-    admin
-      .from("attendee_profiles")
-      .select("full_name")
-      .eq("attendee_id", otherAttendeeId)
-      .maybeSingle<Pick<DbAttendeeProfile, "full_name">>(),
+    otherAttendeeId
+      ? admin
+          .from("event_attendees")
+          .select("name")
+          .eq("id", otherAttendeeId)
+          .single<{ name: string }>()
+      : Promise.resolve({ data: null as { name: string } | null }),
+    otherAttendeeId
+      ? admin
+          .from("attendee_profiles")
+          .select("full_name")
+          .eq("attendee_id", otherAttendeeId)
+          .maybeSingle<Pick<DbAttendeeProfile, "full_name">>()
+      : Promise.resolve({ data: null as Pick<DbAttendeeProfile, "full_name"> | null }),
     admin
       .from("events")
       .select("name")
@@ -305,25 +297,11 @@ export async function POST(
   const theirName =
     otherProfileRes.data?.full_name?.trim() ||
     otherAttendeeRes.data?.name?.trim() ||
-    "";
+    "your match";
   const yourName =
-    viewerProfileRes.data?.full_name?.trim() || viewer.name?.trim() || "";
-  const eventName = eventRes.data?.name?.trim() ?? "";
-  const rawAnchorText = anchorRes.data?.description?.trim() ?? "";
-
-  // Spec I7: if the required Dream/Give is missing, surface the user-facing
-  // error rather than a partial template.
-  if (!rawAnchorText || !theirName || !yourName || !eventName) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message:
-          "Email could not be generated — this match is missing submission data",
-      },
-      { status: 422 },
-    );
-  }
+    viewerProfileRes.data?.full_name?.trim() || viewer.name?.trim() || "there";
+  const eventName = eventRes.data?.name?.trim() || "the event";
+  const rawAnchorText = anchorRes.data?.description?.trim() || "what you're looking for";
 
   // ── Run the cleaning call ─────────────────────────────────────────────────
   // Only one is actually needed for the active template — but we keep the

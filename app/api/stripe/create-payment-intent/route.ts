@@ -16,6 +16,8 @@ interface CreatePaymentIntentBody {
 
 interface CreatePaymentIntentResponse {
   clientSecret: string;
+  /** "payment" for real charge, "setup" for card-only validation (100% off). */
+  mode: "payment" | "setup";
 }
 
 export async function POST(
@@ -76,14 +78,32 @@ export async function POST(
     );
   }
 
-  // Apply discount if provided. Clamp to a sane range so a buggy client can't
-  // request a free or negative-amount intent. 100%-off flows skip Stripe entirely
-  // via the coupon validate endpoint (which activates the event directly), so we
-  // never expect to get here with `discountPercent === 100`.
   const safeDiscount = Math.max(
     0,
-    Math.min(99, Math.floor(discountPercent ?? 0)),
+    Math.min(100, Math.floor(discountPercent ?? 0)),
   );
+
+  // 100% off → create a SetupIntent to validate the card without charging
+  if (safeDiscount >= 100) {
+    const setupIntent = await stripe.setupIntents.create({
+      metadata: {
+        eventId,
+        organizerId: user.id,
+        discountPercent: "100",
+      },
+      automatic_payment_methods: { enabled: true },
+    });
+
+    return NextResponse.json({
+      data: {
+        clientSecret: setupIntent.client_secret!,
+        mode: "setup" as const,
+      },
+      success: true,
+    });
+  }
+
+  // Partial or no discount → create a PaymentIntent with the discounted amount
   const amount = Math.round(FLAT_RATE_CENTS * (1 - safeDiscount / 100));
 
   const paymentIntent = await stripe.paymentIntents.create({
@@ -101,7 +121,10 @@ export async function POST(
   await eventsService.storePaymentIntentId(supabase, eventId, paymentIntent.id);
 
   return NextResponse.json({
-    data: { clientSecret: paymentIntent.client_secret! },
+    data: {
+      clientSecret: paymentIntent.client_secret!,
+      mode: "payment" as const,
+    },
     success: true,
   });
 }

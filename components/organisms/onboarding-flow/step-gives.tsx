@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, Pencil, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
@@ -57,6 +57,27 @@ export function StepGives({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [descInput, setDescInput] = useState("");
   const [categoryInput, setCategoryInput] = useState("");
+
+  const firstGivePlaceholders = [
+    "Warm intros to Series A investors in climate tech",
+    "Product design feedback from someone who has shipped to 100K+ users",
+    "Access to a distribution network of 50K+ newsletter subscribers",
+  ];
+  const laterGivePlaceholders = [
+    "Executive coaching from a former Fortune 500 COO",
+    "Beta testing with a 10K-user developer community",
+    "A warm intro to hiring managers at top-tier tech companies",
+  ];
+  const placeholders =
+    gives.length === 0 ? firstGivePlaceholders : laterGivePlaceholders;
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % placeholders.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [placeholders.length]);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editDesc, setEditDesc] = useState("");
@@ -328,7 +349,7 @@ export function StepGives({
                       setDescInput(e.target.value);
                       setDescError(null);
                     }}
-                    placeholder="I can make introductions to VCs in Southeast Asia..."
+                    placeholder={placeholders[placeholderIndex % placeholders.length]}
                     rows={3}
                     className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                   />
@@ -381,6 +402,10 @@ export function StepGives({
               <p className="text-xs text-destructive mb-4">{limitError}</p>
             )}
 
+            <p className="text-xs text-muted-foreground/60 text-center mb-3">
+              Your information is private and never shared without your permission.
+            </p>
+
             <div className="flex gap-3">
               <Button variant="outline" onClick={onBack} className="flex-1">
                 ← Back
@@ -403,7 +428,7 @@ export function StepGives({
 
           {/* ── Right panel — AI suggestions ──────────────────────── */}
           <div className="flex flex-col gap-4">
-            {(isLoadingSuggestions || aiSuggestions.length > 0) && (
+            {aiSuggestions.length > 0 && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
@@ -415,20 +440,7 @@ export function StepGives({
                 What {eventName} is looking for in this room.
               </p>
 
-              {isLoadingSuggestions && (
-                <div className="space-y-2">
-                  {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="h-16 bg-black/[0.03] border border-border rounded-xl animate-pulse"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {!isLoadingSuggestions &&
-                aiSuggestions.length > 0 && (
-                  <div className="space-y-2">
+              <div className="space-y-2">
                     {aiSuggestions.slice(0, 3).map((suggestion, i) => (
                       <div
                         key={i}
@@ -452,11 +464,10 @@ export function StepGives({
                       </div>
                     ))}
                   </div>
-                )}
 
             </div>
             )}
-            {(isLoadingInspirationDreams || inspirationDreams.length > 0) && (
+            {inspirationDreams.length > 0 && (
             <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">

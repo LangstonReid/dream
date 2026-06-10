@@ -166,16 +166,16 @@ export async function POST(
     giverAttendeeId
       ? admin
           .from("event_attendees")
-          .select("id, name, email, token")
+          .select("id, name, email, notification_email, token")
           .eq("id", giverAttendeeId)
-          .single<{ id: string; name: string; email: string; token: string }>()
+          .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>()
       : Promise.resolve({ data: null }),
     receiverAttendeeId
       ? admin
           .from("event_attendees")
-          .select("id, name, email, token")
+          .select("id, name, email, notification_email, token")
           .eq("id", receiverAttendeeId)
-          .single<{ id: string; name: string; email: string; token: string }>()
+          .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -204,24 +204,28 @@ export async function POST(
           if (!giver) return { success: false, error: "Giver not found" };
           const [g, r] = await Promise.all([
             sendContactRevealEmail({
-              to: giver.email,
+              to: giver.notification_email ?? giver.email,
               recipientName: giver.name,
               otherName: receiver.name,
-              otherEmail: receiver.email,
+              otherEmail: receiver.notification_email ?? receiver.email,
               role: "giver",
               eventName: event.name,
               eventId,
               token: giver.token,
+              organizerLogoUrl: event.logoUrl,
+              organizerAccentColor: event.accentColor,
             }),
             sendContactRevealEmail({
-              to: receiver.email,
+              to: receiver.notification_email ?? receiver.email,
               recipientName: receiver.name,
               otherName: giver.name,
-              otherEmail: giver.email,
+              otherEmail: giver.notification_email ?? giver.email,
               role: "receiver",
               eventName: event.name,
               eventId,
               token: receiver.token,
+              organizerLogoUrl: event.logoUrl,
+              organizerAccentColor: event.accentColor,
             }),
           ]);
           if (g.success && r.success) return { success: true };
@@ -233,12 +237,14 @@ export async function POST(
         case "celebratory":
           if (!giver) return { success: false, error: "Giver not found" };
           return sendCelebratoryEmail({
-            to: receiver.email,
+            to: receiver.notification_email ?? receiver.email,
             recipientName: receiver.name,
             otherName: giver.name,
             eventName: event.name,
             eventId,
             token: receiver.token,
+            organizerLogoUrl: event.logoUrl,
+            organizerAccentColor: event.accentColor,
           });
         case "reminder":
           return sendMatchReminderPair(admin, match, event, organizerName);

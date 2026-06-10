@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { eventsService } from "@/lib/services";
-import { couponsService } from "@/lib/services/coupons.service";
+import { stripe } from "@/lib/clients/stripe";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
@@ -18,17 +17,6 @@ interface CouponValidateResponse {
   activated: boolean;
   message: string;
 }
-
-/**
- * Coupon → discount percent map. Codes are matched case-insensitively in
- * couponsService. Add new codes here when launching new pricing experiments;
- * the database row also has to exist with `is_active = true` for validation
- * to succeed.
- */
-const DISCOUNT_BY_CODE: Record<string, number> = {
-  FIRSTDREAM: 100,
-  EARLYACCESS: 85,
-};
 
 export async function POST(
   request: NextRequest,
@@ -59,9 +47,28 @@ export async function POST(
     );
   }
 
-  const { data: coupon, error: couponError } =
-    await couponsService.validateCoupon(supabase, code);
-  if (couponError || !coupon) {
+  // Validate the promotion code against Stripe
+  let promoCodes;
+  try {
+    promoCodes = await stripe.promotionCodes.list({
+      code,
+      active: true,
+      limit: 1,
+    });
+  } catch (err) {
+    console.error("Stripe promotionCodes.list error:", err);
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Failed to validate coupon. Please try again.",
+      },
+      { status: 500 },
+    );
+  }
+
+  const promo = promoCodes.data[0];
+  if (!promo) {
     return NextResponse.json(
       {
         data: null,
@@ -72,36 +79,37 @@ export async function POST(
     );
   }
 
-  const discountPercent = DISCOUNT_BY_CODE[coupon.code] ?? 0;
+  // Fetch the coupon details — try promotion.coupon first, then direct coupon field
+  const rawCoupon = promo.promotion?.coupon ?? (promo as unknown as Record<string, unknown>).coupon;
+  const couponId = typeof rawCoupon === "string" ? rawCoupon : rawCoupon && typeof rawCoupon === "object" && "id" in rawCoupon ? (rawCoupon as { id: string }).id : null;
 
-  // Full-comp coupon → activate immediately and bypass Stripe.
-  if (discountPercent >= 100) {
-    const { error: activateError } = await eventsService.activateEvent(
-      supabase,
-      eventId,
-    );
-    if (activateError) {
-      return NextResponse.json(
-        { data: null, success: false, message: "Failed to activate event." },
-        { status: 500 },
-      );
-    }
-    return NextResponse.json({
-      data: {
-        discountPercent: 100,
-        activated: true,
-        message: "Coupon applied successfully. Your event is now live.",
+  if (!couponId) {
+    console.error("Could not extract coupon ID from promo:", JSON.stringify(promo));
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "This coupon code is invalid or has expired.",
       },
-      success: true,
-    });
+      { status: 422 },
+    );
   }
 
-  // Partial discount → frontend re-creates a PaymentIntent at the reduced amount.
+  const coupon = await stripe.coupons.retrieve(couponId);
+  const discountPercent = coupon.percent_off ?? 0;
+
+  // Return the discount — frontend handles both 100% (SetupIntent) and partial
+  // (PaymentIntent) flows. Event activation happens after card validation.
+  const message =
+    discountPercent >= 100
+      ? "Coupon applied — 100% off. Please add a card to verify."
+      : `Coupon applied — ${discountPercent}% off.`;
+
   return NextResponse.json({
     data: {
       discountPercent,
       activated: false,
-      message: `Coupon applied — ${discountPercent}% off.`,
+      message,
     },
     success: true,
   });

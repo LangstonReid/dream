@@ -157,12 +157,16 @@ export function RegisterForm(): React.ReactElement {
         </p>
       )}
 
+      <p className="text-xs text-muted-foreground/60 text-center mt-2 mb-3">
+        Your information is private and never shared without your permission.
+      </p>
+
       <Button
         type="submit"
         variant="primary"
         size="lg"
         disabled={isSubmitting}
-        className="w-full mt-2"
+        className="w-full"
       >
         {isSubmitting ? "Creating account…" : "Create Account"}
       </Button>

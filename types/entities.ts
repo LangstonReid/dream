@@ -13,6 +13,7 @@ import type {
   DbGive,
   DbMatch,
   DbMatchSuggestion,
+  DbSuggestedDream,
   DbSuggestedGive,
   DbUser,
   EventStatus,
@@ -78,6 +79,7 @@ export interface Event {
    *  Never affects attendee UI, matching, or email triggers. */
   matchTimingPreference: MatchTimingPreference | null;
   suggestedGives: DbSuggestedGive[] | null;
+  suggestedDreams: DbSuggestedDream[] | null;
   matchingMode: MatchingMode;
 }
 
@@ -115,6 +117,9 @@ export interface AttendeeProfile {
   personalLink: string | null;
   oneLiner: string | null;
   phone: string | null;
+  ageRange: string | null;
+  race: string | null;
+  region: string | null;
   createdAt: string;
 }
 
@@ -418,6 +423,7 @@ export const toEvent = (db: DbEvent): Event => ({
   matchDeliveryTiming: db.match_delivery_timing ?? "before_during",
   matchTimingPreference: db.match_timing_preference ?? null,
   suggestedGives: db.suggested_gives ?? null,
+  suggestedDreams: db.suggested_dreams ?? null,
   matchingMode: (db.matching_mode as MatchingMode) ?? "pre_event",
 });
 
@@ -455,6 +461,9 @@ export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
   personalLink: db.personal_link,
   oneLiner: db.one_liner ?? null,
   phone: db.phone ?? null,
+  ageRange: db.age_range ?? null,
+  race: db.race ?? null,
+  region: db.region ?? null,
   createdAt: db.created_at,
 });
 
@@ -524,6 +533,7 @@ export interface Attendee {
   tenantId: string;
   name: string;
   email: string;
+  notificationEmail: string | null;
   token: string;
   tokenExpiresAt: string | null;
   onboardingCompleted: boolean;
@@ -545,6 +555,7 @@ export const toAttendee = (db: DbAttendee): Attendee => ({
   tenantId: db.tenant_id,
   name: db.name,
   email: db.email,
+  notificationEmail: db.notification_email ?? null,
   token: db.token,
   tokenExpiresAt: db.token_expires_at,
   onboardingCompleted: db.onboarding_completed,

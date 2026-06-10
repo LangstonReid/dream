@@ -224,7 +224,7 @@ export function GeneratedEmailPanel({
           ) : (
             <>
               <Mail size={14} />
-              Generate Email
+              Write easy intro email
             </>
           )}
         </button>
@@ -248,7 +248,7 @@ export function GeneratedEmailPanel({
       >
         <span className="inline-flex items-center gap-2">
           <Mail size={14} className="text-primary" />
-          Email draft ready — tap to expand
+          Your intro note is ready — tap to expand
         </span>
         <ChevronDown size={14} className="text-muted-foreground" />
       </button>
@@ -261,7 +261,7 @@ export function GeneratedEmailPanel({
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-bold uppercase tracking-widest text-primary/80 inline-flex items-center gap-1.5">
           <Mail size={11} />
-          Your Email
+          Your personal note
         </p>
         <button
           type="button"

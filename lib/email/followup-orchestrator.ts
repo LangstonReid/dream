@@ -14,6 +14,7 @@ interface AttendeeRow {
   id: string;
   name: string;
   email: string;
+  notification_email: string | null;
   token: string;
 }
 
@@ -71,7 +72,7 @@ export async function prepareFollowupSends(
   const [attendeesRes, profilesRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .in("id", [dreamerId, giverId])
       .returns<AttendeeRow[]>(),
     admin
@@ -122,7 +123,7 @@ export async function prepareFollowupSends(
       send: () =>
         sendFollowupEmail({
           version: "dreamer",
-          to: dreamer.email,
+          to: dreamer.notification_email ?? dreamer.email,
           recipientFirstName: dreamerFirst,
           matchFirstName: giverFirst,
           matchFullName: giverFullName,
@@ -140,7 +141,7 @@ export async function prepareFollowupSends(
       send: () =>
         sendFollowupEmail({
           version: "giver",
-          to: giver.email,
+          to: giver.notification_email ?? giver.email,
           recipientFirstName: giverFirst,
           matchFirstName: dreamerFirst,
           matchFullName: dreamerFullName,

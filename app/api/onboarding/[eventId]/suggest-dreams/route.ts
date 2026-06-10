@@ -28,9 +28,14 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   // Validate: either a valid token OR the event must simply be active (Path B before email capture)
   const { data: event } = await supabase
     .from("events")
-    .select("name, category, status")
+    .select("name, category, status, suggested_dreams")
     .eq("id", eventId)
-    .single<{ name: string; category: string | null; status: string }>();
+    .single<{
+      name: string;
+      category: string | null;
+      status: string;
+      suggested_dreams: { description: string; category: string }[] | null;
+    }>();
 
   if (!event || event.status !== "active") {
     return NextResponse.json(
@@ -53,6 +58,11 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         { status: 401 },
       );
     }
+  }
+
+  // Return organizer-authored dreams if available (skip AI)
+  if (event.suggested_dreams && event.suggested_dreams.length > 0) {
+    return NextResponse.json({ success: true, data: event.suggested_dreams });
   }
 
   const eventContext = event

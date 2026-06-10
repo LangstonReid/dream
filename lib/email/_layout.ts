@@ -67,6 +67,11 @@ export function renderShell(opts: ShellOptions): string {
               ${opts.body}
             </td>
           </tr>
+          <tr>
+            <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
+              Powered by www.dream.inc
+            </td>
+          </tr>
         </table>
       </td>
     </tr>

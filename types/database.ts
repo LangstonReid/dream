@@ -25,6 +25,11 @@ export interface DbSuggestedGive {
   category: string;
 }
 
+export interface DbSuggestedDream {
+  description: string;
+  category: string;
+}
+
 export interface DbUser {
   id: string;
   name: string | null;
@@ -61,6 +66,7 @@ export interface DbEvent {
   match_delivery_timing: MatchDeliveryTiming;
   match_timing_preference: MatchTimingPreference | null;
   suggested_gives: DbSuggestedGive[] | null;
+  suggested_dreams: DbSuggestedDream[] | null;
   matching_mode: string;
 }
 
@@ -98,6 +104,9 @@ export interface DbAttendeeProfile {
   personal_link: string | null;
   one_liner: string | null;
   phone: string | null;
+  age_range: string | null;
+  race: string | null;
+  region: string | null;
   created_at: string;
 }
 
@@ -167,6 +176,7 @@ export interface DbAttendee {
   tenant_id: string;
   name: string;
   email: string;
+  notification_email: string | null;
   token: string;
   token_expires_at: string | null;
   onboarding_completed: boolean;

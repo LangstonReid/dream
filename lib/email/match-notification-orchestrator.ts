@@ -13,6 +13,7 @@ interface AttendeeRow {
   id: string;
   name: string;
   email: string;
+  notification_email: string | null;
   token: string;
 }
 
@@ -56,7 +57,7 @@ export async function sendMatchNotificationPair(
   const [attendeesRes, profilesRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, token")
+      .select("id, name, email, notification_email, token")
       .in("id", [giverAttendeeId, dreamerAttendeeId])
       .returns<AttendeeRow[]>(),
     admin
@@ -116,7 +117,7 @@ export async function sendMatchNotificationPair(
   const [dreamerResult, giverResult] = await Promise.all([
     sendMatchNotificationEmail({
       version: "dreamer",
-      to: dreamer.email,
+      to: dreamer.notification_email ?? dreamer.email,
       recipientFirstName: dreamerFirst,
       matchedFullName: giverFullName,
       matchedFirstName: giverFirst,
@@ -133,7 +134,7 @@ export async function sendMatchNotificationPair(
     }),
     sendMatchNotificationEmail({
       version: "giver",
-      to: giver.email,
+      to: giver.notification_email ?? giver.email,
       recipientFirstName: giverFirst,
       matchedFullName: dreamerFullName,
       matchedFirstName: dreamerFirst,

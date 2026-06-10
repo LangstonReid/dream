@@ -116,7 +116,7 @@ export function StepEmailCapture({
 
         <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
           By continuing, you agree the organizer can match you with other
-          attendees based on what you share.
+          attendees based on what you share. Your information is private and never shared without your permission.
         </p>
       </div>
     </div>

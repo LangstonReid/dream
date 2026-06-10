@@ -1,0 +1,4 @@
+ALTER TABLE public.attendee_profiles
+  ADD COLUMN IF NOT EXISTS age_range TEXT,
+  ADD COLUMN IF NOT EXISTS race TEXT,
+  ADD COLUMN IF NOT EXISTS region TEXT;

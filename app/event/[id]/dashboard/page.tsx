@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
 import { redirect } from "next/navigation";
+import { AttendeePresenceRow } from "@/components/atoms/attendee-presence-row/attendee-presence-row";
 import { Badge } from "@/components/atoms/badge";
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
@@ -62,7 +63,7 @@ export default async function AttendeeDashboardPage({
   }
 
   // Fetch all data in parallel
-  const [profileRes, eventRes, dreamsRes, givesRes, matchesRes] =
+  const [profileRes, eventRes, dreamsRes, givesRes, matchesRes, peerAttendeesRes, peerCountRes] =
     await Promise.all([
       admin
         .from("attendee_profiles")
@@ -94,6 +95,22 @@ export default async function AttendeeDashboardPage({
         .or(`attendee_a_id.eq.${attendee.id},attendee_b_id.eq.${attendee.id}`)
         .not("status", "in", '("declined","deleted")')
         .order("created_at", { ascending: false }),
+      // Peer attendees for presence row (up to 50 for display)
+      admin
+        .from("event_attendees")
+        .select("id, name")
+        .eq("event_id", eventId)
+        .eq("onboarding_completed", true)
+        .neq("id", attendee.id)
+        .order("onboarding_completed_at", { ascending: true })
+        .limit(50),
+      // Exact peer count (zero data transfer)
+      admin
+        .from("event_attendees")
+        .select("id", { count: "exact", head: true })
+        .eq("event_id", eventId)
+        .eq("onboarding_completed", true)
+        .neq("id", attendee.id),
     ]);
 
   const profile = profileRes.data;
@@ -103,6 +120,28 @@ export default async function AttendeeDashboardPage({
   const matches = (matchesRes.data ?? []) as DbMatch[];
 
   const displayName = profile?.full_name ?? attendee.name;
+
+  // Build presence row data
+  const peerAttendees = (peerAttendeesRes.data ?? []) as { id: string; name: string }[];
+  const totalPeerCount = peerCountRes.count ?? 0;
+  const peerIds = peerAttendees.map((a) => a.id);
+  const { data: peerProfilesRaw } =
+    peerIds.length > 0
+      ? await admin
+          .from("attendee_profiles")
+          .select("attendee_id, full_name, photo_url")
+          .in("attendee_id", peerIds)
+      : { data: [] as { attendee_id: string; full_name: string | null; photo_url: string | null }[] };
+  const peerProfileMap = new Map(
+    (peerProfilesRaw ?? []).map((p: { attendee_id: string; full_name: string | null; photo_url: string | null }) => [p.attendee_id, p]),
+  );
+  const presenceList = peerAttendees.map((a) => {
+    const prof = peerProfileMap.get(a.id);
+    return {
+      name: prof?.full_name ?? a.name,
+      photoUrl: prof?.photo_url ?? null,
+    };
+  });
 
   // Fetch the matched attendee's info + give/dream text for each match
   const matchedProfiles = await Promise.all(
@@ -157,7 +196,7 @@ export default async function AttendeeDashboardPage({
     }),
   );
 
-  const accentColor = event?.accent_color ?? "#ed295d";
+  const accentColor = event?.accent_color ?? "#FF6B35";
 
   // Flatten matches + their joined info into the shape the matches list expects.
   const matchViews: AttendeeMatchView[] = matches.map((m, i) => {
@@ -278,6 +317,12 @@ export default async function AttendeeDashboardPage({
 
       {/* ── Main content ────────────────────────────────────────── */}
       <div className="max-w-3xl mx-auto px-5 py-6 space-y-5">
+        {/* ── Attendee presence row ───────────────────────────── */}
+        <AttendeePresenceRow
+          attendees={presenceList}
+          totalCount={totalPeerCount}
+        />
+
         {/* Event description (if any) */}
         {event?.description && (
           <div className="bg-white border border-border/60 rounded-2xl px-5 py-4">

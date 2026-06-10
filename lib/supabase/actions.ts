@@ -157,9 +157,15 @@ export async function requestPasswordReset(email: string): Promise<AuthResult> {
     },
   });
 
-  if (error || !linkData?.properties?.action_link) {
+  if (error || !linkData?.properties?.hashed_token) {
     return {};
   }
+
+  // Link directly to our reset-password page with the hashed token as a query
+  // param. The page verifies the token client-side via supabase.auth.verifyOtp().
+  // This avoids Gmail/email scanners pre-fetching Supabase's one-time verify
+  // endpoint and consuming the token before the user clicks.
+  const resetUrl = `${APP_URL}/reset-password?token_hash=${linkData.properties.hashed_token}&type=recovery`;
 
   const { data: profile } = await admin
     .from("users_profiles")
@@ -172,7 +178,7 @@ export async function requestPasswordReset(email: string): Promise<AuthResult> {
   await sendPasswordResetEmail({
     to: email,
     firstName,
-    resetUrl: linkData.properties.action_link,
+    resetUrl,
   });
 
   return {};

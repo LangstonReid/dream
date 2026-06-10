@@ -1,14 +1,4 @@
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.resend.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: "resend",
-    pass: process.env.RESEND_API_KEY,
-  },
-});
+import { sendEmail } from "./_transport";
 
 interface SendContactRevealParams {
   to: string;
@@ -42,8 +32,8 @@ export async function sendContactRevealEmail({
       : `<strong>${otherName}</strong> can help with one of your dreams.`;
 
   try {
-    await transporter.sendMail({
-      from: `"The Dream Team" <${process.env.EMAIL_FROM}>`,
+    await sendEmail({
+      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
       to,
       subject: `Your match is unlocked — meet ${otherName}`,
       html: `

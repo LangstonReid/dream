@@ -1,14 +1,4 @@
-import nodemailer from "nodemailer";
-
-const transporter = nodemailer.createTransport({
-  host: "smtp.resend.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: "resend",
-    pass: process.env.RESEND_API_KEY,
-  },
-});
+import { sendEmail } from "./_transport";
 
 interface SendEventSummaryArgs {
   to: string;
@@ -52,8 +42,8 @@ export async function sendEventSummaryEmail({
     </td>`;
 
   try {
-    await transporter.sendMail({
-      from: `"The Dream Team" <${process.env.EMAIL_FROM}>`,
+    await sendEmail({
+      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
       to,
       subject: `Your recap from ${eventName}`,
       html: `

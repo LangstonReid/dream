@@ -1,6 +1,6 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
 import { emailAvatar, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonReminderArgs {
   to: string;
@@ -170,7 +170,7 @@ export async function sendReachOutReminderEmail(
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject,

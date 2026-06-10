@@ -1,6 +1,6 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, emailAvatar, renderShell, signOff } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonArgs {
   to: string;
@@ -84,7 +84,7 @@ export async function sendMatchNotificationEmail(
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject,

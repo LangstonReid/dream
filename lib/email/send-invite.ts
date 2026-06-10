@@ -1,6 +1,6 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendInviteArgs {
   to: string;
@@ -68,7 +68,7 @@ export async function sendInviteEmail(
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject: `Your invitation to ${args.eventName}'s exclusive opportunity network`,

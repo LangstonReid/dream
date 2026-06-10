@@ -1,6 +1,6 @@
 import { DREAM_ORANGE } from "./_brand";
 import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, transporter } from "./_transport";
+import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendPasswordResetArgs {
   to: string;
@@ -40,7 +40,7 @@ export async function sendPasswordResetEmail(
   });
 
   try {
-    await transporter.sendMail({
+    await sendEmail({
       from: EMAIL_FROM,
       to: args.to,
       subject: `Reset your Dream password.`,

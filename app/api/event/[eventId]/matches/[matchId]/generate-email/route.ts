@@ -235,14 +235,17 @@ export async function POST(
     ? "giver"
     : "receiver";
 
-  // Spec I6: never regenerate. If both fields are already populated, return.
-  if (match.generated_email_subject && match.generated_email_body) {
+  // Spec I6: never regenerate. Check role-specific columns first, then legacy.
+  const cachedSubject = viewerIsGiver
+    ? (match.giver_email_subject ?? match.generated_email_subject)
+    : (match.receiver_email_subject ?? match.generated_email_subject);
+  const cachedBody = viewerIsGiver
+    ? (match.giver_email_body ?? match.generated_email_body)
+    : (match.receiver_email_body ?? match.generated_email_body);
+
+  if (cachedSubject && cachedBody) {
     return NextResponse.json({
-      data: {
-        subject: match.generated_email_subject,
-        body: match.generated_email_body,
-        role,
-      },
+      data: { subject: cachedSubject, body: cachedBody, role },
       success: true,
     });
   }
@@ -325,10 +328,11 @@ export async function POST(
   // still return what we generated; next request will simply regenerate.
   await admin
     .from("matches")
-    .update({
-      generated_email_subject: subject,
-      generated_email_body: emailBody,
-    })
+    .update(
+      viewerIsGiver
+        ? { giver_email_subject: subject, giver_email_body: emailBody }
+        : { receiver_email_subject: subject, receiver_email_body: emailBody },
+    )
     .eq("id", matchId);
 
   return NextResponse.json({
@@ -384,7 +388,7 @@ export async function GET(
   const { data: match } = await admin
     .from("matches")
     .select(
-      "attendee_a_id, attendee_b_id, direction, generated_email_subject, generated_email_body",
+      "attendee_a_id, attendee_b_id, direction, generated_email_subject, generated_email_body, giver_email_subject, giver_email_body, receiver_email_subject, receiver_email_body",
     )
     .eq("id", matchId)
     .eq("event_id", eventId)
@@ -396,6 +400,10 @@ export async function GET(
         | "direction"
         | "generated_email_subject"
         | "generated_email_body"
+        | "giver_email_subject"
+        | "giver_email_body"
+        | "receiver_email_subject"
+        | "receiver_email_body"
       >
     >();
 
@@ -414,10 +422,18 @@ export async function GET(
     (match.direction === "a_gives_b" && viewerIsA) ||
     (match.direction === "b_gives_a" && !viewerIsA);
 
+  // Return role-specific email, falling back to legacy columns for old matches
+  const subj = viewerIsGiver
+    ? (match.giver_email_subject ?? match.generated_email_subject)
+    : (match.receiver_email_subject ?? match.generated_email_subject);
+  const bod = viewerIsGiver
+    ? (match.giver_email_body ?? match.generated_email_body)
+    : (match.receiver_email_body ?? match.generated_email_body);
+
   return NextResponse.json({
     data: {
-      subject: match.generated_email_subject,
-      body: match.generated_email_body,
+      subject: subj,
+      body: bod,
       role: viewerIsGiver ? "giver" : "receiver",
     },
     success: true,

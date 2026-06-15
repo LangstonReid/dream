@@ -517,7 +517,7 @@ export function EditEventModal({
             disabled={
               isSubmitting ||
               uploading ||
-              (!isDirty && coverImageUrl === (event.coverImageUrl ?? ""))
+              (!isDirty && coverImageUrl === (event.coverImageUrl ?? "") && logoUrl === (event.logoUrl ?? ""))
             }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}

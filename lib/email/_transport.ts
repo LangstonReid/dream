@@ -19,9 +19,7 @@ export async function sendEmail(opts: {
   subject: string;
   html: string;
 }): Promise<void> {
-  console.log(`[email] Sending "${opts.subject}" to ${opts.to}…`);
-
-  const { data, error } = await resend.emails.send({
+  const { error } = await resend.emails.send({
     from: opts.from,
     to: opts.to,
     subject: opts.subject,
@@ -29,11 +27,6 @@ export async function sendEmail(opts: {
   });
 
   if (error) {
-    console.error(`[email] FAILED "${opts.subject}" to ${opts.to}:`, error);
     throw new Error(error.message);
   }
-
-  console.log(
-    `[email] OK "${opts.subject}" to ${opts.to} — id=${data?.id}`,
-  );
 }

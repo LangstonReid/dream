@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { activityLogService, eventsService } from "@/lib/services";
 import {
@@ -64,6 +65,16 @@ export async function DELETE(
     .eq("id", attendeeId)
     .eq("event_id", eventId)
     .single<{ id: string; name: string; email: string }>();
+
+  // Remove email_log entries for this attendee before deletion to avoid
+  // check constraint violation (email_log_recipient_present requires at least
+  // one of user_id or attendee_id to be NOT NULL, and ON DELETE SET NULL
+  // would set attendee_id to NULL on rows where user_id is already NULL).
+  const admin = createAdminClient();
+  await admin
+    .from("email_log")
+    .delete()
+    .eq("attendee_id", attendeeId);
 
   const { error } = await supabase
     .from("event_attendees")

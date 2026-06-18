@@ -130,6 +130,10 @@ export interface DbMatch {
   why_sentence: string | null;
   generated_email_subject: string | null;
   generated_email_body: string | null;
+  giver_email_subject: string | null;
+  giver_email_body: string | null;
+  receiver_email_subject: string | null;
+  receiver_email_body: string | null;
   outcome_note: string | null;
   followup_sent_at: string | null;
 }

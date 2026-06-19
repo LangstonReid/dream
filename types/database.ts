@@ -30,6 +30,15 @@ export interface DbSuggestedDream {
   category: string;
 }
 
+export interface DbQualityCalibration {
+  dreamLow?: string;
+  dreamHigh?: string;
+  dreamDescriptor?: string;
+  giveLow?: string;
+  giveHigh?: string;
+  giveDescriptor?: string;
+}
+
 export interface DbUser {
   id: string;
   name: string | null;
@@ -67,6 +76,7 @@ export interface DbEvent {
   match_timing_preference: MatchTimingPreference | null;
   suggested_gives: DbSuggestedGive[] | null;
   suggested_dreams: DbSuggestedDream[] | null;
+  quality_calibration: DbQualityCalibration | null;
   matching_mode: string;
 }
 

@@ -45,6 +45,18 @@ export const DREAM_GIVE_CATEGORIES = [
   { value: "other", label: "Other" },
 ];
 
+export const DREAM_CALIBRATION_DESCRIPTORS = [
+  "Be specific about who you want to meet, what you need, and what the ideal outcome looks like.",
+  "Include names, companies, or concrete details so we can match you with the right person.",
+  "The more precise your ask, the better your matches. Vague = weak matches.",
+];
+
+export const GIVE_CALIBRATION_DESCRIPTORS = [
+  "Name the specific resource, introduction, or skill you can offer, not just a category.",
+  "Include context: who you know, what you have done, or what makes your offer unique.",
+  "Concrete offers get matched faster. Say exactly what you can do and for whom.",
+];
+
 export const OCCUPATION_OPTIONS = [
   { value: "founder_cofounder", label: "Founder / Co-founder" },
   {

@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-profile/route";
+import type { DbQualityCalibration } from "@/types/database";
 import {
   ReturningUserReview,
   type ReviewSubmitPayload,
@@ -45,6 +46,7 @@ interface OnboardingFlowProps {
   token?: string;
   attendeeName?: string;
   attendeeEmail?: string;
+  qualityCalibration?: DbQualityCalibration | null;
 }
 
 const SUGGESTIONS_ERROR =
@@ -76,6 +78,7 @@ export function OnboardingFlow({
   token,
   attendeeName = "",
   attendeeEmail = "",
+  qualityCalibration,
 }: OnboardingFlowProps) {
   const [step, setStep] = useState<FlowStep>("entry");
   const [firstName, setFirstName] = useState(
@@ -561,6 +564,7 @@ export function OnboardingFlow({
         aiSuggestions={suggestedDreams}
         isLoadingSuggestions={isLoadingDreamSuggestions}
         suggestionsError={dreamSuggestionsError}
+        calibration={qualityCalibration}
       />
     );
   }
@@ -586,6 +590,7 @@ export function OnboardingFlow({
         aiSuggestions={suggestedGives}
         isLoadingSuggestions={isLoadingGiveSuggestions}
         suggestionsError={giveSuggestionsError}
+        calibration={qualityCalibration}
       />
     );
   }

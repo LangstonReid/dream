@@ -13,6 +13,7 @@ import type {
   DbGive,
   DbMatch,
   DbMatchSuggestion,
+  DbQualityCalibration,
   DbSuggestedDream,
   DbSuggestedGive,
   DbUser,
@@ -80,6 +81,7 @@ export interface Event {
   matchTimingPreference: MatchTimingPreference | null;
   suggestedGives: DbSuggestedGive[] | null;
   suggestedDreams: DbSuggestedDream[] | null;
+  qualityCalibration: DbQualityCalibration | null;
   matchingMode: MatchingMode;
 }
 
@@ -424,6 +426,7 @@ export const toEvent = (db: DbEvent): Event => ({
   matchTimingPreference: db.match_timing_preference ?? null,
   suggestedGives: db.suggested_gives ?? null,
   suggestedDreams: db.suggested_dreams ?? null,
+  qualityCalibration: db.quality_calibration ?? null,
   matchingMode: (db.matching_mode as MatchingMode) ?? "pre_event",
 });
 

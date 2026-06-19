@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
+import type { DbQualityCalibration } from "@/types/database";
 import type { AISuggestion } from "./index";
+import { SpectrumPrimer } from "./spectrum-primer";
 import { StepIndicator } from "./step-indicator";
 
 export interface DreamEntry {
@@ -30,6 +32,7 @@ interface StepDreamsProps {
   aiSuggestions: AISuggestion[];
   isLoadingSuggestions: boolean;
   suggestionsError: string | null;
+  calibration?: DbQualityCalibration | null;
 }
 
 export function StepDreams({
@@ -48,6 +51,7 @@ export function StepDreams({
   aiSuggestions,
   isLoadingSuggestions,
   suggestionsError,
+  calibration,
 }: StepDreamsProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [descInput, setDescInput] = useState("");
@@ -157,11 +161,11 @@ export function StepDreams({
   };
 
   return (
-    <div className="min-h-screen bg-background py-10 px-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start">
+    <div className="min-h-screen bg-background py-10 px-6 lg:max-h-screen lg:overflow-hidden">
+      <div className="max-w-5xl mx-auto lg:h-[calc(100vh-5rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start lg:h-full lg:overflow-hidden">
           {/* ── Center column ─────────────────────────────────────── */}
-          <div>
+          <div className="lg:overflow-y-auto lg:max-h-full">
             <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
 
             <div className="flex items-center gap-2 mb-1">
@@ -170,10 +174,13 @@ export function StepDreams({
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
-            <p className="text-base text-foreground mb-6">
+            <p className="text-base text-foreground mb-2">
               {dreams.length === 0
                 ? "What's your biggest Dream right now? Think: one thing that would move you forward most."
                 : "What's another opportunity, skill, physical thing or experience that would move your personal/career goals forward right now?"}
+            </p>
+            <p className="text-sm text-muted-foreground/70 mb-6">
+              Share this as if you're telling someone exactly what they could do to help you.
             </p>
 
             {/* Added dreams list */}
@@ -374,10 +381,18 @@ export function StepDreams({
             )}
           </div>
 
-          {/* ── Right panel — Suggested Dreams ──────────────────────── */}
-          <div className="flex flex-col gap-4">
+          {/* ── Right panel — Calibration + Suggested Dreams ──────────── */}
+          <div className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full" style={{ scrollbarWidth: "none" }}>
+            {calibration?.dreamLow && calibration?.dreamHigh && (
+              <SpectrumPrimer
+                type="dream"
+                lowExample={calibration.dreamLow}
+                highExample={calibration.dreamHigh}
+                descriptor={calibration.dreamDescriptor}
+              />
+            )}
             {aiSuggestions.length > 0 && (
-            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-1">
                 <Sparkles size={13} className="text-primary/70" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">

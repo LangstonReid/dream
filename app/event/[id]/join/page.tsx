@@ -16,13 +16,14 @@ export default async function PublicJoinPage({
   const supabase = createAdminClient();
   const { data: event } = await supabase
     .from("events")
-    .select("name, status, logo_url, accent_color")
+    .select("name, status, logo_url, accent_color, quality_calibration")
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
+      quality_calibration: import("@/types/database").DbQualityCalibration | null;
     }>();
 
   if (!event) {
@@ -47,6 +48,7 @@ export default async function PublicJoinPage({
         eventId={eventId}
         eventName={event.name}
         logoUrl={event.logo_url}
+        qualityCalibration={event.quality_calibration}
       />
     </WhitelabelScope>
   );

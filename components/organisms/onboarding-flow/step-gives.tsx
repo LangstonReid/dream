@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
+import type { DbQualityCalibration } from "@/types/database";
 import type { AISuggestion } from "./index";
 import { fetchPolished, PolishReviewModal } from "./polish-review-modal";
+import { SpectrumPrimer } from "./spectrum-primer";
 import { StepIndicator } from "./step-indicator";
 
 export interface GiveEntry {
@@ -33,6 +35,7 @@ interface StepGivesProps {
   aiSuggestions: AISuggestion[];
   isLoadingSuggestions: boolean;
   suggestionsError: string | null;
+  calibration?: DbQualityCalibration | null;
 }
 
 export function StepGives({
@@ -53,6 +56,7 @@ export function StepGives({
   aiSuggestions,
   isLoadingSuggestions,
   suggestionsError,
+  calibration,
 }: StepGivesProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [descInput, setDescInput] = useState("");
@@ -211,13 +215,13 @@ export function StepGives({
   };
 
   return (
-    <div className="min-h-screen bg-background py-10 px-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start">
+    <div className="min-h-screen bg-background py-10 px-6 lg:max-h-screen lg:overflow-hidden">
+      <div className="max-w-6xl mx-auto lg:h-[calc(100vh-5rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start lg:h-full lg:overflow-hidden">
           {/* ── Left panel — What others are looking for ──────────── */}
 
           {/* ── Center column ─────────────────────────────────────── */}
-          <div>
+          <div className="lg:overflow-y-auto lg:max-h-full">
             <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
 
             <div className="flex items-center gap-2 mb-1">
@@ -226,8 +230,11 @@ export function StepGives({
                 What can you offer others here?
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground mb-6">
+            <p className="text-sm text-muted-foreground mb-2">
               Add up to 3 things you can offer, share, or provide to others.
+            </p>
+            <p className="text-sm text-muted-foreground/70 mb-6">
+              Share this as if you're telling someone exactly what you could do for them.
             </p>
 
             {/* Added gives list */}
@@ -426,10 +433,18 @@ export function StepGives({
             )}
           </div>
 
-          {/* ── Right panel — AI suggestions ──────────────────────── */}
-          <div className="flex flex-col gap-4">
+          {/* ── Right panel — Calibration + AI suggestions ──────────── */}
+          <div className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full" style={{ scrollbarWidth: "none" }}>
+            {calibration?.giveLow && calibration?.giveHigh && (
+              <SpectrumPrimer
+                type="give"
+                lowExample={calibration.giveLow}
+                highExample={calibration.giveHigh}
+                descriptor={calibration.giveDescriptor}
+              />
+            )}
             {aiSuggestions.length > 0 && (
-            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-1">
                 <Heart size={13} className="text-primary/70" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -468,7 +483,7 @@ export function StepGives({
             </div>
             )}
             {inspirationDreams.length > 0 && (
-            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
               <div className="flex  flex-col gap-2 mb-1">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                   Recent Dreams

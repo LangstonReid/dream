@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-profile/route";
+import type { DbQualityCalibration } from "@/types/database";
 import {
   ReturningUserReview,
   type ReviewSubmitPayload,
@@ -16,7 +17,7 @@ import {
 } from "./step-demographics";
 import { type DreamEntry, StepDreams } from "./step-dreams";
 import { StepEmailCapture } from "./step-email-capture";
-import { StepEntry } from "./step-entry";
+import { StepEntry, type EntryData } from "./step-entry";
 import { type GiveEntry, StepGives } from "./step-gives";
 import { StepReview } from "./step-review";
 
@@ -45,6 +46,7 @@ interface OnboardingFlowProps {
   token?: string;
   attendeeName?: string;
   attendeeEmail?: string;
+  qualityCalibration?: DbQualityCalibration | null;
 }
 
 const SUGGESTIONS_ERROR =
@@ -76,11 +78,16 @@ export function OnboardingFlow({
   token,
   attendeeName = "",
   attendeeEmail = "",
+  qualityCalibration,
 }: OnboardingFlowProps) {
   const [step, setStep] = useState<FlowStep>("entry");
   const [firstName, setFirstName] = useState(
     attendeeName ? attendeeName.split(" ")[0] : "",
   );
+  const [lastName, setLastName] = useState(
+    attendeeName ? attendeeName.split(" ").slice(1).join(" ") : "",
+  );
+  const [phone, setPhone] = useState("");
   const [capturedEmail, setCapturedEmail] = useState(attendeeEmail);
   const [currentToken, setCurrentToken] = useState<string | null>(
     token ?? null,
@@ -181,8 +188,10 @@ export function OnboardingFlow({
   };
 
   // ── Entry → Dreams ──────────────────────────────────────────────────────────
-  const handleEntryNext = (name: string) => {
-    setFirstName(name);
+  const handleEntryNext = (data: EntryData) => {
+    setFirstName(data.firstName);
+    setLastName(data.lastName);
+    setPhone(data.phone);
     setStep("dreams");
 
     // For Path A: kick off prior-profile check in background
@@ -368,14 +377,14 @@ export function OnboardingFlow({
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const fullName = `${accountData.firstName} ${accountData.lastName}`.trim();
+    const fullName = `${firstName} ${lastName}`.trim();
     const formData = new FormData();
     formData.append("token", currentToken ?? "");
     formData.append(
       "profile",
       JSON.stringify({
         fullName,
-        phone: accountData.phone,
+        phone,
       }),
     );
     formData.append("dreams", JSON.stringify(dreams));
@@ -561,6 +570,7 @@ export function OnboardingFlow({
         aiSuggestions={suggestedDreams}
         isLoadingSuggestions={isLoadingDreamSuggestions}
         suggestionsError={dreamSuggestionsError}
+        calibration={qualityCalibration}
       />
     );
   }
@@ -586,6 +596,7 @@ export function OnboardingFlow({
         aiSuggestions={suggestedGives}
         isLoadingSuggestions={isLoadingGiveSuggestions}
         suggestionsError={giveSuggestionsError}
+        calibration={qualityCalibration}
       />
     );
   }
@@ -648,7 +659,6 @@ export function OnboardingFlow({
   // ── Account creation ────────────────────────────────────────────────────────
   return (
     <StepAccountCreation
-      firstName={firstName}
       email={capturedEmail}
       currentStep={stepNumber("account", pathType)}
       totalSteps={totalSteps}

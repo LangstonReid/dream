@@ -481,92 +481,101 @@ export function AttendeeMatchCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <a
-              href={`mailto:${otherEmail}`}
-              className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
-            >
-              <Mail size={11} className="shrink-0" />
-              {otherEmail}
-            </a>
-            {otherPhone && (
-              <a
-                href={`tel:${otherPhone.replace(/\s+/g, "")}`}
-                className="flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
-              >
-                <Phone size={11} className="shrink-0" />
-                {otherPhone}
-              </a>
-            )}
-          </div>
-
           {/* Optional human-tone reason sentence */}
           <WhySentence sentence={whySentence} loading={whyLoading} />
         </div>
 
-        {/* Generate Email — orange CTA gating the collapsible Suggested Intro panel */}
+        {/* Role-specific contact message */}
+        <p className="text-sm text-foreground/80 leading-relaxed px-1">
+          {isGiver
+            ? `Call or text ${otherName.split(" ")[0]} to get to know them and figure out the best way to offer what you have.`
+            : `Call or text ${otherName.split(" ")[0]} to connect and collect your match... if they don't pick up, send a text.`}
+        </p>
+
+        {/* Primary CTA — Call button */}
+        {otherPhone ? (
+          <div className="space-y-1.5">
+            <a
+              href={`tel:${otherPhone.replace(/\s+/g, "")}`}
+              className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-xl bg-primary text-white text-base font-bold hover:bg-primary/90 transition-colors"
+            >
+              <Phone size={18} />
+              Call {otherName.split(" ")[0]}
+            </a>
+            <p className="text-[11px] text-muted-foreground/60 text-center">
+              This person prefers to be reached by call or text.
+            </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={copyEmail}
+            className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-xl bg-primary text-white text-base font-bold hover:bg-primary/90 transition-colors"
+          >
+            <Mail size={18} />
+            {emailCopied ? "Email copied" : `Email ${otherName.split(" ")[0]}`}
+          </button>
+        )}
+
+        {/* Generate Email — Suggested Intro panel */}
         <GeneratedEmailPanel
           eventId={eventId}
           matchId={matchId}
           token={token}
         />
 
-        {/* Action buttons (spec K1) — grouped row at bottom of card */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {/* Secondary action buttons */}
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={copyEmail}
             className={[
-              "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors",
+              "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors",
               emailCopied
                 ? "border-green-500/30 bg-green-500/10 text-green-700"
                 : "border-border bg-white text-foreground hover:bg-black/5",
             ].join(" ")}
           >
-            {emailCopied ? <Check size={14} /> : <Mail size={14} />}
-            {emailCopied ? "Email copied" : "Copy Email"}
+            {emailCopied ? <Check size={12} /> : <Mail size={12} />}
+            {emailCopied ? "Copied" : "Copy Email"}
           </button>
 
-          {otherPhone && (
+          {otherPhone ? (
             <button
               type="button"
               onClick={copyPhone}
               className={[
-                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-colors",
+                "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors",
                 phoneCopied
                   ? "border-green-500/30 bg-green-500/10 text-green-700"
                   : "border-border bg-white text-foreground hover:bg-black/5",
               ].join(" ")}
             >
-              {phoneCopied ? <Check size={14} /> : <Phone size={14} />}
-              {phoneCopied ? "Phone copied" : "Copy Phone"}
+              {phoneCopied ? <Check size={12} /> : <Phone size={12} />}
+              {phoneCopied ? "Copied" : "Copy Phone"}
             </button>
-          )}
-
-          {connected ? (
-            <div
-              className={[
-                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold",
-                otherPhone ? "sm:col-span-2" : "",
-              ].join(" ")}
-            >
-              <Check size={14} />
-              Connected
-            </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleMarkConnected}
-              disabled={connecting}
-              className={[
-                "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed",
-                otherPhone ? "sm:col-span-2" : "",
-              ].join(" ")}
-            >
-              <UserCheck size={14} />I connected with them
-            </button>
+            <div />
           )}
         </div>
+
+        {/* I connected with them */}
+        {connected ? (
+          <div className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold">
+            <Check size={14} />
+            Connected
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleMarkConnected}
+            disabled={connecting}
+            className="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <UserCheck size={14} />
+            I connected with them
+          </button>
+        )}
 
         {/* Safety message — always shown on unlocked */}
         <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">

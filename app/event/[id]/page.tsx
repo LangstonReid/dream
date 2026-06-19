@@ -69,13 +69,14 @@ export default async function EventJoinPage({
   const admin = createAdminClient();
   const { data: event } = await admin
     .from("events")
-    .select("name, status, logo_url, accent_color")
+    .select("name, status, logo_url, accent_color, quality_calibration")
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
+      quality_calibration: import("@/types/database").DbQualityCalibration | null;
     }>();
 
   if (event?.status !== "active") {
@@ -100,6 +101,7 @@ export default async function EventJoinPage({
         attendeeEmail={attendee.email}
         eventName={event?.name ?? "this event"}
         logoUrl={event.logo_url}
+        qualityCalibration={event.quality_calibration}
       />
     </WhitelabelScope>
   );

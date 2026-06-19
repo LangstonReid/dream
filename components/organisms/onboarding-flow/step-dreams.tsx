@@ -174,10 +174,13 @@ export function StepDreams({
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
             </div>
-            <p className="text-base text-foreground mb-6">
+            <p className="text-base text-foreground mb-2">
               {dreams.length === 0
                 ? "What's your biggest Dream right now? Think: one thing that would move you forward most."
                 : "What's another opportunity, skill, physical thing or experience that would move your personal/career goals forward right now?"}
+            </p>
+            <p className="text-sm text-muted-foreground/70 mb-6">
+              Share this as if you're telling someone exactly what they could do to help you.
             </p>
 
             {/* Added dreams list */}

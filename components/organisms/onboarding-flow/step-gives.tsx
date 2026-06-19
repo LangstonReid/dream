@@ -230,8 +230,11 @@ export function StepGives({
                 What can you offer others here?
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground mb-6">
+            <p className="text-sm text-muted-foreground mb-2">
               Add up to 3 things you can offer, share, or provide to others.
+            </p>
+            <p className="text-sm text-muted-foreground/70 mb-6">
+              Share this as if you're telling someone exactly what you could do for them.
             </p>
 
             {/* Added gives list */}

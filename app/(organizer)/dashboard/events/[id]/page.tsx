@@ -8,11 +8,11 @@ import {
   Calendar,
   CircleX,
   Heart,
-  Sparkles,
   ImageIcon,
   MapPin,
   Palette,
   Share2,
+  Sparkles,
   Target,
   User,
   Users,
@@ -35,21 +35,25 @@ import { Modal } from "@/components/atoms/modal";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { EventActivityFeed } from "@/components/organisms/event-activity-feed/event-activity-feed";
 import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
+import {
+  DREAM_CALIBRATION_DESCRIPTORS,
+  DREAM_GIVE_CATEGORIES,
+  GIVE_CALIBRATION_DESCRIPTORS,
+} from "@/lib/constants";
 import { useAttendees } from "@/lib/hooks/use-attendees";
+import { useAuth } from "@/lib/hooks/use-auth";
 import {
   useArchiveEvent,
   useDeleteEvent,
   useEvent,
   useEventsByOrganizer,
 } from "@/lib/hooks/use-events";
-import { useAuth } from "@/lib/hooks/use-auth";
-import {
-  DREAM_CALIBRATION_DESCRIPTORS,
-  DREAM_GIVE_CATEGORIES,
-  GIVE_CALIBRATION_DESCRIPTORS,
-} from "@/lib/constants";
 import { queryKeys } from "@/lib/query-keys";
-import type { DbQualityCalibration, DbSuggestedDream, DbSuggestedGive } from "@/types/database";
+import type {
+  DbQualityCalibration,
+  DbSuggestedDream,
+  DbSuggestedGive,
+} from "@/types/database";
 
 async function copyShareLink(eventId: string): Promise<void> {
   const url = `${window.location.origin}/event/${eventId}/join`;
@@ -60,6 +64,19 @@ async function copyShareLink(eventId: string): Promise<void> {
     toast.error("Could not copy link. Please try again.");
   }
 }
+
+const emptyGive = (): DbSuggestedGive => ({ description: "", category: "" });
+const emptyDream = (): DbSuggestedDream => ({ description: "", category: "" });
+const suggestedGiveKeys = [
+  "suggested-give-1",
+  "suggested-give-2",
+  "suggested-give-3",
+];
+const suggestedDreamKeys = [
+  "suggested-dream-1",
+  "suggested-dream-2",
+  "suggested-dream-3",
+];
 
 export default function EventDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
@@ -81,7 +98,6 @@ export default function EventDetailPage(): React.ReactElement {
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   // Suggested Gives
-  const emptyGive = (): DbSuggestedGive => ({ description: "", category: "" });
   const [suggestedGives, setSuggestedGives] = useState<DbSuggestedGive[]>([
     emptyGive(),
     emptyGive(),
@@ -91,7 +107,6 @@ export default function EventDetailPage(): React.ReactElement {
   const [givesInitialized, setGivesInitialized] = useState(false);
 
   // Suggested Dreams
-  const emptyDream = (): DbSuggestedDream => ({ description: "", category: "" });
   const [suggestedDreams, setSuggestedDreams] = useState<DbSuggestedDream[]>([
     emptyDream(),
     emptyDream(),
@@ -104,8 +119,12 @@ export default function EventDetailPage(): React.ReactElement {
   const [calibration, setCalibration] = useState<DbQualityCalibration>({});
   const [isSavingCalibration, setIsSavingCalibration] = useState(false);
   const [calibrationInitialized, setCalibrationInitialized] = useState(false);
-  const [dreamDescriptorMode, setDreamDescriptorMode] = useState<"preset" | "custom">("preset");
-  const [giveDescriptorMode, setGiveDescriptorMode] = useState<"preset" | "custom">("preset");
+  const [dreamDescriptorMode, setDreamDescriptorMode] = useState<
+    "preset" | "custom"
+  >("preset");
+  const [giveDescriptorMode, setGiveDescriptorMode] = useState<
+    "preset" | "custom"
+  >("preset");
 
   function handleDelete() {
     deleteEvent(id, {
@@ -165,10 +184,16 @@ export default function EventDetailPage(): React.ReactElement {
       const cal = event.qualityCalibration ?? {};
       setCalibration(cal);
       // Determine descriptor mode
-      if (cal.dreamDescriptor && !DREAM_CALIBRATION_DESCRIPTORS.includes(cal.dreamDescriptor)) {
+      if (
+        cal.dreamDescriptor &&
+        !DREAM_CALIBRATION_DESCRIPTORS.includes(cal.dreamDescriptor)
+      ) {
         setDreamDescriptorMode("custom");
       }
-      if (cal.giveDescriptor && !GIVE_CALIBRATION_DESCRIPTORS.includes(cal.giveDescriptor)) {
+      if (
+        cal.giveDescriptor &&
+        !GIVE_CALIBRATION_DESCRIPTORS.includes(cal.giveDescriptor)
+      ) {
         setGiveDescriptorMode("custom");
       }
       setCalibrationInitialized(true);
@@ -285,7 +310,7 @@ export default function EventDetailPage(): React.ReactElement {
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="mx-auto w-full max-w-5xl min-w-0">
       <UrlGatedCelebration
         param="first"
         title={`${event.name} is live`}
@@ -305,8 +330,8 @@ export default function EventDetailPage(): React.ReactElement {
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10 pb-8 border-b border-border">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-2 break-words">
             {event.name}
           </h1>
           {event.hostName && (
@@ -327,23 +352,27 @@ export default function EventDetailPage(): React.ReactElement {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Button
             variant="primary"
             onClick={() => copyShareLink(id)}
-            className="flex items-center gap-1.5"
+            className="flex w-full items-center justify-center gap-1.5 sm:w-auto"
           >
             <Share2 size={14} />
             Share Invite Link
           </Button>
-          <Button variant="outline" onClick={() => setEditOpen(true)}>
+          <Button
+            variant="outline"
+            onClick={() => setEditOpen(true)}
+            className="w-full sm:w-auto"
+          >
             Edit Event
           </Button>
           {event.status === "active" && (
             <Button
               variant="outline"
               onClick={() => setArchiveOpen(true)}
-              className="flex items-center gap-1.5"
+              className="flex w-full items-center justify-center gap-1.5 sm:w-auto"
             >
               <Archive size={14} />
               Archive Event
@@ -355,14 +384,15 @@ export default function EventDetailPage(): React.ReactElement {
                 variant="outline"
                 onClick={() => setConfirmDelete(false)}
                 disabled={isDeleting}
+                className="w-full sm:w-auto"
               >
                 Cancel
               </Button>
               <Button
                 variant="outline"
-                className="text-red-600 border-red-200 hover:bg-red-50"
                 onClick={handleDelete}
                 disabled={isDeleting}
+                className="w-full text-red-600 border-red-200 hover:bg-red-50 sm:w-auto"
               >
                 {isDeleting ? "Deleting…" : "Confirm Delete"}
               </Button>
@@ -370,15 +400,20 @@ export default function EventDetailPage(): React.ReactElement {
           ) : (
             <Button
               variant="outline"
-              className="text-red-500 hover:bg-red-50 hover:border-red-200"
+              className="w-full text-red-500 hover:bg-red-50 hover:border-red-200 sm:w-auto"
               onClick={() => setConfirmDelete(true)}
             >
               Delete Event
             </Button>
           )}
           {!event.paymentCompleted && (
-            <Link href={`/dashboard/events/${event.id}/payment`}>
-              <Button variant="outline">Activate Event</Button>
+            <Link
+              href={`/dashboard/events/${event.id}/payment`}
+              className="w-full sm:w-auto"
+            >
+              <Button variant="outline" className="w-full sm:w-auto">
+                Activate Event
+              </Button>
             </Link>
           )}
         </div>
@@ -447,11 +482,11 @@ export default function EventDetailPage(): React.ReactElement {
       </div>
 
       {/* ── Content Grid ───────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
         {/* Left Column */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* About */}
-          <section className="bg-white border border-border rounded-xl p-6">
+          <section className="bg-white border border-border rounded-xl p-4 sm:p-6">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3">
               About this Event
             </h2>
@@ -461,7 +496,7 @@ export default function EventDetailPage(): React.ReactElement {
           </section>
 
           {/* Suggested Gives */}
-          <section className="bg-white border border-border rounded-xl p-6">
+          <section className="bg-white border border-border rounded-xl p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-1">
               <Heart size={15} className="text-primary" />
               <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
@@ -474,7 +509,10 @@ export default function EventDetailPage(): React.ReactElement {
             </p>
             <div className="space-y-3">
               {suggestedGives.map((give, i) => (
-                <div key={i} className="flex gap-2">
+                <div
+                  key={suggestedGiveKeys[i]}
+                  className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
+                >
                   <input
                     type="text"
                     placeholder={`Suggested Give #${i + 1}`}
@@ -487,7 +525,7 @@ export default function EventDetailPage(): React.ReactElement {
                       };
                       setSuggestedGives(updated);
                     }}
-                    className="flex-1 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                    className="w-full min-w-0 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                   <select
                     value={give.category}
@@ -496,7 +534,7 @@ export default function EventDetailPage(): React.ReactElement {
                       updated[i] = { ...updated[i], category: e.target.value };
                       setSuggestedGives(updated);
                     }}
-                    className="w-40 px-2 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                    className="w-full min-w-0 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
                   >
                     <option value="">Category</option>
                     {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -513,14 +551,14 @@ export default function EventDetailPage(): React.ReactElement {
               size="sm"
               onClick={handleSaveGives}
               disabled={isSavingGives}
-              className="mt-4"
+              className="mt-4 w-full sm:w-auto"
             >
               {isSavingGives ? "Saving…" : "Save Suggested Gives"}
             </Button>
           </section>
 
           {/* Suggested Dreams */}
-          <section className="bg-white border border-border rounded-xl p-6">
+          <section className="bg-white border border-border rounded-xl p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles size={15} className="text-primary" />
               <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
@@ -533,7 +571,10 @@ export default function EventDetailPage(): React.ReactElement {
             </p>
             <div className="space-y-3">
               {suggestedDreams.map((dream, i) => (
-                <div key={i} className="flex gap-2">
+                <div
+                  key={suggestedDreamKeys[i]}
+                  className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]"
+                >
                   <input
                     type="text"
                     placeholder={`Suggested Dream #${i + 1}`}
@@ -546,7 +587,7 @@ export default function EventDetailPage(): React.ReactElement {
                       };
                       setSuggestedDreams(updated);
                     }}
-                    className="flex-1 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                    className="w-full min-w-0 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                   <select
                     value={dream.category}
@@ -555,7 +596,7 @@ export default function EventDetailPage(): React.ReactElement {
                       updated[i] = { ...updated[i], category: e.target.value };
                       setSuggestedDreams(updated);
                     }}
-                    className="w-40 px-2 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                    className="w-full min-w-0 px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
                   >
                     <option value="">Category</option>
                     {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -572,62 +613,95 @@ export default function EventDetailPage(): React.ReactElement {
               size="sm"
               onClick={handleSaveDreams}
               disabled={isSavingDreams}
-              className="mt-4"
+              className="mt-4 w-full sm:w-auto"
             >
               {isSavingDreams ? "Saving…" : "Save Suggested Dreams"}
             </Button>
           </section>
 
           {/* Quality Calibration */}
-          <section className="bg-white border border-border rounded-xl p-6">
+          <section className="bg-white border border-border rounded-xl p-4 sm:p-6">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-1">
               Quality Calibration{" "}
-              <span className="font-normal normal-case tracking-normal text-muted-foreground/60">(optional)</span>
+              <span className="font-normal normal-case tracking-normal text-muted-foreground/60">
+                (optional)
+              </span>
             </h2>
             <p className="text-xs text-muted-foreground mb-6">
-              Set the bar for your community. Show attendees what a vague vs ideal Dream and Give looks like.
+              Set the bar for your community. Show attendees what a vague vs
+              ideal Dream and Give looks like.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Dream Range */}
               <div className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Dream Range</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Dream Range
+                </p>
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground flex items-center gap-1"><CircleX size={11} className="text-red-400" /> Too vague</label>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <CircleX size={11} className="text-red-400" /> Too vague
+                  </p>
                   <input
                     type="text"
                     placeholder="e.g. I want to grow my business"
                     value={calibration.dreamLow ?? ""}
-                    onChange={(e) => setCalibration({ ...calibration, dreamLow: e.target.value })}
+                    onChange={(e) =>
+                      setCalibration({
+                        ...calibration,
+                        dreamLow: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground flex items-center gap-1"><Target size={11} className="text-primary" /> This is the goal</label>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Target size={11} className="text-primary" /> This is the
+                    goal
+                  </p>
                   <input
                     type="text"
                     placeholder="e.g. Warm intros to Series B founders"
                     value={calibration.dreamHigh ?? ""}
-                    onChange={(e) => setCalibration({ ...calibration, dreamHigh: e.target.value })}
+                    onChange={(e) =>
+                      setCalibration({
+                        ...calibration,
+                        dreamHigh: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">What makes a good Dream?</label>
+                  <p className="text-xs text-muted-foreground">
+                    What makes a good Dream?
+                  </p>
                   <div className="space-y-1.5">
-                    {DREAM_CALIBRATION_DESCRIPTORS.map((desc, i) => (
-                      <label key={i} className="flex items-start gap-2 cursor-pointer">
+                    {DREAM_CALIBRATION_DESCRIPTORS.map((desc) => (
+                      <label
+                        key={desc}
+                        className="flex items-start gap-2 cursor-pointer"
+                      >
                         <input
                           type="radio"
                           name="dreamDescriptor"
-                          checked={dreamDescriptorMode === "preset" && calibration.dreamDescriptor === desc}
+                          checked={
+                            dreamDescriptorMode === "preset" &&
+                            calibration.dreamDescriptor === desc
+                          }
                           onChange={() => {
                             setDreamDescriptorMode("preset");
-                            setCalibration({ ...calibration, dreamDescriptor: desc });
+                            setCalibration({
+                              ...calibration,
+                              dreamDescriptor: desc,
+                            });
                           }}
                           className="mt-0.5 accent-primary"
                         />
-                        <span className="text-xs text-foreground leading-snug">{desc}</span>
+                        <span className="text-xs text-foreground leading-snug">
+                          {desc}
+                        </span>
                       </label>
                     ))}
                     <label className="flex items-start gap-2 cursor-pointer">
@@ -643,8 +717,19 @@ export default function EventDetailPage(): React.ReactElement {
                     {dreamDescriptorMode === "custom" && (
                       <textarea
                         placeholder="Describe what makes a good Dream for your event..."
-                        value={!DREAM_CALIBRATION_DESCRIPTORS.includes(calibration.dreamDescriptor ?? "") ? (calibration.dreamDescriptor ?? "") : ""}
-                        onChange={(e) => setCalibration({ ...calibration, dreamDescriptor: e.target.value })}
+                        value={
+                          !DREAM_CALIBRATION_DESCRIPTORS.includes(
+                            calibration.dreamDescriptor ?? "",
+                          )
+                            ? (calibration.dreamDescriptor ?? "")
+                            : ""
+                        }
+                        onChange={(e) =>
+                          setCalibration({
+                            ...calibration,
+                            dreamDescriptor: e.target.value,
+                          })
+                        }
                         rows={2}
                         className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                       />
@@ -655,43 +740,73 @@ export default function EventDetailPage(): React.ReactElement {
 
               {/* Give Range */}
               <div className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Give Range</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Give Range
+                </p>
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground flex items-center gap-1"><CircleX size={11} className="text-red-400" /> Too vague</label>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <CircleX size={11} className="text-red-400" /> Too vague
+                  </p>
                   <input
                     type="text"
                     placeholder="e.g. I can offer advice"
                     value={calibration.giveLow ?? ""}
-                    onChange={(e) => setCalibration({ ...calibration, giveLow: e.target.value })}
+                    onChange={(e) =>
+                      setCalibration({
+                        ...calibration,
+                        giveLow: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground flex items-center gap-1"><Target size={11} className="text-primary" /> This is the goal</label>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Target size={11} className="text-primary" /> This is the
+                    goal
+                  </p>
                   <input
                     type="text"
                     placeholder="e.g. Direct intros to my portfolio CEOs"
                     value={calibration.giveHigh ?? ""}
-                    onChange={(e) => setCalibration({ ...calibration, giveHigh: e.target.value })}
+                    onChange={(e) =>
+                      setCalibration({
+                        ...calibration,
+                        giveHigh: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">What makes a good Give?</label>
+                  <p className="text-xs text-muted-foreground">
+                    What makes a good Give?
+                  </p>
                   <div className="space-y-1.5">
-                    {GIVE_CALIBRATION_DESCRIPTORS.map((desc, i) => (
-                      <label key={i} className="flex items-start gap-2 cursor-pointer">
+                    {GIVE_CALIBRATION_DESCRIPTORS.map((desc) => (
+                      <label
+                        key={desc}
+                        className="flex items-start gap-2 cursor-pointer"
+                      >
                         <input
                           type="radio"
                           name="giveDescriptor"
-                          checked={giveDescriptorMode === "preset" && calibration.giveDescriptor === desc}
+                          checked={
+                            giveDescriptorMode === "preset" &&
+                            calibration.giveDescriptor === desc
+                          }
                           onChange={() => {
                             setGiveDescriptorMode("preset");
-                            setCalibration({ ...calibration, giveDescriptor: desc });
+                            setCalibration({
+                              ...calibration,
+                              giveDescriptor: desc,
+                            });
                           }}
                           className="mt-0.5 accent-primary"
                         />
-                        <span className="text-xs text-foreground leading-snug">{desc}</span>
+                        <span className="text-xs text-foreground leading-snug">
+                          {desc}
+                        </span>
                       </label>
                     ))}
                     <label className="flex items-start gap-2 cursor-pointer">
@@ -707,8 +822,19 @@ export default function EventDetailPage(): React.ReactElement {
                     {giveDescriptorMode === "custom" && (
                       <textarea
                         placeholder="Describe what makes a good Give for your event..."
-                        value={!GIVE_CALIBRATION_DESCRIPTORS.includes(calibration.giveDescriptor ?? "") ? (calibration.giveDescriptor ?? "") : ""}
-                        onChange={(e) => setCalibration({ ...calibration, giveDescriptor: e.target.value })}
+                        value={
+                          !GIVE_CALIBRATION_DESCRIPTORS.includes(
+                            calibration.giveDescriptor ?? "",
+                          )
+                            ? (calibration.giveDescriptor ?? "")
+                            : ""
+                        }
+                        onChange={(e) =>
+                          setCalibration({
+                            ...calibration,
+                            giveDescriptor: e.target.value,
+                          })
+                        }
                         rows={2}
                         className="w-full px-3 py-2 text-sm bg-black/[0.03] border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                       />
@@ -723,7 +849,7 @@ export default function EventDetailPage(): React.ReactElement {
               size="sm"
               onClick={handleSaveCalibration}
               disabled={isSavingCalibration}
-              className="mt-4"
+              className="mt-4 w-full sm:w-auto"
             >
               {isSavingCalibration ? "Saving…" : "Save Quality Calibration"}
             </Button>
@@ -733,9 +859,9 @@ export default function EventDetailPage(): React.ReactElement {
           <EventActivityFeed eventId={id} />
 
           {/* Attendees Overview */}
-          <section className="bg-white border border-border rounded-xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
+          <section className="bg-white border border-border rounded-xl p-4 sm:p-6">
+            <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                   Attendees
                 </h2>
@@ -745,11 +871,14 @@ export default function EventDetailPage(): React.ReactElement {
                     : `${attendees.length} invited`}
                 </p>
               </div>
-              <Link href={`/dashboard/events/${id}/members`}>
+              <Link
+                href={`/dashboard/events/${id}/members`}
+                className="w-full sm:w-auto"
+              >
                 <Button
                   variant="outline"
                   size="sm"
-                  className="flex items-center gap-1.5"
+                  className="flex w-full items-center justify-center gap-1.5 sm:w-auto"
                 >
                   <Users size={15} />
                   {attendees.length === 0 ? "Manage Attendees" : "View All"}
@@ -766,15 +895,17 @@ export default function EventDetailPage(): React.ReactElement {
                 {attendees.slice(0, 5).map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between py-2 border-b border-border/50 last:border-0"
+                    className="flex items-center justify-between gap-3 py-2 border-b border-border/50 last:border-0"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">
                         {a.name}
                       </p>
-                      <p className="text-xs text-muted-foreground">{a.email}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {a.email}
+                      </p>
                     </div>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {format(new Date(a.invitedAt), "MMM d")}
                     </span>
                   </div>
@@ -795,8 +926,8 @@ export default function EventDetailPage(): React.ReactElement {
         </div>
 
         {/* Right Column — Event Details */}
-        <div>
-          <div className="bg-white border border-border rounded-xl p-6">
+        <div className="min-w-0">
+          <div className="bg-white border border-border rounded-xl p-4 sm:p-6">
             <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-5">
               Event Details
             </h2>

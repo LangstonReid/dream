@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Bell } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import { Avatar } from "@/components/atoms/avatar";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -10,25 +10,36 @@ interface DashboardNavbarProps {
   pageTitle: string;
   /** Called when the mobile hamburger is clicked */
   onMenuToggle?: () => void;
+  /** Whether the sidebar drawer is currently open */
+  isMenuOpen?: boolean;
 }
 
 export function DashboardNavbar({
   pageTitle,
   onMenuToggle,
+  isMenuOpen = false,
 }: DashboardNavbarProps): React.ReactElement {
   const { user, profile } = useAuth();
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-border bg-white/80 backdrop-blur-md">
-      <div className="flex items-center gap-4 px-6 py-3">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-white/90 backdrop-blur-md lg:hidden">
+      <div className="flex items-center gap-4 px-4 py-3 sm:px-6">
         {/* Mobile hamburger */}
         <button
           type="button"
           onClick={onMenuToggle}
-          className="flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-black/5 transition-colors lg:hidden"
-          aria-label="Toggle sidebar"
+          className="-ml-1 flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-all duration-200 ease-out hover:bg-black/5 hover:text-foreground active:scale-95"
+          aria-label="Open sidebar"
+          aria-expanded={isMenuOpen}
         >
-          <Menu size={20} />
+          <span
+            className={[
+              "flex transition-transform duration-300 ease-out",
+              isMenuOpen ? "rotate-90 scale-90" : "rotate-0 scale-100",
+            ].join(" ")}
+          >
+            <Menu size={24} />
+          </span>
         </button>
 
         {/* Page title */}
@@ -40,17 +51,6 @@ export function DashboardNavbar({
 
         {/* Right actions */}
         <div className="flex items-center gap-3">
-          {/* Notification bell */}
-          <button
-            type="button"
-            className="relative flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/5 transition-colors"
-            aria-label="Notifications"
-          >
-            <Bell size={18} />
-            {/* Dot indicator */}
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary border-2 border-white" />
-          </button>
-
           {/* User avatar */}
           <div className="flex items-center gap-2">
             <Avatar

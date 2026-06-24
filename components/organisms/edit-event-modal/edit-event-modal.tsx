@@ -41,7 +41,10 @@ const editEventSchema = z.object({
     .string()
     .min(1, { message: "Required." })
     .refine(
-      (v) => !isNaN(Number(v)) && Number.isInteger(Number(v)) && Number(v) >= 1,
+      (v) =>
+        !Number.isNaN(Number(v)) &&
+        Number.isInteger(Number(v)) &&
+        Number(v) >= 1,
       { message: "Must be a positive whole number." },
     ),
   matchDeliveryTiming: z.enum(["before_during", "after"]),
@@ -211,7 +214,7 @@ export function EditEventModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Edit Event">
       <form onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-0">
+        <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-0 sm:grid-cols-2">
           {/* Row 1: Event Name | Host Name */}
           <FormField
             label="Event Name"
@@ -227,7 +230,7 @@ export function EditEventModal({
           />
 
           {/* Row 2: Description (full width) */}
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <FormFieldTextarea
               label="Event Description"
               placeholder="What is this event about?"
@@ -272,10 +275,10 @@ export function EditEventModal({
           />
 
           {/* Row 4.5: Match delivery timing */}
-          <div className="col-span-2 mb-5">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+          <div className="mb-5 sm:col-span-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               When should matches be delivered?
-            </label>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
@@ -313,10 +316,10 @@ export function EditEventModal({
           </div>
 
           {/* Row 4.6: Matching mode */}
-          <div className="col-span-2 mb-5">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+          <div className="mb-5 sm:col-span-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               Matching mode
-            </label>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
@@ -354,17 +357,18 @@ export function EditEventModal({
           </div>
 
           {/* Row 5: Cover Image (full width) */}
-          <div className="col-span-2 mb-3">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+          <div className="mb-3 sm:col-span-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               Cover Image{" "}
               <span className="normal-case font-normal text-muted-foreground/60">
                 (optional)
               </span>
-            </label>
-            <div
+            </p>
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className={[
-                "flex items-center gap-3 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors",
+                "flex w-full min-w-0 items-center gap-3 border-2 border-dashed rounded-xl p-3 text-left cursor-pointer transition-colors",
                 coverPreview
                   ? "border-primary/30 bg-primary/[0.02]"
                   : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
@@ -381,7 +385,7 @@ export function EditEventModal({
                   <ImageIcon size={14} className="text-muted-foreground/50" />
                 </div>
               )}
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">
                   {uploading
                     ? "Uploading…"
@@ -393,103 +397,109 @@ export function EditEventModal({
                   PNG, JPG, WEBP · max 5 MB
                 </p>
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleCoverImage(file);
-                  e.target.value = "";
-                }}
-              />
-            </div>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleCoverImage(file);
+                e.target.value = "";
+              }}
+            />
             {uploadError && (
               <p className="text-xs text-destructive mt-1">{uploadError}</p>
             )}
           </div>
 
           {/* Row 6: White-label Logo (spec J1) */}
-          <div className="col-span-2 mb-3">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+          <div className="mb-3 sm:col-span-2">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               White-Label Logo{" "}
               <span className="normal-case font-normal text-muted-foreground/60">
                 (optional)
               </span>
-            </label>
+            </p>
             <p className="text-xs text-muted-foreground/70 mb-2">
               Replaces the Dream logo for attendees of this event. Transparent
               PNG recommended.
             </p>
             <div
-              onClick={() => logoInputRef.current?.click()}
               className={[
-                "flex items-center gap-3 border-2 border-dashed rounded-xl p-3 cursor-pointer transition-colors",
+                "flex min-w-0 items-center overflow-hidden border-2 border-dashed rounded-xl transition-colors",
                 logoPreview
                   ? "border-primary/30 bg-primary/[0.02]"
                   : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
               ].join(" ")}
             >
-              {logoPreview ? (
-                <img
-                  src={logoPreview}
-                  alt="Logo preview"
-                  className="w-10 h-10 object-contain rounded-lg shrink-0 bg-white/50"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
-                  <ImageIcon size={14} className="text-muted-foreground/50" />
+              <button
+                type="button"
+                onClick={() => logoInputRef.current?.click()}
+                className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left"
+              >
+                {logoPreview ? (
+                  <img
+                    src={logoPreview}
+                    alt="Logo preview"
+                    className="w-10 h-10 object-contain rounded-lg shrink-0 bg-white/50"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                    <ImageIcon size={14} className="text-muted-foreground/50" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {logoUploading
+                      ? "Uploading…"
+                      : logoPreview
+                        ? "Click to replace"
+                        : "Click to upload"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    PNG, JPG, WEBP · max 2 MB
+                  </p>
                 </div>
-              )}
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">
-                  {logoUploading
-                    ? "Uploading…"
-                    : logoPreview
-                      ? "Click to replace"
-                      : "Click to upload"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  PNG, JPG, WEBP · max 2 MB
-                </p>
-              </div>
+              </button>
               {logoPreview && (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeLogo();
-                  }}
-                  className="text-xs text-muted-foreground hover:text-destructive px-2 py-1 rounded"
+                  onClick={removeLogo}
+                  className="mr-3 shrink-0 rounded px-2 py-1 text-xs text-muted-foreground hover:text-destructive"
                 >
                   Remove
                 </button>
               )}
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleLogoUpload(file);
-                  e.target.value = "";
-                }}
-              />
             </div>
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleLogoUpload(file);
+                e.target.value = "";
+              }}
+            />
             {logoUploadError && (
               <p className="text-xs text-destructive mt-1">{logoUploadError}</p>
             )}
           </div>
 
           {/* Row 7: Accent Color (full width, inline) */}
-          <div className="col-span-2 mb-3">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+          <div className="mb-3 sm:col-span-2">
+            <label
+              htmlFor="edit-event-accent-color"
+              className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5"
+            >
               Brand Accent Color
             </label>
             <div className="flex items-center gap-3">
               <input
+                id="edit-event-accent-color"
                 type="color"
                 className="w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent"
                 {...register("accentColor")}
@@ -501,11 +511,11 @@ export function EditEventModal({
           </div>
         </div>
 
-        <div className="flex gap-3 pt-2">
+        <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:pt-2">
           <Button
             variant="outline"
             type="button"
-            className="flex-1"
+            className="w-full whitespace-nowrap sm:flex-1"
             onClick={onClose}
           >
             Cancel
@@ -513,11 +523,14 @@ export function EditEventModal({
           <Button
             variant="primary"
             type="submit"
-            className="flex-1"
+            className="w-full whitespace-nowrap sm:flex-1"
             disabled={
               isSubmitting ||
               uploading ||
-              (!isDirty && coverImageUrl === (event.coverImageUrl ?? "") && logoUrl === (event.logoUrl ?? ""))
+              logoUploading ||
+              (!isDirty &&
+                coverImageUrl === (event.coverImageUrl ?? "") &&
+                logoUrl === (event.logoUrl ?? ""))
             }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}

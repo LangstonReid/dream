@@ -1,18 +1,18 @@
 "use client";
 
+import {
+  Activity,
+  ArrowLeftRight,
+  Heart,
+  Info,
+  Layers,
+  LayoutGrid,
+  Plus,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Info,
-  Users,
-  Sparkles,
-  Heart,
-  ArrowLeftRight,
-  Activity,
-  LayoutGrid,
-  Layers,
-  Plus,
-} from "lucide-react";
 
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button/button";
@@ -30,6 +30,7 @@ interface DashboardSidebarProps {
   brandName?: string;
   collapsed?: boolean;
   onCreateEvent?: () => void;
+  onNavigate?: () => void;
   events: Event[];
   eventsLoading: boolean;
   selectedEvent: Event | null;
@@ -66,6 +67,7 @@ export function DashboardSidebar({
   brandName = "Dreams",
   collapsed = false,
   onCreateEvent,
+  onNavigate,
   events,
   eventsLoading,
   selectedEvent,
@@ -84,6 +86,7 @@ export function DashboardSidebar({
       <Link
         key={item.href}
         href={item.href}
+        onClick={onNavigate}
         className={[
           "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
           collapsed ? "justify-center" : "",
@@ -150,7 +153,10 @@ export function DashboardSidebar({
               </div>
               <button
                 type="button"
-                onClick={onCreateEvent}
+                onClick={() => {
+                  onNavigate?.();
+                  onCreateEvent?.();
+                }}
                 title="Create new event"
                 className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 border border-transparent hover:border-primary/20 transition-all duration-200"
               >
@@ -167,12 +173,22 @@ export function DashboardSidebar({
       <div className="px-4 py-4 border-t border-border">
         {collapsed ? (
           <div className="flex justify-center">
-            <Avatar photoUrl={profile?.photoUrl} name={profile?.name} email={user?.email} size="sm" />
+            <Avatar
+              photoUrl={profile?.photoUrl}
+              name={profile?.name}
+              email={user?.email}
+              size="sm"
+            />
           </div>
         ) : (
           <>
             <div className="flex items-center gap-3 mb-3">
-              <Avatar photoUrl={profile?.photoUrl} name={profile?.name} email={user?.email} size="sm" />
+              <Avatar
+                photoUrl={profile?.photoUrl}
+                name={profile?.name}
+                email={user?.email}
+                size="sm"
+              />
               <div className="flex-1 overflow-hidden">
                 <p className="text-xs font-semibold text-foreground truncate">
                   {profile?.name ?? user?.email}

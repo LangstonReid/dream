@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
+import { DashboardNavbar } from "@/components/organisms/dashboard-navbar/dashboard-navbar";
 import { DashboardSidebar } from "@/components/organisms/dashboard-sidebar/dashboard-sidebar";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useEvents } from "@/lib/hooks/use-events";
@@ -35,12 +36,17 @@ export function DashboardLayout({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  const handleMenuToggle = useCallback(() => {
-    setMobileSidebarOpen((prev) => !prev);
+  const handleMenuOpen = useCallback(() => {
+    setMobileSidebarOpen(true);
   }, []);
 
   const handleOverlayClick = useCallback(() => {
     setMobileSidebarOpen(false);
+  }, []);
+
+  const handleMobileCreateEvent = useCallback(() => {
+    setMobileSidebarOpen(false);
+    setCreateModalOpen(true);
   }, []);
 
   // Sync the sidebar selection from the URL whenever it points at a specific
@@ -109,11 +115,15 @@ export function DashboardLayout({
           <div className="fixed left-0 top-0 z-50 h-full lg:hidden animate-[slideInLeft_0.25s_ease-out_both]">
             <DashboardSidebar
               brandName={brandName}
-              onCreateEvent={() => setCreateModalOpen(true)}
+              onCreateEvent={handleMobileCreateEvent}
+              onNavigate={() => setMobileSidebarOpen(false)}
               events={events}
               eventsLoading={eventsLoading}
               selectedEvent={selectedEvent}
-              onSelectEvent={handleSelectEvent}
+              onSelectEvent={(event) => {
+                setMobileSidebarOpen(false);
+                handleSelectEvent(event);
+              }}
             />
           </div>
         </>
@@ -121,7 +131,13 @@ export function DashboardLayout({
 
       {/* ── Content area ─────────────────────────────────────── */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        <main className="flex-1 overflow-y-auto px-6 py-8 lg:px-8">
+        <DashboardNavbar
+          pageTitle={pageTitle}
+          onMenuToggle={handleMenuOpen}
+          isMenuOpen={mobileSidebarOpen}
+        />
+
+        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

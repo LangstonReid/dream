@@ -63,32 +63,32 @@ function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; classes: string }> = {
     pending: {
       label: "Pending",
-      classes: "bg-amber-500/10 text-amber-700 border-amber-500/30",
+      classes: "bg-warning-bg text-warning-fg border-warning-bd",
     },
     notified: {
       label: "Notified",
-      classes: "bg-blue-500/10 text-blue-700 border-blue-500/30",
+      classes: "bg-info-bg text-info-fg border-info-bd",
     },
     accepted: {
       label: "Accepted",
-      classes: "bg-green-500/10 text-green-700 border-green-500/30",
+      classes: "bg-success-bg text-success-fg border-success-bd",
     },
     unlocked: {
       label: "Unlocked",
-      classes: "bg-green-500/10 text-green-700 border-green-500/30",
+      classes: "bg-success-bg text-success-fg border-success-bd",
     },
     declined: {
       label: "Declined",
-      classes: "bg-red-500/10 text-red-700 border-red-500/30",
+      classes: "bg-danger-bg text-danger-fg border-danger-bd",
     },
     deleted: {
       label: "Removed",
-      classes: "bg-black/5 text-muted-foreground border-black/10",
+      classes: "bg-surface-2 text-muted-foreground border-border",
     },
   };
   const cfg = map[status] ?? {
     label: status,
-    classes: "bg-black/5 text-muted-foreground border-black/10",
+    classes: "bg-surface-2 text-muted-foreground border-border",
   };
   return (
     <span
@@ -110,9 +110,9 @@ interface ProfilePanelProps {
 function ProfilePanel({ side, attendee }: ProfilePanelProps) {
   const isGiver = side === "giver";
   const stripe = isGiver
-    ? "border-orange-200 bg-orange-50/50"
-    : "border-blue-200 bg-blue-50/50";
-  const labelColor = isGiver ? "text-orange-700" : "text-blue-700";
+    ? "border-warning-bd bg-warning-bg"
+    : "border-info-bd bg-info-bg";
+  const labelColor = isGiver ? "text-warning-fg" : "text-info-fg";
   return (
     <div className={["rounded-xl border-2 p-4", stripe].join(" ")}>
       <div
@@ -133,7 +133,7 @@ function ProfilePanel({ side, attendee }: ProfilePanelProps) {
           className="border-2 border-white shadow"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-bold text-foreground text-sm leading-tight truncate">
+          <p className="font-bold text-foreground text-sm leading-tight truncate font-heading">
             {attendee.name}
           </p>
           {readableOccupation(attendee.occupation) && (
@@ -228,15 +228,15 @@ export function MatchDetailModal({
     >
       {isLoading || !data ? (
         isError ? (
-          <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+          <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-warning-bg border border-warning-bd text-warning-fg text-sm">
             <AlertCircle size={15} className="shrink-0 mt-px" />
             {error instanceof Error ? error.message : "Could not load match."}
           </div>
         ) : (
           <div className="space-y-3 animate-pulse">
-            <div className="h-20 bg-black/5 rounded-xl" />
-            <div className="h-24 bg-black/5 rounded-xl" />
-            <div className="h-24 bg-black/5 rounded-xl" />
+            <div className="h-20 bg-surface-2 rounded-xl" />
+            <div className="h-24 bg-surface-2 rounded-xl" />
+            <div className="h-24 bg-surface-2 rounded-xl" />
           </div>
         )
       ) : (
@@ -253,8 +253,8 @@ export function MatchDetailModal({
 
           {/* The exchange — what's being given for what dream */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-orange-200/70 bg-orange-50/40 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-orange-700 mb-1.5 inline-flex items-center gap-1.5">
+            <div className="rounded-xl border border-warning-bd bg-warning-bg p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-warning-fg mb-1.5 inline-flex items-center gap-1.5">
                 <Gift size={11} />
                 Give
               </p>
@@ -264,7 +264,7 @@ export function MatchDetailModal({
                     {data.give.description}
                   </p>
                   {data.give.category && (
-                    <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-700 mt-2">
+                    <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning-bg text-warning-fg mt-2">
                       {data.give.category}
                     </span>
                   )}
@@ -276,8 +276,8 @@ export function MatchDetailModal({
                 </p>
               )}
             </div>
-            <div className="rounded-xl border border-blue-200/70 bg-blue-50/40 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700 mb-1.5 inline-flex items-center gap-1.5">
+            <div className="rounded-xl border border-info-bd bg-info-bg p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-info-fg mb-1.5 inline-flex items-center gap-1.5">
                 <Sparkles size={11} />
                 Dream
               </p>
@@ -287,7 +287,7 @@ export function MatchDetailModal({
                     {data.dream.description}
                   </p>
                   {data.dream.category && (
-                    <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 mt-2">
+                    <span className="inline-flex items-center text-[10px] font-medium px-2 py-0.5 rounded-full bg-info-bg text-info-fg mt-2">
                       {data.dream.category}
                     </span>
                   )}
@@ -311,7 +311,7 @@ export function MatchDetailModal({
           {(data.match.notifiedAt ||
             data.match.respondedAt ||
             data.match.unlockedAt) && (
-            <div className="bg-black/[0.02] border border-border rounded-xl p-3 text-xs text-muted-foreground space-y-1">
+            <div className="bg-surface-2 border border-border rounded-xl p-3 text-xs text-muted-foreground space-y-1">
               {data.match.notifiedAt && (
                 <p>Notified {formatDate(data.match.notifiedAt)}</p>
               )}
@@ -333,7 +333,7 @@ export function MatchDetailModal({
               className={[
                 "inline-flex items-center gap-1.5",
                 confirmDelete
-                  ? "border-red-500/40 text-red-600 hover:bg-red-500/5"
+                  ? "border-danger-bd text-danger-fg hover:bg-danger-bg"
                   : "",
               ].join(" ")}
             >

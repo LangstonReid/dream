@@ -40,7 +40,7 @@ export function EventSelector({
 
   if (loading) {
     return (
-      <div className="mx-3 my-3 px-3 py-2.5 rounded-lg bg-black/5 animate-pulse h-10" />
+      <div className="mx-3 my-3 px-3 py-2.5 rounded-lg bg-surface-2 animate-pulse h-10" />
     );
   }
 
@@ -58,17 +58,17 @@ export function EventSelector({
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-black/5 border border-border hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 text-left group"
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-sm bg-surface-2 border border-border hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 text-left group"
       >
         {/* Colored dot for event status */}
         <span
           className={[
             "w-2 h-2 rounded-full shrink-0",
             selectedEvent?.status === "active"
-              ? "bg-green-500"
+              ? "bg-success-fg"
               : selectedEvent?.status === "draft"
-                ? "bg-yellow-400"
-                : "bg-zinc-500",
+                ? "bg-warning-fg"
+                : "bg-info-fg",
           ].join(" ")}
         />
         <span className="flex-1 min-w-0">
@@ -93,7 +93,7 @@ export function EventSelector({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-border rounded-lg shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden animate-[fadeIn_0.15s_ease]">
+        <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-surface border border-border rounded-lg shadow-[var(--card-shadow)] overflow-hidden animate-[fadeIn_0.15s_ease]">
           <p className="px-3 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Your Events
           </p>
@@ -110,17 +110,17 @@ export function EventSelector({
                     "w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors duration-150",
                     event.id === selectedEvent?.id
                       ? "text-primary bg-primary/10"
-                      : "text-foreground hover:bg-black/5",
+                      : "text-foreground hover:bg-hover",
                   ].join(" ")}
                 >
                   <span
                     className={[
                       "w-2 h-2 rounded-full shrink-0",
                       event.status === "active"
-                        ? "bg-green-500"
+                        ? "bg-success-fg"
                         : event.status === "draft"
-                          ? "bg-yellow-400"
-                          : "bg-zinc-500",
+                          ? "bg-warning-fg"
+                          : "bg-info-fg",
                     ].join(" ")}
                   />
                   <span className="flex-1 text-left truncate font-medium">

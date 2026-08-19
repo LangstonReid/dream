@@ -19,6 +19,20 @@ export type MatchStatus =
   | "declined"
   | "deleted";
 export type SuggestionStatus = "pending_review" | "approved" | "rejected";
+export type TriggeringLens =
+  | "semantic_expansion"
+  | "direct_intent"
+  | "indirect_intent"
+  | "outcome_acceleration"
+  | "context";
+export type PairState = "pending" | "accepted" | "denied" | "manually_created";
+export type MatchingRunStatus =
+  | "queued"
+  | "embedding"
+  | "retrieving"
+  | "scoring"
+  | "completed"
+  | "failed";
 
 export interface DbSuggestedGive {
   description: string;
@@ -78,6 +92,8 @@ export interface DbEvent {
   suggested_dreams: DbSuggestedDream[] | null;
   quality_calibration: DbQualityCalibration | null;
   matching_mode: string;
+  ai_match_surfacing_threshold: number;
+  onboarding_headline: string | null;
 }
 
 export interface DbDream {
@@ -148,6 +164,48 @@ export interface DbMatch {
   followup_sent_at: string | null;
 }
 
+export interface DbMatchConversation {
+  id: string;
+  event_id: string;
+  match_id: string;
+  realtime_channel_key: string;
+  dream_intro_body: string | null;
+  dream_intro_created_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DbMatchMessage {
+  id: string;
+  event_id: string;
+  match_id: string;
+  conversation_id: string;
+  sender_attendee_id: string;
+  body: string;
+  created_at: string;
+  deleted_at: string | null;
+}
+
+export interface DbMatchMessageRead {
+  id: string;
+  conversation_id: string;
+  attendee_id: string;
+  last_read_at: string;
+}
+
+export interface DbMatchMessageEmailNotification {
+  id: string;
+  event_id: string;
+  match_id: string;
+  conversation_id: string;
+  recipient_attendee_id: string;
+  last_message_id: string;
+  last_message_created_at: string;
+  last_sent_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DbMatchSuggestion {
   id: string;
   event_id: string;
@@ -160,6 +218,49 @@ export interface DbMatchSuggestion {
   confidence: number | null;
   give_description: string | null;
   dream_description: string | null;
+  dream_id: string | null;
+  give_id: string | null;
+  helpfulness_score: number | null;
+  triggering_lens: TriggeringLens | null;
+  one_line_explanation: string | null;
+  pair_state: PairState;
+  verification_status: "not_required" | "passed" | "failed";
+  verification_reason: string | null;
+  created_at: string;
+}
+
+export interface DbMatchingRun {
+  id: string;
+  event_id: string;
+  created_by: string;
+  status: MatchingRunStatus;
+  total_candidates: number;
+  processed_candidates: number;
+  persisted_candidates: number;
+  surfaced_candidates: number;
+  retry_count: number;
+  prompt_version: string;
+  embedding_model: string;
+  scoring_model: string;
+  error_message: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DbMatchingFeedbackLog {
+  id: string;
+  event_id: string;
+  dream_id: string;
+  give_id: string;
+  dream_text: string;
+  give_text: string;
+  ai_score: number | null;
+  triggering_lens: TriggeringLens | null;
+  action: "accept" | "reject" | "manual";
+  source: "ai_accept" | "ai_reject" | "manual";
+  actor_id: string;
   created_at: string;
 }
 

@@ -116,7 +116,7 @@ export function MatchDetailPanel({
       {/* Slide-over */}
       <div
         className={[
-          "fixed top-0 right-0 h-full w-[620px] z-50 bg-white shadow-2xl border-l border-border flex flex-col transition-transform duration-300 ease-out",
+          "fixed top-0 right-0 h-full w-[620px] z-50 bg-surface shadow-2xl border-l border-border flex flex-col transition-transform duration-300 ease-out",
           isOpen ? "translate-x-0" : "translate-x-full",
         ].join(" ")}
       >
@@ -148,8 +148,8 @@ export function MatchDetailPanel({
                 </p>
                 <div className="flex items-center gap-3">
                   {/* Giver */}
-                  <div className="flex-1 bg-blue-50 border border-blue-100 rounded-xl p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-500 mb-1">
+                  <div className="flex-1 bg-info-bg border border-info-bd rounded-xl p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-info-fg mb-1">
                       Giver
                     </p>
                     <p className="text-sm font-semibold text-foreground leading-tight">
@@ -173,8 +173,8 @@ export function MatchDetailPanel({
                   />
 
                   {/* Receiver */}
-                  <div className="flex-1 bg-green-50 border border-green-100 rounded-xl p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-green-600 mb-1">
+                  <div className="flex-1 bg-success-bg border border-success-bd rounded-xl p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-success-fg mb-1">
                       Receiver
                     </p>
                     <p className="text-sm font-semibold text-foreground leading-tight">
@@ -206,7 +206,7 @@ export function MatchDetailPanel({
               </section>
 
               {/* Match info */}
-              <section className="bg-black/[0.02] rounded-xl px-4 py-3 space-y-2">
+              <section className="bg-surface-2 border border-border rounded-xl px-4 py-3 space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Created</span>
                   <span className="font-medium text-foreground">
@@ -256,7 +256,7 @@ export function MatchDetailPanel({
                           "flex flex-col items-start px-3 py-2.5 rounded-xl border text-left transition-all",
                           isActive
                             ? "border-primary bg-primary/5 cursor-default"
-                            : "border-border hover:border-primary/40 hover:bg-black/[0.02] cursor-pointer",
+                            : "border-border hover:border-primary/40 hover:bg-hover cursor-pointer",
                           isPending && !isActive
                             ? "opacity-50 cursor-not-allowed"
                             : "",
@@ -281,8 +281,8 @@ export function MatchDetailPanel({
               </section>
 
               {/* Danger zone */}
-              <section className="border border-red-100 rounded-xl p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-red-500 mb-3">
+              <section className="border border-danger-bd bg-danger-bg rounded-xl p-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-danger-fg mb-3">
                   Danger Zone
                 </p>
                 {confirmDelete ? (
@@ -303,7 +303,7 @@ export function MatchDetailPanel({
                         type="button"
                         disabled={deleteMatch.isPending}
                         onClick={handleDelete}
-                        className="flex-1 text-xs px-3 py-2 rounded-lg bg-red-500 text-white font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
+                        className="flex-1 text-xs px-3 py-2 rounded-sm bg-danger-fg text-white font-medium hover:bg-danger-fg/80 transition-colors disabled:opacity-50"
                       >
                         {deleteMatch.isPending ? "Deleting…" : "Yes, delete"}
                       </button>
@@ -313,7 +313,7 @@ export function MatchDetailPanel({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    className="flex items-center gap-2 text-sm text-red-500 hover:text-red-600 font-medium transition-colors"
+                    className="flex items-center gap-2 text-sm text-danger-fg hover:text-danger-fg/80 font-medium transition-colors"
                   >
                     <Trash2 size={14} />
                     Delete Match

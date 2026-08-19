@@ -1,17 +1,8 @@
-import { format } from "date-fns";
-import { Calendar, MapPin, Sparkles, Users } from "lucide-react";
 import { redirect } from "next/navigation";
-import { AttendeePresenceRow } from "@/components/atoms/attendee-presence-row/attendee-presence-row";
-import { Badge } from "@/components/atoms/badge";
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
-import {
-  AttendeeMatchesList,
-  type AttendeeMatchView,
-} from "@/components/organisms/attendee-matches-list/attendee-matches-list";
-import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
-import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
-import { PeopleWorthMeeting } from "@/components/organisms/people-worth-meeting/people-worth-meeting";
+import { AttendeeDashboardTabs } from "@/components/organisms/attendee-dashboard-tabs/attendee-dashboard-tabs";
+import type { AttendeeMatchView } from "@/components/organisms/attendee-matches-list/attendee-matches-list";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -19,6 +10,9 @@ import type {
   DbDream,
   DbGive,
   DbMatch,
+  DbMatchConversation,
+  DbMatchMessage,
+  DbMatchMessageRead,
 } from "@/types/database";
 
 interface PageProps {
@@ -63,55 +57,62 @@ export default async function AttendeeDashboardPage({
   }
 
   // Fetch all data in parallel
-  const [profileRes, eventRes, dreamsRes, givesRes, matchesRes, peerAttendeesRes, peerCountRes] =
-    await Promise.all([
-      admin
-        .from("attendee_profiles")
-        .select("*")
-        .eq("attendee_id", attendee.id)
-        .single<DbAttendeeProfile>(),
-      admin
-        .from("events")
-        .select(
-          "name, description, category, cover_image_url, logo_url, event_date, location, host_name, accent_color, attendee_cap",
-        )
-        .eq("id", eventId)
-        .single<DbEventFull>(),
-      admin
-        .from("dreams")
-        .select("*")
-        .eq("attendee_id", attendee.id)
-        .order("created_at", { ascending: true }),
-      admin
-        .from("gives")
-        .select("*")
-        .eq("attendee_id", attendee.id)
-        .order("created_at", { ascending: true }),
-      // Show all active matches — pending, accepted, notified (not declined/deleted)
-      admin
-        .from("matches")
-        .select("*")
-        .eq("event_id", eventId)
-        .or(`attendee_a_id.eq.${attendee.id},attendee_b_id.eq.${attendee.id}`)
-        .not("status", "in", '("declined","deleted")')
-        .order("created_at", { ascending: false }),
-      // Peer attendees for presence row (up to 50 for display)
-      admin
-        .from("event_attendees")
-        .select("id, name")
-        .eq("event_id", eventId)
-        .eq("onboarding_completed", true)
-        .neq("id", attendee.id)
-        .order("onboarding_completed_at", { ascending: true })
-        .limit(50),
-      // Exact peer count (zero data transfer)
-      admin
-        .from("event_attendees")
-        .select("id", { count: "exact", head: true })
-        .eq("event_id", eventId)
-        .eq("onboarding_completed", true)
-        .neq("id", attendee.id),
-    ]);
+  const [
+    profileRes,
+    eventRes,
+    dreamsRes,
+    givesRes,
+    matchesRes,
+    peerAttendeesRes,
+    peerCountRes,
+  ] = await Promise.all([
+    admin
+      .from("attendee_profiles")
+      .select("*")
+      .eq("attendee_id", attendee.id)
+      .single<DbAttendeeProfile>(),
+    admin
+      .from("events")
+      .select(
+        "name, description, category, cover_image_url, logo_url, event_date, location, host_name, accent_color, attendee_cap",
+      )
+      .eq("id", eventId)
+      .single<DbEventFull>(),
+    admin
+      .from("dreams")
+      .select("*")
+      .eq("attendee_id", attendee.id)
+      .order("created_at", { ascending: true }),
+    admin
+      .from("gives")
+      .select("*")
+      .eq("attendee_id", attendee.id)
+      .order("created_at", { ascending: true }),
+    // Show all active matches — pending, accepted, notified (not declined/deleted)
+    admin
+      .from("matches")
+      .select("*")
+      .eq("event_id", eventId)
+      .or(`attendee_a_id.eq.${attendee.id},attendee_b_id.eq.${attendee.id}`)
+      .not("status", "in", '("declined","deleted")')
+      .order("created_at", { ascending: false }),
+    // Peer attendees for presence row (up to 50 for display)
+    admin
+      .from("event_attendees")
+      .select("id, name")
+      .eq("event_id", eventId)
+      .eq("onboarding_completed", true)
+      .neq("id", attendee.id)
+      .order("onboarding_completed_at", { ascending: true })
+      .limit(50),
+    // Exact peer count (zero data transfer)
+    admin
+      .from("event_attendees")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("onboarding_completed", true)
+      .neq("id", attendee.id),
+  ]);
 
   const profile = profileRes.data;
   const event = eventRes.data;
@@ -122,7 +123,10 @@ export default async function AttendeeDashboardPage({
   const displayName = profile?.full_name ?? attendee.name;
 
   // Build presence row data
-  const peerAttendees = (peerAttendeesRes.data ?? []) as { id: string; name: string }[];
+  const peerAttendees = (peerAttendeesRes.data ?? []) as {
+    id: string;
+    name: string;
+  }[];
   const totalPeerCount = peerCountRes.count ?? 0;
   const peerIds = peerAttendees.map((a) => a.id);
   const { data: peerProfilesRaw } =
@@ -131,9 +135,21 @@ export default async function AttendeeDashboardPage({
           .from("attendee_profiles")
           .select("attendee_id, full_name, photo_url")
           .in("attendee_id", peerIds)
-      : { data: [] as { attendee_id: string; full_name: string | null; photo_url: string | null }[] };
+      : {
+          data: [] as {
+            attendee_id: string;
+            full_name: string | null;
+            photo_url: string | null;
+          }[],
+        };
   const peerProfileMap = new Map(
-    (peerProfilesRaw ?? []).map((p: { attendee_id: string; full_name: string | null; photo_url: string | null }) => [p.attendee_id, p]),
+    (peerProfilesRaw ?? []).map(
+      (p: {
+        attendee_id: string;
+        full_name: string | null;
+        photo_url: string | null;
+      }) => [p.attendee_id, p],
+    ),
   );
   const presenceList = peerAttendees.map((a) => {
     const prof = peerProfileMap.get(a.id);
@@ -196,16 +212,102 @@ export default async function AttendeeDashboardPage({
     }),
   );
 
-  const accentColor = event?.accent_color ?? "#FF6B35";
+  const unlockedMatchIds = matches
+    .filter((match) => match.status === "unlocked")
+    .map((match) => match.id);
+
+  const conversationRows =
+    unlockedMatchIds.length > 0
+      ? ((
+          await admin
+            .from("match_conversations")
+            .select("*")
+            .in("match_id", unlockedMatchIds)
+            .returns<DbMatchConversation[]>()
+        ).data ?? [])
+      : [];
+
+  const conversationMap = new Map(
+    conversationRows.map((conversation) => [
+      conversation.match_id,
+      conversation,
+    ]),
+  );
+  const conversationIds = conversationRows.map(
+    (conversation) => conversation.id,
+  );
+
+  const [messageRowsRes, readRowsRes] =
+    conversationIds.length > 0
+      ? await Promise.all([
+          admin
+            .from("match_messages")
+            .select("*")
+            .in("conversation_id", conversationIds)
+            .is("deleted_at", null)
+            .order("created_at", { ascending: false })
+            .returns<DbMatchMessage[]>(),
+          admin
+            .from("match_message_reads")
+            .select("*")
+            .in("conversation_id", conversationIds)
+            .eq("attendee_id", attendee.id)
+            .returns<DbMatchMessageRead[]>(),
+        ])
+      : [
+          { data: [] as DbMatchMessage[] },
+          { data: [] as DbMatchMessageRead[] },
+        ];
+
+  const messageRows = messageRowsRes.data ?? [];
+  const readRows = readRowsRes.data ?? [];
+  const latestMessageMap = new Map<string, DbMatchMessage>();
+  const readMap = new Map(
+    readRows.map((read) => [read.conversation_id, read.last_read_at]),
+  );
+  const unreadCountMap = new Map<string, number>();
+  const conversationById = new Map(
+    conversationRows.map((conversation) => [conversation.id, conversation]),
+  );
+
+  for (const message of messageRows) {
+    const conversation = conversationById.get(message.conversation_id);
+    if (!conversation) continue;
+
+    if (!latestMessageMap.has(conversation.match_id)) {
+      latestMessageMap.set(conversation.match_id, message);
+    }
+
+    const lastReadAt = readMap.get(message.conversation_id);
+    const isUnread =
+      message.sender_attendee_id !== attendee.id &&
+      (!lastReadAt ||
+        new Date(message.created_at).getTime() >
+          new Date(lastReadAt).getTime());
+
+    if (isUnread) {
+      unreadCountMap.set(
+        conversation.match_id,
+        (unreadCountMap.get(conversation.match_id) ?? 0) + 1,
+      );
+    }
+  }
+
+  const accentColor = event?.accent_color ?? "#363C83";
 
   // Flatten matches + their joined info into the shape the matches list expects.
   const matchViews: AttendeeMatchView[] = matches.map((m, i) => {
+    const otherAttendeeId =
+      m.attendee_a_id === attendee.id ? m.attendee_b_id : m.attendee_a_id;
     const isGiver =
       (m.attendee_a_id === attendee.id && m.direction === "a_gives_b") ||
       (m.attendee_b_id === attendee.id && m.direction === "b_gives_a");
     const prof = matchedProfiles[i];
+    const conversation = conversationMap.get(m.id);
+    const latestMessage = latestMessageMap.get(m.id);
     return {
       id: m.id,
+      otherAttendeeId: otherAttendeeId ?? m.id,
       role: isGiver ? "giver" : "receiver",
       status: m.status,
       createdAt: m.created_at,
@@ -217,191 +319,51 @@ export default async function AttendeeDashboardPage({
       otherOccupation: prof.otherProfile?.occupation ?? null,
       giveText: prof.giveText,
       dreamText: prof.dreamText,
+      whySentence: m.why_sentence,
+      conversationId: conversation?.id ?? null,
+      realtimeChannelKey: conversation?.realtime_channel_key ?? null,
+      latestMessageBody: latestMessage?.body ?? null,
+      latestMessageAt: latestMessage?.created_at ?? null,
+      latestMessageSenderId: latestMessage?.sender_attendee_id ?? null,
+      unreadCount: unreadCountMap.get(m.id) ?? 0,
     };
   });
 
   return (
     <WhitelabelScope
       accentColor={event?.accent_color}
-      className="min-h-screen bg-[#f7f7f8]"
+      className="flex h-screen flex-col overflow-hidden bg-background"
     >
       <WhitelabelHeader
         logoUrl={event?.logo_url}
         eventName={event?.name}
-        className="bg-white border-b border-border/60"
+        className="bg-surface border-b border-border/60"
       />
-      {/* ── Event Hero ──────────────────────────────────────────── */}
-      <div className="relative">
-        {event?.cover_image_url ? (
-          <div className="relative h-52 sm:h-72 overflow-hidden">
-            <img
-              src={event.cover_image_url}
-              alt={event.name}
-              className="w-full h-full object-cover"
-            />
-            {/* Gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-            {/* Event info overlay */}
-            <div className="absolute bottom-0 left-0 right-0 px-5 pb-6 pt-4">
-              <div className="max-w-3xl mx-auto">
-                {event.category && (
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-white/80 bg-white/20 border border-white/20 px-2.5 py-1 rounded-full mb-2 backdrop-blur-sm">
-                    {event.category}
-                  </span>
-                )}
-                <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight mb-2">
-                  {event.name}
-                </h1>
-                <div className="flex flex-wrap items-center gap-3 text-white/80 text-xs">
-                  {event.event_date && (
-                    <span className="flex items-center gap-1.5">
-                      <Calendar size={12} className="shrink-0" />
-                      {format(new Date(event.event_date), "PPP")}
-                    </span>
-                  )}
-                  {event.location && (
-                    <span className="flex items-center gap-1.5">
-                      <MapPin size={12} className="shrink-0" />
-                      {event.location}
-                    </span>
-                  )}
-                  {event.attendee_cap && (
-                    <span className="flex items-center gap-1.5">
-                      <Users size={12} className="shrink-0" />
-                      {event.attendee_cap.toLocaleString()} attendees
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* No cover image — styled header band */
-          <div
-            className="relative h-36 sm:h-48 flex items-end"
-            style={{
-              background: `linear-gradient(135deg, ${accentColor}22 0%, ${accentColor}44 100%)`,
-            }}
-          >
-            <div
-              className="absolute inset-0"
-              style={{ backgroundColor: `${accentColor}18` }}
-            />
-            <div className="relative max-w-3xl mx-auto px-5 pb-6 w-full">
-              {event?.category && (
-                <Badge variant="primary" className="text-[10px] mb-2">
-                  {event.category}
-                </Badge>
-              )}
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight mb-2">
-                {event?.name ?? "Your Event"}
-              </h1>
-              <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
-                {event?.event_date && (
-                  <span className="flex items-center gap-1.5">
-                    <Calendar size={12} className="shrink-0" />
-                    {format(new Date(event.event_date), "PPP")}
-                  </span>
-                )}
-                {event?.location && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin size={12} className="shrink-0" />
-                    {event.location}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Main content ────────────────────────────────────────── */}
-      <div className="max-w-3xl mx-auto px-5 py-6 space-y-5">
-        {/* ── Attendee presence row ───────────────────────────── */}
-        <AttendeePresenceRow
-          attendees={presenceList}
-          totalCount={totalPeerCount}
-        />
-
-        {/* Event description (if any) */}
-        {event?.description && (
-          <div className="bg-white border border-border/60 rounded-2xl px-5 py-4">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {event.description}
-            </p>
-            {event.host_name && (
-              <p className="text-xs text-muted-foreground/60 mt-2">
-                Hosted by{" "}
-                <span className="font-medium text-foreground">
-                  {event.host_name}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* ── People Worth Meeting ─────────────────────────────── */}
-        <PeopleWorthMeeting eventId={eventId} token={token} />
-
-        {/* ── Match teaser ──────────────────────────────────────── */}
-        <div
-          className="rounded-2xl border px-4 py-4 flex items-start gap-3"
-          style={{
-            borderColor: `${accentColor}33`,
-            background: `linear-gradient(135deg, ${accentColor}10 0%, ${accentColor}22 100%)`,
-          }}
-        >
-          <div
-            className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ backgroundColor: `${accentColor}22` }}
-          >
-            <Sparkles size={16} style={{ color: accentColor }} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground leading-snug">
-              We&apos;re already searching for your matches.
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Our matcher is scanning everyone&apos;s Dreams and Gives in this
-              community right now. You&apos;ll hear from us the moment the
-              organizer approves your first introduction.
-            </p>
-          </div>
-        </div>
-
-        {/* ── Attendee profile card ─────────────────────────────── */}
-        <AttendeeProfileCard
-          eventId={eventId}
-          token={token}
-          fullName={displayName}
-          email={attendee.email}
-          occupation={profile?.occupation ?? null}
-          personalLink={profile?.personal_link ?? null}
-          photoUrl={profile?.photo_url ?? null}
-          oneLiner={profile?.one_liner ?? null}
-          phone={profile?.phone ?? null}
-          accentColor={accentColor}
-        />
-
-        {/* ── My Dreams & Gives (collapsible) ─────────────────────── */}
-        <MyDreamsAndGives
-          dreams={dreams}
-          gives={gives}
-          eventId={eventId}
-          token={token}
-        />
-
-        {/* ── Matches ────────────────────────────────────────────── */}
-        <AttendeeMatchesList
-          matches={matchViews}
-          eventId={eventId}
-          eventName={event?.name ?? null}
-          token={token}
-        />
-
-        {/* Footer spacer */}
-        <div className="h-6" />
-      </div>
+      <AttendeeDashboardTabs
+        eventId={eventId}
+        token={token}
+        attendeeId={attendee.id}
+        eventName={event?.name ?? "Your Event"}
+        eventCategory={event?.category ?? null}
+        eventDescription={event?.description ?? null}
+        eventDate={event?.event_date ?? null}
+        eventLocation={event?.location ?? null}
+        eventHostName={event?.host_name ?? null}
+        eventAttendeeCap={event?.attendee_cap ?? null}
+        displayName={displayName}
+        attendeeEmail={attendee.email}
+        occupation={profile?.occupation ?? null}
+        personalLink={profile?.personal_link ?? null}
+        photoUrl={profile?.photo_url ?? null}
+        oneLiner={profile?.one_liner ?? null}
+        phone={profile?.phone ?? null}
+        accentColor={accentColor}
+        dreams={dreams}
+        gives={gives}
+        matches={matchViews}
+        presenceList={presenceList}
+        totalPeerCount={totalPeerCount}
+      />
     </WhitelabelScope>
   );
 }

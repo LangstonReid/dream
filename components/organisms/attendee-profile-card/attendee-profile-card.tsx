@@ -58,7 +58,7 @@ export function AttendeeProfileCard({
 
   return (
     <>
-      <div className="bg-white border border-border/60 rounded-2xl overflow-hidden">
+      <div className="overflow-hidden rounded-lg border border-border-strong bg-surface">
         <div className="h-1 w-full" style={{ backgroundColor: accentColor }} />
         <div className="p-5">
           <div className="flex items-center justify-between mb-4">

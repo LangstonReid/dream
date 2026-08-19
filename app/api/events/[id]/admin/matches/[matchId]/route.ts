@@ -239,12 +239,24 @@ async function dispatchDeletionEmails(
       .from("event_attendees")
       .select("id, name, email, notification_email, token")
       .eq("id", giverAttendeeId)
-      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
+      .single<{
+        id: string;
+        name: string;
+        email: string;
+        notification_email: string | null;
+        token: string;
+      }>(),
     admin
       .from("event_attendees")
       .select("id, name, email, notification_email, token")
       .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
+      .single<{
+        id: string;
+        name: string;
+        email: string;
+        notification_email: string | null;
+        token: string;
+      }>(),
     admin
       .from("events")
       .select("name")

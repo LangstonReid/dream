@@ -16,7 +16,7 @@ export function SpectrumPrimer({
   const label = type === "dream" ? "Dream" : "Give";
 
   return (
-    <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
+    <div className="bg-surface-2 border border-primary/10 rounded-md p-5">
       <div className="flex items-center gap-2 mb-1">
         <Target size={13} className="text-primary/70" />
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -29,10 +29,10 @@ export function SpectrumPrimer({
 
       <div className="space-y-2">
         {/* Low example */}
-        <div className="bg-red-50/60 border border-red-200/40 rounded-xl px-4 py-3">
+        <div className="bg-danger-bg border border-danger-bd rounded-xl px-4 py-3">
           <div className="flex items-center gap-1.5 mb-1.5">
-            <X size={11} className="text-red-400" />
-            <p className="text-[10px] font-bold uppercase tracking-widest text-red-400">
+            <X size={11} className="text-danger-fg" />
+            <p className="text-[10px] font-bold uppercase tracking-widest text-danger-fg">
               Too vague
             </p>
           </div>
@@ -63,7 +63,7 @@ export function SpectrumPrimer({
       {/* Descriptor */}
       {descriptor && (
         <div className="flex items-start gap-1.5 mt-3">
-          <Lightbulb size={11} className="text-amber-500 shrink-0 mt-0.5" />
+          <Lightbulb size={11} className="text-warning-fg shrink-0 mt-0.5" />
           <p className="text-[11px] text-muted-foreground/70 leading-relaxed italic">
             {descriptor}
           </p>

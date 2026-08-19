@@ -80,11 +80,21 @@ export async function POST(
   }
 
   // Fetch the coupon details — try promotion.coupon first, then direct coupon field
-  const rawCoupon = promo.promotion?.coupon ?? (promo as unknown as Record<string, unknown>).coupon;
-  const couponId = typeof rawCoupon === "string" ? rawCoupon : rawCoupon && typeof rawCoupon === "object" && "id" in rawCoupon ? (rawCoupon as { id: string }).id : null;
+  const rawCoupon =
+    promo.promotion?.coupon ??
+    (promo as unknown as Record<string, unknown>).coupon;
+  const couponId =
+    typeof rawCoupon === "string"
+      ? rawCoupon
+      : rawCoupon && typeof rawCoupon === "object" && "id" in rawCoupon
+        ? (rawCoupon as { id: string }).id
+        : null;
 
   if (!couponId) {
-    console.error("Could not extract coupon ID from promo:", JSON.stringify(promo));
+    console.error(
+      "Could not extract coupon ID from promo:",
+      JSON.stringify(promo),
+    );
     return NextResponse.json(
       {
         data: null,

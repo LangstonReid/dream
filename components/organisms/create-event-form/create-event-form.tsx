@@ -12,7 +12,7 @@ import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { useAuth } from "@/lib/hooks/use-auth";
-import { EVENT_TYPES } from "@/lib/constants";
+import { DEFAULT_EVENT_ACCENT_COLOR, EVENT_TYPES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 
 // ─── Validation schema ─────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ export function CreateEventForm(): React.ReactElement {
       hostName: "",
       description: "",
       category: "",
-      accentColor: "#f97316",
+      accentColor: DEFAULT_EVENT_ACCENT_COLOR,
       eventDate: "",
       location: "",
       attendeeCap: "",
@@ -169,11 +169,14 @@ export function CreateEventForm(): React.ReactElement {
   if (authLoading || !profile) {
     return (
       <div className="max-w-3xl w-full mx-auto">
-        <div className="h-8 bg-black/5 rounded w-48 mb-2 animate-pulse" />
-        <div className="h-4 bg-black/5 rounded w-64 mb-8 animate-pulse" />
+        <div className="h-8 bg-surface-2 rounded w-48 mb-2 animate-pulse" />
+        <div className="h-4 bg-surface-2 rounded w-64 mb-8 animate-pulse" />
         <div className="grid grid-cols-2 gap-5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-14 bg-black/5 rounded-lg animate-pulse" />
+            <div
+              key={i}
+              className="h-14 bg-surface-2 rounded-lg animate-pulse"
+            />
           ))}
         </div>
       </div>
@@ -185,15 +188,15 @@ export function CreateEventForm(): React.ReactElement {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+          <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-accent to-heading bg-clip-text text-transparent">
             Create a New Event
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
             Fill in the details — your event saves as a draft.
           </p>
         </div>
-        <span className="flex items-center gap-1.5 text-xs font-medium text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2.5 py-1 rounded-full">
-          <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse" />
+        <span className="flex items-center gap-1.5 text-xs font-medium text-warning-fg bg-warning-bg border border-warning-bd px-2.5 py-1 rounded-full">
+          <span className="w-1.5 h-1.5 rounded-full bg-warning-fg animate-pulse" />
           Saving as Draft
         </span>
       </div>
@@ -283,7 +286,7 @@ export function CreateEventForm(): React.ReactElement {
                 "flex items-center gap-4 border-2 border-dashed rounded-xl p-4 cursor-pointer transition-colors",
                 coverPreview
                   ? "border-primary/30 bg-primary/[0.02]"
-                  : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+                  : "border-border hover:border-primary/30 hover:bg-primary/[0.02]",
               ].join(" ")}
             >
               {coverPreview ? (
@@ -293,7 +296,7 @@ export function CreateEventForm(): React.ReactElement {
                   className="w-16 h-16 object-cover rounded-lg shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                <div className="w-16 h-16 rounded-lg bg-surface-2 flex items-center justify-center shrink-0">
                   <ImageIcon size={20} className="text-muted-foreground/50" />
                 </div>
               )}
@@ -334,11 +337,11 @@ export function CreateEventForm(): React.ReactElement {
             <div className="flex items-center gap-3">
               <input
                 type="color"
-                className="w-10 h-10 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent"
+                className="w-10 h-10 rounded-sm border border-border cursor-pointer p-0.5 bg-transparent"
                 {...register("accentColor")}
               />
               <span className="text-sm text-muted-foreground font-mono">
-                {accentColorValue || "#f97316"}
+                {accentColorValue || DEFAULT_EVENT_ACCENT_COLOR}
               </span>
             </div>
           </div>

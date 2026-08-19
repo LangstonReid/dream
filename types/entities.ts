@@ -12,6 +12,7 @@ import type {
   DbEvent,
   DbGive,
   DbMatch,
+  DbMatchingRun,
   DbMatchSuggestion,
   DbQualityCalibration,
   DbSuggestedDream,
@@ -21,9 +22,12 @@ import type {
   MatchDeliveryTiming,
   MatchDirection,
   MatchingMode,
+  MatchingRunStatus,
   MatchStatus,
   MatchTimingPreference,
+  PairState,
   SuggestionStatus,
+  TriggeringLens,
 } from "./database";
 
 // ─── Re-export enums ───────────────────────────────────────────────────────────
@@ -33,7 +37,10 @@ export type {
   MatchDirection,
   MatchStatus,
   MatchTimingPreference,
+  MatchingRunStatus,
+  PairState,
   SuggestionStatus,
+  TriggeringLens,
 };
 
 // ─── Domain entities ───────────────────────────────────────────────────────────
@@ -83,6 +90,8 @@ export interface Event {
   suggestedDreams: DbSuggestedDream[] | null;
   qualityCalibration: DbQualityCalibration | null;
   matchingMode: MatchingMode;
+  aiMatchSurfacingThreshold: number;
+  onboardingHeadline: string | null;
 }
 
 export interface Dream {
@@ -166,7 +175,35 @@ export interface MatchSuggestion {
   confidence: number | null;
   giveDescription: string | null;
   dreamDescription: string | null;
+  dreamId: string | null;
+  giveId: string | null;
+  helpfulnessScore: number | null;
+  triggeringLens: TriggeringLens | null;
+  oneLineExplanation: string | null;
+  pairState: PairState;
+  verificationStatus: "not_required" | "passed" | "failed";
+  verificationReason: string | null;
   createdAt: string;
+}
+
+export interface MatchingRun {
+  id: string;
+  eventId: string;
+  createdBy: string;
+  status: MatchingRunStatus;
+  totalCandidates: number;
+  processedCandidates: number;
+  persistedCandidates: number;
+  surfacedCandidates: number;
+  retryCount: number;
+  promptVersion: string;
+  embeddingModel: string;
+  scoringModel: string;
+  errorMessage: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ActivityLog {
@@ -230,6 +267,7 @@ export interface CreateEventInput {
   location?: string;
   matchDeliveryTiming?: MatchDeliveryTiming;
   matchTimingPreference?: MatchTimingPreference;
+  onboardingHeadline?: string | null;
 }
 
 export interface UpdateEventInput {
@@ -246,6 +284,7 @@ export interface UpdateEventInput {
   location?: string;
   matchDeliveryTiming?: MatchDeliveryTiming;
   matchingMode?: MatchingMode;
+  onboardingHeadline?: string | null;
 }
 
 export interface CreateDreamInput {
@@ -305,6 +344,11 @@ export interface CreateMatchSuggestionInput {
   attendeeAId?: string;
   attendeeBId?: string;
   reasoning?: string;
+  dreamId?: string;
+  giveId?: string;
+  helpfulnessScore?: number;
+  triggeringLens?: TriggeringLens;
+  oneLineExplanation?: string;
 }
 
 export interface LogActivityInput {
@@ -320,6 +364,7 @@ export interface LogEmailInput {
   /** Either userId OR attendeeId is required. */
   userId?: string;
   attendeeId?: string;
+  eventId?: string;
   matchId?: string;
   emailType: string;
   status: string;
@@ -345,6 +390,7 @@ export type EmailType =
   | "post_event_followup"
   | "post_event_followup_reach_out_reminder"
   | "attendee_magic_link"
+  | "message_notification"
   | "organizer_welcome";
 
 /**
@@ -428,6 +474,8 @@ export const toEvent = (db: DbEvent): Event => ({
   suggestedDreams: db.suggested_dreams ?? null,
   qualityCalibration: db.quality_calibration ?? null,
   matchingMode: (db.matching_mode as MatchingMode) ?? "pre_event",
+  aiMatchSurfacingThreshold: db.ai_match_surfacing_threshold ?? 75,
+  onboardingHeadline: db.onboarding_headline ?? null,
 });
 
 export const toDream = (db: DbDream): Dream => ({
@@ -506,7 +554,35 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   confidence: db.confidence ?? null,
   giveDescription: db.give_description ?? null,
   dreamDescription: db.dream_description ?? null,
+  dreamId: db.dream_id ?? null,
+  giveId: db.give_id ?? null,
+  helpfulnessScore: db.helpfulness_score ?? db.confidence ?? null,
+  triggeringLens: db.triggering_lens ?? null,
+  oneLineExplanation: db.one_line_explanation ?? db.reasoning ?? null,
+  pairState: db.pair_state ?? "pending",
+  verificationStatus: db.verification_status ?? "not_required",
+  verificationReason: db.verification_reason ?? null,
   createdAt: db.created_at,
+});
+
+export const toMatchingRun = (db: DbMatchingRun): MatchingRun => ({
+  id: db.id,
+  eventId: db.event_id,
+  createdBy: db.created_by,
+  status: db.status,
+  totalCandidates: db.total_candidates,
+  processedCandidates: db.processed_candidates,
+  persistedCandidates: db.persisted_candidates,
+  surfacedCandidates: db.surfaced_candidates,
+  retryCount: db.retry_count,
+  promptVersion: db.prompt_version,
+  embeddingModel: db.embedding_model,
+  scoringModel: db.scoring_model,
+  errorMessage: db.error_message,
+  startedAt: db.started_at,
+  completedAt: db.completed_at,
+  createdAt: db.created_at,
+  updatedAt: db.updated_at,
 });
 
 export const toActivityLog = (db: DbActivityLog): ActivityLog => ({
@@ -536,6 +612,7 @@ export interface Attendee {
   tenantId: string;
   name: string;
   email: string;
+  photoUrl: string | null;
   notificationEmail: string | null;
   token: string;
   tokenExpiresAt: string | null;
@@ -558,6 +635,7 @@ export const toAttendee = (db: DbAttendee): Attendee => ({
   tenantId: db.tenant_id,
   name: db.name,
   email: db.email,
+  photoUrl: null,
   notificationEmail: db.notification_email ?? null,
   token: db.token,
   tokenExpiresAt: db.token_expires_at,

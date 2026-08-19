@@ -1,3 +1,4 @@
+import { DREAM_LOGO_LIGHT_URL } from "./_brand";
 import { sendEmail } from "./_transport";
 
 export async function sendAttendeeMagicLinkEmail({
@@ -36,7 +37,7 @@ export async function sendAttendeeMagicLinkEmail({
                   <!-- Header -->
                   <tr>
                     <td style="background:#0b0b0b;padding:28px 40px;">
-                      <span style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.5px;">Dream</span>
+                      <img src="${DREAM_LOGO_LIGHT_URL}" alt="Dream" height="32" style="display:block;height:32px;width:auto;border:0;outline:none;text-decoration:none;" />
                     </td>
                   </tr>
 

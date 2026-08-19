@@ -58,6 +58,13 @@ export const matchSuggestionsService = {
         attendee_a_id: input.attendeeAId ?? null,
         attendee_b_id: input.attendeeBId ?? null,
         reasoning: input.reasoning ?? null,
+        dream_id: input.dreamId ?? null,
+        give_id: input.giveId ?? null,
+        helpfulness_score: input.helpfulnessScore ?? null,
+        triggering_lens: input.triggeringLens ?? null,
+        one_line_explanation:
+          input.oneLineExplanation ?? input.reasoning ?? null,
+        pair_state: "pending",
         status: "pending_review",
       })
       .select()
@@ -72,9 +79,15 @@ export const matchSuggestionsService = {
     id: string,
     status: SuggestionStatus,
   ): Promise<ServiceResult<MatchSuggestion>> {
+    const pairState =
+      status === "approved"
+        ? "accepted"
+        : status === "rejected"
+          ? "denied"
+          : "pending";
     const { data, error } = await supabase
       .from("match_suggestions")
-      .update({ status })
+      .update({ status, pair_state: pairState })
       .eq("id", id)
       .select()
       .single<DbMatchSuggestion>();
@@ -91,8 +104,28 @@ export const matchSuggestionsService = {
       .from("match_suggestions")
       .select("*")
       .eq("event_id", eventId)
-      .eq("status", "pending_review")
-      .order("created_at", { ascending: false })
+      .eq("pair_state", "pending")
+      .order("helpfulness_score", { ascending: false })
+      .returns<DbMatchSuggestion[]>();
+
+    if (error) return { data: null, error: error.message };
+    return { data: data.map(toMatchSuggestion), error: null };
+  },
+
+  async listSurfacedByEvent(
+    supabase: SupabaseClient,
+    eventId: string,
+    threshold: number,
+  ): Promise<ServiceResult<MatchSuggestion[]>> {
+    const { data, error } = await supabase
+      .from("match_suggestions")
+      .select("*")
+      .eq("event_id", eventId)
+      .eq("pair_state", "pending")
+      .eq("verification_status", "passed")
+      .gte("helpfulness_score", threshold)
+      .order("helpfulness_score", { ascending: false })
+      .order("created_at", { ascending: true })
       .returns<DbMatchSuggestion[]>();
 
     if (error) return { data: null, error: error.message };
@@ -109,6 +142,10 @@ export const matchSuggestionsService = {
       confidence?: number | null;
       giveDescription?: string | null;
       dreamDescription?: string | null;
+      dreamId?: string | null;
+      giveId?: string | null;
+      triggeringLens?: string | null;
+      oneLineExplanation?: string | null;
     }>,
   ): Promise<ServiceResult<MatchSuggestion[]>> {
     if (rows.length === 0) return { data: [], error: null };
@@ -122,8 +159,14 @@ export const matchSuggestionsService = {
           attendee_b_id: r.attendeeBId,
           reasoning: r.reasoning ?? null,
           confidence: r.confidence ?? null,
+          helpfulness_score: r.confidence ?? null,
           give_description: r.giveDescription ?? null,
           dream_description: r.dreamDescription ?? null,
+          dream_id: r.dreamId ?? null,
+          give_id: r.giveId ?? null,
+          triggering_lens: r.triggeringLens ?? null,
+          one_line_explanation: r.oneLineExplanation ?? r.reasoning ?? null,
+          pair_state: "pending",
           status: "pending_review" as const,
         })),
       )

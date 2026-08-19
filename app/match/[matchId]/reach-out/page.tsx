@@ -69,7 +69,7 @@ export default async function MatchReachOutPage({
           eventName={event?.name ?? ""}
         />
         <div className="flex items-center justify-center p-6">
-          <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 space-y-4 text-center">
+          <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 sm:p-8 space-y-4 text-center">
             <h1 className="text-xl font-bold text-foreground">
               This link has expired
             </h1>
@@ -155,7 +155,7 @@ export default async function MatchReachOutPage({
         eventName={event?.name ?? ""}
       />
       <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 space-y-5">
+        <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 sm:p-8 space-y-5">
           <div className="text-center">
             <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-2">
               Reach out to {displayName.split(" ")[0]}
@@ -165,7 +165,7 @@ export default async function MatchReachOutPage({
             </p>
           </div>
 
-          <div className="border border-border rounded-xl p-4 space-y-3 bg-black/[0.02]">
+          <div className="border border-border rounded-xl p-4 space-y-3 bg-surface-2">
             <div>
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
                 Name
@@ -220,9 +220,9 @@ export default async function MatchReachOutPage({
 function ErrorScreen({ message }: { message: string }): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-amber-500 text-xl">⊘</span>
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-warning-bg flex items-center justify-center mx-auto mb-6">
+          <span className="text-warning-fg text-xl">⊘</span>
         </div>
         <h1 className="text-xl font-bold text-foreground mb-3">
           Link Unavailable

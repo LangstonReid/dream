@@ -61,7 +61,7 @@ export function AttendeeDetailModal({
       {/* Slide-over */}
       <div
         className={[
-          "fixed top-0 right-0 h-full w-96 z-50 bg-white shadow-2xl border-l border-border flex flex-col transition-transform duration-300 ease-out",
+          "fixed top-0 right-0 h-full w-96 z-50 bg-surface shadow-[var(--card-shadow)] border-l border-border flex flex-col transition-transform duration-300 ease-out",
           isOpen ? "translate-x-0" : "translate-x-full",
         ].join(" ")}
       >
@@ -69,8 +69,8 @@ export function AttendeeDetailModal({
         <div className="flex items-start justify-between px-6 py-5 border-b border-border shrink-0">
           {loading || !detail ? (
             <div className="space-y-2 flex-1">
-              <div className="h-4 w-32 bg-black/[0.06] rounded animate-pulse" />
-              <div className="h-3 w-44 bg-black/[0.04] rounded animate-pulse" />
+              <div className="h-4 w-32 bg-surface-2 rounded animate-pulse" />
+              <div className="h-3 w-44 bg-surface-2 rounded animate-pulse" />
             </div>
           ) : (
             <div className="flex-1 min-w-0">
@@ -83,7 +83,7 @@ export function AttendeeDetailModal({
               <p className="text-xs mt-2">
                 {detail.attendee.onboardingCompleted &&
                 detail.attendee.onboardingCompletedAt ? (
-                  <span className="text-green-600 font-medium">
+                  <span className="text-success-fg font-medium">
                     Joined{" "}
                     {format(
                       new Date(detail.attendee.onboardingCompletedAt),
@@ -134,7 +134,7 @@ export function AttendeeDetailModal({
                 {detail.dreams.map((d) => (
                   <div
                     key={d.id}
-                    className="bg-black/[0.03] border border-border rounded-xl px-4 py-3"
+                    className="bg-surface-2 border border-border rounded-xl px-4 py-3"
                   >
                     <p className="text-sm text-foreground leading-snug mb-1.5">
                       {d.description}
@@ -169,7 +169,7 @@ export function AttendeeDetailModal({
                 {detail.gives.map((g) => (
                   <div
                     key={g.id}
-                    className="bg-black/[0.03] border border-border rounded-xl px-4 py-3"
+                    className="bg-surface-2 border border-border rounded-xl px-4 py-3"
                   >
                     <p className="text-sm text-foreground leading-snug mb-1.5">
                       {g.description}
@@ -196,7 +196,7 @@ function SkeletonCards() {
       {[1, 2].map((i) => (
         <div
           key={i}
-          className="h-16 bg-black/[0.04] border border-border rounded-xl animate-pulse"
+          className="h-16 bg-surface-2 border border-border rounded-xl animate-pulse"
         />
       ))}
     </div>

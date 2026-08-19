@@ -4,6 +4,7 @@ import { Check, Pencil } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { Modal } from "@/components/atoms/modal";
+import { resolveWithTimeout } from "@/lib/promise-timeout";
 
 interface PolishReviewModalProps {
   isOpen: boolean;
@@ -66,7 +67,7 @@ export function PolishReviewModal({
             <summary className="text-xs text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors">
               See what I originally wrote
             </summary>
-            <div className="mt-2 rounded-xl border border-border bg-black/[0.02] p-3">
+            <div className="mt-2 rounded-xl border border-border bg-surface-2 p-3">
               <p className="text-sm text-muted-foreground leading-snug whitespace-pre-wrap">
                 {original}
               </p>
@@ -108,27 +109,64 @@ export function PolishReviewModal({
 }
 
 /** Client-side fetch helper so step-dreams / step-gives don't duplicate it. */
+export interface FetchPolishedResult {
+  polished: string;
+  changed: boolean;
+  error?: string;
+}
+
+const POLISH_TIMEOUT_MS = 20_000;
+
+function polishFallback(text: string, error?: string): FetchPolishedResult {
+  return { polished: text, changed: false, error };
+}
+
 export async function fetchPolished(
   eventId: string,
   token: string,
   kind: "dream" | "give",
   text: string,
-): Promise<{ polished: string; changed: boolean }> {
+): Promise<FetchPolishedResult> {
+  const controller = new AbortController();
+  const fallback = polishFallback(
+    text,
+    "Polishing took too long. You can keep your original or try again.",
+  );
+
   try {
-    const res = await fetch(`/api/event/${eventId}/rephrase`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, kind, text }),
-    });
-    const json = (await res.json()) as {
-      success: boolean;
-      data?: { polished: string; changed: boolean };
-    };
-    if (!json.success || !json.data) {
-      return { polished: text, changed: false };
+    const result = await resolveWithTimeout(
+      (async () => {
+        const res = await fetch(`/api/event/${eventId}/rephrase`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, kind, text }),
+          signal: controller.signal,
+        });
+        const json = (await res.json()) as {
+          success: boolean;
+          data?: { polished: string; changed: boolean };
+        };
+        if (!json.success || !json.data) {
+          return polishFallback(
+            text,
+            "We couldn't polish this one. You can keep your original or try again.",
+          );
+        }
+        return { polished: json.data.polished, changed: json.data.changed };
+      })(),
+      POLISH_TIMEOUT_MS,
+      fallback,
+    );
+
+    if (result === fallback) {
+      controller.abort();
     }
-    return { polished: json.data.polished, changed: json.data.changed };
+
+    return result;
   } catch {
-    return { polished: text, changed: false };
+    return polishFallback(
+      text,
+      "We couldn't polish this one. You can keep your original or try again.",
+    );
   }
 }

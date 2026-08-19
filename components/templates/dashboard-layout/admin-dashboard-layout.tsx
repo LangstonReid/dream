@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import {
-  LayoutGrid,
-  Layers,
-  Menu,
-  Calendar,
-  Users,
   ArrowLeftRight,
+  Calendar,
+  LayoutGrid,
+  Menu,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button/button";
+import { ThemeToggle } from "@/components/atoms/theme-toggle/theme-toggle";
 import { useAuth } from "@/lib/hooks/use-auth";
 
 interface AdminDashboardLayoutProps {
@@ -22,7 +22,7 @@ interface AdminDashboardLayoutProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
+  { href: "/admin", label: "Dashboard", icon: LayoutGrid, exact: true },
   { href: "/admin/events", label: "Events", icon: Calendar, exact: false },
   { href: "/admin/attendees", label: "Attendees", icon: Users, exact: false },
   {
@@ -33,46 +33,78 @@ const NAV_ITEMS = [
   },
 ];
 
+function isNavActive(pathname: string, href: string, exact: boolean): boolean {
+  return exact
+    ? pathname === href || pathname === `${href}/`
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function AdminSidebar(): React.ReactElement {
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const pendingItem = NAV_ITEMS.find((item) => item.href === pendingHref);
+    if (
+      pendingItem &&
+      isNavActive(pathname, pendingItem.href, pendingItem.exact)
+    ) {
+      setPendingHref(null);
+    }
+  }, [pendingHref, pathname]);
+
+  const activePathname = pendingHref ?? pathname;
 
   return (
-    <aside className="flex flex-col min-h-screen w-64 border-r border-border bg-white">
+    <aside className="flex min-h-screen w-64 flex-col border-r border-border-strong bg-surface-2 text-muted-foreground">
       {/* Logo */}
-      <div className="px-5 py-5 border-b border-border flex items-center gap-2">
-        <span className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 text-primary">
-          <Layers size={16} />
-        </span>
-        <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
-          Dreams
-        </span>
-        <span className="ml-1 text-[10px] font-semibold uppercase tracking-widest text-primary/70 bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded">
-          Admin
-        </span>
+      <div className="border-b border-border-strong px-5 py-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <img
+              src="/brand/wordmark/logo-dark.svg"
+              alt="Dream"
+              className="h-8 w-auto dark:hidden"
+            />
+            <img
+              src="/brand/wordmark/logo-light.svg"
+              alt="Dream"
+              className="hidden h-8 w-auto dark:block"
+            />
+            <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-text-faint">
+              Super Admin
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
       </div>
 
       {/* Nav */}
       <nav
-        className="flex-1 py-2 px-3 space-y-0.5"
+        className="flex-1 space-y-0.5 px-3 py-2"
         aria-label="Admin navigation"
       >
         {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
-          const isActive = exact
-            ? pathname === href || pathname === `${href}/`
-            : pathname === href || pathname.startsWith(`${href}/`);
+          const isActive = isNavActive(activePathname, href, exact);
           return (
             <Link
               key={href}
               href={href}
+              onClick={() => setPendingHref(href)}
               className={[
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                "relative flex items-center gap-3 rounded-sm border border-transparent px-3 py-2.5 text-sm font-medium transition-colors duration-200",
                 isActive
-                  ? "bg-primary/15 text-primary border border-primary/20"
-                  : "text-muted-foreground hover:text-foreground hover:bg-black/5 border border-transparent",
+                  ? "border-primary-tint-bd bg-primary-tint text-primary before:absolute before:left-[-13px] before:top-0 before:h-full before:w-1 before:bg-primary"
+                  : "text-text-faint hover:bg-surface hover:text-foreground",
               ].join(" ")}
             >
-              <Icon size={17} />
+              <Icon
+                size={17}
+                strokeWidth={1.8}
+                className={isActive ? "text-primary" : "text-text-faint"}
+              />
               <span>{label}</span>
             </Link>
           );
@@ -80,7 +112,7 @@ function AdminSidebar(): React.ReactElement {
       </nav>
 
       {/* User pill */}
-      <div className="px-4 py-4 border-t border-border">
+      <div className="border-t border-border-strong bg-surface/45 px-5 py-4">
         <div className="flex items-center gap-3 mb-3">
           <Avatar
             photoUrl={profile?.photoUrl}
@@ -89,10 +121,10 @@ function AdminSidebar(): React.ReactElement {
             size="sm"
           />
           <div className="flex-1 overflow-hidden">
-            <p className="text-xs font-semibold text-foreground truncate">
+            <p className="truncate text-xs font-semibold text-foreground">
               {profile?.name ?? user?.email}
             </p>
-            <p className="text-[11px] text-muted-foreground">Super Admin</p>
+            <p className="text-[11px] text-text-faint">Super Admin</p>
           </div>
         </div>
         <Button
@@ -138,11 +170,11 @@ export function DashboardLayout({
       {/* Content area */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-white lg:hidden">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-surface lg:hidden">
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/5 transition-colors"
+            className="p-1.5 rounded-sm text-muted-foreground hover:text-foreground hover:bg-hover transition-colors"
             aria-label="Open menu"
           >
             <Menu size={20} />
@@ -150,6 +182,9 @@ export function DashboardLayout({
           <span className="text-sm font-semibold text-foreground">
             {pageTitle}
           </span>
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </div>
 
         <main className="flex-1 overflow-y-auto px-6 py-8 lg:px-8">

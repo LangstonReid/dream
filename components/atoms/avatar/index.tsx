@@ -23,7 +23,9 @@ function initialsFor(name?: string | null, email?: string | null): string {
   if (name && name.trim()) {
     const parts = name.trim().split(/\s+/);
     if (parts.length === 1) return (parts[0][0] ?? "?").toUpperCase();
-    return ((parts[0][0] ?? "") + (parts[parts.length - 1][0] ?? "")).toUpperCase();
+    return (
+      (parts[0][0] ?? "") + (parts[parts.length - 1][0] ?? "")
+    ).toUpperCase();
   }
   return (email?.[0] ?? "?").toUpperCase();
 }
@@ -36,7 +38,7 @@ export function Avatar({
   shape = "circle",
   className,
 }: AvatarProps): React.ReactElement {
-  const radius = shape === "square" ? "rounded-2xl" : "rounded-full";
+  const radius = shape === "square" ? "rounded-lg" : "rounded-full";
   const ariaLabel = name ?? email ?? "User";
 
   if (photoUrl) {

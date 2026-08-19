@@ -75,17 +75,19 @@ export function StepDemographics({
           never shared individually.
         </p>
 
-        <div className="bg-white border border-border rounded-2xl p-6 sm:p-8 space-y-5">
+        <div className="bg-surface border border-border rounded-xl p-6 sm:p-8 space-y-5">
           {/* Age Range */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               Age Range{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
+              <span className="text-muted-foreground font-normal">
+                (optional)
+              </span>
             </label>
             <select
               value={ageRange}
               onChange={(e) => setAgeRange(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm bg-white border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+              className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
             >
               <option value="">Select...</option>
               {AGE_RANGES.map((o) => (
@@ -100,12 +102,14 @@ export function StepDemographics({
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               Race / Ethnicity{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
+              <span className="text-muted-foreground font-normal">
+                (optional)
+              </span>
             </label>
             <select
               value={race}
               onChange={(e) => setRace(e.target.value)}
-              className="w-full px-4 py-2.5 text-sm bg-white border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+              className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
             >
               <option value="">Select...</option>
               {RACE_OPTIONS.map((o) => (
@@ -120,7 +124,9 @@ export function StepDemographics({
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               Region / Country{" "}
-              <span className="text-muted-foreground font-normal">(optional)</span>
+              <span className="text-muted-foreground font-normal">
+                (optional)
+              </span>
             </label>
             <div className="relative">
               <Globe
@@ -132,7 +138,7 @@ export function StepDemographics({
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 placeholder="e.g. United States, London UK, Lagos Nigeria"
-                className="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                className="w-full pl-9 pr-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
               />
             </div>
           </div>
@@ -146,11 +152,7 @@ export function StepDemographics({
           <Button variant="outline" onClick={onBack} className="flex-1">
             ← Back
           </Button>
-          <Button
-            variant="primary"
-            onClick={handleContinue}
-            className="flex-1"
-          >
+          <Button variant="primary" onClick={handleContinue} className="flex-1">
             Continue →
           </Button>
         </div>

@@ -98,17 +98,22 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (!suggestion.attendeeAId || !suggestion.attendeeBId) {
+  if (
+    !suggestion.attendeeAId ||
+    !suggestion.attendeeBId ||
+    !suggestion.giveId ||
+    !suggestion.dreamId
+  ) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "Suggestion is missing attendee references.",
+        message: "Suggestion is missing exact Dream or Give references.",
       },
       { status: 422 },
     );
   }
-  if (suggestion.status !== "pending_review") {
+  if (suggestion.pairState !== "pending") {
     return NextResponse.json(
       {
         data: null,
@@ -119,31 +124,41 @@ export async function POST(
     );
   }
 
-  const { data: match, error: matchError } =
-    await matchesService.createAttendeeMatch(supabase, {
-      eventId,
-      tenantId: event.tenantId,
-      attendeeAId: suggestion.attendeeAId,
-      attendeeBId: suggestion.attendeeBId,
-      direction: "a_gives_b",
-    });
+  const { data: matchId, error: transactionError } = await supabase.rpc(
+    "accept_ai_match_suggestion",
+    {
+      p_event_id: eventId,
+      p_suggestion_id: suggestion.id,
+    },
+  );
 
-  if (matchError || !match) {
+  if (transactionError || !matchId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: matchError ?? "Match could not be created. Please try again.",
+        message:
+          transactionError?.message ??
+          "Match could not be created. Please try again.",
+      },
+      { status: transactionError?.code === "23505" ? 409 : 500 },
+    );
+  }
+  const matchResult = await matchesService.getMatch(
+    supabase,
+    matchId as string,
+  );
+  const match = matchResult.data;
+  if (!match) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Accepted match could not be loaded.",
       },
       { status: 500 },
     );
   }
-
-  await matchSuggestionsService.updateSuggestionStatus(
-    supabase,
-    suggestion.id,
-    "approved",
-  );
 
   await activityLogService.logActivity(supabase, {
     eventId,
@@ -154,6 +169,8 @@ export async function POST(
       suggestionId: suggestion.id,
       attendeeAId: suggestion.attendeeAId,
       attendeeBId: suggestion.attendeeBId,
+      giveId: suggestion.giveId,
+      dreamId: suggestion.dreamId,
     },
   });
 

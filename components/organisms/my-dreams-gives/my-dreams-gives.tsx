@@ -24,7 +24,7 @@ interface MyDreamsAndGivesProps {
 
 function CountPill({ count }: { count: number }): React.ReactElement {
   return (
-    <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-black/[0.06] text-[11px] font-semibold text-muted-foreground">
+    <span className="inline-flex min-h-[22px] min-w-[22px] items-center justify-center rounded-full bg-surface-3 px-1.5 text-[11px] font-semibold text-muted-foreground">
       {count}
     </span>
   );
@@ -44,9 +44,9 @@ function ItemCard({
   onDelete,
 }: ItemCardProps): React.ReactElement {
   return (
-    <div className="bg-black/[0.03] border border-border/40 rounded-xl px-3.5 py-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-foreground leading-snug mb-1.5 flex-1">
+    <div className="rounded-lg border border-border bg-surface-2 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="mb-3 flex-1 break-words text-[15px] leading-relaxed text-foreground">
           {item.description}
         </p>
         <button
@@ -54,9 +54,9 @@ function ItemCard({
           onClick={() => onDelete(item.id)}
           disabled={deleting}
           aria-label={`Remove ${kind}`}
-          className="shrink-0 -mr-1 -mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground/60 hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground/60 transition-colors hover:bg-danger-bg hover:text-danger-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Trash2 size={13} />
+          <Trash2 size={14} />
         </button>
       </div>
       {(item.category || (item.tags && item.tags.length > 0)) && (
@@ -69,7 +69,7 @@ function ItemCard({
           {(item.tags ?? []).map((t) => (
             <span
               key={t}
-              className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
+              className="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-muted-foreground"
             >
               {t}
             </span>
@@ -128,12 +128,15 @@ export function MyDreamsAndGives({
     items: DreamOrGive[],
     emptyText: string,
   ) => (
-    <div className="bg-white p-4 space-y-2.5">
-      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mb-1">
-        {kind === "dream" ? "Dreams" : "Gives"}
-      </p>
+    <div className="space-y-3 bg-surface p-5">
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 font-heading">
+          {kind === "dream" ? "Dreams" : "Gives"}
+        </p>
+        <CountPill count={items.length} />
+      </div>
       {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground/50 italic text-center py-4">
+        <p className="rounded-lg border border-dashed border-border/60 py-6 text-center text-xs italic text-muted-foreground/50">
           {emptyText}
         </p>
       ) : (
@@ -166,14 +169,14 @@ export function MyDreamsAndGives({
   );
 
   return (
-    <div className="bg-white border border-border/60 rounded-2xl overflow-hidden">
+    <div className="overflow-hidden rounded-lg border border-border-strong bg-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-center gap-2 px-5 py-3.5 text-left hover:bg-black/[0.015] transition-colors"
+        className="flex w-full items-center gap-2 px-5 py-4 text-left transition-colors hover:bg-hover"
       >
-        <span className="text-sm font-semibold text-foreground flex items-center gap-2 flex-wrap">
+        <span className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles size={13} className="text-primary shrink-0" />
             My Dreams
@@ -196,7 +199,7 @@ export function MyDreamsAndGives({
       </button>
 
       {open && (
-        <div className="border-t border-border/50 grid grid-cols-1 sm:grid-cols-2 gap-px bg-border/50">
+        <div className="grid grid-cols-1 gap-px border-t border-border/50 bg-border/50 lg:grid-cols-2">
           {renderColumn("dream", dreams, "No dreams added.")}
           {renderColumn("give", gives, "No gives added.")}
         </div>

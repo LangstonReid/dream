@@ -41,7 +41,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         ref={ref}
         className={[
           "w-full px-4 py-3 text-base leading-normal appearance-none",
-          "text-foreground bg-card border rounded-md outline-none",
+          "text-foreground bg-card border rounded-sm outline-none",
           "transition-[border-color,box-shadow] duration-200 ease-in-out",
           "focus:border-primary focus:ring-1 focus:ring-primary",
           "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted",

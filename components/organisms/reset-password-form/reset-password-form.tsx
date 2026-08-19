@@ -58,10 +58,14 @@ export function ResetPasswordForm(): React.ReactElement {
             setAccessToken(data.access_token);
             window.history.replaceState(null, "", window.location.pathname);
           } else {
-            setServerError("Reset link is invalid or expired. Please request a new one.");
+            setServerError(
+              "Reset link is invalid or expired. Please request a new one.",
+            );
           }
         } else {
-          setServerError("Reset link is invalid or expired. Please request a new one.");
+          setServerError(
+            "Reset link is invalid or expired. Please request a new one.",
+          );
         }
         setVerifying(false);
         return;
@@ -97,7 +101,9 @@ export function ResetPasswordForm(): React.ReactElement {
     setServerError(null);
 
     if (!accessToken) {
-      setServerError("Reset link is invalid or expired. Please request a new one.");
+      setServerError(
+        "Reset link is invalid or expired. Please request a new one.",
+      );
       return;
     }
 
@@ -116,7 +122,9 @@ export function ResetPasswordForm(): React.ReactElement {
 
     if (!res.ok) {
       const err = await res.json().catch(() => null);
-      setServerError(err?.msg ?? "Failed to update password. Please try again.");
+      setServerError(
+        err?.msg ?? "Failed to update password. Please try again.",
+      );
       return;
     }
 

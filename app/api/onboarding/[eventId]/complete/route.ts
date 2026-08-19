@@ -31,11 +31,17 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const dreamsRaw = formData.get("dreams") as string | null;
   const givesRaw = formData.get("gives") as string | null;
   const photo = formData.get("photo") as File | null;
-  const notificationEmail = (formData.get("notificationEmail") as string | null)?.trim() || null;
+  const notificationEmail =
+    (formData.get("notificationEmail") as string | null)?.trim() || null;
   const demographicsRaw = formData.get("demographics") as string | null;
-  let demographicsData: { ageRange?: string; race?: string; region?: string } = {};
+  let demographicsData: { ageRange?: string; race?: string; region?: string } =
+    {};
   if (demographicsRaw) {
-    try { demographicsData = JSON.parse(demographicsRaw); } catch { /* ignore */ }
+    try {
+      demographicsData = JSON.parse(demographicsRaw);
+    } catch {
+      /* ignore */
+    }
   }
 
   if (!token || !profileRaw || !dreamsRaw || !givesRaw) {

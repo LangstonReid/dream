@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!;
+import { isSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const supabaseKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ?? "";
 
 // Routes that require an authenticated session
 const PROTECTED_ROUTES = ["/dashboard", "/onboarding", "/profile", "/admin"];
@@ -13,6 +16,25 @@ const AUTH_ROUTES = ["/login", "/register"];
 const ROLE_CHECK_PATHS = ["/admin", "/dashboard", "/login", "/register"];
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const isProtectedRoute = PROTECTED_ROUTES.some((route) =>
+    pathname.startsWith(route),
+  );
+  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+  const needsRoleCheck = ROLE_CHECK_PATHS.some((p) => pathname.startsWith(p));
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => isSupabaseAuthCookie(cookie.name));
+
+  if (!hasAuthCookie) {
+    if (isProtectedRoute) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("redirectTo", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
@@ -21,13 +43,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) =>
-          request.cookies.set(name, value),
-        );
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
         supabaseResponse = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options),
-        );
+        cookiesToSet.forEach(({ name, value, options }) => {
+          supabaseResponse.cookies.set(name, value, options);
+        });
       },
     },
   });
@@ -38,17 +60,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-
   // Redirect unauthenticated users away from protected pages
-  if (!user && PROTECTED_ROUTES.some((route) => pathname.startsWith(route))) {
+  if (!user && isProtectedRoute) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirectTo", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
   // For paths that need role awareness, fetch the user's role once
-  if (user && ROLE_CHECK_PATHS.some((p) => pathname.startsWith(p))) {
+  if (user && needsRoleCheck) {
     const { data: profile } = await supabase
       .from("users_profiles")
       .select("user_role")
@@ -68,7 +88,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
 
     // Authenticated users hitting auth pages
-    if (AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
+    if (isAuthRoute) {
       return NextResponse.redirect(
         new URL(isSuperAdmin ? "/admin" : "/dashboard", request.url),
       );

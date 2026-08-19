@@ -40,9 +40,15 @@ export const queryKeys = {
   attendees: {
     byEvent: (eventId: string) => ["attendees", "event", eventId] as const,
   },
+  messages: {
+    byMatch: (eventId: string, matchId: string) =>
+      ["messages", eventId, matchId] as const,
+  },
   admin: {
     attendees: (eventId: string) => ["admin", "attendees", eventId] as const,
     matches: (eventId: string) => ["admin", "matches", eventId] as const,
+    manualMatchingData: (eventId: string) =>
+      ["admin", "manual-matching-data", eventId] as const,
     matchEmailStatuses: (eventId: string) =>
       ["admin", "match-email-statuses", eventId] as const,
     stats: ["admin", "stats"] as const,

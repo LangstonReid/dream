@@ -77,7 +77,7 @@ export function StepEmailCapture({
             placeholder="you@example.com"
             autoFocus
             autoComplete="email"
-            className="w-full px-4 py-3 text-base border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+            className="w-full px-4 py-3 text-base border border-border rounded-sm bg-surface-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
           />
 
           {error && (
@@ -116,7 +116,8 @@ export function StepEmailCapture({
 
         <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
           By continuing, you agree the organizer can match you with other
-          attendees based on what you share. Your information is private and never shared without your permission.
+          attendees based on what you share. Your information is private and
+          never shared without your permission.
         </p>
       </div>
     </div>

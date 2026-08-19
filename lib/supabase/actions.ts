@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
+import { dashboardPathForRole, USER_ROLES } from "@/lib/home-route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -78,28 +79,34 @@ export async function signInWithPassword(
     };
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("users_profiles")
     .select("user_role, is_deleted")
     .eq("id", authData.user.id)
-    .single();
+    .maybeSingle<{ user_role: string; is_deleted: boolean | null }>();
+
+  if (profileError) {
+    await supabase.auth.signOut();
+    return {
+      error:
+        "We couldn't verify your account permissions. Please try again in a moment.",
+    };
+  }
 
   if (profile?.is_deleted) {
     await supabase.auth.signOut();
     return { error: "This account has been deactivated." };
   }
 
-  // If no profile exists yet, allow through as organizer (profile created on first login)
-  const role = profile?.user_role ?? "organizer";
+  const role = profile?.user_role ?? USER_ROLES.USER;
+  const successUrl = dashboardPathForRole(role);
 
-  if (role === "attendee") {
+  if (!successUrl) {
     await supabase.auth.signOut();
     return {
       error: "Access denied. This login is for Organizers and Admins only.",
     };
   }
-
-  const successUrl = role === "super_admin" ? "/admin" : "/dashboard";
 
   return { successUrl };
 }
@@ -134,7 +141,7 @@ export async function signOut(): Promise<void> {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
   await supabase.auth.signOut();
-  redirect("/login");
+  redirect("/");
 }
 
 /**

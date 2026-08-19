@@ -32,7 +32,7 @@ export function AISuggestionsPanel({
     <div className="space-y-3 mb-8 pb-6 border-b border-border">
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-danger-bg border border-danger-bd text-danger-fg text-sm">
           <AlertCircle size={15} className="shrink-0" />
           {error}
         </div>
@@ -59,7 +59,7 @@ export function AISuggestionsPanel({
               return (
                 <div
                   key={pairKey}
-                  className="bg-white border border-border rounded-xl p-5 space-y-3 hover:border-primary/30 hover:shadow-sm transition-all"
+                  className="bg-surface border border-border rounded-xl p-5 space-y-3 hover:border-primary/30 hover:shadow-sm transition-all"
                 >
                   {/* Confidence badge */}
                   <div className="flex items-center justify-between">
@@ -85,7 +85,7 @@ export function AISuggestionsPanel({
                       </p>
                     )}
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100">
+                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-success-bg text-success-fg border border-success-bd">
                         {s.attendeeAGive.length > 50
                           ? s.attendeeAGive.slice(0, 50) + "…"
                           : s.attendeeAGive}
@@ -107,7 +107,7 @@ export function AISuggestionsPanel({
                       </p>
                     )}
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">
+                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-info-bg text-info-fg border border-info-bd">
                         {s.attendeeBDream.length > 50
                           ? s.attendeeBDream.slice(0, 50) + "…"
                           : s.attendeeBDream}

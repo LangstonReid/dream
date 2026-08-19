@@ -28,15 +28,36 @@ export interface AdminAttendee {
     category: string | null;
     tags: string[] | null;
   }[];
-  /** When the attendee first joined the Dream platform (event_attendees.created_at). */
+  /** When this attendee record was created for the event. */
   createdAt: string;
-  /** Most recent activity_log timestamp for this attendee (falls back to createdAt). */
-  lastActivity: string;
+  /** Most recent activity_log timestamp for this attendee, when one exists. */
+  lastActivity: string | null;
+  /** Active matches for this attendee event record. */
+  activeMatchCount: number;
+  /** Whether this attendee only has declined match history. */
+  hasDeclinedMatches: boolean;
+  /** Number of event records sharing this email. */
+  eventRecordCount: number;
+}
+
+export interface AdminAttendeeEventOption {
+  id: string;
+  name: string;
+}
+
+export interface PaginatedAdminAttendees {
+  attendees: AdminAttendee[];
+  total: number;
+  page: number;
+  limit: number;
+  eventOptions: AdminAttendeeEventOption[];
 }
 
 export async function GET(
-  _request: NextRequest,
-): Promise<NextResponse<ApiResponse<AdminAttendee[]>>> {
+  request: NextRequest,
+): Promise<
+  NextResponse<ApiResponse<AdminAttendee[] | PaginatedAdminAttendees>>
+> {
   const supabase = createClient(cookies());
   const {
     data: { user },
@@ -62,28 +83,52 @@ export async function GET(
   }
 
   const admin = createAdminClient();
+  const url = request.nextUrl;
+  const paginated = url.searchParams.has("page");
+  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const limit = Math.min(
+    100,
+    Math.max(1, Number(url.searchParams.get("limit")) || 20),
+  );
+  const search = (url.searchParams.get("search") ?? "").trim().toLowerCase();
+  const match = url.searchParams.get("match") ?? "all";
+  const event = url.searchParams.get("event") ?? "all";
+  const sort = url.searchParams.get("sort") ?? "matches";
 
-  const [attendeesRes, eventsRes, dreamsRes, givesRes, activityRes] =
-    await Promise.all([
-      admin
-        .from("event_attendees")
-        .select(
-          "id, name, email, event_id, tenant_id, created_at, attendee_profiles(full_name, occupation, phone, photo_url, personal_link, one_liner)",
-        )
-        .order("name", { ascending: true }),
-      admin.from("events").select("id, name"),
-      admin
-        .from("dreams")
-        .select("id, attendee_id, description, category, tags"),
-      admin
-        .from("gives")
-        .select("id, attendee_id, description, category, tags"),
-      admin
-        .from("activity_log")
-        .select("attendee_id, created_at")
-        .not("attendee_id", "is", null)
-        .order("created_at", { ascending: false }),
-    ]);
+  const [
+    attendeesRes,
+    eventsRes,
+    dreamsRes,
+    givesRes,
+    activityRes,
+    matchesRes,
+  ] = await Promise.all([
+    admin
+      .from("event_attendees")
+      .select(
+        "id, name, email, event_id, tenant_id, created_at, attendee_profiles(full_name, occupation, phone, photo_url, personal_link, one_liner)",
+      )
+      .order("name", { ascending: true }),
+    admin.from("events").select("id, name"),
+    admin.from("dreams").select("id, attendee_id, description, category, tags"),
+    admin.from("gives").select("id, attendee_id, description, category, tags"),
+    admin
+      .from("activity_log")
+      .select("attendee_id, created_at")
+      .not("attendee_id", "is", null)
+      .order("created_at", { ascending: false }),
+    admin
+      .from("matches")
+      .select("event_id, attendee_a_id, attendee_b_id, status")
+      .neq("status", "deleted"),
+  ]);
+
+  if (attendeesRes.error) {
+    return NextResponse.json(
+      { data: null, success: false, message: attendeesRes.error.message },
+      { status: 500 },
+    );
+  }
 
   const eventMap = new Map(
     ((eventsRes.data ?? []) as Array<{ id: string; name: string }>).map((e) => [
@@ -91,6 +136,10 @@ export async function GET(
       e.name,
     ]),
   );
+  const eventOptions = Array.from(eventMap, ([id, name]) => ({
+    id,
+    name,
+  })).sort((a, b) => a.name.localeCompare(b.name));
 
   type SubmissionItem = AdminAttendee["dreams"][number];
 
@@ -145,6 +194,40 @@ export async function GET(
     }
   }
 
+  const activeMatchCountByAttendee = new Map<string, number>();
+  const declinedMatchByAttendee = new Set<string>();
+  for (const row of (matchesRes.data ?? []) as Array<{
+    event_id: string;
+    attendee_a_id: string | null;
+    attendee_b_id: string | null;
+    status: string;
+  }>) {
+    for (const attendeeId of [row.attendee_a_id, row.attendee_b_id]) {
+      if (!attendeeId) continue;
+      const key = `${attendeeId}:${row.event_id}`;
+      if (["declined", "deleted"].includes(row.status)) {
+        if (row.status === "declined") declinedMatchByAttendee.add(key);
+        continue;
+      }
+      activeMatchCountByAttendee.set(
+        key,
+        (activeMatchCountByAttendee.get(key) ?? 0) + 1,
+      );
+    }
+  }
+
+  const eventCountByEmail = new Map<string, Set<string>>();
+  for (const attendee of (attendeesRes.data ?? []) as Array<{
+    name: string;
+    email: string;
+    event_id: string;
+  }>) {
+    const key = (attendee.email || attendee.name).trim().toLowerCase();
+    const ids = eventCountByEmail.get(key) ?? new Set<string>();
+    if (attendee.event_id) ids.add(attendee.event_id);
+    eventCountByEmail.set(key, ids);
+  }
+
   type ProfileShape = {
     full_name: string;
     occupation: string | null;
@@ -154,7 +237,7 @@ export async function GET(
     one_liner: string | null;
   };
 
-  const result: AdminAttendee[] = (attendeesRes.data ?? []).map(
+  let result: AdminAttendee[] = (attendeesRes.data ?? []).map(
     (a: {
       id: string;
       name: string;
@@ -167,6 +250,8 @@ export async function GET(
       const ap = Array.isArray(a.attendee_profiles)
         ? a.attendee_profiles[0]
         : a.attendee_profiles;
+      const matchKey = `${a.id}:${a.event_id}`;
+      const emailKey = (a.email || a.name).trim().toLowerCase();
       return {
         id: a.id,
         name: ap?.full_name ?? a.name,
@@ -182,10 +267,72 @@ export async function GET(
         dreams: dreamsByAttendee.get(a.id) ?? [],
         gives: givesByAttendee.get(a.id) ?? [],
         createdAt: a.created_at,
-        lastActivity: lastActivityMap.get(a.id) ?? a.created_at,
+        lastActivity: lastActivityMap.get(a.id) ?? null,
+        activeMatchCount: activeMatchCountByAttendee.get(matchKey) ?? 0,
+        hasDeclinedMatches: declinedMatchByAttendee.has(matchKey),
+        eventRecordCount: Math.max(
+          eventCountByEmail.get(emailKey)?.size ?? 0,
+          1,
+        ),
       };
     },
   );
 
-  return NextResponse.json({ data: result, success: true });
+  if (!paginated) {
+    return NextResponse.json({ data: result, success: true });
+  }
+
+  if (event !== "all") {
+    result = result.filter((attendee) => attendee.eventId === event);
+  }
+
+  if (match !== "all") {
+    result = result.filter((attendee) =>
+      match === "matched"
+        ? attendee.activeMatchCount > 0
+        : attendee.activeMatchCount === 0,
+    );
+  }
+
+  if (search) {
+    result = result.filter((attendee) => {
+      const occupation = attendee.occupation?.replace(/_/g, " ") ?? "";
+      return (
+        attendee.name.toLowerCase().includes(search) ||
+        attendee.email.toLowerCase().includes(search) ||
+        occupation.toLowerCase().includes(search) ||
+        attendee.eventName.toLowerCase().includes(search) ||
+        attendee.dreams.some((item) =>
+          item.description.toLowerCase().includes(search),
+        ) ||
+        attendee.gives.some((item) =>
+          item.description.toLowerCase().includes(search),
+        )
+      );
+    });
+  }
+
+  result.sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "email") return a.email.localeCompare(b.email);
+    if (sort === "createdAt") {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    if (sort === "lastActivity") {
+      return (
+        new Date(b.lastActivity ?? b.createdAt).getTime() -
+        new Date(a.lastActivity ?? a.createdAt).getTime()
+      );
+    }
+    return b.activeMatchCount - a.activeMatchCount;
+  });
+
+  const total = result.length;
+  const start = (page - 1) * limit;
+  const paged = result.slice(start, start + limit);
+
+  return NextResponse.json({
+    data: { attendees: paged, total, page, limit, eventOptions },
+    success: true,
+  });
 }

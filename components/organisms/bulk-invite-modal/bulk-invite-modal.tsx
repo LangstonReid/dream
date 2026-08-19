@@ -180,7 +180,7 @@ export function BulkInviteModal({
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="relative bg-surface rounded-xl shadow-[var(--card-shadow)] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
@@ -242,7 +242,7 @@ export function BulkInviteModal({
                     placeholder={
                       "jane@example.com, bob@company.com\nalice@startup.io"
                     }
-                    className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none font-mono"
+                    className="w-full px-3 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none font-mono"
                   />
                   {pasteValue.trim() && (
                     <div className="space-y-1">
@@ -276,7 +276,7 @@ export function BulkInviteModal({
                 <>
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center border-2 border-dashed border-black/15 rounded-xl py-8 px-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors text-center"
+                    className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-xl py-8 px-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors text-center"
                   >
                     <Upload size={22} className="text-muted-foreground mb-2" />
                     <p className="text-sm text-foreground font-medium">
@@ -284,11 +284,11 @@ export function BulkInviteModal({
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Accepts{" "}
-                      <code className="text-xs bg-black/5 px-1 rounded">
+                      <code className="text-xs bg-surface-2 px-1 rounded">
                         email
                       </code>{" "}
                       or{" "}
-                      <code className="text-xs bg-black/5 px-1 rounded">
+                      <code className="text-xs bg-surface-2 px-1 rounded">
                         name, email
                       </code>{" "}
                       columns · max 200 rows
@@ -313,7 +313,7 @@ export function BulkInviteModal({
                           </p>
                           <div className="border border-border rounded-lg overflow-hidden max-h-48 overflow-y-auto">
                             <table className="w-full text-xs">
-                              <thead className="bg-black/[0.03] sticky top-0">
+                              <thead className="bg-surface-2 sticky top-0">
                                 <tr>
                                   <th className="text-left px-3 py-2 font-semibold text-muted-foreground">
                                     Name

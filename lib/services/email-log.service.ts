@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbEmailLog } from "@/types/database";
 import {
-  toEmailLog,
   type EmailLog,
   type LogEmailInput,
+  toEmailLog,
 } from "@/types/entities";
 
 import type { ServiceResult } from "./users.service";
@@ -25,6 +25,7 @@ export const emailLogService = {
       .insert({
         user_id: input.userId ?? null,
         attendee_id: input.attendeeId ?? null,
+        event_id: input.eventId ?? null,
         match_id: input.matchId ?? null,
         email_type: input.emailType,
         sent_at: new Date().toISOString(),

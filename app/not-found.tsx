@@ -12,7 +12,7 @@ export default function NotFound(): React.ReactElement {
       </p>
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors"
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
       >
         Back to Dashboard
       </Link>

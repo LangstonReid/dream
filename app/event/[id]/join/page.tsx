@@ -16,14 +16,19 @@ export default async function PublicJoinPage({
   const supabase = createAdminClient();
   const { data: event } = await supabase
     .from("events")
-    .select("name, status, logo_url, accent_color, quality_calibration")
+    .select(
+      "name, status, logo_url, accent_color, quality_calibration, onboarding_headline",
+    )
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
-      quality_calibration: import("@/types/database").DbQualityCalibration | null;
+      quality_calibration:
+        | import("@/types/database").DbQualityCalibration
+        | null;
+      onboarding_headline: string | null;
     }>();
 
   if (!event) {
@@ -49,6 +54,7 @@ export default async function PublicJoinPage({
         eventName={event.name}
         logoUrl={event.logo_url}
         qualityCalibration={event.quality_calibration}
+        onboardingHeadline={event.onboarding_headline}
       />
     </WhitelabelScope>
   );
@@ -57,9 +63,9 @@ export default async function PublicJoinPage({
 function ErrorScreen({ message }: { message: string }): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-amber-500 text-xl">⊘</span>
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-warning-bg flex items-center justify-center mx-auto mb-6">
+          <span className="text-warning-fg text-xl">⊘</span>
         </div>
         <h1 className="text-xl font-bold text-foreground mb-3">
           Link Unavailable

@@ -4,20 +4,24 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
+  ChevronRight,
   Eye,
-  PencilLine,
+  Plus,
   RefreshCw,
   Search,
   Send,
   Sparkles,
+  WandSparkles,
   X,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
+import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
-import { CreateMatchModal } from "@/components/organisms/create-match-modal/create-match-modal";
+import { Modal } from "@/components/atoms/modal";
+import { ManualMatchWorkflow } from "@/components/organisms/manual-match-workflow/manual-match-workflow";
 import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
 import {
   useAdminAttendees,
@@ -27,15 +31,20 @@ import {
 } from "@/lib/hooks/use-admin";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { queryKeys } from "@/lib/query-keys";
-import type { Match } from "@/types/entities";
+import type { Attendee, Match, MatchingRun } from "@/types/entities";
 
 type Tab = "generate" | "past";
+type BulkAction = "accept" | "deny" | null;
 
 interface MatchPanelViewProps {
   eventId: string;
   /** Shown above the tabs when provided. The host page/modal typically renders
    *  its own chrome (back link, event title), so by default nothing is shown. */
   headerSlot?: React.ReactNode;
+  /** Defaults to the generate tab for organizer pages. */
+  initialTab?: Tab;
+  /** Defaults to "Manual Match"; host pages can align wording to their UI. */
+  manualMatchLabel?: string;
   /** Defaults to true. Set false to hide the Manual Match CTA when the host
    *  doesn't want to expose manual matching. */
   showManualMatchButton?: boolean;
@@ -49,6 +58,8 @@ interface MatchPanelViewProps {
 export function MatchPanelView({
   eventId,
   headerSlot,
+  initialTab = "generate",
+  manualMatchLabel = "Manual Match",
   showManualMatchButton = true,
 }: MatchPanelViewProps): React.ReactElement {
   const { data: adminAttendees = [], isLoading: attendeesLoading } =
@@ -56,72 +67,144 @@ export function MatchPanelView({
   const { data: existingMatches = [] } = useAdminMatches(eventId);
   const { data: emailStatuses = {} } = useAdminMatchEmailStatuses(eventId);
 
-  const [tab, setTab] = useState<Tab>("generate");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [manualOpen, setManualOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(initialTab === "generate");
+  const [suggestionCount, setSuggestionCount] = useState<number | null>(null);
 
-  const hasGivesOrDreams = adminAttendees.some(
-    (e) => e.gives.length > 0 || e.dreams.length > 0,
-  );
-  const canManualMatch = adminAttendees.length >= 2 && hasGivesOrDreams;
+  useEffect(() => {
+    setTab(initialTab);
+    if (initialTab === "generate") setAiModalOpen(true);
+  }, [initialTab]);
+
+  const refreshSuggestionCount = useCallback(async () => {
+    try {
+      const response = await fetch(
+        `/api/events/${eventId}/admin/ai-suggestions`,
+      );
+      const json = (await response.json()) as {
+        success: boolean;
+        data?: AISuggestion[];
+      };
+      if (json.success) setSuggestionCount(json.data?.length ?? 0);
+    } catch {
+      setSuggestionCount(null);
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    refreshSuggestionCount();
+  }, [refreshSuggestionCount]);
+
+  const hasDreams = adminAttendees.some((e) => e.dreams.length > 0);
+  const hasGives = adminAttendees.some((e) => e.gives.length > 0);
+  const canManualMatch = adminAttendees.length >= 2 && hasDreams && hasGives;
   const canSuggest = canManualMatch;
+  const activeMatches = existingMatches.filter(
+    (match) => match.status !== "deleted" && match.status !== "declined",
+  );
+  const archivedMatches = existingMatches.filter(
+    (match) => match.status === "declined",
+  );
 
   if (attendeesLoading) {
     return (
       <div className="animate-pulse">
-        <div className="h-10 w-full bg-black/5 rounded mb-4" />
-        <div className="h-64 bg-black/5 rounded-xl" />
+        <div className="mb-4 h-10 w-full rounded bg-surface-3" />
+        <div className="h-64 rounded-xl bg-surface-3" />
       </div>
     );
   }
 
   return (
-    <div>
-      {(headerSlot || showManualMatchButton) && (
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-border">
-          <div className="flex-1 min-w-0">{headerSlot}</div>
-          {showManualMatchButton && (
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                variant="primary"
+    <div className="space-y-4">
+      {headerSlot && <div className="min-w-0">{headerSlot}</div>}
+
+      <section className="rounded-lg border border-border bg-surface px-4 py-4 shadow-[var(--card-shadow)] sm:px-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint font-heading">
+              Event Matches
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="text-3xl font-bold leading-none text-heading font-heading">
+                {activeMatches.length}
+              </span>
+              <span className="text-sm text-muted-foreground">active</span>
+              <span className="text-xl font-bold text-text-faint">·</span>
+              <span className="text-2xl font-bold leading-none text-text-faint">
+                {archivedMatches.length}
+              </span>
+              <span className="text-sm text-muted-foreground">archived</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("generate");
+                setAiModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2.5 rounded-sm bg-brand-navy px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            >
+              <WandSparkles size={16} />
+              AI Suggestions
+              {suggestionCount !== null && (
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-teal px-2 text-xs font-bold text-brand-navy">
+                  {suggestionCount}
+                </span>
+              )}
+            </button>
+            {showManualMatchButton && (
+              <button
+                type="button"
                 onClick={() => setManualOpen(true)}
                 disabled={!canManualMatch}
-                className="flex items-center gap-2"
+                className="inline-flex items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface-2 px-4 py-2.5 text-sm font-bold text-foreground shadow-sm transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <PencilLine size={16} />
-                Manual Match
-              </Button>
-            </div>
-          )}
+                <Plus size={16} />
+                {manualMatchLabel}
+              </button>
+            )}
+          </div>
         </div>
-      )}
+      </section>
 
-      <div className="flex items-center gap-1 border-b border-border mb-6">
-        <TabButton
-          active={tab === "generate"}
-          onClick={() => setTab("generate")}
-        >
-          Generate Matches
-        </TabButton>
-        <TabButton active={tab === "past"} onClick={() => setTab("past")}>
-          Past Matches
-        </TabButton>
-      </div>
-
-      {tab === "generate" ? (
-        <GenerateTab eventId={eventId} canSuggest={canSuggest} />
-      ) : (
+      {tab === "past" ? (
         <PastMatchesTab
           eventId={eventId}
           matches={existingMatches}
           attendees={adminAttendees}
           emailStatuses={emailStatuses}
         />
-      )}
+      ) : null}
 
-      <CreateMatchModal
+      <Modal
+        isOpen={aiModalOpen}
+        onClose={() => {
+          setAiModalOpen(false);
+          setTab("past");
+          refreshSuggestionCount();
+        }}
+        maxWidth="max-w-5xl"
+        className="rounded-xl"
+      >
+        <GenerateTab
+          eventId={eventId}
+          canSuggest={canSuggest}
+          acceptedCount={activeMatches.length}
+          onSuggestionCountChange={setSuggestionCount}
+          onClose={() => {
+            setAiModalOpen(false);
+            setTab("past");
+            refreshSuggestionCount();
+          }}
+        />
+      </Modal>
+
+      <ManualMatchWorkflow
         eventId={eventId}
-        adminAttendees={adminAttendees}
-        existingMatches={existingMatches}
         isOpen={manualOpen}
         onClose={() => setManualOpen(false)}
       />
@@ -131,39 +214,20 @@ export function MatchPanelView({
 
 // ─── Tab button ───────────────────────────────────────────────────────────────
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "px-4 py-2.5 text-sm font-medium border-b-2 -mb-[1px] transition-colors",
-        active
-          ? "border-primary text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground",
-      ].join(" ")}
-    >
-      {children}
-    </button>
-  );
-}
-
-// ─── Tab 1: Generate Matches ──────────────────────────────────────────────────
+// ─── AI suggestions modal ─────────────────────────────────────────────────────
 
 function GenerateTab({
   eventId,
   canSuggest,
+  acceptedCount,
+  onSuggestionCountChange,
+  onClose,
 }: {
   eventId: string;
   canSuggest: boolean;
+  acceptedCount: number;
+  onSuggestionCountChange?: (count: number) => void;
+  onClose?: () => void;
 }): React.ReactElement {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -175,6 +239,13 @@ function GenerateTab({
   const [hasRun, setHasRun] = useState(false);
   const [search, setSearch] = useState("");
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<
+    Set<string>
+  >(new Set());
+  const [bulkAction, setBulkAction] = useState<BulkAction>(null);
+  const [acceptedDelta, setAcceptedDelta] = useState(0);
+  const previousAcceptedCountRef = useRef(acceptedCount);
+  const [activeRun, setActiveRun] = useState<MatchingRun | null>(null);
 
   const invalidateStats = useCallback(() => {
     queryClient.invalidateQueries({
@@ -187,66 +258,124 @@ function GenerateTab({
     }
   }, [eventId, user?.id, queryClient]);
 
-  const findMatches = useCallback(async () => {
-    setError(null);
-    setEmptyMessage(null);
-    setLoading(true);
-
-    let current: AISuggestion[] = [];
+  const loadSuggestions = useCallback(async (): Promise<AISuggestion[]> => {
     try {
-      const pendingRes = await fetch(
+      const response = await fetch(
         `/api/events/${eventId}/admin/ai-suggestions`,
       );
-      const pendingJson = (await pendingRes.json()) as {
+      const json = (await response.json()) as {
         success: boolean;
         data?: AISuggestion[];
         message?: string;
       };
-      if (pendingJson.success) current = pendingJson.data ?? [];
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to load suggestions.");
+      const next = json.data ?? [];
+      setSuggestions(next);
+      onSuggestionCountChange?.(next.length);
+      setHasRun((previous) => previous || next.length > 0);
+      return next;
     } catch {
-      // swallow — generation attempt below will surface a clearer error
+      return [];
     }
+  }, [eventId, onSuggestionCountChange]);
 
-    setLoading(false);
+  useEffect(() => {
+    setLoading(true);
+    loadSuggestions().finally(() => setLoading(false));
+  }, [loadSuggestions]);
+
+  useEffect(() => {
+    setSelectedSuggestionIds((current) => {
+      const visibleIds = new Set(
+        suggestions.map((suggestion) => suggestion.id),
+      );
+      const next = new Set<string>();
+      for (const id of current) {
+        if (visibleIds.has(id)) next.add(id);
+      }
+      return next;
+    });
+  }, [suggestions]);
+
+  useEffect(() => {
+    const serverIncrease = Math.max(
+      0,
+      acceptedCount - previousAcceptedCountRef.current,
+    );
+    previousAcceptedCountRef.current = acceptedCount;
+
+    if (serverIncrease === 0) return;
+
+    setAcceptedDelta((count) => Math.max(0, count - serverIncrease));
+  }, [acceptedCount]);
+
+  const findMatches = useCallback(async () => {
+    setError(null);
+    setEmptyMessage(null);
     setGenerating(true);
     try {
-      const res = await fetch(`/api/events/${eventId}/admin/ai-suggestions`, {
+      await loadSuggestions();
+      const res = await fetch(`/api/events/${eventId}/admin/ai-matching-runs`, {
         method: "POST",
       });
       const json = (await res.json()) as {
         success: boolean;
-        data?: AISuggestion[];
+        data?: MatchingRun;
         message?: string;
       };
-      if (!json.success) {
-        setError(
-          json.message ?? "Suggestions could not be loaded. Please try again.",
-        );
-        setSuggestions(current);
-        setHasRun(true);
-        return;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? "Matching could not be started.");
       }
-      const generated = json.data ?? [];
-      const seen = new Set(current.map((s) => s.id));
-      const merged = [...current];
-      for (const s of generated) if (!seen.has(s.id)) merged.push(s);
-      merged.sort((a, b) => b.confidence - a.confidence);
-      setSuggestions(merged);
-      if (merged.length === 0) {
+
+      let run = json.data;
+      setActiveRun(run);
+      while (!["completed", "failed"].includes(run.status)) {
+        const advanceResponse = await fetch(
+          `/api/events/${eventId}/admin/ai-matching-runs/${run.id}/advance`,
+          { method: "POST" },
+        );
+        const advanceJson = (await advanceResponse.json()) as {
+          success: boolean;
+          data?: MatchingRun;
+          message?: string;
+        };
+        if (!advanceJson.success || !advanceJson.data) {
+          throw new Error(
+            advanceJson.message ?? "Matching progress could not be updated.",
+          );
+        }
+        run = advanceJson.data;
+        setActiveRun(run);
+        if (run.status === "scoring" || run.processedCandidates > 0) {
+          await loadSuggestions();
+        }
+      }
+
+      const surfaced = await loadSuggestions();
+      if (run.status === "failed") {
+        setError(
+          run.errorMessage ??
+            "The matching run finished with errors. Completed suggestions are still available.",
+        );
+      } else if (surfaced.length === 0) {
         setEmptyMessage(
-          json.message ??
-            "No new suggestions available. All possible pairs have already been matched or reviewed.",
+          "No suggestions reached this event's surfacing threshold. Lower-scoring results remain stored for calibration.",
         );
       }
       invalidateStats();
       setHasRun(true);
-    } catch {
-      setError("Suggestions could not be loaded. Please try again.");
+    } catch (runError) {
+      setError(
+        runError instanceof Error
+          ? runError.message
+          : "Suggestions could not be loaded. Please try again.",
+      );
       setHasRun(true);
     } finally {
       setGenerating(false);
     }
-  }, [eventId, invalidateStats]);
+  }, [eventId, invalidateStats, loadSuggestions]);
 
   async function handleAccept(s: AISuggestion) {
     setProcessingIds((prev) => new Set(prev).add(s.id));
@@ -261,8 +390,18 @@ function GenerateTab({
       );
       const json = (await res.json()) as { success: boolean; message?: string };
       if (json.success) {
-        toast.success("Match accepted. Both attendees have been notified.");
-        setSuggestions((prev) => prev.filter((x) => x.id !== s.id));
+        toast.success("Match accepted.");
+        setSuggestions((prev) => {
+          const next = prev.filter((x) => x.id !== s.id);
+          onSuggestionCountChange?.(next.length);
+          return next;
+        });
+        setSelectedSuggestionIds((prev) => {
+          const next = new Set(prev);
+          next.delete(s.id);
+          return next;
+        });
+        setAcceptedDelta((count) => count + 1);
         invalidateStats();
         queryClient.invalidateQueries({
           queryKey: queryKeys.admin.matches(eventId),
@@ -284,15 +423,37 @@ function GenerateTab({
   async function handleDeny(s: AISuggestion) {
     setProcessingIds((prev) => new Set(prev).add(s.id));
     try {
-      await fetch(`/api/events/${eventId}/admin/ai-suggestions/deny`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ suggestionId: s.id }),
+      const response = await fetch(
+        `/api/events/${eventId}/admin/ai-suggestions/deny`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ suggestionId: s.id }),
+        },
+      );
+      const json = (await response.json()) as {
+        success: boolean;
+        message?: string;
+      };
+      if (!json.success)
+        throw new Error(json.message ?? "Failed to deny suggestion.");
+      setSuggestions((prev) => {
+        const next = prev.filter((x) => x.id !== s.id);
+        onSuggestionCountChange?.(next.length);
+        return next;
       });
-      setSuggestions((prev) => prev.filter((x) => x.id !== s.id));
+      setSelectedSuggestionIds((prev) => {
+        const next = new Set(prev);
+        next.delete(s.id);
+        return next;
+      });
       invalidateStats();
-    } catch {
-      // silent
+    } catch (denyError) {
+      toast.error(
+        denyError instanceof Error
+          ? denyError.message
+          : "Failed to deny suggestion.",
+      );
     } finally {
       setProcessingIds((prev) => {
         const next = new Set(prev);
@@ -315,47 +476,173 @@ function GenerateTab({
   }, [suggestions, search]);
 
   const isWorking = loading || generating;
+  const isBulkWorking = bulkAction !== null;
+  const visibleAcceptedCount = acceptedCount + acceptedDelta;
+  const selectedFilteredSuggestions = filtered.filter((suggestion) =>
+    selectedSuggestionIds.has(suggestion.id),
+  );
+  const selectedFilteredCount = selectedFilteredSuggestions.length;
+  const allFilteredSelected =
+    filtered.length > 0 &&
+    filtered.every((suggestion) => selectedSuggestionIds.has(suggestion.id));
+
+  function toggleFilteredSelection() {
+    setSelectedSuggestionIds((current) => {
+      const next = new Set(current);
+      if (allFilteredSelected) {
+        for (const suggestion of filtered) next.delete(suggestion.id);
+      } else {
+        for (const suggestion of filtered) next.add(suggestion.id);
+      }
+      return next;
+    });
+  }
+
+  function toggleSuggestionSelection(suggestionId: string) {
+    setSelectedSuggestionIds((current) => {
+      const next = new Set(current);
+      if (next.has(suggestionId)) next.delete(suggestionId);
+      else next.add(suggestionId);
+      return next;
+    });
+  }
+
+  async function acceptSelectedSuggestions() {
+    if (selectedFilteredSuggestions.length === 0 || isBulkWorking) return;
+    setBulkAction("accept");
+    try {
+      for (const suggestion of selectedFilteredSuggestions) {
+        await handleAccept(suggestion);
+      }
+    } finally {
+      setBulkAction(null);
+    }
+  }
+
+  async function denySelectedSuggestions() {
+    if (selectedFilteredSuggestions.length === 0 || isBulkWorking) return;
+    setBulkAction("deny");
+    try {
+      for (const suggestion of selectedFilteredSuggestions) {
+        await handleDeny(suggestion);
+      }
+    } finally {
+      setBulkAction(null);
+    }
+  }
 
   if (!hasRun && suggestions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center text-center py-24">
-        <div className="mb-4 w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-          <Sparkles size={24} className="text-primary" />
-        </div>
-        <h2 className="text-lg font-semibold text-foreground mb-2">
-          Ready to find matches
-        </h2>
-        <p className="text-sm text-muted-foreground max-w-md mb-6">
-          Our AI will scan everyone&apos;s Dreams and Gives and suggest the
-          strongest pairings for you to review.
-        </p>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={findMatches}
-          disabled={!canSuggest || isWorking}
-          className="flex items-center gap-2"
-        >
-          {isWorking ? (
-            <RefreshCw size={16} className="animate-spin" />
-          ) : (
-            <Sparkles size={16} />
-          )}
-          {isWorking ? "Finding matches…" : "Find Matches"}
-        </Button>
-        {!canSuggest && (
-          <p className="text-xs text-muted-foreground mt-3 italic">
-            Invite at least two attendees with Dreams or Gives to generate
-            matches.
+      <div className="space-y-4">
+        <AiModalHeader
+          pendingCount={0}
+          acceptedCount={visibleAcceptedCount}
+          onClose={onClose}
+        />
+        <div className="flex flex-col items-center justify-center rounded-md border border-border bg-surface-2 px-5 py-10 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
+            <Sparkles size={20} />
+          </div>
+          <h2 className="mb-2 text-xl font-bold text-foreground">
+            Ready to find matches
+          </h2>
+          <p className="mb-5 max-w-md text-sm text-muted-foreground">
+            Our AI will scan everyone&apos;s Dreams and Gives and suggest the
+            strongest pairings for you to review.
           </p>
-        )}
+          <Button
+            variant="primary"
+            size="md"
+            onClick={findMatches}
+            disabled={!canSuggest || isWorking}
+            className="flex items-center gap-2 rounded-sm px-5"
+          >
+            {isWorking ? (
+              <RefreshCw size={16} className="animate-spin" />
+            ) : (
+              <Sparkles size={16} />
+            )}
+            {generating
+              ? "Finding matches…"
+              : loading
+                ? "Loading suggestions…"
+                : "Find Matches"}
+          </Button>
+          {!canSuggest && (
+            <p className="mt-3 text-xs italic text-muted-foreground">
+              Invite at least two attendees with Dreams or Gives to generate
+              matches.
+            </p>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+    <div className="space-y-4">
+      <AiModalHeader
+        pendingCount={suggestions.length}
+        acceptedCount={visibleAcceptedCount}
+        onClose={onClose}
+      />
+
+      <div className="-mx-6 border-y border-border bg-surface-2 px-5 py-3">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+          <button
+            type="button"
+            onClick={toggleFilteredSelection}
+            className="inline-flex items-center justify-center gap-2 rounded-sm border border-border-strong bg-surface px-3.5 py-2 text-sm font-bold text-foreground"
+          >
+            <Check size={16} />
+            {allFilteredSelected ? "Deselect all" : "Select all"}
+          </button>
+          <span className="text-sm text-muted-foreground">
+            {selectedFilteredCount} selected
+          </span>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={acceptSelectedSuggestions}
+            disabled={selectedFilteredCount === 0 || isWorking || isBulkWorking}
+            className="rounded-sm bg-primary px-4 text-primary-foreground hover:opacity-90"
+          >
+            {bulkAction === "accept" ? (
+              <RefreshCw size={14} className="mr-2 animate-spin" />
+            ) : (
+              <Check size={14} className="mr-2" />
+            )}
+            {bulkAction === "accept" ? "Accepting..." : "Accept selected"}
+          </Button>
+          <button
+            type="button"
+            onClick={denySelectedSuggestions}
+            disabled={selectedFilteredCount === 0 || isWorking || isBulkWorking}
+            className="inline-flex items-center justify-center rounded-sm px-3.5 py-2 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {bulkAction === "deny" ? "Denying..." : "Deny selected"}
+          </button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={findMatches}
+            disabled={!canSuggest || isWorking || isBulkWorking}
+            className="rounded-sm bg-primary px-4 text-primary-foreground hover:opacity-90"
+          >
+            <RefreshCw
+              size={14}
+              className={isWorking ? "mr-2 animate-spin" : "mr-2"}
+            />
+            {generating
+              ? "Finding matches…"
+              : loading
+                ? "Loading suggestions…"
+                : "Find More"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
             size={16}
@@ -366,25 +653,42 @@ function GenerateTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search suggestions by name or keyword…"
-            className="w-full pl-9 pr-4 py-2.5 text-sm border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
+            className="w-full rounded-sm border border-border bg-surface py-2 pl-9 pr-4 text-sm transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={findMatches}
-          disabled={!canSuggest || isWorking}
-          className="flex items-center gap-2 shrink-0"
-        >
-          <RefreshCw size={14} className={isWorking ? "animate-spin" : ""} />
-          {isWorking ? "Finding matches…" : "Find More"}
-        </Button>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+        <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <AlertCircle size={15} className="shrink-0" />
           {error}
+        </div>
+      )}
+
+      {activeRun && generating && (
+        <div className="border border-border bg-surface px-4 py-3">
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <span className="font-medium capitalize text-foreground">
+              {activeRun.status === "embedding"
+                ? "Preparing semantic context"
+                : activeRun.status === "retrieving"
+                  ? "Shortlisting exact pairs"
+                  : activeRun.status === "scoring"
+                    ? "Scoring helpfulness"
+                    : "Starting matching run"}
+            </span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {activeRun.processedCandidates}/{activeRun.totalCandidates}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden bg-surface-3">
+            <div
+              className="h-full bg-primary transition-[width]"
+              style={{
+                width: `${activeRun.totalCandidates > 0 ? Math.round((activeRun.processedCandidates / activeRun.totalCandidates) * 100) : 4}%`,
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -403,14 +707,16 @@ function GenerateTab({
       )}
 
       {filtered.length > 0 && (
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {filtered.map((s) => {
             const isProcessing = processingIds.has(s.id);
             return (
               <SuggestionCard
                 key={s.id}
                 suggestion={s}
+                selected={selectedSuggestionIds.has(s.id)}
                 disabled={isProcessing}
+                onToggleSelected={() => toggleSuggestionSelection(s.id)}
                 onAccept={() => handleAccept(s)}
                 onDeny={() => handleDeny(s)}
               />
@@ -418,106 +724,227 @@ function GenerateTab({
           })}
         </div>
       )}
+
+      <div className="-mx-6 mt-4 flex flex-col gap-3 border-t border-border bg-surface-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">
+          {suggestions.length} pending · {visibleAcceptedCount} created
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex justify-center rounded-sm border border-border-strong bg-surface px-6 py-2.5 text-sm font-bold text-foreground shadow-sm"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AiModalHeader({
+  pendingCount,
+  acceptedCount,
+  onClose,
+}: {
+  pendingCount: number;
+  acceptedCount: number;
+  onClose?: () => void;
+}): React.ReactElement {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
+          <WandSparkles size={20} />
+        </div>
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint font-heading">
+            AI · Match Suggestions
+          </p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-heading sm:text-3xl">
+            {pendingCount} Suggested Pairings
+          </h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Ranked by likelihood of a great match. Accept, deny, or find more.
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <div className="rounded-full bg-brand-navy px-5 py-2.5 text-center text-primary-foreground">
+          <p className="text-xl font-bold leading-none font-heading">
+            {pendingCount}
+          </p>
+          <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.14em] text-primary-foreground">
+            Pending
+          </p>
+        </div>
+        <div className="rounded-full bg-brand-teal px-5 py-2.5 text-center text-brand-navy">
+          <p className="text-xl font-bold leading-none">{acceptedCount}</p>
+          <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.14em]">
+            Created
+          </p>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-navy text-primary-foreground transition-opacity hover:opacity-85"
+            aria-label="Close suggestions"
+          >
+            <X size={20} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
 // ─── Suggestion card ──────────────────────────────────────────────────────────
 
+const LENS_LABELS: Record<AISuggestion["triggeringLens"], string> = {
+  semantic_expansion: "Semantic expansion",
+  direct_intent: "Direct intent",
+  indirect_intent: "Indirect intent",
+  outcome_acceleration: "Outcome acceleration",
+  context: "Context",
+};
+
 function SuggestionCard({
   suggestion,
+  selected,
   disabled,
+  onToggleSelected,
   onAccept,
   onDeny,
 }: {
   suggestion: AISuggestion;
+  selected: boolean;
   disabled: boolean;
+  onToggleSelected: () => void;
   onAccept: () => void;
   onDeny: () => void;
 }): React.ReactElement {
   const pct = Math.round(Math.min(100, Math.max(0, suggestion.confidence)));
   return (
-    <div className="bg-white border border-border rounded-xl p-5 space-y-4 hover:border-primary/30 transition-all">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Suggested Match
-        </p>
-        <MatchLikelihoodBadge percentage={pct} />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-            Giver
-          </p>
-          <p className="font-semibold text-foreground text-sm">
-            {suggestion.attendeeAName}
-          </p>
-          {suggestion.attendeeAOccupation && (
-            <p className="text-xs text-muted-foreground mb-2">
-              {suggestion.attendeeAOccupation}
-            </p>
+    <div
+      className={[
+        "rounded-lg border bg-surface p-4 shadow-sm transition-all hover:shadow-md sm:p-5",
+        selected ? "border-primary" : "border-border",
+      ].join(" ")}
+    >
+      <div className="grid gap-4 lg:grid-cols-[2rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)_6.5rem] lg:items-start">
+        <div className="flex items-center gap-3 lg:block">
+          <button
+            type="button"
+            onClick={onToggleSelected}
+            className={[
+              "inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
+              selected
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border-strong bg-surface text-transparent",
+            ].join(" ")}
+            aria-label={
+              selected
+                ? "Deselect suggestion from bulk action"
+                : "Select suggestion for bulk action"
+            }
+          >
+            <Check size={14} />
+          </button>
+          {selected && (
+            <span className="rounded-full bg-brand-teal px-2.5 py-1 text-xs font-bold text-brand-navy lg:hidden">
+              Selected for bulk action
+            </span>
           )}
-          <div className="mt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
-              Give
-            </p>
-            <p className="text-sm text-foreground rounded-lg bg-green-50 border border-green-100 text-green-800 px-3 py-2 whitespace-pre-wrap break-words">
-              {suggestion.attendeeAGive}
-            </p>
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-start gap-3">
+            <AvatarCircle name={suggestion.attendeeAName} tone="sage" />
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold text-heading">
+                {suggestion.attendeeAName}
+              </p>
+              {suggestion.attendeeAOccupation && (
+                <p className="truncate text-xs text-muted-foreground">
+                  {suggestion.attendeeAOccupation}
+                </p>
+              )}
+              <span className="mt-1.5 inline-flex rounded-full bg-brand-navy px-2.5 py-1 text-[11px] font-bold text-primary-foreground">
+                Giving
+              </span>
+            </div>
           </div>
         </div>
 
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-            Receiver
-          </p>
-          <p className="font-semibold text-foreground text-sm">
-            {suggestion.attendeeBName}
-          </p>
-          {suggestion.attendeeBOccupation && (
-            <p className="text-xs text-muted-foreground mb-2">
-              {suggestion.attendeeBOccupation}
-            </p>
-          )}
-          <div className="mt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
-              Dream
-            </p>
-            <p className="text-sm text-foreground rounded-lg bg-blue-50 border border-blue-100 text-blue-800 px-3 py-2 whitespace-pre-wrap break-words">
-              {suggestion.attendeeBDream}
-            </p>
+        <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-surface-3 text-heading lg:flex">
+          <ChevronRight size={18} />
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-start gap-3">
+            <AvatarCircle name={suggestion.attendeeBName} tone="clay" />
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold text-heading">
+                {suggestion.attendeeBName}
+              </p>
+              {suggestion.attendeeBOccupation && (
+                <p className="truncate text-xs text-muted-foreground">
+                  {suggestion.attendeeBOccupation}
+                </p>
+              )}
+              <span className="mt-1.5 inline-flex rounded-full bg-surface-3 px-2.5 py-1 text-[11px] font-bold text-foreground">
+                Receiving
+              </span>
+            </div>
           </div>
+        </div>
+
+        <div className="text-left lg:text-right">
+          <p className="text-3xl font-bold leading-none text-heading">
+            {pct}
+            <span className="text-base text-muted-foreground">%</span>
+          </p>
+          <MatchLikelihoodBadge percentage={pct} />
         </div>
       </div>
 
-      {suggestion.reasoning && (
-        <p className="text-xs text-muted-foreground italic border-t border-border pt-3">
-          {suggestion.reasoning}
+      <div className="mt-4 space-y-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint font-heading">
+          What&apos;s being exchanged
         </p>
-      )}
+        <p className="text-sm leading-relaxed text-text-dim">
+          {suggestion.oneLineExplanation ||
+            suggestion.reasoning ||
+            suggestion.attendeeAGive}
+        </p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+          {LENS_LABELS[suggestion.triggeringLens]}
+        </p>
+      </div>
 
-      <div className="flex items-center gap-2 pt-1">
-        <Button
-          variant="primary"
-          size="sm"
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {selected && (
+          <span className="inline-flex h-8 items-center justify-center rounded-full bg-brand-teal px-2.5 text-xs font-bold text-brand-navy">
+            Selected
+          </span>
+        )}
+        <button
+          type="button"
           onClick={onAccept}
           disabled={disabled}
-          className="flex items-center gap-1.5 flex-1"
+          className="inline-flex h-8 items-center justify-center rounded-sm bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Check size={14} />
           Accept
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
+        </button>
+        <button
+          type="button"
           onClick={onDeny}
           disabled={disabled}
-          className="flex items-center gap-1.5 flex-1"
+          className="inline-flex h-8 items-center justify-center rounded-sm px-3 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <X size={14} />
           Deny
-        </Button>
+        </button>
       </div>
     </div>
   );
@@ -530,21 +957,48 @@ function MatchLikelihoodBadge({
 }): React.ReactElement {
   const tone =
     percentage >= 80
-      ? "bg-green-500/10 text-green-700 border-green-500/30"
+      ? "bg-success-bg text-success-fg border-success-bd"
       : percentage >= 60
-        ? "bg-amber-500/10 text-amber-700 border-amber-500/30"
-        : "bg-zinc-500/10 text-zinc-700 border-zinc-500/30";
+        ? "bg-warning-bg text-warning-fg border-warning-bd"
+        : "bg-info-bg text-info-fg border-info-bd";
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border",
+        "mt-2 inline-flex whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-bold",
         tone,
       ].join(" ")}
-      title={`Match likelihood: ${percentage}%`}
+      title={`Helpfulness score: ${percentage}%`}
     >
-      <Sparkles size={12} />
-      {percentage}% match
+      {percentage >= 90
+        ? "Ideal match"
+        : percentage >= 75
+          ? "Strong match"
+          : "Review match"}
     </span>
+  );
+}
+
+function AvatarCircle({
+  name,
+  tone,
+}: {
+  name: string;
+  tone: "sage" | "clay" | "stone";
+}): React.ReactElement {
+  const tones = {
+    sage: "bg-[#8fa99b]",
+    clay: "bg-[#c1845a]",
+    stone: "bg-[#a99ca1]",
+  };
+  return (
+    <div
+      className={[
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-sm ring-2 ring-surface",
+        tones[tone],
+      ].join(" ")}
+    >
+      {initials(name)}
+    </div>
   );
 }
 
@@ -555,15 +1009,21 @@ type PastStatus = "pending" | "completed" | "declined";
 interface PastRow {
   id: string;
   giverName: string;
+  giverPhotoUrl: string | null;
   receiverName: string;
+  receiverPhotoUrl: string | null;
   createdAt: string;
+  activityAt: string;
   status: PastStatus;
+  reason: string;
   canRenotify: boolean;
+  notifyCount: number;
 }
 
 function toPastRow(
   match: Match,
-  attendeeNameMap: Map<string, string>,
+  attendeeMap: Map<string, Pick<Attendee, "name" | "photoUrl">>,
+  notifyCount: number,
 ): PastRow | null {
   if (!match.attendeeAId || !match.attendeeBId) return null;
   if (match.status === "deleted") return null;
@@ -573,8 +1033,10 @@ function toPastRow(
   const receiverId =
     match.direction === "a_gives_b" ? match.attendeeBId : match.attendeeAId;
 
-  const giverName = attendeeNameMap.get(giverId) ?? "Unknown";
-  const receiverName = attendeeNameMap.get(receiverId) ?? "Unknown";
+  const giver = attendeeMap.get(giverId);
+  const receiver = attendeeMap.get(receiverId);
+  const giverName = giver?.name ?? "Unknown";
+  const receiverName = receiver?.name ?? "Unknown";
 
   let status: PastStatus;
   if (match.status === "accepted" || match.status === "unlocked") {
@@ -588,11 +1050,33 @@ function toPastRow(
   return {
     id: match.id,
     giverName,
+    giverPhotoUrl: giver?.photoUrl ?? null,
     receiverName,
+    receiverPhotoUrl: receiver?.photoUrl ?? null,
     createdAt: match.createdAt,
+    activityAt:
+      match.unlockedAt ??
+      match.respondedAt ??
+      match.notifiedAt ??
+      match.createdAt,
     status,
+    reason:
+      match.whySentence ??
+      match.draftText ??
+      "Match created from attendee Dreams and Gives.",
     canRenotify: match.status === "pending" || match.status === "notified",
+    notifyCount,
   };
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "A";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 }
 
 function formatDate(iso: string): string {
@@ -604,6 +1088,20 @@ function formatDate(iso: string): string {
   });
 }
 
+function formatRelative(iso: string): string {
+  const value = new Date(iso).getTime();
+  const now = Date.now();
+  const diff = Math.max(0, now - value);
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days}d ago`;
+  return formatDate(iso);
+}
+
 function PastStatusBadge({
   status,
 }: {
@@ -612,27 +1110,88 @@ function PastStatusBadge({
   const map: Record<PastStatus, { label: string; classes: string }> = {
     pending: {
       label: "Pending",
-      classes: "bg-amber-500/10 text-amber-700 border-amber-500/30",
+      classes: "bg-warning-bg text-warning-fg border-warning-bd",
     },
     completed: {
       label: "Completed",
-      classes: "bg-green-500/10 text-green-700 border-green-500/30",
+      classes: "bg-success-bg text-success-fg border-success-bd",
     },
     declined: {
       label: "Declined",
-      classes: "bg-red-500/10 text-red-700 border-red-500/30",
+      classes: "bg-danger-bg text-danger-fg border-danger-bd",
     },
   };
   const cfg = map[status];
   return (
     <span
       className={[
-        "inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border",
+        "inline-flex items-center justify-center rounded-full border px-3 py-1.5 text-xs font-bold",
         cfg.classes,
       ].join(" ")}
     >
       {cfg.label}
     </span>
+  );
+}
+
+type MatchSection = "active" | "archived";
+type StatusFilter = "all" | PastStatus;
+type MessageFilter = "any" | "messaged" | "not_messaged";
+type TimeFilter = "all" | "7d" | "30d";
+
+function FilterPill({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={[
+        "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border-strong bg-surface text-muted-foreground hover:text-foreground",
+      ].join(" ")}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PersonCell({
+  name,
+  photoUrl,
+  tone,
+}: {
+  name: string;
+  photoUrl: string | null;
+  tone: "sage" | "clay";
+}): React.ReactElement {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {photoUrl ? (
+        <Avatar
+          photoUrl={photoUrl}
+          name={name}
+          size="lg"
+          className="h-10 w-10 ring-2 ring-surface"
+        />
+      ) : (
+        <AvatarCircle name={name} tone={tone} />
+      )}
+      <div className="min-w-0">
+        <p className="truncate text-sm font-bold text-heading">{name}</p>
+        <p className="text-xs text-muted-foreground">
+          {tone === "sage" ? "Giver" : "Dreamer"}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -644,38 +1203,110 @@ function PastMatchesTab({
 }: {
   eventId: string;
   matches: Match[];
-  attendees: { attendee: { id: string; name: string } }[];
+  attendees: {
+    attendee: Pick<Attendee, "id" | "name" | "photoUrl">;
+  }[];
   emailStatuses: Record<string, { notifyCount: number }>;
 }): React.ReactElement {
   const [search, setSearch] = useState("");
+  const [section, setSection] = useState<MatchSection>("active");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [messageFilter, setMessageFilter] = useState<MessageFilter>("any");
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [renotifyingId, setRenotifyingId] = useState<string | null>(null);
   const [detailMatchId, setDetailMatchId] = useState<string | null>(null);
   const notify = useNotifyAdminMatch(eventId);
 
-  const nameMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const a of attendees) map.set(a.attendee.id, a.attendee.name);
+  const attendeeMap = useMemo(() => {
+    const map = new Map<string, Pick<Attendee, "name" | "photoUrl">>();
+    for (const a of attendees) {
+      map.set(a.attendee.id, {
+        name: a.attendee.name,
+        photoUrl: a.attendee.photoUrl,
+      });
+    }
     return map;
   }, [attendees]);
 
   const rows = useMemo(() => {
     const mapped = matches
-      .map((m) => toPastRow(m, nameMap))
+      .map((m) =>
+        toPastRow(m, attendeeMap, emailStatuses[m.id]?.notifyCount ?? 0),
+      )
       .filter((r): r is PastRow => r !== null)
       .sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
 
-    if (!search.trim()) return mapped;
-    const q = search.toLowerCase();
-    return mapped.filter(
-      (r) =>
-        r.giverName.toLowerCase().includes(q) ||
-        r.receiverName.toLowerCase().includes(q) ||
-        r.status.toLowerCase().includes(q),
-    );
-  }, [matches, nameMap, search]);
+    const now = Date.now();
+    const q = search.toLowerCase().trim();
+    return mapped.filter((row) => {
+      if (section === "active" && row.status === "declined") return false;
+      if (section === "archived" && row.status !== "declined") return false;
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      if (messageFilter === "messaged" && row.notifyCount === 0) return false;
+      if (messageFilter === "not_messaged" && row.notifyCount > 0) return false;
+      if (timeFilter !== "all") {
+        const days = timeFilter === "7d" ? 7 : 30;
+        const cutoff = now - days * 24 * 60 * 60 * 1000;
+        if (new Date(row.createdAt).getTime() < cutoff) return false;
+      }
+      if (!q) return true;
+      return (
+        row.giverName.toLowerCase().includes(q) ||
+        row.receiverName.toLowerCase().includes(q) ||
+        row.status.toLowerCase().includes(q) ||
+        row.reason.toLowerCase().includes(q)
+      );
+    });
+  }, [
+    matches,
+    attendeeMap,
+    search,
+    section,
+    statusFilter,
+    messageFilter,
+    timeFilter,
+    emailStatuses,
+  ]);
+
+  const allRows = useMemo(
+    () =>
+      matches
+        .map((m) =>
+          toPastRow(m, attendeeMap, emailStatuses[m.id]?.notifyCount ?? 0),
+        )
+        .filter((r): r is PastRow => r !== null),
+    [matches, attendeeMap, emailStatuses],
+  );
+  const activeCount = allRows.filter((row) => row.status !== "declined").length;
+  const archivedCount = allRows.filter(
+    (row) => row.status === "declined",
+  ).length;
+  const selectedCount = rows.filter((row) => selectedIds.has(row.id)).length;
+
+  function toggleAllVisible() {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      const allSelected = rows.every((row) => next.has(row.id));
+      for (const row of rows) {
+        if (allSelected) next.delete(row.id);
+        else next.add(row.id);
+      }
+      return next;
+    });
+  }
+
+  function toggleRow(rowId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(rowId)) next.delete(rowId);
+      else next.add(rowId);
+      return next;
+    });
+  }
 
   async function handleRenotify(matchId: string) {
     setRenotifyingId(matchId);
@@ -694,122 +1325,248 @@ function PastMatchesTab({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="relative">
-        <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search past matches by name or status…"
-          className="w-full pl-9 pr-4 py-2.5 text-sm border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
-        />
+    <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+      <div className="border-b border-border px-4 pt-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setSection("active")}
+            className={[
+              "border-b-2 pb-3 text-sm font-bold transition-colors",
+              section === "active"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            ].join(" ")}
+          >
+            Active Matches
+            <span className="ml-2 rounded-full bg-primary px-2 py-1 text-xs text-primary-foreground">
+              {activeCount}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("archived")}
+            className={[
+              "border-b-2 pb-3 text-sm font-bold transition-colors",
+              section === "archived"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            ].join(" ")}
+          >
+            Archived Matches
+            <span className="ml-2 rounded-full bg-surface-3 px-2 py-1 text-xs text-muted-foreground">
+              {archivedCount}
+            </span>
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white border border-border rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-black/[0.02]">
-                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Match Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Giver
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Receiver
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Notified
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-6 py-12 text-center text-sm text-muted-foreground italic"
-                  >
-                    {search.trim()
-                      ? "No matches found for your search."
-                      : "No matches yet. Head to the Generate Matches tab to start pairing."}
-                  </td>
-                </tr>
-              ) : (
-                rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    onClick={() => setDetailMatchId(row.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setDetailMatchId(row.id);
-                      }
-                    }}
-                    tabIndex={0}
-                    className="hover:bg-primary/[0.04] transition-colors cursor-pointer focus:outline-none focus:bg-primary/[0.04]"
-                  >
-                    <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
-                      {formatDate(row.createdAt)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <PastStatusBadge status={row.status} />
-                    </td>
-                    <td className="px-6 py-4 font-medium text-foreground">
-                      {row.giverName}
-                    </td>
-                    <td className="px-6 py-4 text-foreground">
-                      {row.receiverName}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-foreground">
-                        {emailStatuses[row.id]?.notifyCount ?? 0}
-                      </span>
-                    </td>
-                    <td
-                      className="px-6 py-4 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
+      <div className="space-y-3 border-b border-border px-4 py-3 sm:px-5">
+        <div className="relative max-w-lg">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search matches by name, status, or reason..."
+            className="w-full rounded-sm border border-border-strong bg-surface py-2 pl-9 pr-4 text-sm transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-bold uppercase tracking-[0.14em] text-text-faint">
+            Filter
+          </span>
+          <FilterPill
+            active={statusFilter === "all"}
+            onClick={() => setStatusFilter("all")}
+          >
+            All statuses
+          </FilterPill>
+          <FilterPill
+            active={statusFilter === "pending"}
+            onClick={() => setStatusFilter("pending")}
+          >
+            Pending
+          </FilterPill>
+          <FilterPill
+            active={statusFilter === "completed"}
+            onClick={() => setStatusFilter("completed")}
+          >
+            Completed
+          </FilterPill>
+          <FilterPill
+            active={messageFilter === "any"}
+            onClick={() => setMessageFilter("any")}
+          >
+            Any messaging
+          </FilterPill>
+          <FilterPill
+            active={messageFilter === "messaged"}
+            onClick={() => setMessageFilter("messaged")}
+          >
+            Messaged
+          </FilterPill>
+          <FilterPill
+            active={messageFilter === "not_messaged"}
+            onClick={() => setMessageFilter("not_messaged")}
+          >
+            Not messaged
+          </FilterPill>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <FilterPill
+              active={timeFilter === "all"}
+              onClick={() => setTimeFilter("all")}
+            >
+              All time
+            </FilterPill>
+            <FilterPill
+              active={timeFilter === "7d"}
+              onClick={() => setTimeFilter("7d")}
+            >
+              Last 7 days
+            </FilterPill>
+            <FilterPill
+              active={timeFilter === "30d"}
+              onClick={() => setTimeFilter("30d")}
+            >
+              Last 30 days
+            </FilterPill>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {rows.length} / {allRows.length} matches
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 sm:px-5">
+        <button
+          type="button"
+          onClick={toggleAllVisible}
+          className="flex h-4 w-4 items-center justify-center rounded border border-border-strong bg-surface text-primary"
+          aria-label="Select all visible matches"
+        >
+          {selectedCount === rows.length && rows.length > 0 ? (
+            <Check size={14} />
+          ) : null}
+        </button>
+        <button
+          type="button"
+          onClick={toggleAllVisible}
+          className="text-sm font-bold text-heading"
+        >
+          Select all
+        </button>
+        <span className="text-sm text-text-faint">
+          Check rows to review together
+        </span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <div className="min-w-[820px]">
+          <div className="grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint font-heading sm:px-5">
+            <span />
+            <span>Giver</span>
+            <span>Dreamer</span>
+            <span>Status</span>
+            <span>Match</span>
+            <span>Activity</span>
+            <span className="text-right">Action</span>
+          </div>
+
+          {rows.length === 0 ? (
+            <div className="px-6 py-12 text-center text-sm italic text-muted-foreground">
+              {search.trim()
+                ? "No matches found for your filters."
+                : "No matches yet. Use AI Suggestions or Manual match to start pairing."}
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {rows.map((row, index) => (
+                <div
+                  key={row.id}
+                  className={[
+                    "grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 sm:px-5",
+                    index % 2 === 0 ? "bg-surface" : "bg-surface-2",
+                  ].join(" ")}
+                >
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => toggleRow(row.id)}
+                      className="flex h-4 w-4 items-center justify-center rounded border border-border-strong bg-surface text-primary"
+                      aria-label={`Select ${row.giverName} and ${row.receiverName}`}
                     >
-                      <div className="flex items-center justify-end gap-3">
-                      {row.canRenotify ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleRenotify(row.id)}
-                          disabled={renotifyingId === row.id}
-                          className="inline-flex items-center gap-1.5"
-                        >
-                          <Send size={13} />
-                          {renotifyingId === row.id ? "Sending…" : "Re-notify"}
-                        </Button>
-                      ) : null}
-                        <button
-                          type="button"
-                          onClick={() => setDetailMatchId(row.id)}
-                          className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                          title="View match details"
-                        >
-                          <Eye size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                      {selectedIds.has(row.id) ? <Check size={14} /> : null}
+                    </button>
+                  </div>
+
+                  <PersonCell
+                    name={row.giverName}
+                    photoUrl={row.giverPhotoUrl}
+                    tone="sage"
+                  />
+                  <PersonCell
+                    name={row.receiverName}
+                    photoUrl={row.receiverPhotoUrl}
+                    tone="clay"
+                  />
+
+                  <div className="flex items-center">
+                    <PastStatusBadge status={row.status} />
+                  </div>
+
+                  <div className="flex min-w-0 items-center">
+                    <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
+                      {row.reason}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col justify-center">
+                    <span className="text-sm font-semibold leading-tight text-muted-foreground">
+                      {formatRelative(row.activityAt)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(row.activityAt)}
+                    </span>
+                    {row.notifyCount > 0 && (
+                      <span className="mt-1 text-xs text-primary">
+                        {row.notifyCount} emails
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5">
+                    {row.canRenotify ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRenotify(row.id)}
+                        disabled={renotifyingId === row.id}
+                        className="inline-flex h-8 items-center justify-center rounded-full px-2 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Send size={12} className="mr-1" />
+                        {renotifyingId === row.id ? "Sending" : "Send"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setDetailMatchId(row.id)}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-3 hover:text-primary"
+                      title="View match details"
+                    >
+                      <Eye size={15} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -84,7 +84,7 @@ function ItemCard({
   }
 
   return (
-    <div className="bg-white border border-border rounded-xl p-4">
+    <div className="bg-surface border border-border rounded-xl p-4">
       {editing ? (
         <div className="space-y-2">
           <textarea
@@ -92,13 +92,13 @@ function ItemCard({
             onChange={(e) => setDraftDesc(e.target.value)}
             rows={2}
             autoFocus
-            className="w-full px-3 py-2 text-sm bg-white border border-primary/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+            className="w-full px-3 py-2 text-sm bg-surface-2 border border-primary/30 rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
           />
           <div className="flex flex-col sm:flex-row gap-2">
             <select
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value)}
-              className="flex-1 px-3 py-2 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="flex-1 px-3 py-2 text-sm bg-surface-2 border border-border rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="">Category…</option>
               {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -215,7 +215,7 @@ function ItemCard({
                 <span
                   key={w}
                   style={{ width: w }}
-                  className="h-5 bg-black/[0.06] rounded-full animate-pulse inline-block"
+                  className="h-5 bg-surface-2 rounded-full animate-pulse inline-block"
                 />
               ))}
             </div>
@@ -226,7 +226,7 @@ function ItemCard({
                   key={tag}
                   type="button"
                   onClick={() => onToggleTag(tag)}
-                  className="text-[11px] border border-dashed border-black/20 text-muted-foreground px-2 py-0.5 rounded-full hover:border-primary/40 hover:text-primary transition-colors"
+                  className="text-[11px] border border-dashed border-border-strong text-muted-foreground px-2 py-0.5 rounded-full hover:border-primary/40 hover:text-primary transition-colors"
                 >
                   + {tag}
                 </button>
@@ -243,25 +243,25 @@ function ItemCard({
 
 function BlurredMatchPreview() {
   return (
-    <div className="relative rounded-2xl border border-border bg-white p-5 overflow-hidden select-none pointer-events-none">
-      <div className="absolute inset-0 bg-white/60 backdrop-blur-[3px] z-10" />
+    <div className="relative rounded-xl border border-border bg-surface p-5 overflow-hidden select-none pointer-events-none">
+      <div className="absolute inset-0 bg-surface/60 backdrop-blur-[3px] z-10" />
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/20" />
           <div className="space-y-1.5 flex-1">
-            <div className="h-3 w-24 bg-black/10 rounded-full" />
-            <div className="h-2.5 w-16 bg-black/[0.06] rounded-full" />
+            <div className="h-3 w-24 bg-surface-3 rounded-full" />
+            <div className="h-2.5 w-16 bg-surface-2 rounded-full" />
           </div>
           <div className="h-5 w-14 bg-primary/15 rounded-full" />
         </div>
         <div className="space-y-1.5">
-          <div className="h-2.5 w-full bg-black/[0.06] rounded-full" />
-          <div className="h-2.5 w-4/5 bg-black/[0.06] rounded-full" />
-          <div className="h-2.5 w-3/5 bg-black/[0.06] rounded-full" />
+          <div className="h-2.5 w-full bg-surface-2 rounded-full" />
+          <div className="h-2.5 w-4/5 bg-surface-2 rounded-full" />
+          <div className="h-2.5 w-3/5 bg-surface-2 rounded-full" />
         </div>
         <div className="flex gap-2">
           <div className="h-8 flex-1 bg-primary/10 rounded-lg" />
-          <div className="h-8 flex-1 bg-black/[0.04] rounded-lg" />
+          <div className="h-8 flex-1 bg-surface-2 rounded-lg" />
         </div>
       </div>
     </div>

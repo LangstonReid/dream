@@ -14,10 +14,10 @@ export default function EventActivityPage(): React.ReactElement {
   if (isLoading) {
     return (
       <div className="max-w-5xl mx-auto animate-pulse">
-        <div className="h-8 w-32 bg-black/5 rounded mb-6" />
-        <div className="h-12 w-2/3 bg-black/5 rounded mb-4" />
-        <div className="h-24 bg-black/5 rounded mb-6" />
-        <div className="h-64 bg-black/5 rounded" />
+        <div className="h-8 w-32 bg-surface-2 rounded mb-6" />
+        <div className="h-12 w-2/3 bg-surface-2 rounded mb-4" />
+        <div className="h-24 bg-surface-2 rounded mb-6" />
+        <div className="h-64 bg-surface-2 rounded" />
       </div>
     );
   }
@@ -41,7 +41,7 @@ export default function EventActivityPage(): React.ReactElement {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-accent to-heading bg-clip-text text-transparent">
             Activity
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{event.name}</p>

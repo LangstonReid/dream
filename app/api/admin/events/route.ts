@@ -12,14 +12,23 @@ export interface AdminEvent {
   organizerName: string | null;
   organizerEmail: string;
   attendeeCount: number;
+  matchCount: number;
   createdAt: string;
   /** Most recent activity_log timestamp for this event (falls back to createdAt). */
   lastActivity: string;
+  aiMatchSurfacingThreshold: number;
+}
+
+export interface PaginatedAdminEvents {
+  events: AdminEvent[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export async function GET(
-  _request: NextRequest,
-): Promise<NextResponse<ApiResponse<AdminEvent[]>>> {
+  request: NextRequest,
+): Promise<NextResponse<ApiResponse<AdminEvent[] | PaginatedAdminEvents>>> {
   const supabase = createClient(cookies());
   const {
     data: { user },
@@ -46,10 +55,23 @@ export async function GET(
 
   const admin = createAdminClient();
 
+  // Parse pagination & filter params
+  const url = request.nextUrl;
+  const paginated = url.searchParams.has("page");
+  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const limit = Math.min(
+    100,
+    Math.max(1, Number(url.searchParams.get("limit")) || 20),
+  );
+  const search = (url.searchParams.get("search") ?? "").trim().toLowerCase();
+  const status = url.searchParams.get("status") ?? "all";
+  const sort = url.searchParams.get("sort") ?? "recent";
+
+  // Fetch all events (we need to join with organizer data and filter, so fetch all then paginate)
   const { data: events, error } = await admin
     .from("events")
     .select(
-      "id, name, status, tenant_id, organizer_id, created_at, event_attendees(count)",
+      "id, name, status, tenant_id, organizer_id, created_at, ai_match_surfacing_threshold, event_attendees(count)",
     )
     .order("created_at", { ascending: false });
 
@@ -60,14 +82,13 @@ export async function GET(
     );
   }
 
+  const allEvents = events ?? [];
   const organizerIds = [
-    ...new Set(
-      (events ?? []).map((e: { organizer_id: string }) => e.organizer_id),
-    ),
+    ...new Set(allEvents.map((e: { organizer_id: string }) => e.organizer_id)),
   ];
-  const eventIds = (events ?? []).map((e: { id: string }) => e.id);
+  const eventIds = allEvents.map((e: { id: string }) => e.id);
 
-  const [organizersRes, activityRes] = await Promise.all([
+  const [organizersRes, activityRes, matchCountsRes] = await Promise.all([
     organizerIds.length
       ? admin
           .from("users_profiles")
@@ -81,6 +102,13 @@ export async function GET(
           .in("event_id", eventIds)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
+    eventIds.length
+      ? admin
+          .from("matches")
+          .select("event_id")
+          .neq("status", "deleted")
+          .in("event_id", eventIds)
+      : Promise.resolve({ data: [] }),
   ]);
 
   const organizerMap = new Map(
@@ -93,8 +121,15 @@ export async function GET(
     ).map((o) => [o.id, o]),
   );
 
-  // Most-recent activity timestamp per event. Rows come back ordered DESC, so
-  // the first hit per event_id wins.
+  // Match counts per event
+  const matchCountMap = new Map<string, number>();
+  for (const row of (matchCountsRes.data ?? []) as Array<{
+    event_id: string;
+  }>) {
+    matchCountMap.set(row.event_id, (matchCountMap.get(row.event_id) ?? 0) + 1);
+  }
+
+  // Most-recent activity timestamp per event
   const lastActivityMap = new Map<string, string>();
   for (const row of (activityRes.data ?? []) as Array<{
     event_id: string | null;
@@ -106,7 +141,7 @@ export async function GET(
     }
   }
 
-  const result: AdminEvent[] = (events ?? []).map(
+  let result: AdminEvent[] = allEvents.map(
     (e: {
       id: string;
       name: string;
@@ -114,6 +149,7 @@ export async function GET(
       tenant_id: string | null;
       organizer_id: string;
       created_at: string;
+      ai_match_surfacing_threshold: number;
       event_attendees?: Array<{ count: number }>;
     }) => {
       const org = organizerMap.get(e.organizer_id);
@@ -125,11 +161,53 @@ export async function GET(
         organizerName: org?.name ?? null,
         organizerEmail: org?.email ?? "",
         attendeeCount: e.event_attendees?.[0]?.count ?? 0,
+        matchCount: matchCountMap.get(e.id) ?? 0,
         createdAt: e.created_at,
         lastActivity: lastActivityMap.get(e.id) ?? e.created_at,
+        aiMatchSurfacingThreshold: e.ai_match_surfacing_threshold ?? 75,
       };
     },
   );
 
-  return NextResponse.json({ data: result, success: true });
+  // If no pagination params, return all (backwards compatible for dashboard)
+  if (!paginated) {
+    return NextResponse.json({ data: result, success: true });
+  }
+
+  // Apply status filter
+  if (status !== "all") {
+    if (status === "closed") {
+      result = result.filter((e) => !["active", "draft"].includes(e.status));
+    } else {
+      result = result.filter((e) => e.status === status);
+    }
+  }
+
+  // Apply search filter
+  if (search) {
+    result = result.filter(
+      (e) =>
+        e.name.toLowerCase().includes(search) ||
+        (e.organizerName?.toLowerCase().includes(search) ?? false) ||
+        e.organizerEmail.toLowerCase().includes(search) ||
+        (e.tenantId?.toLowerCase().includes(search) ?? false),
+    );
+  }
+
+  // Apply sort
+  result.sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "attendees") return b.attendeeCount - a.attendeeCount;
+    if (sort === "matches") return b.matchCount - a.matchCount;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+
+  const total = result.length;
+  const start = (page - 1) * limit;
+  const paged = result.slice(start, start + limit);
+
+  return NextResponse.json({
+    data: { events: paged, total, page, limit },
+    success: true,
+  });
 }

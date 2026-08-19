@@ -28,7 +28,7 @@ export function EventsTable({
 
   if (events.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-white">
+      <div className="flex flex-col items-center justify-center p-12 border border-dashed border-border rounded-xl bg-surface">
         <p className="text-muted-foreground mb-4">No events found.</p>
         <Button variant="primary" onClick={onCreateClick}>
           Create your first event
@@ -41,7 +41,7 @@ export function EventsTable({
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b border-border bg-black/[0.01]">
+          <tr className="border-b border-border bg-hover">
             <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Event
             </th>
@@ -67,7 +67,7 @@ export function EventsTable({
             return (
               <tr
                 key={event.id}
-                className="group hover:bg-black/[0.01] transition-colors"
+                className="group hover:bg-hover transition-colors"
               >
                 {/* ── Event cell ─────────────────────────────── */}
                 <td className="px-5 py-4">
@@ -196,7 +196,7 @@ export function EventsTable({
                           type="button"
                           onClick={() => handleDelete(event.id)}
                           disabled={isDeleting}
-                          className="text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
+                          className="text-xs font-semibold text-danger-fg hover:text-danger-fg/80 transition-colors disabled:opacity-50"
                         >
                           {isDeleting ? "Deleting…" : "Confirm Delete"}
                         </button>
@@ -212,7 +212,7 @@ export function EventsTable({
                         <button
                           type="button"
                           onClick={() => setConfirmingId(event.id)}
-                          className="text-muted-foreground hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                          className="text-muted-foreground hover:text-danger-fg transition-colors opacity-0 group-hover:opacity-100"
                           title="Delete event"
                         >
                           <Trash2 size={15} />

@@ -16,7 +16,7 @@ export function AttendeePresenceRow({
   const overflow = totalCount - maxVisible;
 
   return (
-    <div className="bg-white border border-border/60 rounded-2xl px-5 py-3">
+    <div className="rounded-lg border border-border-strong bg-surface px-5 py-3">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
           <Users size={13} className="text-muted-foreground/60" />
@@ -42,15 +42,11 @@ export function AttendeePresenceRow({
               key={i}
               className={`shrink-0 ring-2 ring-white rounded-full ${i > 0 ? "-ml-2" : ""}`}
             >
-              <Avatar
-                name={a.name}
-                photoUrl={a.photoUrl}
-                size="sm"
-              />
+              <Avatar name={a.name} photoUrl={a.photoUrl} size="sm" />
             </div>
           ))}
           {overflow > 0 && (
-            <div className="shrink-0 -ml-2 ring-2 ring-white rounded-full bg-primary/15 text-primary text-[11px] font-bold w-7 h-7 flex items-center justify-center">
+            <div className="-ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary ring-2 ring-surface">
               +{overflow}
             </div>
           )}

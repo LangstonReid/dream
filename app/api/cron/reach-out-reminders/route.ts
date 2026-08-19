@@ -52,7 +52,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   }
 
   const admin = createAdminClient();
-  const cutoff = new Date(Date.now() - REACH_OUT_REMINDER_DELAY_MS).toISOString();
+  const cutoff = new Date(
+    Date.now() - REACH_OUT_REMINDER_DELAY_MS,
+  ).toISOString();
 
   const { data: clicks } = await admin
     .from("activity_log")
@@ -143,12 +145,23 @@ async function handler(request: NextRequest): Promise<NextResponse> {
         .from("event_attendees")
         .select("id, name, email, notification_email, token")
         .eq("id", attendeeId)
-        .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
+        .single<{
+          id: string;
+          name: string;
+          email: string;
+          notification_email: string | null;
+          token: string;
+        }>(),
       admin
         .from("event_attendees")
         .select("id, name, email, notification_email")
         .eq("id", otherAttendeeId)
-        .single<{ id: string; name: string; email: string; notification_email: string | null }>(),
+        .single<{
+          id: string;
+          name: string;
+          email: string;
+          notification_email: string | null;
+        }>(),
       admin
         .from("attendee_profiles")
         .select("full_name, occupation, photo_url")

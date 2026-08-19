@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 
+import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -9,15 +10,9 @@ interface RouteParams {
   params: Promise<{ eventId: string }>;
 }
 
-const VALID_CATEGORIES = [
-  "travel",
-  "mentorship",
-  "career",
-  "introductions",
-  "funding",
-  "collaboration",
-  "other",
-];
+const VALID_CATEGORIES = DREAM_GIVE_CATEGORIES.map(
+  (category) => category.value,
+);
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { eventId } = await params;

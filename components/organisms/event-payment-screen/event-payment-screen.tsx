@@ -10,6 +10,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 
 import { Button } from "@/components/atoms/button/button";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -22,20 +23,16 @@ const stripePromise = loadStripe(
 
 const FLAT_RATE_CENTS = 50000;
 
-const stripeAppearance = {
-  theme: "stripe" as const,
-  variables: {
-    colorPrimary: "#f97316",
-    colorBackground: "#ffffff",
-    colorText: "#0a0a0a",
-    colorDanger: "#ef4444",
-    fontFamily: "system-ui, sans-serif",
-    borderRadius: "8px",
-  },
-};
-
 function formatUSD(cents: number): string {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+}
+
+function cssThemeColor(name: string, fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
+    fallback
+  );
 }
 
 function CouponSection({
@@ -109,7 +106,7 @@ function CouponSection({
         <p className="text-xs text-destructive mt-1.5">{couponError}</p>
       )}
       {couponSuccess && (
-        <p className="text-xs text-green-500 mt-1.5">{couponSuccess}</p>
+        <p className="text-xs text-success-fg mt-1.5">{couponSuccess}</p>
       )}
     </div>
   );
@@ -164,7 +161,9 @@ function StripePaymentForm({
       setProcessing(false);
 
       if (!res.ok) {
-        setPayError("Card verified but failed to activate event. Please try again.");
+        setPayError(
+          "Card verified but failed to activate event. Please try again.",
+        );
       } else {
         onSuccess();
       }
@@ -240,6 +239,7 @@ export function EventPaymentScreen({
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { resolvedTheme } = useTheme();
   const justCreated = searchParams.get("created") === "true";
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -247,6 +247,17 @@ export function EventPaymentScreen({
   const [discountPercent, setDiscountPercent] = useState(0);
   const [intentLoading, setIntentLoading] = useState(false);
   const [stripeMode, setStripeMode] = useState<"payment" | "setup">("payment");
+  const stripeAppearance = {
+    theme: resolvedTheme === "dark" ? ("night" as const) : ("stripe" as const),
+    variables: {
+      colorPrimary: cssThemeColor("--primary", "#363c83"),
+      colorBackground: cssThemeColor("--surface", "#fcfaf7"),
+      colorText: cssThemeColor("--text", "#161824"),
+      colorDanger: cssThemeColor("--danger-fg", "#a94840"),
+      fontFamily: "system-ui, sans-serif",
+      borderRadius: "8px",
+    },
+  };
 
   const dueCents = Math.round(FLAT_RATE_CENTS * (1 - discountPercent / 100));
 
@@ -311,13 +322,13 @@ export function EventPaymentScreen({
   return (
     <div className="max-w-lg w-full mx-auto">
       {justCreated && (
-        <div className="mb-6 px-4 py-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-500 text-sm">
+        <div className="mb-6 px-4 py-3 rounded-lg bg-success-bg border border-success-bd text-success-fg text-sm">
           Event created. Complete payment to make it live.
         </div>
       )}
 
       <div className="mb-8">
-        <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+        <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-accent to-heading bg-clip-text text-transparent">
           Complete Payment
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
@@ -325,7 +336,7 @@ export function EventPaymentScreen({
         </p>
       </div>
 
-      <div className="bg-white border border-border rounded-xl p-5 mb-6">
+      <div className="bg-surface border border-border rounded-xl p-5 mb-6">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
           Event Summary
         </p>
@@ -341,7 +352,7 @@ export function EventPaymentScreen({
               {event.attendeeCap} max attendees
             </span>
           )}
-          <span className="text-xs font-medium text-yellow-500 bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded-full">
+          <span className="text-xs font-medium text-warning-fg bg-warning-bg border border-warning-bd px-2 py-0.5 rounded-full">
             Draft
           </span>
         </div>
@@ -359,15 +370,15 @@ export function EventPaymentScreen({
           </span>
         </div>
         {discountPercent > 0 && (
-          <p className="text-xs text-green-500 mt-1 text-right">
+          <p className="text-xs text-success-fg mt-1 text-right">
             {discountPercent}% off applied
           </p>
         )}
       </div>
 
       {activated && (
-        <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-5 mb-6 text-center">
-          <p className="text-green-500 font-semibold">
+        <div className="bg-success-bg border border-success-bd rounded-xl p-5 mb-6 text-center">
+          <p className="text-success-fg font-semibold">
             Payment successful. Your event is now live and accepting attendees.
           </p>
         </div>
@@ -393,7 +404,7 @@ export function EventPaymentScreen({
             <p className="text-sm text-destructive mb-4">{loadError}</p>
           )}
           {(intentLoading || (!clientSecret && !loadError)) && (
-            <div className="h-32 bg-black/5 animate-pulse rounded-lg mb-4" />
+            <div className="h-32 bg-surface-2 animate-pulse rounded-lg mb-4" />
           )}
           {clientSecret && !intentLoading && (
             <Elements

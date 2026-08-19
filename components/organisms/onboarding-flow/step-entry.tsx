@@ -17,6 +17,7 @@ interface StepEntryProps {
   pathType: "invited" | "public";
   initialFirstName?: string;
   onNext: (data: EntryData) => void;
+  onboardingHeadline?: string | null;
 }
 
 export function StepEntry({
@@ -25,6 +26,7 @@ export function StepEntry({
   pathType,
   initialFirstName = "",
   onNext,
+  onboardingHeadline,
 }: StepEntryProps) {
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState("");
@@ -46,9 +48,12 @@ export function StepEntry({
     if (!firstName.trim()) next.firstName = "First name is required.";
     if (!lastName.trim()) next.lastName = "Last name is required.";
     if (!phone.trim()) next.phone = "Phone number is required.";
-    else if (!/^[+\d\s()-]+$/.test(phone.trim())) next.phone = "Please enter a valid phone number.";
-    else if (phone.trim().replace(/\D/g, "").length < 5) next.phone = "Phone number is too short.";
-    else if (phone.trim().length > 40) next.phone = "Phone number seems too long.";
+    else if (!/^[+\d\s()-]+$/.test(phone.trim()))
+      next.phone = "Please enter a valid phone number.";
+    else if (phone.trim().replace(/\D/g, "").length < 5)
+      next.phone = "Phone number is too short.";
+    else if (phone.trim().length > 40)
+      next.phone = "Phone number seems too long.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -81,7 +86,8 @@ export function StepEntry({
               {eventName}
             </h1>
             <p className="text-base text-muted-foreground leading-relaxed">
-              Tell us your Dreams. Someone in this room can make them real.
+              {onboardingHeadline ||
+                "Tell us your Dreams. Someone in this room can make them real."}
             </p>
           </div>
 
@@ -92,24 +98,34 @@ export function StepEntry({
                 <input
                   type="text"
                   value={firstName}
-                  onChange={(e) => { setFirstName(e.target.value); setErrors((p) => ({ ...p, firstName: undefined })); }}
+                  onChange={(e) => {
+                    setFirstName(e.target.value);
+                    setErrors((p) => ({ ...p, firstName: undefined }));
+                  }}
                   placeholder="First name"
                   autoFocus
                   autoComplete="given-name"
-                  className="w-full px-4 py-3 text-base border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+                  className="w-full px-4 py-3 text-base border border-border rounded-sm bg-surface-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
                 />
-                {errors.firstName && <p className="text-xs text-destructive">{errors.firstName}</p>}
+                {errors.firstName && (
+                  <p className="text-xs text-destructive">{errors.firstName}</p>
+                )}
               </div>
               <div className="space-y-1">
                 <input
                   type="text"
                   value={lastName}
-                  onChange={(e) => { setLastName(e.target.value); setErrors((p) => ({ ...p, lastName: undefined })); }}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    setErrors((p) => ({ ...p, lastName: undefined }));
+                  }}
                   placeholder="Last name"
                   autoComplete="family-name"
-                  className="w-full px-4 py-3 text-base border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+                  className="w-full px-4 py-3 text-base border border-border rounded-sm bg-surface-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
                 />
-                {errors.lastName && <p className="text-xs text-destructive">{errors.lastName}</p>}
+                {errors.lastName && (
+                  <p className="text-xs text-destructive">{errors.lastName}</p>
+                )}
               </div>
             </div>
 
@@ -117,13 +133,20 @@ export function StepEntry({
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => { setPhone(e.target.value); setErrors((p) => ({ ...p, phone: undefined })); }}
-                onKeyDown={(e) => { if (e.key === "Enter" && canContinue) handleNext(); }}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setErrors((p) => ({ ...p, phone: undefined }));
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && canContinue) handleNext();
+                }}
                 placeholder="+1 415 555 0100"
                 autoComplete="tel"
-                className="w-full px-4 py-3 text-base border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
+                className="w-full px-4 py-3 text-base border border-border rounded-sm bg-surface-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-colors"
               />
-              {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
+              {errors.phone && (
+                <p className="text-xs text-destructive">{errors.phone}</p>
+              )}
               <p className="text-xs text-muted-foreground/60 text-center">
                 Required. Only revealed to people you match with.
               </p>

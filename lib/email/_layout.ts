@@ -1,4 +1,4 @@
-import { DREAM_ORANGE } from "./_brand";
+import { DREAM_LOGO_DARK_URL, DREAM_LOGO_LIGHT_URL } from "./_brand";
 
 export interface ShellOptions {
   /** Inner body HTML (the email's actual content). */
@@ -22,7 +22,7 @@ function header(opts: ShellOptions): string {
     return `
       <tr>
         <td style="padding:28px 24px 8px;">
-          <span style="font-size:18px;font-weight:700;color:#0b0b0b;letter-spacing:-0.3px;">Dream</span>
+          ${dreamLogo(24)}
         </td>
       </tr>`;
   }
@@ -31,7 +31,7 @@ function header(opts: ShellOptions): string {
     return `
       <tr>
         <td style="padding:28px 24px 12px;">
-          <span style="font-size:24px;font-weight:800;color:${DREAM_ORANGE};letter-spacing:-0.5px;">Dream</span>
+          ${dreamLogo(40)}
         </td>
       </tr>`;
   }
@@ -44,6 +44,12 @@ function header(opts: ShellOptions): string {
     </tr>`;
 }
 
+function dreamLogo(height: number): string {
+  return `
+    <img class="dream-logo-default" src="${DREAM_LOGO_DARK_URL}" alt="Dream" height="${height}" style="display:block;height:${height}px;width:auto;border:0;outline:none;text-decoration:none;" />
+    <img class="dream-logo-dark" src="${DREAM_LOGO_LIGHT_URL}" alt="Dream" height="${height}" style="display:none;height:${height}px;width:auto;border:0;outline:none;text-decoration:none;" />`;
+}
+
 export function renderShell(opts: ShellOptions): string {
   const preheader = opts.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${opts.preheader}</div>`
@@ -54,6 +60,12 @@ export function renderShell(opts: ShellOptions): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style type="text/css">
+    @media (prefers-color-scheme: dark) {
+      .dream-logo-default { display: none !important; }
+      .dream-logo-dark { display: block !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:#ffffff;font-family:${FONT_STACK};color:#0b0b0b;">
   ${preheader}

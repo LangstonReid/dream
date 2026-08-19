@@ -109,8 +109,10 @@ export function Celebration({
       }}
     >
       <div
-        className="max-w-md w-[90%] rounded-3xl bg-white border border-border shadow-2xl px-8 py-9 text-center"
-        style={{ animation: "celebPop 0.6s cubic-bezier(0.34,1.56,0.64,1) both" }}
+        className="max-w-md w-[90%] rounded-xl bg-surface border border-border shadow-[var(--card-shadow)] px-8 py-9 text-center"
+        style={{
+          animation: "celebPop 0.6s cubic-bezier(0.34,1.56,0.64,1) both",
+        }}
       >
         <h2 className="text-3xl font-black tracking-tight bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-2 leading-tight">
           {title}

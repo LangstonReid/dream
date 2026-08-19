@@ -108,8 +108,8 @@ export function AddAttendeeModal({
             className={[
               "px-4 py-3 rounded-lg text-sm",
               banner.type === "success"
-                ? "bg-green-500/10 border border-green-500/30 text-green-400"
-                : "bg-yellow-500/10 border border-yellow-500/30 text-yellow-400",
+                ? "bg-success-bg border border-success-bd text-success-fg"
+                : "bg-warning-bg border border-warning-bd text-warning-fg",
             ].join(" ")}
           >
             {banner.message}

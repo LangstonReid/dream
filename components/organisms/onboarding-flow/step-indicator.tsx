@@ -20,7 +20,7 @@ export function StepIndicator({
             key={step}
             className={[
               "h-1 flex-1 rounded-full transition-all duration-300",
-              step <= currentStep ? "bg-primary" : "bg-black/10",
+              step <= currentStep ? "bg-primary" : "bg-surface-3",
             ].join(" ")}
           />
         ))}

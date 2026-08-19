@@ -13,9 +13,9 @@ interface ButtonProps {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:opacity-90",
-  secondary: "bg-[#0076ff] text-white hover:opacity-80",
+  secondary: "bg-accent text-primary-foreground hover:opacity-80",
   outline:
-    "bg-transparent border border-1 border-border border-[#e5e5e5] text-foreground hover:bg-card",
+    "bg-transparent border border-border text-foreground hover:bg-primary-tint hover:border-primary",
   link: "bg-transparent text-primary hover:underline",
 };
 
@@ -37,7 +37,7 @@ export function Button({
   return (
     <button
       className={[
-        "inline-flex items-center justify-center rounded-lg",
+        "inline-flex items-center justify-center rounded-sm",
         "font-semibold cursor-pointer transition-opacity duration-200 ease-in-out",
         "border-none outline-none tracking-tight",
         "disabled:opacity-50 disabled:cursor-not-allowed",

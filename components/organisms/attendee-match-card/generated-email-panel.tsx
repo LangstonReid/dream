@@ -16,6 +16,7 @@ interface GeneratedEmailPanelProps {
   eventId: string;
   matchId: string;
   token: string;
+  compact?: boolean;
 }
 
 interface EmailPayload {
@@ -106,6 +107,7 @@ export function GeneratedEmailPanel({
   eventId,
   matchId,
   token,
+  compact = false,
 }: GeneratedEmailPanelProps): React.ReactElement {
   // ── Core state ─────────────────────────────────────────────────────────────
   const [loadingCache, setLoadingCache] = useState(true);
@@ -196,8 +198,27 @@ export function GeneratedEmailPanel({
   // Cache probe in progress — show a thin skeleton so the layout doesn't
   // jitter when the cached state finally resolves.
   if (loadingCache) {
+    if (compact) {
+      return (
+        <button
+          type="button"
+          disabled
+          aria-busy="true"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground opacity-90"
+        >
+          <Mail size={14} />
+          Write intro email
+        </button>
+      );
+    }
+
     return (
-      <div className="h-10 rounded-xl border border-dashed border-black/10 bg-black/[0.02] animate-pulse" />
+      <div
+        className={[
+          "rounded-xl border border-dashed border-border bg-surface-2 animate-pulse",
+          compact ? "h-9" : "h-10",
+        ].join(" ")}
+      />
     );
   }
 
@@ -210,10 +231,11 @@ export function GeneratedEmailPanel({
           onClick={handleGenerate}
           disabled={generating}
           className={[
-            "w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-colors",
+            "w-full inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors",
+            compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
             generating
               ? "bg-primary/10 text-primary border border-primary/20 cursor-wait"
-              : "bg-primary text-white hover:bg-primary/90",
+              : "bg-primary text-primary-foreground hover:bg-primary/90",
           ].join(" ")}
         >
           {generating ? (
@@ -224,16 +246,65 @@ export function GeneratedEmailPanel({
           ) : (
             <>
               <Mail size={14} />
-              Write easy intro email
+              {compact ? "Write intro email" : "Write easy intro email"}
             </>
           )}
         </button>
         {error && (
-          <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+          <div className="flex items-start gap-2 px-3 py-2 rounded-md bg-warning-bg border border-warning-bd text-warning-fg text-xs">
             <AlertCircle size={13} className="shrink-0 mt-px" />
             <p className="leading-snug">{error}</p>
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="space-y-3">
+        <p className="inline-flex items-center gap-2 px-2 text-xs font-bold text-foreground">
+          <Mail size={13} className="text-primary" />
+          Intro email ready
+        </p>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Subject
+            </p>
+            <button
+              type="button"
+              onClick={handleCopySubject}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary transition-colors hover:text-primary/80"
+            >
+              {subjectCopied ? <Check size={11} /> : <Copy size={11} />}
+              {subjectCopied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs leading-snug text-foreground">
+            {editSubject}
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Body
+            </p>
+            <button
+              type="button"
+              onClick={handleCopyBody}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary transition-colors hover:text-primary/80"
+            >
+              {bodyCopied ? <Check size={11} /> : <Copy size={11} />}
+              {bodyCopied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-surface px-3 py-2 text-xs leading-relaxed text-foreground">
+            {editBody}
+          </p>
+        </div>
       </div>
     );
   }
@@ -244,11 +315,16 @@ export function GeneratedEmailPanel({
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="w-full inline-flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-primary/25 bg-primary/[0.03] text-sm font-medium text-foreground hover:bg-primary/[0.06] transition-colors"
+        className={[
+          "w-full inline-flex items-center justify-between gap-2 rounded-sm border border-primary/25 bg-primary/[0.03] font-medium text-foreground hover:bg-primary/[0.06] transition-colors",
+          compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
+        ].join(" ")}
       >
         <span className="inline-flex items-center gap-2">
           <Mail size={14} className="text-primary" />
-          Your intro note is ready — tap to expand
+          {compact
+            ? "Intro email ready"
+            : "Your intro note is ready — tap to expand"}
         </span>
         <ChevronDown size={14} className="text-muted-foreground" />
       </button>
@@ -289,7 +365,7 @@ export function GeneratedEmailPanel({
             className={[
               "inline-flex items-center gap-1 text-[11px] font-medium transition-colors",
               subjectCopied
-                ? "text-green-600"
+                ? "text-success-fg"
                 : "text-primary hover:text-primary/80",
             ].join(" ")}
           >
@@ -309,7 +385,7 @@ export function GeneratedEmailPanel({
             const input = e.currentTarget;
             if (document.activeElement !== input) void handleCopySubject();
           }}
-          className="w-full px-3 py-2 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
+          className="w-full px-3 py-2 text-sm bg-surface border border-border rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
         />
       </div>
 
@@ -328,7 +404,7 @@ export function GeneratedEmailPanel({
             className={[
               "inline-flex items-center gap-1 text-[11px] font-medium transition-colors",
               bodyCopied
-                ? "text-green-600"
+                ? "text-success-fg"
                 : "text-primary hover:text-primary/80",
             ].join(" ")}
           >
@@ -345,7 +421,7 @@ export function GeneratedEmailPanel({
             if (document.activeElement !== ta) void handleCopyBody();
           }}
           rows={8}
-          className="w-full px-3 py-2 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors resize-y min-h-[140px] font-sans leading-relaxed"
+          className="w-full px-3 py-2 text-sm bg-surface border border-border rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors resize-y min-h-[140px] font-sans leading-relaxed"
         />
       </div>
 

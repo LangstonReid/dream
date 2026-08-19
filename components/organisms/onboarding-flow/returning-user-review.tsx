@@ -134,7 +134,7 @@ export function ReturningUserReview({
         </div>
 
         {/* Profile card — simplified to name + contact only */}
-        <section className="bg-white border border-border rounded-2xl p-6 sm:p-8">
+        <section className="bg-surface border border-border rounded-xl p-6 sm:p-8">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-5">
             Your profile
           </h2>
@@ -148,7 +148,7 @@ export function ReturningUserReview({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Jane Smith"
-                className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>
 
@@ -160,7 +160,7 @@ export function ReturningUserReview({
                 type="email"
                 value={attendeeEmail}
                 readOnly
-                className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+                className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-muted-foreground cursor-not-allowed"
               />
             </div>
 
@@ -178,8 +178,8 @@ export function ReturningUserReview({
                 className={[
                   "w-full px-4 py-2.5 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30",
                   initialProfile.phone
-                    ? "bg-black/5 border-black/10 text-muted-foreground cursor-not-allowed"
-                    : "bg-white border-border",
+                    ? "bg-surface-2 border-border text-muted-foreground cursor-not-allowed"
+                    : "bg-surface border-border",
                 ].join(" ")}
               />
               <p className="text-xs text-muted-foreground">
@@ -320,7 +320,7 @@ function ItemListSection({
   const canAddMore = items.length < 3;
 
   return (
-    <section className="bg-white border border-border rounded-2xl p-6 sm:p-8">
+    <section className="bg-surface border border-border rounded-xl p-6 sm:p-8">
       <div className="flex items-start justify-between gap-4 mb-5">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -349,7 +349,7 @@ function ItemListSection({
           return (
             <div
               key={`${item.description}-${i}`}
-              className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-border bg-black/[0.02]"
+              className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-border bg-surface-2"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-foreground">{item.description}</p>
@@ -437,13 +437,13 @@ function DraftRow({
         onChange={(e) => onDescChange(e.target.value)}
         placeholder="Describe it in a sentence…"
         rows={2}
-        className="w-full px-3 py-2 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+        className="w-full px-3 py-2 text-sm bg-surface-2 border border-border rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
       />
       <div className="flex flex-col sm:flex-row gap-2">
         <select
           value={category}
           onChange={(e) => onCategoryChange(e.target.value)}
-          className="flex-1 px-3 py-2 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="flex-1 px-3 py-2 text-sm bg-surface-2 border border-border rounded-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
         >
           <option value="">Category…</option>
           {DREAM_GIVE_CATEGORIES.map((c) => (

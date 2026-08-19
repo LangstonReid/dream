@@ -234,7 +234,8 @@ export function StepGives({
               Add up to 3 things you can offer, share, or provide to others.
             </p>
             <p className="text-sm text-muted-foreground/70 mb-6">
-              Share this as if you're telling someone exactly what you could do for them.
+              Share this as if you're telling someone exactly what you could do
+              for them.
             </p>
 
             {/* Added gives list */}
@@ -244,7 +245,7 @@ export function StepGives({
                   editingIndex === i ? (
                     <div
                       key={i}
-                      className="bg-white border border-primary/30 rounded-xl px-4 py-3 space-y-3"
+                      className="bg-surface border border-primary/30 rounded-xl px-4 py-3 space-y-3"
                     >
                       <div className="space-y-1">
                         <textarea
@@ -254,7 +255,7 @@ export function StepGives({
                             setEditDescError(null);
                           }}
                           rows={3}
-                          className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
+                          className="w-full px-3 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                         />
                         {editDescError && (
                           <p className="text-xs text-destructive">
@@ -269,7 +270,7 @@ export function StepGives({
                             setEditCategory(e.target.value);
                             setEditCategoryError(null);
                           }}
-                          className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                          className="w-full px-3 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
                         >
                           <option value="">Select...</option>
                           {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -308,7 +309,7 @@ export function StepGives({
                   ) : (
                     <div
                       key={i}
-                      className="flex items-start justify-between gap-3 bg-black/5 border border-border rounded-xl px-4 py-3"
+                      className="flex items-start justify-between gap-3 bg-surface-2 border border-border rounded-xl px-4 py-3"
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-foreground leading-snug">
@@ -344,7 +345,7 @@ export function StepGives({
 
             {/* Add give form — hidden at limit */}
             {gives.length < 3 && (
-              <div className="bg-white border border-border rounded-xl p-4 space-y-3 mb-4">
+              <div className="bg-surface border border-border rounded-xl p-4 space-y-3 mb-4">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Give Description *
@@ -356,9 +357,11 @@ export function StepGives({
                       setDescInput(e.target.value);
                       setDescError(null);
                     }}
-                    placeholder={placeholders[placeholderIndex % placeholders.length]}
+                    placeholder={
+                      placeholders[placeholderIndex % placeholders.length]
+                    }
                     rows={3}
-                    className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
+                    className="w-full px-3 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                   />
                   {descError && (
                     <p className="text-xs text-destructive">{descError}</p>
@@ -375,7 +378,7 @@ export function StepGives({
                       setCategoryInput(e.target.value);
                       setCategoryError(null);
                     }}
-                    className="w-full px-3 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
+                    className="w-full px-3 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground focus:outline-none focus:border-primary transition-colors appearance-none"
                   >
                     <option value="">Select...</option>
                     {DREAM_GIVE_CATEGORIES.map((c) => (
@@ -410,7 +413,8 @@ export function StepGives({
             )}
 
             <p className="text-xs text-muted-foreground/60 text-center mb-3">
-              Your information is private and never shared without your permission.
+              Your information is private and never shared without your
+              permission.
             </p>
 
             <div className="flex gap-3">
@@ -428,13 +432,17 @@ export function StepGives({
             </div>
             {gives.length < 3 && (
               <p className="text-sm text-foreground/70 font-medium text-center mt-3">
-                You must add 3. Thoughtful &amp; intentional input = better results.
+                You must add 3. Thoughtful &amp; intentional input = better
+                results.
               </p>
             )}
           </div>
 
           {/* ── Right panel — Calibration + AI suggestions ──────────── */}
-          <div className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full" style={{ scrollbarWidth: "none" }}>
+          <div
+            className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full"
+            style={{ scrollbarWidth: "none" }}
+          >
             {calibration?.giveLow && calibration?.giveHigh && (
               <SpectrumPrimer
                 type="give"
@@ -444,95 +452,94 @@ export function StepGives({
               />
             )}
             {aiSuggestions.length > 0 && (
-            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
-              <div className="flex items-center gap-2 mb-1">
-                <Heart size={13} className="text-primary/70" />
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Suggested Gives
+              <div className="bg-surface-2 border border-primary/10 rounded-xl p-5">
+                <div className="flex items-center gap-2 mb-1">
+                  <Heart size={13} className="text-primary/70" />
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Suggested Gives
+                  </p>
+                </div>
+                <p className="text-[11px] text-muted-foreground/60 mb-4">
+                  What {eventName} is looking for in this room.
                 </p>
-              </div>
-              <p className="text-[11px] text-muted-foreground/60 mb-4">
-                What {eventName} is looking for in this room.
-              </p>
 
-              <div className="space-y-2">
-                    {aiSuggestions.slice(0, 3).map((suggestion, i) => (
-                      <div
-                        key={i}
-                        className="bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3"
-                      >
-                        <p className="text-sm text-foreground leading-snug mb-2">
-                          {suggestion.description}
-                        </p>
-                        <div className="flex items-center justify-between gap-2">
-                          <Badge variant="primary" className="text-[10px]">
-                            {suggestion.category}
-                          </Badge>
-                          <button
-                            type="button"
-                            onClick={() => handleUseSuggestion(suggestion)}
-                            className="text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0"
-                          >
-                            I can offer this.
-                          </button>
-                        </div>
+                <div className="space-y-2">
+                  {aiSuggestions.slice(0, 3).map((suggestion, i) => (
+                    <div
+                      key={i}
+                      className="bg-primary/[0.01] border border-primary/15 rounded-xl px-4 py-3"
+                    >
+                      <p className="text-sm text-foreground leading-snug mb-2">
+                        {suggestion.description}
+                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="primary" className="text-[10px]">
+                          {suggestion.category}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => handleUseSuggestion(suggestion)}
+                          className="text-xs text-primary font-medium hover:underline whitespace-nowrap shrink-0"
+                        >
+                          I can offer this.
+                        </button>
                       </div>
-                    ))}
-                  </div>
-
-            </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
             {inspirationDreams.length > 0 && (
-            <div className="bg-gray-50 border border-primary/10 rounded-2xl p-5">
-              <div className="flex  flex-col gap-2 mb-1">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                  Recent Dreams
-                </p>
-                <p className="text-[11px] text-muted-foreground/60 mb-4">
-                  The most recently requested things members in this community are looking for.
-                </p>
+              <div className="bg-surface-2 border border-primary/10 rounded-xl p-5">
+                <div className="flex  flex-col gap-2 mb-1">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                    Recent Dreams
+                  </p>
+                  <p className="text-[11px] text-muted-foreground/60 mb-4">
+                    The most recently requested things members in this community
+                    are looking for.
+                  </p>
 
-                {isLoadingInspirationDreams && (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map((i) => (
-                      <div
-                        key={i}
-                        className="h-14 bg-black/[0.02] border border-black/[0.05] rounded-lg animate-pulse"
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {!isLoadingInspirationDreams &&
-                  inspirationDreams.length > 0 && (
+                  {isLoadingInspirationDreams && (
                     <div className="space-y-2">
-                      {inspirationDreams.slice(0, 3).map((dream, i) => (
+                      {[1, 2, 3].map((i) => (
                         <div
                           key={i}
-                          className="bg-primary/[0.01] border border-primary/15 rounded-xl px-3 py-3"
-                        >
-                          <div className="flex items-start gap-2 mb-2">
-                            <span className="text-primary/90 shrink-0 mt-0.5 text-xs leading-none">
-                              ✦
-                            </span>
-                            <p className="text-xs text-muted-foreground leading-snug">
-                              {dream.description}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleUseInspiration(dream)}
-                            className="text-[11px] text-muted-foreground/60 hover:text-foreground transition-colors font-medium"
-                          >
-                            Use as inspiration →
-                          </button>
-                        </div>
+                          className="h-14 bg-surface-2 border border-border rounded-lg animate-pulse"
+                        />
                       ))}
                     </div>
                   )}
 
+                  {!isLoadingInspirationDreams &&
+                    inspirationDreams.length > 0 && (
+                      <div className="space-y-2">
+                        {inspirationDreams.slice(0, 3).map((dream, i) => (
+                          <div
+                            key={i}
+                            className="bg-primary/[0.01] border border-primary/15 rounded-xl px-3 py-3"
+                          >
+                            <div className="flex items-start gap-2 mb-2">
+                              <span className="text-primary/90 shrink-0 mt-0.5 text-xs leading-none">
+                                ✦
+                              </span>
+                              <p className="text-xs text-muted-foreground leading-snug">
+                                {dream.description}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleUseInspiration(dream)}
+                              className="text-[11px] text-muted-foreground/60 hover:text-foreground transition-colors font-medium"
+                            >
+                              Use as inspiration →
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </div>
               </div>
-            </div>
             )}
           </div>
         </div>

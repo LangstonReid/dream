@@ -11,7 +11,7 @@ import { Modal } from "@/components/atoms/modal";
 import { FormField } from "@/components/molecules/form-field/form-field";
 import { FormFieldSelect } from "@/components/molecules/form-field-select/form-field-select";
 import { FormFieldTextarea } from "@/components/molecules/form-field-textarea/form-field-textarea";
-import { EVENT_TYPES } from "@/lib/constants";
+import { DEFAULT_EVENT_ACCENT_COLOR, EVENT_TYPES } from "@/lib/constants";
 import { useUpdateEvent } from "@/lib/hooks/use-events";
 import type { Event } from "@/types/entities";
 
@@ -49,6 +49,10 @@ const editEventSchema = z.object({
     ),
   matchDeliveryTiming: z.enum(["before_during", "after"]),
   matchingMode: z.enum(["ongoing", "pre_event"]),
+  onboardingHeadline: z
+    .string()
+    .max(200, { message: "Maximum 200 characters." })
+    .optional(),
 });
 
 type FormData = z.infer<typeof editEventSchema>;
@@ -98,12 +102,13 @@ export function EditEventModal({
       hostName: event.hostName ?? "",
       description: event.description ?? "",
       category: event.category ?? "",
-      accentColor: event.accentColor ?? "#f97316",
+      accentColor: event.accentColor ?? DEFAULT_EVENT_ACCENT_COLOR,
       eventDate: event.eventDate ?? "",
       location: event.location ?? "",
       attendeeCap: event.attendeeCap?.toString() ?? "",
       matchDeliveryTiming: event.matchDeliveryTiming ?? "before_during",
       matchingMode: event.matchingMode ?? "pre_event",
+      onboardingHeadline: event.onboardingHeadline ?? "",
     },
   });
 
@@ -202,6 +207,7 @@ export function EditEventModal({
           attendeeCap: Number(data.attendeeCap),
           matchDeliveryTiming: data.matchDeliveryTiming,
           matchingMode: data.matchingMode,
+          onboardingHeadline: data.onboardingHeadline?.trim() || null,
         },
       });
       toast.success("Event updated successfully.");
@@ -280,7 +286,7 @@ export function EditEventModal({
               When should matches be delivered?
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
                   type="radio"
                   value="before_during"
@@ -296,7 +302,7 @@ export function EditEventModal({
                   </p>
                 </div>
               </label>
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
                   type="radio"
                   value="after"
@@ -315,13 +321,27 @@ export function EditEventModal({
             </div>
           </div>
 
+          {/* Row 4.6: Onboarding headline */}
+          <div className="sm:col-span-2">
+            <FormField
+              label="Onboarding Headline"
+              placeholder="Tell us your Dreams. Someone in this room can make them real."
+              error={errors.onboardingHeadline?.message}
+              {...register("onboardingHeadline")}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Shown to attendees when they first fill out their dream profile.
+              Leave blank for the default.
+            </p>
+          </div>
+
           {/* Row 4.6: Matching mode */}
           <div className="mb-5 sm:col-span-2">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
               Matching mode
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
                   type="radio"
                   value="pre_event"
@@ -337,7 +357,7 @@ export function EditEventModal({
                   </p>
                 </div>
               </label>
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-black/10 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
+              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
                 <input
                   type="radio"
                   value="ongoing"
@@ -371,7 +391,7 @@ export function EditEventModal({
                 "flex w-full min-w-0 items-center gap-3 border-2 border-dashed rounded-xl p-3 text-left cursor-pointer transition-colors",
                 coverPreview
                   ? "border-primary/30 bg-primary/[0.02]"
-                  : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+                  : "border-border hover:border-primary/30 hover:bg-primary/[0.02]",
               ].join(" ")}
             >
               {coverPreview ? (
@@ -381,7 +401,7 @@ export function EditEventModal({
                   className="w-10 h-10 object-cover rounded-lg shrink-0"
                 />
               ) : (
-                <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-surface-2 flex items-center justify-center shrink-0">
                   <ImageIcon size={14} className="text-muted-foreground/50" />
                 </div>
               )}
@@ -431,7 +451,7 @@ export function EditEventModal({
                 "flex min-w-0 items-center overflow-hidden border-2 border-dashed rounded-xl transition-colors",
                 logoPreview
                   ? "border-primary/30 bg-primary/[0.02]"
-                  : "border-black/10 hover:border-primary/30 hover:bg-primary/[0.02]",
+                  : "border-border hover:border-primary/30 hover:bg-primary/[0.02]",
               ].join(" ")}
             >
               <button
@@ -443,10 +463,10 @@ export function EditEventModal({
                   <img
                     src={logoPreview}
                     alt="Logo preview"
-                    className="w-10 h-10 object-contain rounded-lg shrink-0 bg-white/50"
+                    className="w-10 h-10 object-contain rounded-lg shrink-0 bg-white2"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-surface-2 flex items-center justify-center shrink-0">
                     <ImageIcon size={14} className="text-muted-foreground/50" />
                   </div>
                 )}
@@ -501,11 +521,11 @@ export function EditEventModal({
               <input
                 id="edit-event-accent-color"
                 type="color"
-                className="w-9 h-9 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-transparent"
+                className="w-9 h-9 rounded-lg border border-border cursor-pointer p-0.5 bg-transparent"
                 {...register("accentColor")}
               />
               <span className="text-sm text-muted-foreground font-mono">
-                {accentColorValue || "#f97316"}
+                {accentColorValue || DEFAULT_EVENT_ACCENT_COLOR}
               </span>
             </div>
           </div>

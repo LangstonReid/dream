@@ -8,7 +8,7 @@ interface StatBadgeProps {
 }
 
 const toneClasses: Record<StatBadgeTone, string> = {
-  neutral: "bg-black/[0.04] text-foreground border-border/70",
+  neutral: "bg-surface-2 text-foreground border-border/70",
   accent: "bg-primary/10 text-primary border-primary/30",
 };
 

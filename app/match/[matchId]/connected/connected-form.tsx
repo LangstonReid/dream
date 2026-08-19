@@ -70,7 +70,7 @@ export function ConnectedForm({ matchId, token }: ConnectedFormProps) {
           rows={3}
           maxLength={MAX_NOTE_LENGTH}
           placeholder="What came of it?"
-          className="w-full px-4 py-2.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+          className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
         />
         <p className="text-[11px] text-muted-foreground text-right">
           {note.length} / {MAX_NOTE_LENGTH}

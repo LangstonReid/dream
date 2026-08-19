@@ -47,7 +47,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ref={ref}
       className={[
         "w-full px-4 py-3 text-base leading-normal",
-        "text-foreground bg-card border rounded-md outline-none",
+        "text-foreground bg-card border rounded-sm outline-none",
         "placeholder:text-muted-foreground",
         "transition-[border-color,box-shadow] duration-200 ease-in-out",
         "focus:border-primary focus:ring-1 focus:ring-primary",

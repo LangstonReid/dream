@@ -14,6 +14,7 @@ interface PersonCard {
   photoUrl: string | null;
   occupation: string | null;
   whySentence: string | null;
+  matchCount: number;
 }
 
 interface PeopleWorthMeetingResponse {
@@ -61,7 +62,9 @@ export async function GET(
 
   const matchingMode = event?.matching_mode ?? "pre_event";
 
-  // Fetch up to 5 most recent non-deleted matches for this attendee
+  // Fetch a wider recent window, then group by counterpart attendee. Manual
+  // batches can create multiple Dream/Give rows with the same person, but this
+  // preview should show each person once.
   const { data: matches } = await admin
     .from("matches")
     .select(
@@ -72,7 +75,7 @@ export async function GET(
     .neq("status", "declined")
     .or(`attendee_a_id.eq.${viewer.id},attendee_b_id.eq.${viewer.id}`)
     .order("created_at", { ascending: false })
-    .limit(5)
+    .limit(20)
     .returns<
       {
         id: string;
@@ -121,13 +124,20 @@ export async function GET(
   const attendeeMap = new Map((attendees ?? []).map((a) => [a.id, a]));
   const profileMap = new Map((profiles ?? []).map((p) => [p.attendee_id, p]));
 
-  const people: PersonCard[] = matches.map((m) => {
+  const peopleByAttendee = new Map<string, PersonCard>();
+  for (const m of matches) {
     const otherId =
       m.attendee_a_id === viewer.id ? m.attendee_b_id : m.attendee_a_id;
+    const existing = peopleByAttendee.get(otherId);
+    if (existing) {
+      existing.matchCount += 1;
+      continue;
+    }
+
     const att = attendeeMap.get(otherId);
     const prof = profileMap.get(otherId);
 
-    return {
+    peopleByAttendee.set(otherId, {
       matchId: m.id,
       name: prof?.full_name ?? att?.name ?? "Unknown",
       email: att?.email ?? "",
@@ -135,8 +145,11 @@ export async function GET(
       photoUrl: prof?.photo_url ?? null,
       occupation: prof?.occupation ?? null,
       whySentence: m.why_sentence ?? null,
-    };
-  });
+      matchCount: 1,
+    });
+  }
+
+  const people = Array.from(peopleByAttendee.values()).slice(0, 5);
 
   return NextResponse.json({
     data: { matchingMode, people },

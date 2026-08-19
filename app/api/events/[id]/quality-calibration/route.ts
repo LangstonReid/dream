@@ -48,14 +48,32 @@ export async function PUT(
     );
   }
 
-  const { dreamLow, dreamHigh, dreamDescriptor, giveLow, giveHigh, giveDescriptor } = body.calibration;
+  const {
+    dreamLow,
+    dreamHigh,
+    dreamDescriptor,
+    giveLow,
+    giveHigh,
+    giveDescriptor,
+  } = body.calibration;
 
   // Validate max length
-  const fields = [dreamLow, dreamHigh, dreamDescriptor, giveLow, giveHigh, giveDescriptor];
+  const fields = [
+    dreamLow,
+    dreamHigh,
+    dreamDescriptor,
+    giveLow,
+    giveHigh,
+    giveDescriptor,
+  ];
   for (const f of fields) {
     if (f && f.length > 500) {
       return NextResponse.json(
-        { data: null, success: false, message: "Each field must be under 500 characters." },
+        {
+          data: null,
+          success: false,
+          message: "Each field must be under 500 characters.",
+        },
         { status: 400 },
       );
     }
@@ -65,7 +83,8 @@ export async function PUT(
   const sanitized: DbQualityCalibration = {};
   if (dreamLow?.trim()) sanitized.dreamLow = dreamLow.trim();
   if (dreamHigh?.trim()) sanitized.dreamHigh = dreamHigh.trim();
-  if (dreamDescriptor?.trim()) sanitized.dreamDescriptor = dreamDescriptor.trim();
+  if (dreamDescriptor?.trim())
+    sanitized.dreamDescriptor = dreamDescriptor.trim();
   if (giveLow?.trim()) sanitized.giveLow = giveLow.trim();
   if (giveHigh?.trim()) sanitized.giveHigh = giveHigh.trim();
   if (giveDescriptor?.trim()) sanitized.giveDescriptor = giveDescriptor.trim();
@@ -85,5 +104,8 @@ export async function PUT(
     );
   }
 
-  return NextResponse.json({ data: hasAnyValue ? sanitized : null, success: true });
+  return NextResponse.json({
+    data: hasAnyValue ? sanitized : null,
+    success: true,
+  });
 }

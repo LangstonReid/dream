@@ -1,6 +1,17 @@
-export const DREAM_ORANGE = "#FF6B35";
+// Kept under the legacy name so existing email templates remain compatible.
+export const DREAM_ORANGE = "#363C83";
 export const DREAM_BLACK = "#0b0b0b";
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+const SUPABASE_PUBLIC_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(
+  /\/$/,
+  "",
+);
+const DREAM_LOGO_BASE_URL = SUPABASE_PUBLIC_URL
+  ? `${SUPABASE_PUBLIC_URL}/storage/v1/object/public/cover-images/brand`
+  : "https://dream.inc/brand/wordmark";
+export const DREAM_LOGO_DARK_URL = `${DREAM_LOGO_BASE_URL}/dream-logo-dark.svg`;
+export const DREAM_LOGO_LIGHT_URL = `${DREAM_LOGO_BASE_URL}/dream-logo-light.svg`;
 
 export interface Brand {
   logoUrl: string | null;
@@ -15,10 +26,7 @@ export function resolveBrand(input: {
 }): Brand {
   return {
     logoUrl: input.logoUrl ?? null,
-    accentColor:
-      input.accentColor && input.accentColor.trim()
-        ? input.accentColor
-        : DREAM_ORANGE,
+    accentColor: input.accentColor?.trim() ? input.accentColor : DREAM_ORANGE,
     organizerName: input.organizerName ?? "the team",
   };
 }

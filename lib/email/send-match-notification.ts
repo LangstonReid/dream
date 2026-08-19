@@ -52,6 +52,16 @@ export interface GiverArgs extends CommonArgs {
 
 export type MatchNotificationArgs = DreamerArgs | GiverArgs;
 
+export interface ConsolidatedMatchReason {
+  dreamText: string;
+  giveText: string;
+}
+
+export interface ConsolidatedMatchNotificationArgs extends CommonArgs {
+  version: "dreamer" | "giver";
+  reasons: ConsolidatedMatchReason[];
+}
+
 export async function sendMatchNotificationEmail(
   args: MatchNotificationArgs,
 ): Promise<SendResult> {
@@ -81,6 +91,53 @@ export async function sendMatchNotificationEmail(
       args.version === "dreamer"
         ? `${args.matchedFirstName} wants to help with the dream you shared.`
         : `${args.matchedFirstName} is hoping you can support their dream.`,
+  });
+
+  try {
+    await sendEmail({
+      from: EMAIL_FROM,
+      to: args.to,
+      subject,
+      html,
+    });
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Unknown error",
+    };
+  }
+}
+
+export async function sendConsolidatedMatchNotificationEmail(
+  args: ConsolidatedMatchNotificationArgs,
+): Promise<SendResult> {
+  const brand = resolveBrand({
+    logoUrl: args.organizerLogoUrl,
+    accentColor: args.organizerAccentColor,
+    organizerName: args.organizerName,
+  });
+
+  const dashboardUrl = `${APP_URL}/event/${args.eventId}/dashboard?token=${args.token}`;
+  const reasonCount = args.reasons.length;
+  const subject =
+    args.version === "dreamer"
+      ? `${args.recipientFirstName}, you have a match with ${args.matchedFirstName}`
+      : `${args.matchedFirstName} picked ${reasonCount} things you can help with`;
+
+  const body =
+    args.version === "dreamer"
+      ? renderConsolidatedDreamerBody(args, brand.accentColor, dashboardUrl)
+      : renderConsolidatedGiverBody(args, brand.accentColor, dashboardUrl);
+
+  const html = renderShell({
+    body,
+    logoUrl: brand.logoUrl,
+    accentColor: brand.accentColor,
+    preheader:
+      args.version === "dreamer"
+        ? `${args.matchedFirstName} can help with ${reasonCount} things you shared.`
+        : `${args.matchedFirstName} is hoping you can support ${reasonCount} things they shared.`,
   });
 
   try {
@@ -154,6 +211,102 @@ function renderGiverBody(
     <p style="margin:0 0 12px;">
       That's it. One email, one conversation, and change someone's trajectory for the better.
     </p>
+
+    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+
+    ${signOff(args.eventName)}
+  `;
+}
+
+function renderReasonList(
+  reasons: ConsolidatedMatchReason[],
+  labels: { give: string; dream: string },
+): string {
+  return reasons
+    .map(
+      (reason, index) => `
+        <div style="margin:${index === 0 ? "0" : "14px"} 0 0;padding:14px;border:1px solid #eeeeee;border-radius:12px;background:#fffaf6;">
+          ${
+            reasons.length > 1
+              ? `<p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#f97316;text-transform:uppercase;">Reason ${index + 1}</p>`
+              : ""
+          }
+          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${labels.give}</p>
+          <p style="margin:0 0 14px;color:#222222;line-height:1.55;">${escapeHtml(reason.giveText)}</p>
+          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${labels.dream}</p>
+          <p style="margin:0;color:#222222;line-height:1.55;">${escapeHtml(reason.dreamText)}</p>
+        </div>
+      `,
+    )
+    .join("");
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function renderConsolidatedDreamerBody(
+  args: ConsolidatedMatchNotificationArgs,
+  accentColor: string,
+  dashboardUrl: string,
+): string {
+  return `
+    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+
+    ${lockup(args)}
+
+    <p style="margin:0 0 18px;">
+      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and can help with a few specific things you shared.
+    </p>
+
+    ${renderReasonList(args.reasons, {
+      give: "Their Give",
+      dream: "Your Dream",
+    })}
+
+    <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
+    <ol style="margin:0 0 24px;padding-left:22px;line-height:1.8;">
+      <li>Open your matches below within ${args.eventName}'s exclusive opportunity network</li>
+      <li>Find ${args.matchedFirstName} and copy their email</li>
+      <li>Reach out with a time that works this/next week to connect.</li>
+    </ol>
+
+    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+
+    ${signOff(args.eventName)}
+  `;
+}
+
+function renderConsolidatedGiverBody(
+  args: ConsolidatedMatchNotificationArgs,
+  accentColor: string,
+  dashboardUrl: string,
+): string {
+  return `
+    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+
+    ${lockup(args)}
+
+    <p style="margin:0 0 18px;">
+      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is looking for your support with a few things you mentioned you can help with.
+    </p>
+
+    ${renderReasonList(args.reasons, {
+      give: "Your Give",
+      dream: "Their Dream",
+    })}
+
+    <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
+    <ol style="margin:0 0 24px;padding-left:22px;line-height:1.8;">
+      <li>Open our exclusive opportunity network</li>
+      <li>Find ${args.matchedFirstName} and copy their email</li>
+      <li>Reach out to schedule a time that works for you this/next week.</li>
+    </ol>
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 

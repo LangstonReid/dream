@@ -18,11 +18,11 @@ const variantClasses: Record<BadgeVariant, string> = {
   default: "bg-muted/40 text-muted-foreground border-border",
   primary: "bg-primary/15 text-primary border-primary/30",
   secondary: "bg-secondary/15 text-secondary border-secondary/30",
-  success: "bg-green-500/15 text-green-400 border-green-500/30",
-  warning: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
-  danger: "bg-destructive/15 text-destructive border-destructive/30",
-  info: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  gold: "bg-yellow-400/15 text-yellow-700 border-yellow-400/40",
+  success: "bg-success-bg text-success-fg border-success-bd",
+  warning: "bg-warning-bg text-warning-fg border-warning-bd",
+  danger: "bg-danger-bg text-danger-fg border-danger-bd",
+  info: "bg-info-bg text-info-fg border-info-bd",
+  gold: "bg-warning-bg text-warning-fg border-warning-bd",
 };
 
 export function Badge({

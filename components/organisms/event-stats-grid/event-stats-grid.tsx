@@ -26,7 +26,7 @@ export function EventStatsGrid({
 
   if (isError) {
     return (
-      <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+      <div className="flex items-center gap-2 rounded-xl border border-warning-bd bg-warning-bg px-4 py-3 text-sm text-warning-fg">
         <AlertCircle size={15} className="shrink-0" />
         Analytics could not be loaded. Please refresh the page or try again
         later.

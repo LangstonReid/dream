@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { DbSuggestedGive } from "@/types/database";
@@ -8,15 +9,9 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-const VALID_CATEGORIES = [
-  "travel",
-  "mentorship",
-  "career",
-  "introductions",
-  "funding",
-  "collaboration",
-  "other",
-];
+const VALID_CATEGORIES = DREAM_GIVE_CATEGORIES.map(
+  (category) => category.value,
+);
 
 export async function PUT(
   request: NextRequest,

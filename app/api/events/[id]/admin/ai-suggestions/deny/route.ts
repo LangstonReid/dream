@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import {
   activityLogService,
   eventsService,
   matchSuggestionsService,
 } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS, type MatchSuggestion } from "@/types/entities";
 
@@ -81,7 +80,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (suggestion.status !== "pending_review") {
+  if (suggestion.pairState !== "pending") {
     return NextResponse.json(
       {
         data: null,
@@ -92,19 +91,20 @@ export async function POST(
     );
   }
 
-  const { data: updated, error: updateError } =
-    await matchSuggestionsService.updateSuggestionStatus(
-      supabase,
-      suggestion.id,
-      "rejected",
-    );
+  const { error: updateError } = await supabase.rpc(
+    "deny_ai_match_suggestion",
+    {
+      p_event_id: eventId,
+      p_suggestion_id: suggestion.id,
+    },
+  );
 
-  if (updateError || !updated) {
+  if (updateError) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: updateError ?? "Failed to update suggestion status.",
+        message: updateError.message ?? "Failed to update suggestion status.",
       },
       { status: 500 },
     );
@@ -121,5 +121,9 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({ data: updated, success: true });
+  const refreshed = await matchSuggestionsService.getSuggestion(
+    supabase,
+    suggestion.id,
+  );
+  return NextResponse.json({ data: refreshed.data, success: true });
 }

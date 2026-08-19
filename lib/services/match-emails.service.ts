@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { emailLogService } from "./email-log.service";
 import type { EmailType, MatchEmailType } from "@/types/entities";
+import { emailLogService } from "./email-log.service";
+import {
+  combineEmailSendResult,
+  shouldSkipDuplicateSend,
+} from "./email-send-result";
 
 // Re-export the canonical type so existing call sites that imported
 // MatchEmailType from this module keep working unchanged.
@@ -36,6 +40,11 @@ interface OrchestrateOptions {
   matchId?: string;
   emailType: EmailType;
   /**
+   * Explicit resend flows enforce their own rate limit and must be allowed to
+   * send after an older successful log entry.
+   */
+  allowResend?: boolean;
+  /**
    * Send function that performs the actual mail delivery. Receives no args —
    * the caller closes over the recipient/template data. Returns a SendResult.
    */
@@ -61,15 +70,16 @@ export async function hasSuccessfulSend(
   supabase: SupabaseClient,
   matchId: string,
   emailType: EmailType,
-): Promise<boolean> {
-  const { data } = await supabase
+): Promise<{ data: boolean; error: string | null }> {
+  const { data, error } = await supabase
     .from("email_log")
     .select("id")
     .eq("match_id", matchId)
     .eq("email_type", emailType)
     .eq("status", "sent")
     .limit(1);
-  return (data?.length ?? 0) > 0;
+  if (error) return { data: false, error: error.message };
+  return { data: (data?.length ?? 0) > 0, error: null };
 }
 
 /**
@@ -165,7 +175,21 @@ export async function orchestrateEmailSend(
 ): Promise<OrchestrateResult> {
   // Dedup is only meaningful for emails attached to a match.
   if (opts.matchId) {
-    if (await hasSuccessfulSend(supabase, opts.matchId, opts.emailType)) {
+    const priorSend = await hasSuccessfulSend(
+      supabase,
+      opts.matchId,
+      opts.emailType,
+    );
+    if (priorSend.error) {
+      return {
+        attempted: false,
+        success: false,
+        error:
+          "Could not verify whether this email was already sent. Please try again later.",
+        skippedDuplicate: false,
+      };
+    }
+    if (shouldSkipDuplicateSend(priorSend.data, opts.allowResend === true)) {
       return {
         attempted: false,
         success: true,
@@ -184,18 +208,19 @@ export async function orchestrateEmailSend(
     };
   }
 
-  await emailLogService.logEmail(supabase, {
+  const logResult = await emailLogService.logEmail(supabase, {
     userId: opts.userId,
     attendeeId: opts.attendeeId,
     matchId: opts.matchId,
     emailType: opts.emailType,
     status: result.success ? "sent" : "failed",
   });
+  const finalResult = combineEmailSendResult(result, logResult.error);
 
   return {
     attempted: true,
-    success: result.success,
-    error: result.error,
+    success: finalResult.success,
+    error: finalResult.error,
     skippedDuplicate: false,
   };
 }

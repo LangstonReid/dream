@@ -196,17 +196,34 @@ async function dispatchUnlockEmails(
       .from("event_attendees")
       .select("id, name, email, notification_email, token")
       .eq("id", giverAttendeeId)
-      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
+      .single<{
+        id: string;
+        name: string;
+        email: string;
+        notification_email: string | null;
+        token: string;
+      }>(),
     admin
       .from("event_attendees")
       .select("id, name, email, notification_email, token")
       .eq("id", receiverAttendeeId)
-      .single<{ id: string; name: string; email: string; notification_email: string | null; token: string }>(),
+      .single<{
+        id: string;
+        name: string;
+        email: string;
+        notification_email: string | null;
+        token: string;
+      }>(),
     admin
       .from("events")
       .select("name, organizer_id, logo_url, accent_color")
       .eq("id", eventId)
-      .single<{ name: string; organizer_id: string; logo_url: string | null; accent_color: string | null }>(),
+      .single<{
+        name: string;
+        organizer_id: string;
+        logo_url: string | null;
+        accent_color: string | null;
+      }>(),
   ]);
 
   const giver = giverRes.data;

@@ -2,18 +2,21 @@
 
 import {
   Check,
+  Eye,
   Gift,
   Lock,
   Mail,
+  MessageSquare,
+  MoreHorizontal,
   Phone,
   Sparkles,
   Star,
   UserCheck,
   X as XIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/atoms/avatar";
 import type { ApiResponse } from "@/types";
 import {
@@ -50,23 +53,94 @@ function WhySentence({
   loading: boolean;
 }): React.ReactElement | null {
   if (loading) {
-    return <div className="h-3 w-3/4 rounded bg-black/[0.06] animate-pulse" />;
+    return <div className="h-3 w-3/4 rounded bg-surface-3 animate-pulse" />;
   }
   if (!sentence) return null;
   return <p className="text-sm text-foreground/80 leading-snug">{sentence}</p>;
 }
 
+function MatchReasonBlocks({
+  matches,
+  revealed,
+}: {
+  matches: AttendeeMatchCardItem[];
+  revealed: boolean;
+}): React.ReactElement | null {
+  const visibleMatches = matches.filter(
+    (match) => match.giveText || match.dreamText,
+  );
+  if (visibleMatches.length === 0) return null;
+
+  return (
+    <div className="bg-surface-2 border border-border rounded-xl p-4 space-y-4">
+      {visibleMatches.map((match, index) => {
+        const isGiver = match.role === "giver";
+        return (
+          <div
+            key={match.id}
+            className={[
+              "space-y-3",
+              index > 0 ? "border-t border-border pt-4" : "",
+            ].join(" ")}
+          >
+            {visibleMatches.length > 1 && (
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary/70">
+                Reason {index + 1}
+              </p>
+            )}
+            {match.giveText && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
+                  {revealed
+                    ? isGiver
+                      ? "You're giving"
+                      : "They're giving"
+                    : "The Give"}
+                </p>
+                <p className="text-sm text-foreground leading-snug">
+                  {match.giveText}
+                </p>
+              </div>
+            )}
+            {match.dreamText && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
+                  {revealed
+                    ? isGiver
+                      ? "Their dream"
+                      : "Your dream"
+                    : "The Dream"}
+                </p>
+                <p className="text-sm text-foreground leading-snug">
+                  {match.dreamText}
+                </p>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 interface AttendeeMatchCardProps {
-  matchId: string;
   eventId: string;
   token: string;
-  role: "giver" | "receiver";
-  status: MatchStatus;
+  currentName?: string;
   otherName: string;
   otherEmail: string;
   otherPhone: string | null;
   otherPhotoUrl: string | null;
   otherOccupation: string | null;
+  matches: AttendeeMatchCardItem[];
+  variant?: "default" | "clientCard";
+}
+
+interface AttendeeMatchCardItem {
+  id: string;
+  role: "giver" | "receiver";
+  status: MatchStatus;
+  createdAt: string;
   giveText: string | null;
   dreamText: string | null;
 }
@@ -102,24 +176,37 @@ async function respondToMatch({
 }
 
 export function AttendeeMatchCard({
-  matchId,
   eventId,
   token,
-  role,
-  status,
+  currentName,
   otherName,
   otherEmail,
   otherPhone,
   otherPhotoUrl,
   otherOccupation,
-  giveText,
-  dreamText,
+  matches,
+  variant = "default",
 }: AttendeeMatchCardProps): React.ReactElement {
   const router = useRouter();
-  const isGiver = role === "giver";
+  const primaryMatch = matches[0];
+  const primaryMatchId = primaryMatch?.id ?? "";
+  const hasGiving = matches.some((match) => match.role === "giver");
+  const hasReceiving = matches.some((match) => match.role === "receiver");
+  const isMixedRole = hasGiving && hasReceiving;
+  const isGiver = hasGiving && !hasReceiving;
+  const actionableMatches = matches.filter(
+    (match) => match.status === "notified" && match.role === "receiver",
+  );
+  const hasUnlocked = matches.some((match) => match.status === "unlocked");
+  const hasNotified = matches.some((match) => match.status === "notified");
+  const allPending = matches.every((match) => match.status === "pending");
+  const allAccepted = matches.every((match) => match.status === "accepted");
+  const shouldShowResponseActions = actionableMatches.length > 0;
+  const reasonCount = matches.length;
 
   const [emailCopied, setEmailCopied] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
   const [responding, setResponding] = useState<"accept" | "decline" | null>(
     null,
   );
@@ -142,21 +229,53 @@ export function AttendeeMatchCard({
   // Observational: log that the attendee opened this match. Server-side dedup
   // means this only inserts one row per (attendee, matchId) lifetime.
   useEffect(() => {
+    if (!primaryMatchId) return;
     logAttendeeActivity(
       eventId,
       token,
       ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
-      matchId,
+      primaryMatchId,
     );
-  }, [eventId, token, matchId]);
+  }, [eventId, token, primaryMatchId]);
+
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!actionMenuOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        actionMenuRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setActionMenuOpen(false);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setActionMenuOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [actionMenuOpen]);
 
   // Fetch the one-sentence match reason. We kick this off regardless of
   // status so the sentence is ready the moment the card displays it.
   useEffect(() => {
+    if (!primaryMatchId) {
+      setWhyLoading(false);
+      return;
+    }
     let cancelled = false;
     setWhyLoading(true);
     fetch(
-      `/api/event/${eventId}/matches/${matchId}/why?token=${encodeURIComponent(token)}`,
+      `/api/event/${eventId}/matches/${primaryMatchId}/why?token=${encodeURIComponent(token)}`,
     )
       .then((r) => r.json())
       .then((json: { success: boolean; data?: { sentence: string } }) => {
@@ -175,7 +294,7 @@ export function AttendeeMatchCard({
     return () => {
       cancelled = true;
     };
-  }, [eventId, matchId, token]);
+  }, [eventId, primaryMatchId, token]);
 
   function copyEmail() {
     navigator.clipboard.writeText(otherEmail).then(() => {
@@ -185,7 +304,7 @@ export function AttendeeMatchCard({
         eventId,
         token,
         ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
-        matchId,
+        primaryMatchId,
       );
     });
   }
@@ -199,7 +318,7 @@ export function AttendeeMatchCard({
         eventId,
         token,
         ACTIVITY_ACTIONS.ATTENDEE_CONTACT_COPIED,
-        matchId,
+        primaryMatchId,
       );
     });
   }
@@ -214,7 +333,7 @@ export function AttendeeMatchCard({
         eventId,
         token,
         ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
-        matchId,
+        primaryMatchId,
       );
       setConnected(true);
     } finally {
@@ -223,15 +342,29 @@ export function AttendeeMatchCard({
   }
 
   async function handleRespond(action: "accept" | "decline") {
+    if (actionableMatches.length === 0) return;
     setResponding(action);
     setResponseMessage(null);
-    const result = await respondToMatch({ eventId, matchId, token, action });
-    if (result.success) {
-      setResponseMessage({ text: result.message, tone: "success" });
+    const results = await Promise.all(
+      actionableMatches.map((match) =>
+        respondToMatch({ eventId, matchId: match.id, token, action }),
+      ),
+    );
+    const failed = results.find((result) => !result.success);
+    if (!failed) {
+      if (variant !== "clientCard") {
+        setResponseMessage({
+          text:
+            actionableMatches.length === 1
+              ? (results[0]?.message ?? "Done.")
+              : `${action === "accept" ? "Accepted" : "Declined"} ${actionableMatches.length} matches.`,
+          tone: "success",
+        });
+      }
       // Re-fetch the server-rendered page so status flips and identity reveals.
       router.refresh();
     } else {
-      setResponseMessage({ text: result.message, tone: "error" });
+      setResponseMessage({ text: failed.message, tone: "error" });
       setResponding(null);
     }
   }
@@ -241,19 +374,274 @@ export function AttendeeMatchCard({
   const cardBg = "bg-gradient-to-br from-primary/[0.04] to-primary/[0.08]";
   const roleColor = "text-primary";
   const roleBg = "bg-primary/10 border-primary/20";
-  const roleLabel = isGiver ? "You are giving" : "You are receiving";
+  const roleLabel = isMixedRole
+    ? "You are matched"
+    : isGiver
+      ? "You are giving"
+      : "You are receiving";
   const roleIcon = isGiver ? (
     <Gift size={11} className="shrink-0" />
   ) : (
     <Star size={11} className="shrink-0" />
   );
+  const primaryTopic =
+    (isGiver ? primaryMatch?.dreamText : primaryMatch?.giveText) ??
+    primaryMatch?.dreamText ??
+    primaryMatch?.giveText ??
+    "a useful introduction";
+  const trimmedTopic = primaryTopic.replace(/\s+/g, " ").trim();
+  const shortTopic =
+    trimmedTopic.length > 72 ? `${trimmedTopic.slice(0, 72)}...` : trimmedTopic;
+  const currentInitial =
+    (currentName ?? "You").trim().charAt(0).toUpperCase() || "Y";
+  if (variant === "clientCard") {
+    const detailHref = `/event/${eventId}/dashboard/matches/${primaryMatchId}?token=${encodeURIComponent(token)}`;
+
+    if (allPending) {
+      return (
+        <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <Sparkles size={17} />
+            </span>
+            <div>
+              <p className="font-bold text-foreground font-heading">
+                Match being prepared
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your organizer is preparing the introduction.
+              </p>
+            </div>
+          </div>
+        </article>
+      );
+    }
+
+    if (allAccepted) {
+      return (
+        <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+            <p className="text-sm font-semibold text-muted-foreground">
+              Finalizing your match...
+            </p>
+          </div>
+        </article>
+      );
+    }
+
+    const revealed = hasUnlocked;
+
+    return (
+      <article
+        className={[
+          "relative rounded-lg border border-border-strong bg-surface p-5 shadow-sm transition-colors hover:border-primary/50",
+          actionMenuOpen ? "z-40" : "z-0",
+        ].join(" ")}
+      >
+        <Link
+          href={detailHref}
+          aria-label={`Open match with ${otherName}`}
+          className="absolute inset-0 z-10 rounded-lg"
+        />
+        <div className="relative z-20 mb-5 flex items-center justify-between gap-4 pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto [&_[data-no-card-open]]:pointer-events-auto">
+          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Eye size={13} />
+            Only visible to both of you · Recently
+          </p>
+          {revealed ? (
+            <div ref={actionMenuRef} className="relative" data-no-card-open>
+              <button
+                type="button"
+                aria-label="More match actions"
+                aria-expanded={actionMenuOpen}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setActionMenuOpen((open) => !open);
+                }}
+                className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-hover"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {actionMenuOpen && (
+                <div className="absolute right-0 top-11 z-50 w-56 rounded-lg border border-border-strong bg-surface p-2 shadow-xl">
+                  <GeneratedEmailPanel
+                    eventId={eventId}
+                    matchId={primaryMatchId}
+                    token={token}
+                    compact
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-label="More match actions"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-3 text-muted-foreground"
+              data-no-card-open
+            >
+              <MoreHorizontal size={18} />
+            </button>
+          )}
+        </div>
+
+        {revealed ? (
+          <div className="relative mb-4 flex flex-wrap items-center gap-2 text-lg leading-tight">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+              {currentInitial}
+            </span>
+            <span className="font-bold text-foreground">You</span>
+            <span className="text-muted-foreground">matched with</span>
+            <Avatar
+              photoUrl={otherPhotoUrl}
+              name={otherName}
+              email={otherEmail}
+              size="sm"
+            />
+            <span className="font-bold text-foreground">{otherName}</span>
+          </div>
+        ) : (
+          <div className="relative mb-4 flex flex-wrap items-center gap-2 text-lg leading-tight">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+              {currentInitial}
+            </span>
+            <span className="font-bold text-foreground">You</span>
+            <span className="text-muted-foreground">matched with</span>
+            <Avatar
+              photoUrl={otherPhotoUrl}
+              name={otherName}
+              email={otherEmail}
+              size="sm"
+            />
+          </div>
+        )}
+
+        <p className="relative mb-5 text-base leading-relaxed text-muted-foreground">
+          You are{" "}
+          <span
+            className={
+              isGiver
+                ? "font-semibold text-success-fg"
+                : "font-semibold text-info-fg"
+            }
+          >
+            {isGiver ? "Giving" : "Receiving"}
+          </span>{" "}
+          for <span className="font-bold text-foreground">{shortTopic}</span>
+        </p>
+
+        <div className="relative z-20 mt-5 flex flex-wrap items-center gap-2 pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto">
+          {shouldShowResponseActions ? (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleRespond("accept");
+                }}
+                disabled={responding !== null}
+                className="inline-flex items-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-foreground/90 disabled:opacity-50"
+              >
+                <Check size={15} />
+                {responding === "accept" ? "Accepting..." : "Accept"}
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleRespond("decline");
+                }}
+                disabled={responding !== null}
+                aria-label="Decline match"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-hover disabled:opacity-50"
+              >
+                <XIcon size={17} />
+              </button>
+            </>
+          ) : revealed ? (
+            <>
+              <Link
+                href={`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}&tab=messages&match=${primaryMatchId}`}
+                data-no-card-open
+                className="inline-flex items-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-foreground/90"
+              >
+                <MessageSquare size={16} />
+                Message
+              </Link>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  copyEmail();
+                }}
+                aria-label="Copy email"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-hover"
+              >
+                {emailCopied ? <Check size={17} /> : <Mail size={17} />}
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleMarkConnected();
+                }}
+                disabled={connected || connecting}
+                aria-label={connected ? "Connected" : "I connected with them"}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground transition-colors hover:bg-hover disabled:text-primary"
+              >
+                {connected ? <Check size={17} /> : <Star size={17} />}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled
+                data-no-card-open
+                className="inline-flex items-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-bold text-background opacity-45"
+              >
+                <MessageSquare size={16} />
+                Message
+              </button>
+              <button
+                type="button"
+                disabled
+                aria-label="Decline match"
+                data-no-card-open
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground opacity-45"
+              >
+                <XIcon size={17} />
+              </button>
+              <button
+                type="button"
+                disabled
+                aria-label="Save match"
+                data-no-card-open
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground opacity-45"
+              >
+                <Star size={17} />
+              </button>
+            </>
+          )}
+        </div>
+
+        {responseMessage && responseMessage.tone === "error" && (
+          <p className="mt-3 text-xs font-medium text-danger-fg">
+            {responseMessage.text}
+          </p>
+        )}
+      </article>
+    );
+  }
 
   // ── PENDING ─────────────────────────────────────────────────────
-  if (status === "pending") {
+  if (allPending) {
     return (
       <div
         className={[
-          "rounded-2xl border-2 overflow-hidden shadow-sm",
+          "rounded-lg border-2 overflow-hidden shadow-sm",
           cardBorder,
           cardBg,
         ].join(" ")}
@@ -270,12 +658,11 @@ export function AttendeeMatchCard({
   }
 
   // ── NOTIFIED — receiver sees Accept/Decline, giver sees a holding card ──
-  if (status === "notified") {
-    const canRespond = !isGiver; // only the receiver can act
+  if (hasNotified && !hasUnlocked) {
     return (
       <div
         className={[
-          "rounded-2xl border-2 overflow-hidden shadow-sm",
+          "rounded-lg border-2 overflow-hidden shadow-sm",
           cardBorder,
           cardBg,
         ].join(" ")}
@@ -297,6 +684,11 @@ export function AttendeeMatchCard({
             {roleIcon}
             {roleLabel}
           </span>
+          {reasonCount > 1 && (
+            <span className="inline-flex items-center rounded-full bg-surface-3 px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+              {reasonCount} matched reasons
+            </span>
+          )}
         </div>
 
         <div className="p-5 space-y-4">
@@ -304,35 +696,16 @@ export function AttendeeMatchCard({
           <WhySentence sentence={whySentence} loading={whyLoading} />
 
           {/* Give → Dream context — no identity */}
-          {(giveText || dreamText) && (
-            <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
-              {giveText && (
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
-                    The Give
-                  </p>
-                  <p className="text-sm text-foreground leading-snug">
-                    {giveText}
-                  </p>
-                </div>
-              )}
-              {dreamText && (
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
-                    The Dream
-                  </p>
-                  <p className="text-sm text-foreground leading-snug">
-                    {dreamText}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+          <MatchReasonBlocks matches={matches} revealed={false} />
 
-          {canRespond ? (
+          {shouldShowResponseActions ? (
             <>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Contact details will be revealed once you accept this match.
+                Contact details will be revealed once you accept{" "}
+                {actionableMatches.length === 1
+                  ? "this match"
+                  : "these matches"}
+                .
               </p>
 
               <div className="flex items-center gap-2">
@@ -340,19 +713,27 @@ export function AttendeeMatchCard({
                   type="button"
                   onClick={() => handleRespond("accept")}
                   disabled={responding !== null}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   <Check size={14} />
-                  {responding === "accept" ? "Accepting…" : "Accept Match"}
+                  {responding === "accept"
+                    ? "Accepting…"
+                    : actionableMatches.length === 1
+                      ? "Accept Match"
+                      : `Accept ${actionableMatches.length} Matches`}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleRespond("decline")}
                   disabled={responding !== null}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-xl bg-white border border-border text-foreground hover:bg-black/5 transition-colors disabled:opacity-50"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-sm bg-surface border border-border text-foreground hover:bg-hover transition-colors disabled:opacity-50"
                 >
                   <XIcon size={14} />
-                  {responding === "decline" ? "Declining…" : "Decline Match"}
+                  {responding === "decline"
+                    ? "Declining…"
+                    : actionableMatches.length === 1
+                      ? "Decline Match"
+                      : `Decline ${actionableMatches.length} Matches`}
                 </button>
               </div>
 
@@ -361,8 +742,8 @@ export function AttendeeMatchCard({
                   className={[
                     "text-xs font-medium",
                     responseMessage.tone === "success"
-                      ? "text-green-600"
-                      : "text-red-600",
+                      ? "text-success-fg"
+                      : "text-danger-fg",
                   ].join(" ")}
                 >
                   {responseMessage.text}
@@ -381,11 +762,11 @@ export function AttendeeMatchCard({
   }
 
   // ── ACCEPTED — transient state, server immediately moves to unlocked ──
-  if (status === "accepted") {
+  if (allAccepted) {
     return (
       <div
         className={[
-          "rounded-2xl border-2 overflow-hidden shadow-sm",
+          "rounded-lg border-2 overflow-hidden shadow-sm",
           cardBorder,
           cardBg,
         ].join(" ")}
@@ -404,7 +785,7 @@ export function AttendeeMatchCard({
   return (
     <div
       className={[
-        "rounded-2xl border-2 overflow-hidden shadow-sm",
+        "rounded-lg border-2 overflow-hidden shadow-sm",
         cardBorder,
         cardBg,
       ].join(" ")}
@@ -426,30 +807,16 @@ export function AttendeeMatchCard({
           {roleIcon}
           {roleLabel}
         </span>
+        {reasonCount > 1 && (
+          <span className="inline-flex items-center rounded-full bg-surface-3 px-2 py-1 text-[11px] font-semibold text-muted-foreground">
+            {reasonCount} matched reasons
+          </span>
+        )}
       </div>
 
       <div className="p-5 space-y-4">
         {/* Headline — what is being given/received (the actual Dream/Give text). */}
-        <div className="bg-white/70 border border-black/[0.07] rounded-xl p-4 space-y-3">
-          {giveText && (
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
-                {isGiver ? "You're giving" : "They're giving"}
-              </p>
-              <p className="text-sm text-foreground leading-snug">{giveText}</p>
-            </div>
-          )}
-          {dreamText && (
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 mb-1">
-                {isGiver ? "Their dream" : "Your dream"}
-              </p>
-              <p className="text-sm text-foreground leading-snug">
-                {dreamText}
-              </p>
-            </div>
-          )}
-        </div>
+        <MatchReasonBlocks matches={matches} revealed />
 
         {/* Matched person — name, occupation, email, phone */}
         <div className="space-y-2.5">
@@ -470,7 +837,7 @@ export function AttendeeMatchCard({
               </div>
             )}
             <div className="min-w-0">
-              <p className="font-bold text-foreground text-base leading-tight truncate">
+              <p className="font-bold text-foreground text-base leading-tight truncate font-heading">
                 {otherName}
               </p>
               {otherOccupation && (
@@ -497,7 +864,7 @@ export function AttendeeMatchCard({
           <div className="space-y-1.5">
             <a
               href={`tel:${otherPhone.replace(/\s+/g, "")}`}
-              className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-xl bg-primary text-white text-base font-bold hover:bg-primary/90 transition-colors"
+              className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-sm bg-primary text-primary-foreground text-base font-bold hover:bg-primary/90 transition-colors"
             >
               <Phone size={18} />
               Call {otherName.split(" ")[0]}
@@ -510,7 +877,7 @@ export function AttendeeMatchCard({
           <button
             type="button"
             onClick={copyEmail}
-            className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-xl bg-primary text-white text-base font-bold hover:bg-primary/90 transition-colors"
+            className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-sm bg-primary text-primary-foreground text-base font-bold hover:bg-primary/90 transition-colors"
           >
             <Mail size={18} />
             {emailCopied ? "Email copied" : `Email ${otherName.split(" ")[0]}`}
@@ -520,7 +887,7 @@ export function AttendeeMatchCard({
         {/* Generate Email — Suggested Intro panel */}
         <GeneratedEmailPanel
           eventId={eventId}
-          matchId={matchId}
+          matchId={primaryMatchId}
           token={token}
         />
 
@@ -530,10 +897,10 @@ export function AttendeeMatchCard({
             type="button"
             onClick={copyEmail}
             className={[
-              "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors",
+              "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm border text-xs font-semibold transition-colors",
               emailCopied
-                ? "border-green-500/30 bg-green-500/10 text-green-700"
-                : "border-border bg-white text-foreground hover:bg-black/5",
+                ? "border-success-bd bg-success-bg text-success-fg"
+                : "border-border bg-surface text-foreground hover:bg-hover",
             ].join(" ")}
           >
             {emailCopied ? <Check size={12} /> : <Mail size={12} />}
@@ -545,10 +912,10 @@ export function AttendeeMatchCard({
               type="button"
               onClick={copyPhone}
               className={[
-                "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors",
+                "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm border text-xs font-semibold transition-colors",
                 phoneCopied
-                  ? "border-green-500/30 bg-green-500/10 text-green-700"
-                  : "border-border bg-white text-foreground hover:bg-black/5",
+                  ? "border-success-bd bg-success-bg text-success-fg"
+                  : "border-border bg-surface text-foreground hover:bg-hover",
               ].join(" ")}
             >
               {phoneCopied ? <Check size={12} /> : <Phone size={12} />}
@@ -561,7 +928,7 @@ export function AttendeeMatchCard({
 
         {/* I connected with them */}
         {connected ? (
-          <div className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-green-500/30 bg-green-500/10 text-green-700 text-sm font-semibold">
+          <div className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full border border-success-bd bg-success-bg text-success-fg text-sm font-semibold">
             <Check size={14} />
             Connected
           </div>
@@ -570,15 +937,14 @@ export function AttendeeMatchCard({
             type="button"
             onClick={handleMarkConnected}
             disabled={connecting}
-            className="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-xl border border-border bg-white text-foreground text-sm font-semibold hover:bg-black/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2.5 rounded-sm border border-border bg-surface text-foreground text-sm font-semibold hover:bg-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <UserCheck size={14} />
-            I connected with them
+            <UserCheck size={14} />I connected with them
           </button>
         )}
 
         {/* Safety message — always shown on unlocked */}
-        <div className="flex items-start gap-2 bg-white/60 border border-black/[0.06] rounded-xl px-3.5 py-3">
+        <div className="flex items-start gap-2 bg-surface-2 border border-border rounded-xl px-3.5 py-3">
           <Lock size={12} className="text-muted-foreground/50 shrink-0 mt-px" />
           <p className="text-[11px] text-muted-foreground leading-snug">
             This is a safe, trusted space. Reach out once and give them time to

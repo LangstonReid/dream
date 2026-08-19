@@ -71,10 +71,7 @@ export async function DELETE(
   // one of user_id or attendee_id to be NOT NULL, and ON DELETE SET NULL
   // would set attendee_id to NULL on rows where user_id is already NULL).
   const admin = createAdminClient();
-  await admin
-    .from("email_log")
-    .delete()
-    .eq("attendee_id", attendeeId);
+  await admin.from("email_log").delete().eq("attendee_id", attendeeId);
 
   const { error } = await supabase
     .from("event_attendees")

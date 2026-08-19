@@ -277,7 +277,9 @@ export async function POST(
           .select("full_name")
           .eq("attendee_id", otherAttendeeId)
           .maybeSingle<Pick<DbAttendeeProfile, "full_name">>()
-      : Promise.resolve({ data: null as Pick<DbAttendeeProfile, "full_name"> | null }),
+      : Promise.resolve({
+          data: null as Pick<DbAttendeeProfile, "full_name"> | null,
+        }),
     admin
       .from("events")
       .select("name")
@@ -304,7 +306,8 @@ export async function POST(
   const yourName =
     viewerProfileRes.data?.full_name?.trim() || viewer.name?.trim() || "there";
   const eventName = eventRes.data?.name?.trim() || "the event";
-  const rawAnchorText = anchorRes.data?.description?.trim() || "what you're looking for";
+  const rawAnchorText =
+    anchorRes.data?.description?.trim() || "what you're looking for";
 
   // ── Run the cleaning call ─────────────────────────────────────────────────
   // Only one is actually needed for the active template — but we keep the

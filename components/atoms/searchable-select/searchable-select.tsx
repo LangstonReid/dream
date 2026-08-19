@@ -126,7 +126,7 @@ export function SearchableSelect({
         aria-expanded={open}
         className={[
           "w-full px-4 py-3 text-base leading-normal text-left",
-          "bg-card border rounded-md outline-none",
+          "bg-card border rounded-sm outline-none",
           "transition-[border-color,box-shadow] duration-200 ease-in-out",
           "focus:border-primary focus:ring-1 focus:ring-primary",
           "disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-muted",
@@ -151,7 +151,7 @@ export function SearchableSelect({
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full mt-1 left-0 right-0 rounded-xl border border-border bg-white shadow-lg overflow-hidden">
+        <div className="absolute z-50 top-full mt-1 left-0 right-0 rounded-xl border border-border bg-surface shadow-lg overflow-hidden">
           <div className="relative border-b border-border/60">
             <Search
               size={14}
@@ -190,7 +190,7 @@ export function SearchableSelect({
                       onClick={() => commit(opt)}
                       className={[
                         "w-full px-3 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors",
-                        isActive ? "bg-primary/10" : "hover:bg-black/[0.03]",
+                        isActive ? "bg-primary/10" : "hover:bg-hover",
                         isSelected
                           ? "text-primary font-medium"
                           : "text-foreground",

@@ -70,8 +70,8 @@ export default async function MatchDeclinedPage({
       <WhitelabelHeader logoUrl={logoUrl} eventName={eventName} />
       {match && token && <DeclineTrigger matchId={matchId} token={token} />}
       <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto">
+        <div className="w-full max-w-md bg-surface border border-border rounded-xl p-6 sm:p-8 text-center space-y-4">
+          <div className="w-14 h-14 rounded-md bg-muted flex items-center justify-center mx-auto">
             <span className="text-muted-foreground text-2xl">·</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">

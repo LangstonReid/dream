@@ -30,7 +30,10 @@ export function PasswordLoginForm(): React.ReactElement {
 
   useEffect(() => {
     if (searchParams.get("password_updated") === "true") {
-      toast.success("Password updated successfully. Please sign in with your new password.", { id: "password-updated" });
+      toast.success(
+        "Password updated successfully. Please sign in with your new password.",
+        { id: "password-updated" },
+      );
       // Clean the URL so the toast doesn't fire again on re-renders
       window.history.replaceState(null, "", "/login");
     }

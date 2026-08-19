@@ -18,14 +18,18 @@ interface Body {
 interface RephraseResult {
   /** The original text, returned as-is so callers can display both side by side. */
   original: string;
-  /** The polished version the attendee should review. May equal original if the
-   *  input was already clear — callers can detect and skip the confirm step. */
+  /** The polished version. May equal original when the input is already clear
+   *  or polishing is unavailable. */
   polished: string;
-  /** True when the polished version is meaningfully different from the original. */
+  /** True only when the returned text differs from the original. */
   changed: boolean;
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  maxRetries: 0,
+  timeout: 20_000,
+});
 
 const MIN_LENGTH = 3;
 const MAX_LENGTH = 600;
@@ -113,6 +117,10 @@ export async function POST(
     kind === "dream"
       ? "A Dream is something this person is looking for or hoping to find at the event."
       : "A Give is something this person can offer to others — help, access, expertise, or connections.";
+  const elaborationGuidance =
+    kind === "dream"
+      ? "Lightly clarify the Dream's stated goal using details the writer provided plus obvious context from their exact words. If they name a role, industry, topic, or outcome, you may add one short phrase that explains how that named thing would help."
+      : "Lightly clarify the Give's stated help or value using details the writer provided plus obvious context from their exact words. If they name a skill, resource, industry, topic, or audience, you may add one short phrase that explains the kind of help being offered.";
 
   try {
     const completion = await openai.chat.completions.create({
@@ -124,12 +132,19 @@ export async function POST(
           content: [
             `You polish ${noun} descriptions written by community event attendees.`,
             sideNote,
-            "Your job: rewrite the text so it is concise and specific while keeping the person's exact intent and voice.",
-            "Never add facts the writer did not include. Never remove concrete details (roles, industries, asks, numbers).",
+            "Your job: rewrite and thoughtfully elaborate on the text so it is clear, specific, and useful while keeping the person's exact intent and voice.",
+            elaborationGuidance,
+            "Do not merely summarize or shorten the original.",
+            "Add one modest, relevant clarification when the original is too bare, but only from common meaning already present in the writer's words.",
+            "Do not add examples, lists of services, advice, promises, or a call to action unless the writer included them.",
+            "Never invent or imply personal facts: credentials, employers, companies, customers, names, locations, relationships, numbers, amounts, dates, timelines, results, resources, or experience.",
+            "Never infer private specifics such as who the person knows, what stage they are at, what exact responsibilities they need, or what outcomes they can guarantee.",
+            "Never turn a possibility into a claim. When an elaboration would require an unsupported fact, leave it out.",
+            "Never remove concrete details (roles, industries, asks, numbers) that the writer provided.",
             "If the text is already clear and specific, return it unchanged.",
             'Return JSON: { "polished": string }.',
             "Hard rules for the polished text:",
-            "- 1-2 sentences, under 200 characters total.",
+            "- Keep the polished text close to the original length. For short originals, 1-2 sentences is usually enough. For detailed originals, preserve concrete details instead of forcing a shorter word count.",
             "- Use first-person (I, my) when the original does.",
             "- Plain, warm language. No buzzwords, no marketing voice, no emojis, no hashtags.",
             "- Never reveal that this came from AI. Never reference rewriting, polishing, editing, or suggestions.",
@@ -142,7 +157,7 @@ export async function POST(
         },
       ],
       temperature: 0.3,
-      max_tokens: 300,
+      max_tokens: 450,
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";

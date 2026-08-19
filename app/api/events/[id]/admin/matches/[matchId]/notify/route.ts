@@ -102,7 +102,7 @@ export async function POST(
   const rateLimitCutoff = new Date(
     Date.now() - MATCH_NOTIFICATION_RATE_LIMIT_MS,
   ).toISOString();
-  const { data: recentEmails } = await admin
+  const { data: recentEmails, error: rateLimitError } = await admin
     .from("email_log")
     .select("sent_at")
     .eq("match_id", matchId)
@@ -111,6 +111,22 @@ export async function POST(
     .gte("sent_at", rateLimitCutoff)
     .order("sent_at", { ascending: false })
     .limit(1);
+
+  if (rateLimitError) {
+    console.error("[match-notify] Could not check notification rate limit", {
+      matchId,
+      error: rateLimitError.message,
+    });
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message:
+          "Could not verify the notification rate limit. Please try again.",
+      },
+      { status: 500 },
+    );
+  }
 
   if (recentEmails && recentEmails.length > 0) {
     return NextResponse.json(
@@ -142,6 +158,7 @@ export async function POST(
     userId: user.id,
     matchId,
     emailType: "match_notification",
+    allowResend: true,
     send: () => sendMatchNotificationPair(admin, match, event, organizerName),
   });
 

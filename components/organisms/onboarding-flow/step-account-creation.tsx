@@ -34,13 +34,17 @@ export function StepAccountCreation({
     notificationEmail?: string;
   }>({});
 
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail.trim());
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    notificationEmail.trim(),
+  );
   const canContinue = emailValid && !isSubmitting;
 
   function validate() {
     const next: typeof errors = {};
-    if (!notificationEmail.trim()) next.notificationEmail = "Email is required.";
-    else if (!emailValid) next.notificationEmail = "Please enter a valid email address.";
+    if (!notificationEmail.trim())
+      next.notificationEmail = "Email is required.";
+    else if (!emailValid)
+      next.notificationEmail = "Please enter a valid email address.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -64,7 +68,7 @@ export function StepAccountCreation({
           One last thing before we find your matches.
         </p>
 
-        <div className="bg-white border border-border rounded-2xl p-6 sm:p-8 space-y-5">
+        <div className="bg-surface border border-border rounded-xl p-6 sm:p-8 space-y-5">
           {/* Email — where to send matches */}
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
@@ -76,10 +80,12 @@ export function StepAccountCreation({
               onChange={(e) => setNotificationEmail(e.target.value)}
               autoComplete="email"
               autoFocus
-              className="w-full px-4 py-2.5 text-sm bg-white border border-black/10 rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors"
+              className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-foreground focus:outline-none focus:border-primary transition-colors"
             />
             {errors.notificationEmail && (
-              <p className="text-xs text-destructive">{errors.notificationEmail}</p>
+              <p className="text-xs text-destructive">
+                {errors.notificationEmail}
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
               You can use a different email than the one you registered with.

@@ -145,10 +145,10 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
   if (isLoading) {
     return (
       <div className="max-w-4xl mx-auto animate-pulse space-y-4">
-        <div className="h-6 w-28 bg-black/5 rounded" />
-        <div className="h-10 w-1/2 bg-black/5 rounded" />
-        <div className="h-32 bg-black/5 rounded-xl" />
-        <div className="h-48 bg-black/5 rounded-xl" />
+        <div className="h-6 w-28 bg-surface-2 rounded" />
+        <div className="h-10 w-1/2 bg-surface-2 rounded" />
+        <div className="h-32 bg-surface-2 rounded-xl" />
+        <div className="h-48 bg-surface-2 rounded-xl" />
       </div>
     );
   }
@@ -211,8 +211,8 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
           className={[
             "mb-4 px-4 py-3 rounded-xl text-sm border",
             statusMessage.tone === "success"
-              ? "bg-green-50 border-green-200 text-green-800"
-              : "bg-red-50 border-red-200 text-red-700",
+              ? "bg-success-bg border-success-bd text-success-fg"
+              : "bg-danger-bg border-danger-bd text-danger-fg",
           ].join(" ")}
           role="status"
         >
@@ -223,7 +223,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
       {/* Attendee Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-accent to-heading bg-clip-text text-transparent">
             {attendee.name}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{attendee.email}</p>
@@ -242,7 +242,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {/* Dreams */}
-        <div className="bg-white border border-border rounded-xl p-5">
+        <div className="bg-surface border border-border-strong rounded-xl p-5">
           <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
             Dreams
           </h2>
@@ -253,7 +253,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
               {dreams.map((d) => (
                 <span
                   key={d.id}
-                  className="inline-block text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100"
+                  className="inline-block text-xs px-2 py-1 rounded-full bg-info-bg text-info-fg border border-info-bd"
                   title={d.description}
                 >
                   {d.description.length > 55
@@ -266,7 +266,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
         </div>
 
         {/* Gives */}
-        <div className="bg-white border border-border rounded-xl p-5">
+        <div className="bg-surface border border-border-strong rounded-xl p-5">
           <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
             Gives
           </h2>
@@ -277,7 +277,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
               {gives.map((g) => (
                 <span
                   key={g.id}
-                  className="inline-block text-xs px-2 py-1 rounded-full bg-green-50 text-green-700 border border-green-100"
+                  className="inline-block text-xs px-2 py-1 rounded-full bg-success-bg text-success-fg border border-success-bd"
                   title={g.description}
                 >
                   {g.description.length > 55
@@ -291,7 +291,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
       </div>
 
       {/* Matches Table */}
-      <div className="bg-white border border-border rounded-xl">
+      <div className="bg-surface border border-border-strong rounded-xl">
         <div className="px-6 py-4 border-b border-border/60">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
             Matches
@@ -311,7 +311,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border/60 bg-black/[0.01]">
+                <tr className="border-b border-border/60 bg-surface-2">
                   <th className="text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Role
                   </th>
@@ -339,18 +339,15 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                   const isResendingThis = isResending && resendingId === m.id;
 
                   return (
-                    <tr
-                      key={m.id}
-                      className="hover:bg-black/[0.01] transition-colors"
-                    >
+                    <tr key={m.id} className="hover:bg-hover transition-colors">
                       {/* Role */}
                       <td className="px-5 py-4 whitespace-nowrap">
                         {isGiver ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success-bg text-success-fg border border-success-bd">
                             Giver
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-info-bg text-info-fg border border-info-bd">
                             Receiver
                           </span>
                         )}
@@ -370,7 +367,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                       <td className="px-5 py-4 max-w-xs">
                         <div className="flex items-start gap-1.5 flex-wrap">
                           <span
-                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100 max-w-[140px] truncate"
+                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-success-bg text-success-fg border border-success-bd max-w-[140px] truncate"
                             title={giveText}
                           >
                             {giveText}
@@ -380,7 +377,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                             className="text-muted-foreground shrink-0 mt-1"
                           />
                           <span
-                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100 max-w-[140px] truncate"
+                            className="inline-block text-xs px-2 py-0.5 rounded-full bg-info-bg text-info-fg border border-info-bd max-w-[140px] truncate"
                             title={dreamText}
                           >
                             {dreamText}
@@ -416,7 +413,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                               type="button"
                               onClick={() => handleDelete(m.id)}
                               disabled={isDeleting}
-                              className="text-xs font-semibold text-red-600 hover:text-red-700 transition-colors disabled:opacity-50"
+                              className="text-xs font-semibold text-danger-fg hover:text-danger-fg/80 transition-colors disabled:opacity-50"
                             >
                               {isDeleting ? "Removing…" : "Confirm"}
                             </button>
@@ -429,7 +426,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                                 type="button"
                                 onClick={() => handleNotify(m.id)}
                                 disabled={isNotifying}
-                                className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40"
+                                className="p-1.5 text-muted-foreground hover:text-info-fg hover:bg-info-bg rounded-lg transition-colors disabled:opacity-40"
                                 title={
                                   m.status === "notified"
                                     ? "Re-send notification (limited to once per 24h)"
@@ -444,7 +441,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                                 type="button"
                                 onClick={() => handleResend(m.id)}
                                 disabled={isResendingThis}
-                                className="p-1.5 text-muted-foreground hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-40"
+                                className="p-1.5 text-muted-foreground hover:text-warning-fg hover:bg-warning-bg rounded-sm transition-colors disabled:opacity-40"
                                 title="Resend failed email"
                               >
                                 <RotateCw
@@ -458,7 +455,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(m.id)}
-                              className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-0.5"
+                              className="p-1.5 text-muted-foreground hover:text-danger-fg hover:bg-danger-bg rounded-lg transition-colors ml-0.5"
                               title="Delete match"
                             >
                               <Trash2 size={14} />

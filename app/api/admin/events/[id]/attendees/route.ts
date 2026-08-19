@@ -1,14 +1,15 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 export interface AdminEventAttendee {
   id: string;
   name: string;
   email: string;
+  dreams: Array<{ id: string; description: string }>;
+  gives: Array<{ id: string; description: string }>;
 }
 
 interface RouteParams {
@@ -46,20 +47,59 @@ export async function GET(
   const { id: eventId } = await params;
   const admin = createAdminClient();
 
-  const { data: attendees, error } = await admin
-    .from("event_attendees")
-    .select("id, name, email, attendee_profiles(full_name)")
-    .eq("event_id", eventId)
-    .order("name", { ascending: true });
+  const [attendeesResult, dreamsResult, givesResult] = await Promise.all([
+    admin
+      .from("event_attendees")
+      .select("id, name, email, attendee_profiles(full_name)")
+      .eq("event_id", eventId)
+      .order("name", { ascending: true }),
+    admin
+      .from("dreams")
+      .select("id, attendee_id, description")
+      .eq("event_id", eventId),
+    admin
+      .from("gives")
+      .select("id, attendee_id, description")
+      .eq("event_id", eventId),
+  ]);
 
-  if (error) {
+  if (attendeesResult.error || dreamsResult.error || givesResult.error) {
     return NextResponse.json(
-      { data: null, success: false, message: error.message },
+      {
+        data: null,
+        success: false,
+        message:
+          attendeesResult.error?.message ??
+          dreamsResult.error?.message ??
+          givesResult.error?.message ??
+          "Failed to load attendees.",
+      },
       { status: 500 },
     );
   }
 
-  const result: AdminEventAttendee[] = (attendees ?? []).map(
+  const dreamsByAttendee = new Map<
+    string,
+    Array<{ id: string; description: string }>
+  >();
+  for (const dream of dreamsResult.data ?? []) {
+    if (!dream.attendee_id) continue;
+    const list = dreamsByAttendee.get(dream.attendee_id) ?? [];
+    list.push({ id: dream.id, description: dream.description });
+    dreamsByAttendee.set(dream.attendee_id, list);
+  }
+  const givesByAttendee = new Map<
+    string,
+    Array<{ id: string; description: string }>
+  >();
+  for (const give of givesResult.data ?? []) {
+    if (!give.attendee_id) continue;
+    const list = givesByAttendee.get(give.attendee_id) ?? [];
+    list.push({ id: give.id, description: give.description });
+    givesByAttendee.set(give.attendee_id, list);
+  }
+
+  const result: AdminEventAttendee[] = (attendeesResult.data ?? []).map(
     (a: {
       id: string;
       name: string;
@@ -76,6 +116,8 @@ export async function GET(
         id: a.id,
         name: profile?.full_name ?? a.name,
         email: a.email,
+        dreams: dreamsByAttendee.get(a.id) ?? [],
+        gives: givesByAttendee.get(a.id) ?? [],
       };
     },
   );

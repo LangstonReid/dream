@@ -1,15 +1,18 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
-import { queryKeys } from "@/lib/query-keys";
-import type { AttendeeWithDetails, Match, MatchStatus } from "@/types/entities";
-import type { ApiResponse } from "@/types";
-import type {
-  MatchEmailStatusMap,
-  MatchEmailStatus,
-} from "@/app/api/events/[id]/admin/matches/email-statuses/route";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminActivityItem } from "@/app/api/admin/activity/route";
+import type {
+  MatchEmailStatus,
+  MatchEmailStatusMap,
+} from "@/app/api/events/[id]/admin/matches/email-statuses/route";
+import { queryKeys } from "@/lib/query-keys";
+import type {
+  ManualMatchBatchResult,
+  ManualMatchingData,
+} from "@/lib/services";
+import type { ApiResponse } from "@/types";
+import type { AttendeeWithDetails, Match, MatchStatus } from "@/types/entities";
 
 export type { MatchEmailStatus, MatchEmailStatusMap, AdminActivityItem };
 
@@ -76,7 +79,7 @@ export function useAdminActivity(enabled: boolean) {
 
 export function useAdminAttendees(eventId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.admin.attendees(eventId!),
+    queryKey: queryKeys.admin.attendees(eventId ?? ""),
     queryFn: async (): Promise<AttendeeWithDetails[]> => {
       const res = await fetch(`/api/events/${eventId}/admin/attendees`);
       const json = (await res.json()) as ApiResponse<AttendeeWithDetails[]>;
@@ -92,7 +95,7 @@ export function useAdminAttendees(eventId: string | undefined) {
 
 export function useAdminMatches(eventId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.admin.matches(eventId!),
+    queryKey: queryKeys.admin.matches(eventId ?? ""),
     queryFn: async (): Promise<Match[]> => {
       const res = await fetch(`/api/matches?eventId=${eventId}`);
       const json = (await res.json()) as ApiResponse<Match[]>;
@@ -133,9 +136,9 @@ export function useUpdateAdminMatch(eventId: string) {
         },
       );
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success)
+      if (!json.success || !json.data)
         throw new Error(json.message ?? "Failed to update match");
-      return json.data!;
+      return json.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -189,9 +192,9 @@ export function useDeleteAdminMatch(eventId: string) {
         },
       );
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success)
+      if (!json.success || !json.data)
         throw new Error(json.message ?? "Failed to delete match");
-      return json.data!;
+      return json.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -213,9 +216,9 @@ export function useCreateAttendeeMatch(eventId: string) {
         body: JSON.stringify(input),
       });
       const json = (await res.json()) as ApiResponse<Match>;
-      if (!json.success)
+      if (!json.success || !json.data)
         throw new Error(json.message ?? "Failed to create match");
-      return json.data!;
+      return json.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -225,11 +228,66 @@ export function useCreateAttendeeMatch(eventId: string) {
   });
 }
 
+// ─── Manual Matching Data (full Dream/Give board payload) ─────────────────────
+
+export function useManualMatchingData(eventId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.admin.manualMatchingData(eventId ?? ""),
+    queryFn: async (): Promise<ManualMatchingData> => {
+      const res = await fetch(
+        `/api/events/${eventId}/admin/manual-matching-data`,
+      );
+      const json = (await res.json()) as ApiResponse<ManualMatchingData>;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? "Failed to load manual matching data.");
+      }
+      return json.data;
+    },
+    enabled: !!eventId,
+  });
+}
+
+// ─── Batch Create Manual Matches ──────────────────────────────────────────────
+
+export function useCreateManualMatchBatch(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      pairs: Array<{ dreamId: string; giveId: string }>,
+    ): Promise<ManualMatchBatchResult> => {
+      const res = await fetch(
+        `/api/events/${eventId}/admin/manual-matches/batch`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pairs }),
+        },
+      );
+      const json = (await res.json()) as ApiResponse<ManualMatchBatchResult>;
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? "Failed to create manual matches.");
+      }
+      return json.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matches(eventId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.matchEmailStatuses(eventId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.manualMatchingData(eventId),
+      });
+    },
+  });
+}
+
 // ─── Match Email Statuses (per-match latest log entry) ────────────────────────
 
 export function useAdminMatchEmailStatuses(eventId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.admin.matchEmailStatuses(eventId!),
+    queryKey: queryKeys.admin.matchEmailStatuses(eventId ?? ""),
     queryFn: async (): Promise<MatchEmailStatusMap> => {
       const res = await fetch(
         `/api/events/${eventId}/admin/matches/email-statuses`,

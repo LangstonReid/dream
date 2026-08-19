@@ -151,7 +151,7 @@ export function StepProfile({
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="bg-white border border-border rounded-2xl p-8">
+          <div className="bg-surface border border-border rounded-xl p-8">
             <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8 items-start">
               {/* Left: photo upload */}
               <div className="flex flex-col items-center gap-3">
@@ -167,12 +167,12 @@ export function StepProfile({
                     <img
                       src={photoPreview}
                       alt="Preview"
-                      className="w-full h-full rounded-2xl object-cover border border-border"
+                      className="w-full h-full rounded-lg object-cover border border-border"
                     />
                     <button
                       type="button"
                       onClick={removePhoto}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/60 flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                      className="absolute top-2 right-2 w-7 h-7 rounded-sm bg-black/60 flex items-center justify-center text-white/70 hover:text-white transition-colors"
                     >
                       <X size={13} />
                     </button>
@@ -181,9 +181,9 @@ export function StepProfile({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full aspect-square max-w-[200px] flex flex-col items-center justify-center gap-3 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
+                    className="w-full aspect-square max-w-[200px] flex flex-col items-center justify-center gap-3 border border-dashed border-border rounded-md text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
                   >
-                    <div className="w-12 h-12 rounded-xl bg-black/5 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-surface-2 flex items-center justify-center">
                       <Upload size={20} />
                     </div>
                     <span className="text-xs">Upload photo</span>
@@ -219,7 +219,7 @@ export function StepProfile({
                     type="email"
                     value={attendeeEmail}
                     readOnly
-                    className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+                    className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-muted-foreground cursor-not-allowed"
                   />
                 </div>
 
@@ -284,7 +284,8 @@ export function StepProfile({
           </div>
 
           <p className="text-xs text-muted-foreground/60 text-center mt-6 mb-3">
-            Your information is private and never shared without your permission.
+            Your information is private and never shared without your
+            permission.
           </p>
 
           <Button

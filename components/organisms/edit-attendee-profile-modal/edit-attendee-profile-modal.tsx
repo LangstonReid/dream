@@ -213,12 +213,12 @@ export function EditAttendeeProfileModal({
               <img
                 src={photoPreview}
                 alt="Preview"
-                className="w-full h-full rounded-2xl object-cover border border-border"
+                className="w-full h-full rounded-lg object-cover border border-border"
               />
               <button
                 type="button"
                 onClick={removePhoto}
-                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/60 flex items-center justify-center text-white/80 hover:text-white transition-colors"
+                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-sm bg-black/60 flex items-center justify-center text-white/80 hover:text-white transition-colors"
                 aria-label="Remove photo"
               >
                 <X size={12} />
@@ -228,7 +228,7 @@ export function EditAttendeeProfileModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-28 h-28 flex flex-col items-center justify-center gap-2 border border-dashed border-black/20 rounded-2xl text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
+              className="w-28 h-28 flex flex-col items-center justify-center gap-2 border border-dashed border-border rounded-md text-muted-foreground hover:border-primary/40 hover:text-foreground transition-all"
             >
               <Upload size={18} />
               <span className="text-[11px]">Upload photo</span>
@@ -289,7 +289,7 @@ export function EditAttendeeProfileModal({
             type="email"
             value={attendeeEmail}
             readOnly
-            className="w-full px-4 py-2.5 text-sm bg-black/5 border border-black/10 rounded-lg text-muted-foreground cursor-not-allowed"
+            className="w-full px-4 py-2.5 text-sm bg-surface-2 border border-border rounded-sm text-muted-foreground cursor-not-allowed"
           />
         </div>
 

@@ -1,49 +1,99 @@
 "use client";
 
-import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { notFound, useParams } from "next/navigation";
-
+import { toast } from "sonner";
+import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
 import { MatchPanelView } from "@/components/organisms/match-panel-view/match-panel-view";
-import { useEvent } from "@/lib/hooks/use-events";
+import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
+import { useAttendees } from "@/lib/hooks/use-attendees";
+import { useDreamsByEvent } from "@/lib/hooks/use-dreams";
+import { useEvent, useEventStats } from "@/lib/hooks/use-events";
+import { useGivesByEvent } from "@/lib/hooks/use-gives";
+import { queryKeys } from "@/lib/query-keys";
+
+function statValue(value: number | undefined): string {
+  return typeof value === "number" ? value.toLocaleString() : "--";
+}
 
 export default function MatchPanelPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const { data: event, isLoading: eventLoading, isError } = useEvent(id);
+  const { data: attendees = [] } = useAttendees(id);
+  const { data: stats, isLoading: statsLoading } = useEventStats(id);
+  const { data: dreams = [] } = useDreamsByEvent(id);
+  const { data: gives = [] } = useGivesByEvent(id);
+
+  function handleRefresh() {
+    queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.events.stats(id) });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.attendees.byEvent(id),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.matches(id),
+    });
+    toast.success("Matches refreshed.");
+  }
 
   if (eventLoading) {
     return (
-      <div className="max-w-5xl mx-auto animate-pulse">
-        <div className="h-8 w-32 bg-black/5 rounded mb-6" />
-        <div className="h-12 w-2/3 bg-black/5 rounded mb-4" />
-        <div className="h-64 bg-black/5 rounded-xl" />
+      <div className="min-h-screen bg-background p-6">
+        <div className="mx-auto max-w-[1320px] animate-pulse space-y-5">
+          <div className="h-24 rounded bg-surface-2" />
+          <div className="h-36 rounded-lg bg-surface-2" />
+          <div className="h-80 rounded-lg bg-surface-2" />
+        </div>
       </div>
     );
   }
 
   if (isError || !event) notFound();
 
-  return (
-    <div className="max-w-5xl mx-auto">
-      <div className="mb-6">
-        <Link
-          href={`/dashboard/events/${id}`}
-          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-        >
-          ← Back to Event
-        </Link>
-      </div>
+  const eventDateLabel = event.eventDate
+    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    : "Date not set";
 
-      <MatchPanelView
+  return (
+    <div className="min-h-screen w-full min-w-0 bg-background pb-12">
+      <OrganizerEventHeader
         eventId={id}
-        headerSlot={
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent">
-              Match Panel
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">{event.name}</p>
-          </div>
-        }
+        eventName={event.name}
+        eventDateLabel={eventDateLabel}
+        status={event.status}
+        activeTab="matches"
       />
+
+      <main className="mx-auto w-full max-w-[1320px] px-5 py-6 sm:px-8">
+        <section
+          id="matches"
+          className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]"
+        >
+          <div className="min-w-0">
+            <MatchPanelView
+              eventId={id}
+              initialTab="past"
+              manualMatchLabel="Manual match"
+            />
+          </div>
+
+          <EventQuickStats
+            className="xl:sticky xl:top-[120px]"
+            onRefresh={handleRefresh}
+            items={[
+              { label: "Attendees", value: attendees.length.toLocaleString() },
+              {
+                label: "Matches",
+                value: statsLoading ? "--" : statValue(stats?.matchesCreated),
+              },
+              { label: "Dreams", value: dreams.length.toLocaleString() },
+              { label: "Gives", value: gives.length.toLocaleString() },
+            ]}
+          />
+        </section>
+      </main>
     </div>
   );
 }

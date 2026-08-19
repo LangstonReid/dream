@@ -19,11 +19,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { UrlGatedCelebration } from "@/components/atoms/celebration";
 import { EventCategoryBadge } from "@/components/atoms/event-category-badge/event-category-badge";
-import { StatBadge } from "@/components/atoms/stat-badge/stat-badge";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { OrganizerActivityWidget } from "@/components/organisms/organizer-activity-widget/organizer-activity-widget";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -44,10 +42,10 @@ async function copyShareLink(eventId: string): Promise<void> {
   }
 }
 
-const STATUS_VARIANT: Record<EventStatus, "default" | "success" | "danger"> = {
-  draft: "default",
-  active: "success",
-  archived: "danger",
+const STATUS_TONE: Record<EventStatus, string> = {
+  draft: "border-border-strong bg-surface-3 text-text-dim",
+  active: "border-success-bd bg-success-bg text-success-fg",
+  archived: "border-danger-bd bg-danger-bg text-danger-fg",
 };
 
 interface EventCardProps {
@@ -64,6 +62,10 @@ function EventCard({
   const router = useRouter();
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
   const [confirming, setConfirming] = useState(false);
+  const hasSuggestions =
+    suggestionsWaiting !== undefined && suggestionsWaiting > 0;
+  const statusLabel =
+    event.status.charAt(0).toUpperCase() + event.status.slice(1);
 
   function handleDelete(e: React.MouseEvent) {
     e.preventDefault();
@@ -72,140 +74,138 @@ function EventCard({
   }
 
   return (
-    <div className="group flex flex-col rounded-2xl border-2 border-border bg-white overflow-hidden hover:border-primary/30 hover:shadow-md transition-all">
-      {/* Clickable top section */}
+    <article className="group flex min-h-[460px] flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-[var(--card-shadow)] transition-all hover:border-primary/50 hover:shadow-[var(--card-shadow)]">
       <button
         type="button"
         onClick={() => router.push(`/dashboard/events/${event.id}`)}
-        className="flex flex-col flex-1 text-left"
+        className="flex flex-1 flex-col text-left"
       >
-        {/* Cover image / accent band */}
         {event.coverImageUrl ? (
+          // biome-ignore lint/performance/noImgElement: event cover URLs are user-uploaded and already rendered with img in organizer event surfaces.
           <img
             src={event.coverImageUrl}
             alt={event.name}
-            className="h-36 w-full object-cover"
+            className="h-[190px] w-full object-cover sm:h-[198px]"
           />
         ) : (
           <div
-            className="h-36 w-full flex items-center justify-center"
+            className="flex h-[190px] w-full items-center justify-center sm:h-[198px]"
             style={{
               background: event.accentColor
                 ? `linear-gradient(135deg, ${event.accentColor}22 0%, ${event.accentColor}44 100%)`
-                : "linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)",
+                : "linear-gradient(135deg, var(--primary-tint) 0%, var(--surface-3) 100%)",
             }}
           >
-            <ImageIcon size={28} className="text-muted-foreground/30" />
+            <ImageIcon size={30} className="text-text-faint/35" />
           </div>
         )}
 
-        {/* Card body */}
-        <div className="flex flex-col flex-1 p-5 gap-3">
-          {/* Name + host */}
+        <div className="flex flex-1 flex-col px-5 py-5 sm:px-6">
           <div>
-            <p className="font-bold text-foreground text-base leading-snug line-clamp-2">
+            <h2 className="line-clamp-2 text-[21px] font-bold leading-tight tracking-[-0.02em] text-heading">
               {event.name}
-            </p>
+            </h2>
             {event.hostName && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                <User size={11} className="shrink-0" />
-                {event.hostName}
+              <p className="mt-2 flex items-center gap-2 text-sm font-medium text-text-dim">
+                <User size={13} className="shrink-0" />
+                <span className="truncate">{event.hostName}</span>
               </p>
             )}
           </div>
 
-          {/* Description */}
           {event.description && (
-            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+            <p className="mt-4 line-clamp-2 min-h-[42px] text-sm leading-6 text-text-dim">
               {event.description}
             </p>
           )}
+          {!event.description && <div className="mt-4 min-h-[42px]" />}
 
-          {/* Status + attendee count + capacity */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant={STATUS_VARIANT[event.status]}>
-              {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
-            </Badge>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span
+              className={[
+                "inline-flex items-center rounded-full border px-3 py-1 text-sm font-bold",
+                STATUS_TONE[event.status],
+              ].join(" ")}
+            >
+              {statusLabel}
+            </span>
             {event.category && (
-              <EventCategoryBadge category={event.category} withIcon />
+              <EventCategoryBadge
+                category={event.category}
+                className="px-3 py-1 text-sm font-bold"
+                withIcon
+              />
             )}
           </div>
 
-          {/* Meta grid */}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-auto">
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Users size={11} className="shrink-0" />
+          <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 text-sm font-medium text-text-dim min-[420px]:grid-cols-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <Users size={15} className="shrink-0" />
               {event.attendeeCount}{" "}
               {event.attendeeCount === 1 ? "Attendee" : "Attendees"}
             </span>
             {event.attendeeCap && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Users size={11} className="shrink-0 opacity-40" />
+              <span className="flex min-w-0 items-center gap-2">
+                <Users size={15} className="shrink-0 opacity-40" />
                 Cap: {event.attendeeCap.toLocaleString()}
               </span>
             )}
             {event.eventDate && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Calendar size={11} className="shrink-0" />
+              <span className="flex min-w-0 items-center gap-2">
+                <Calendar size={15} className="shrink-0" />
                 {format(new Date(event.eventDate), "MMM d, yyyy")}
               </span>
             )}
             {event.location && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
-                <MapPin size={11} className="shrink-0" />
+              <span className="flex min-w-0 items-center gap-2">
+                <MapPin size={15} className="shrink-0" />
                 <span className="truncate">{event.location}</span>
               </span>
             )}
           </div>
 
-          {/* Outcome stats */}
-          <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/50">
-            <StatBadge
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <EventStatPill
               label={
                 connectionsMade === 1 ? "connection made" : "connections made"
               }
               value={connectionsMade}
             />
-            <StatBadge
+            <EventStatPill
               label="suggestions waiting"
               value={suggestionsWaiting}
-              tone={
-                suggestionsWaiting !== undefined && suggestionsWaiting > 0
-                  ? "accent"
-                  : "neutral"
-              }
-              pulse={suggestionsWaiting !== undefined && suggestionsWaiting > 0}
+              tone={hasSuggestions ? "accent" : "neutral"}
+              pulse={hasSuggestions}
             />
           </div>
         </div>
       </button>
 
-      {/* Action bar */}
-      <div className="flex items-center justify-between px-5 py-3 border-t border-border/60 bg-black/[0.01]">
+      <div className="flex items-center justify-between border-t border-border bg-surface-2 px-5 py-4 sm:px-6">
         <Link
           href={`/dashboard/events/${event.id}`}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-semibold hover:bg-orange-600 transition-colors shadow-sm"
+          className="inline-flex items-center gap-1 rounded-sm bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-[0_6px_14px_var(--primary-tint-bd)] transition hover:opacity-90"
         >
           Manage →
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={(e) => {
               e.preventDefault();
               void copyShareLink(event.id);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 text-xs font-medium transition-colors"
+            className="inline-flex items-center gap-2 rounded-sm px-2.5 py-2 text-sm font-semibold text-text-dim transition hover:bg-primary/10 hover:text-primary"
             title="Copy invite link"
           >
-            <Share2 size={13} />
+            <Share2 size={16} />
             Share
           </button>
 
           {confirming ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Delete?</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-text-dim">Delete?</span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -213,7 +213,7 @@ function EventCard({
                   setConfirming(false);
                 }}
                 disabled={isDeleting}
-                className="p-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+                className="rounded-sm p-1.5 text-text-dim transition hover:bg-hover hover:text-heading disabled:opacity-40"
                 title="Cancel"
               >
                 <X size={14} />
@@ -222,7 +222,7 @@ function EventCard({
                 type="button"
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-40"
+                className="rounded-sm p-1.5 text-danger-fg transition hover:bg-danger-bg hover:text-danger-fg/80 disabled:opacity-40"
                 title="Confirm delete"
               >
                 {isDeleting ? (
@@ -239,15 +239,43 @@ function EventCard({
                 e.preventDefault();
                 setConfirming(true);
               }}
-              className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+              className="rounded-sm p-2 text-text-dim transition hover:bg-danger-bg hover:text-danger-fg"
               title="Delete event"
             >
-              <Trash2 size={14} />
+              <Trash2 size={16} />
             </button>
           )}
         </div>
       </div>
-    </div>
+    </article>
+  );
+}
+
+function EventStatPill({
+  label,
+  value,
+  tone = "neutral",
+  pulse = false,
+}: {
+  label: string;
+  value: number | undefined;
+  tone?: "neutral" | "accent";
+  pulse?: boolean;
+}): React.ReactElement {
+  const display = value === undefined ? "—" : value.toLocaleString();
+  return (
+    <span
+      className={[
+        "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
+        tone === "accent"
+          ? "border-primary-tint-bd bg-primary-tint text-primary"
+          : "border-border-strong bg-surface-3 text-text-dim",
+      ].join(" ")}
+    >
+      {pulse && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+      <span className="font-bold text-heading">{display}</span>
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -275,88 +303,92 @@ export default function DashboardPage(): React.ReactElement {
   }, [events, search]);
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-[1620px]">
       <UrlGatedCelebration
         param="welcome"
         title="Welcome to Dream"
         subtitle="Your account is live. Create your first community and let the matching engine do the rest."
       />
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="mb-7 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-primary via-[#fb923c] to-foreground bg-clip-text text-transparent mb-1">
+          <h1 className="mb-2 text-[34px] font-extrabold leading-tight tracking-[-0.035em] text-primary sm:text-[40px]">
             Events
           </h1>
-          <p className="text-muted-foreground">Your events at a glance.</p>
+          <p className="text-lg text-text-dim sm:text-xl">
+            Your events at a glance.
+          </p>
         </div>
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-          <Plus size={15} className="mr-1.5" />
+        <Button
+          className="h-14 rounded-sm px-7 text-base font-bold shadow-[0_8px_22px_var(--primary-tint-bd)]"
+          variant="primary"
+          onClick={() => setIsModalOpen(true)}
+        >
+          <Plus size={18} className="mr-2" />
           Create Event
         </Button>
       </div>
 
-      {/* Search */}
       {!isLoading && !isError && events.length > 0 && (
-        <div className="relative mb-6">
+        <div className="relative mb-8 w-full sm:max-w-[540px]">
           <Search
-            size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/50 pointer-events-none"
+            size={20}
+            className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-text-faint"
           />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, location, category…"
-            className="w-full sm:max-w-sm pl-9 pr-4 py-2 text-sm border border-border rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="h-14 w-full rounded-sm border border-border-strong bg-surface pl-14 pr-4 text-base text-foreground shadow-sm outline-none transition placeholder:text-text-faint focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
           />
         </div>
       )}
 
-      {/* Loading */}
       {isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="rounded-2xl border-2 border-border bg-white overflow-hidden animate-pulse"
+              className="min-h-[460px] overflow-hidden rounded-lg border border-border-strong bg-surface animate-pulse"
             >
-              <div className="h-36 bg-black/5" />
-              <div className="p-5 space-y-3">
-                <div className="h-4 bg-black/5 rounded w-3/4" />
-                <div className="h-3 bg-black/5 rounded w-1/2" />
-                <div className="h-3 bg-black/5 rounded w-1/3" />
+              <div className="h-[198px] bg-hover" />
+              <div className="space-y-4 p-6">
+                <div className="h-5 w-3/4 rounded bg-hover" />
+                <div className="h-4 w-1/2 rounded bg-hover" />
+                <div className="h-12 w-full rounded bg-hover" />
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Error */}
       {isError && (
         <div className="flex items-center justify-center py-16 text-center">
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-danger-fg">
             Your events could not be loaded. Please refresh the page or try
             again later.
           </p>
         </div>
       )}
 
-      {/* Empty state — no events at all */}
       {!isLoading && !isError && events.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 border-2 border-dashed border-border rounded-2xl bg-white text-center px-6">
-          <p className="text-muted-foreground text-sm mb-1 font-medium">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border-strong bg-surface px-6 py-16 text-center">
+          <p className="mb-1 text-sm font-semibold text-text-dim">
             You have not created any events yet.
           </p>
-          <p className="text-muted-foreground/60 text-xs mb-6">
+          <p className="mb-6 text-xs text-text-faint">
             Create your first event to get started.
           </p>
-          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+          <Button
+            className="rounded-sm"
+            variant="primary"
+            onClick={() => setIsModalOpen(true)}
+          >
             Create your first event
           </Button>
         </div>
       )}
 
-      {/* Empty search result */}
       {!isLoading && !isError && events.length > 0 && filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <p className="text-sm text-muted-foreground">
@@ -365,9 +397,8 @@ export default function DashboardPage(): React.ReactElement {
         </div>
       )}
 
-      {/* Card grid */}
       {!isLoading && !isError && filtered.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((event) => {
             const stat = organizerStats?.[event.id];
             return (
@@ -382,9 +413,10 @@ export default function DashboardPage(): React.ReactElement {
         </div>
       )}
 
-      {/* Recent activity across all of the organizer's events */}
       {!isLoading && !isError && events.length > 0 && (
-        <OrganizerActivityWidget />
+        <div className="mt-10">
+          <OrganizerActivityWidget />
+        </div>
       )}
 
       <CreateEventModal

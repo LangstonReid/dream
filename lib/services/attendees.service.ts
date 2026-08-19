@@ -26,7 +26,35 @@ export const attendeesService = {
       .returns<DbAttendee[]>();
 
     if (error) return { data: null, error: error.message };
-    return { data: data.map(toAttendee), error: null };
+
+    const attendeeIds = data.map((attendee) => attendee.id);
+    const { data: profileRows, error: profileError } = attendeeIds.length
+      ? await supabase
+          .from("attendee_profiles")
+          .select("attendee_id, photo_url")
+          .eq("event_id", eventId)
+          .in("attendee_id", attendeeIds)
+          .returns<
+            Array<Pick<DbAttendeeProfile, "attendee_id" | "photo_url">>
+          >()
+      : { data: [], error: null };
+
+    if (profileError) return { data: null, error: profileError.message };
+
+    const photoUrlByAttendeeId = new Map(
+      (profileRows ?? []).map((profile) => [
+        profile.attendee_id,
+        profile.photo_url,
+      ]),
+    );
+
+    return {
+      data: data.map((attendee) => ({
+        ...toAttendee(attendee),
+        photoUrl: photoUrlByAttendeeId.get(attendee.id) ?? null,
+      })),
+      error: null,
+    };
   },
 
   async addAttendee(

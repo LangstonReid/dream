@@ -1,16 +1,14 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import {
   activityLogService,
   eventsService,
   matchesService,
 } from "@/lib/services";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
-import type { DbMatch } from "@/types/database";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -81,98 +79,36 @@ export async function POST(
     );
   }
 
-  // Fetch the give to get the giver attendee
-  const { data: giveRow, error: giveError } = await supabase
-    .from("gives")
-    .select("id, attendee_id, event_id")
-    .eq("id", body.giveId)
-    .eq("event_id", eventId)
-    .single();
+  const { data: matchId, error } = await supabase.rpc(
+    "create_manual_match_with_feedback",
+    {
+      p_event_id: eventId,
+      p_give_id: body.giveId,
+      p_dream_id: body.dreamId,
+    },
+  );
 
-  if (giveError || !giveRow) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Give not found in this event." },
-      { status: 400 },
-    );
-  }
-
-  // Fetch the dream to get the receiver attendee
-  const { data: dreamRow, error: dreamError } = await supabase
-    .from("dreams")
-    .select("id, attendee_id, event_id")
-    .eq("id", body.dreamId)
-    .eq("event_id", eventId)
-    .single();
-
-  if (dreamError || !dreamRow) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Dream not found in this event." },
-      { status: 400 },
-    );
-  }
-
-  const attendeeAId = giveRow.attendee_id as string;
-  const attendeeBId = dreamRow.attendee_id as string;
-
-  if (!attendeeAId || !attendeeBId) {
+  if (error || !matchId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "Give and Dream must belong to attendees.",
+        message: error?.message ?? "Failed to create match.",
       },
-      { status: 400 },
+      { status: error?.code === "23505" ? 409 : 500 },
     );
   }
-
-  if (attendeeAId === attendeeBId) {
+  const matchResult = await matchesService.getMatch(
+    supabase,
+    matchId as string,
+  );
+  const data = matchResult.data;
+  if (!data) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "Giver and Receiver must be different attendees.",
-      },
-      { status: 400 },
-    );
-  }
-
-  // Duplicate check: same give+dream pair already matched (non-deleted)
-  const { data: existingMatches } = await supabase
-    .from("matches")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("give_id", body.giveId)
-    .eq("dream_id", body.dreamId)
-    .neq("status", "deleted")
-    .returns<Pick<DbMatch, "id">[]>();
-
-  if (existingMatches && existingMatches.length > 0) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: "A match for this Give and Dream already exists.",
-      },
-      { status: 409 },
-    );
-  }
-
-  const { data, error } = await matchesService.createAttendeeMatch(supabase, {
-    eventId,
-    tenantId: event.tenantId,
-    attendeeAId,
-    attendeeBId,
-    direction: "a_gives_b",
-    giveId: body.giveId,
-    dreamId: body.dreamId,
-  });
-
-  if (error || !data) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: error ?? "Failed to create match.",
+        message: "Created match could not be loaded.",
       },
       { status: 500 },
     );
@@ -184,8 +120,6 @@ export async function POST(
     action: ACTIVITY_ACTIONS.MATCH_CREATED,
     metadata: {
       matchId: data.id,
-      attendeeAId,
-      attendeeBId,
       giveId: body.giveId,
       dreamId: body.dreamId,
     },

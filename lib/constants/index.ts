@@ -8,6 +8,9 @@ export const API_BASE_URL =
 
 export const DEFAULT_PAGE_SIZE = 10;
 
+/** Client-defined Dream primary used when an event has no custom accent. */
+export const DEFAULT_EVENT_ACCENT_COLOR = "#363C83";
+
 export const MAX_RETRY_COUNT = 3;
 
 export const STALE_TIME_MS = 60 * 1000; // 1 minute

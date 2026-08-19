@@ -87,6 +87,7 @@ export const eventsService = {
         location: input.location ?? null,
         match_delivery_timing: input.matchDeliveryTiming ?? "before_during",
         match_timing_preference: input.matchTimingPreference ?? null,
+        onboarding_headline: input.onboardingHeadline ?? null,
       })
       .select()
       .single<DbEvent>();
@@ -129,6 +130,9 @@ export const eventsService = {
         }),
         ...(input.matchingMode !== undefined && {
           matching_mode: input.matchingMode,
+        }),
+        ...(input.onboardingHeadline !== undefined && {
+          onboarding_headline: input.onboardingHeadline,
         }),
       })
       .eq("id", id)

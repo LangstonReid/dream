@@ -1,37 +1,40 @@
-import { Geist, Geist_Mono } from "next/font/google";
-
+import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
-
 import { AuthProvider } from "@/lib/providers/auth-provider";
 import { QueryProvider } from "@/lib/providers/query-provider";
 import { ThemeProvider } from "@/lib/providers/theme-provider";
-
-import type { Metadata } from "next";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dream",
   description: "Dream — Know who you should meet.",
+  icons: {
+    icon: [{ url: "/brand/icon/icon-dark.svg", type: "image/svg+xml" }],
+    shortcut: "/brand/icon/icon-dark.svg",
+  },
 };
 
 export const viewport = {
   maximumScale: 1, // Disable auto-zoom on mobile Safari
 };
 
-const geist = Geist({
-  subsets: ["latin"],
+const anticDidone = localFont({
+  src: "./fonts/AnticDidone-Regular.ttf",
   display: "swap",
-  variable: "--font-geist",
+  variable: "--font-antic-didone",
+  weight: "400",
 });
 
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
+const openSans = localFont({
+  src: "./fonts/OpenSans-Variable.ttf",
   display: "swap",
-  variable: "--font-geist-mono",
+  variable: "--font-open-sans",
+  weight: "300 800",
 });
 
-const LIGHT_THEME_COLOR = "hsl(0 0% 100%)";
+const LIGHT_THEME_COLOR = "#FCF8F3";
 const THEME_COLOR_SCRIPT = `\
 (function() {
   var meta = document.querySelector('meta[name="theme-color"]');
@@ -50,7 +53,7 @@ export default function RootLayout({
 }>): React.ReactElement {
   return (
     <html
-      className={`${geist.variable} ${geistMono.variable}`}
+      className={`${anticDidone.variable} ${openSans.variable}`}
       // `next-themes` injects an extra classname to the body element to avoid
       // visual flicker before hydration. Hence the `suppressHydrationWarning`
       // prop is necessary to avoid the React hydration mismatch warning.

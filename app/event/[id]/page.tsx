@@ -69,14 +69,19 @@ export default async function EventJoinPage({
   const admin = createAdminClient();
   const { data: event } = await admin
     .from("events")
-    .select("name, status, logo_url, accent_color, quality_calibration")
+    .select(
+      "name, status, logo_url, accent_color, quality_calibration, onboarding_headline",
+    )
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
-      quality_calibration: import("@/types/database").DbQualityCalibration | null;
+      quality_calibration:
+        | import("@/types/database").DbQualityCalibration
+        | null;
+      onboarding_headline: string | null;
     }>();
 
   if (event?.status !== "active") {
@@ -102,6 +107,7 @@ export default async function EventJoinPage({
         eventName={event?.name ?? "this event"}
         logoUrl={event.logo_url}
         qualityCalibration={event.quality_calibration}
+        onboardingHeadline={event.onboarding_headline}
       />
     </WhitelabelScope>
   );
@@ -110,9 +116,9 @@ export default async function EventJoinPage({
 function BlockedState({ message }: { message: string }): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-amber-400 text-xl">⊘</span>
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-warning-bg flex items-center justify-center mx-auto mb-6">
+          <span className="text-warning-fg text-xl">⊘</span>
         </div>
         <h1 className="text-xl font-bold text-foreground mb-3">
           Event Not Available
@@ -128,9 +134,9 @@ function BlockedState({ message }: { message: string }): React.ReactElement {
 function ErrorState({ message }: { message: string }): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-red-400 text-xl">✕</span>
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-danger-bg flex items-center justify-center mx-auto mb-6">
+          <span className="text-danger-fg text-xl">✕</span>
         </div>
         <h1 className="text-xl font-bold text-foreground mb-3">
           Link Unavailable
@@ -158,9 +164,9 @@ function InfoState({
 }): React.ReactElement {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-border rounded-2xl p-8 text-center">
-        <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mx-auto mb-6">
-          <span className="text-green-400 text-xl">✓</span>
+      <div className="max-w-md w-full bg-surface border border-border rounded-xl p-8 text-center">
+        <div className="w-12 h-12 rounded-xl bg-success-bg flex items-center justify-center mx-auto mb-6">
+          <span className="text-success-fg text-xl">✓</span>
         </div>
         <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-foreground bg-clip-text text-transparent mb-3">
           {title}

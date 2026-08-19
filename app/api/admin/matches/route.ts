@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
 import { matchesService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Match } from "@/types/entities";
 
@@ -12,6 +11,8 @@ export interface AdminMatch {
   eventId: string;
   eventName: string;
   tenantId: string | null;
+  giverAttendeeId: string | null;
+  receiverAttendeeId: string | null;
   giverName: string;
   receiverName: string;
   direction: string;
@@ -100,18 +101,23 @@ export async function GET(
       status: string;
       created_at: string;
     }) => {
-      // direction 'a_gives_b': a is giver, b is receiver
-      const giverName = m.attendee_a_id
-        ? (attendeeMap.get(m.attendee_a_id) ?? "Unknown")
-        : "Unknown";
-      const receiverName = m.attendee_b_id
-        ? (attendeeMap.get(m.attendee_b_id) ?? "Unknown")
-        : "Unknown";
+      const giverAttendeeId =
+        m.direction === "a_gives_b" ? m.attendee_a_id : m.attendee_b_id;
+      const receiverAttendeeId =
+        m.direction === "a_gives_b" ? m.attendee_b_id : m.attendee_a_id;
+      const giverName = giverAttendeeId
+        ? (attendeeMap.get(giverAttendeeId) ?? "Unknown attendee")
+        : "Unknown attendee";
+      const receiverName = receiverAttendeeId
+        ? (attendeeMap.get(receiverAttendeeId) ?? "Unknown attendee")
+        : "Unknown attendee";
       return {
         id: m.id,
         eventId: m.event_id,
         eventName: eventMap.get(m.event_id) ?? "",
         tenantId: m.tenant_id,
+        giverAttendeeId,
+        receiverAttendeeId,
         giverName,
         receiverName,
         direction: m.direction,
@@ -128,8 +134,8 @@ export async function GET(
 
 interface CreateMatchBody {
   eventId: string;
-  giverAttendeeId: string;
-  receiverAttendeeId: string;
+  giveId: string;
+  dreamId: string;
 }
 
 export async function POST(
@@ -173,88 +179,51 @@ export async function POST(
       { status: 400 },
     );
   }
-  if (!body.giverAttendeeId) {
+  if (!body.giveId) {
     return NextResponse.json(
       { data: null, success: false, message: "Required.", field: "giver" },
       { status: 400 },
     );
   }
-  if (!body.receiverAttendeeId) {
+  if (!body.dreamId) {
     return NextResponse.json(
       { data: null, success: false, message: "Required.", field: "receiver" },
       { status: 400 },
     );
   }
-  if (body.giverAttendeeId === body.receiverAttendeeId) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: "Giver and Receiver cannot be the same person.",
-        field: "receiver",
-      },
-      { status: 400 },
-    );
-  }
+  const { data: matchId, error } = await supabase.rpc(
+    "create_manual_match_with_feedback",
+    {
+      p_event_id: body.eventId,
+      p_give_id: body.giveId,
+      p_dream_id: body.dreamId,
+    },
+  );
 
-  const admin = createAdminClient();
-
-  // Fetch event (need tenantId)
-  const { data: event, error: eventError } = await admin
-    .from("events")
-    .select("id, tenant_id")
-    .eq("id", body.eventId)
-    .single<{ id: string; tenant_id: string | null }>();
-
-  if (eventError || !event) {
-    return NextResponse.json(
-      { data: null, success: false, message: "Event not found." },
-      { status: 404 },
-    );
-  }
-
-  // Duplicate check — both orderings
-  const { data: existing } = await admin
-    .from("matches")
-    .select("id")
-    .eq("event_id", body.eventId)
-    .neq("status", "deleted")
-    .or(
-      `and(attendee_a_id.eq.${body.giverAttendeeId},attendee_b_id.eq.${body.receiverAttendeeId}),` +
-        `and(attendee_a_id.eq.${body.receiverAttendeeId},attendee_b_id.eq.${body.giverAttendeeId})`,
-    );
-
-  if (existing && existing.length > 0) {
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message:
-          "A match between these two attendees already exists in this event.",
-        field: "form",
-      },
-      { status: 409 },
-    );
-  }
-
-  const { data, error } = await matchesService.createAttendeeMatch(admin, {
-    eventId: body.eventId,
-    tenantId: event.tenant_id ?? "",
-    attendeeAId: body.giverAttendeeId,
-    attendeeBId: body.receiverAttendeeId,
-    direction: "a_gives_b",
-  });
-
-  if (error || !data) {
+  if (error || !matchId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
         message: "Match could not be created. Please try again.",
       },
+      { status: error?.code === "23505" ? 409 : 500 },
+    );
+  }
+  const result = await matchesService.getMatch(supabase, matchId as string);
+  if (!result.data) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Created match could not be loaded.",
+      },
       { status: 500 },
     );
   }
 
-  return NextResponse.json({ data, success: true }, { status: 201 });
+  return NextResponse.json(
+    { data: result.data, success: true },
+    { status: 201 },
+  );
 }

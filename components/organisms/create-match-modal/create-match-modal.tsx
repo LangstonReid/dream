@@ -185,8 +185,8 @@ export function CreateMatchModal({
                   done
                     ? "bg-primary/15 text-primary"
                     : active
-                      ? "bg-foreground text-white"
-                      : "bg-black/5 text-muted-foreground",
+                      ? "bg-foreground text-primary-foreground"
+                      : "bg-surface-2 text-muted-foreground",
                 ].join(" ")}
               >
                 {done ? <Check size={10} /> : <span>{num}</span>}
@@ -238,7 +238,7 @@ export function CreateMatchModal({
                   value={giverSearch}
                   onChange={(e) => setGiverSearch(e.target.value)}
                   placeholder="Search by name or email…"
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-orange-300 focus:ring-1 focus:ring-orange-200"
+                  className="w-full pl-9 pr-3 py-2 text-sm rounded-sm border border-border bg-surface-2 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-warning-bd focus:ring-1 focus:ring-warning-bd"
                 />
               </div>
               {filteredGiverCandidates.length === 0 ? (
@@ -253,10 +253,10 @@ export function CreateMatchModal({
                       type="button"
                       onClick={() => selectGiver(attendee.id)}
                       className={[
-                        "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
+                        "w-full text-left px-3 py-2.5 rounded-sm border transition-all text-sm",
                         giverAttendeeId === attendee.id
-                          ? "border-orange-400 bg-orange-50 text-foreground"
-                          : "border-border hover:border-orange-200 hover:bg-orange-50/50",
+                          ? "border-warning-bd bg-warning-bg text-foreground"
+                          : "border-border hover:border-warning-bd hover:bg-warning-bg/50",
                       ].join(" ")}
                     >
                       <div className="flex items-center justify-between">
@@ -266,7 +266,7 @@ export function CreateMatchModal({
                             {attendee.email}
                           </span>
                         </div>
-                        <span className="text-xs text-orange-600 font-medium shrink-0">
+                        <span className="text-xs text-warning-fg font-medium shrink-0">
                           {gives.length} give{gives.length !== 1 ? "s" : ""}
                         </span>
                       </div>
@@ -303,10 +303,10 @@ export function CreateMatchModal({
                     type="button"
                     onClick={() => selectGive(g.id)}
                     className={[
-                      "w-full text-left rounded-xl border px-3.5 py-3 transition-colors",
+                      "w-full text-left rounded-sm border px-3.5 py-3 transition-colors",
                       giveId === g.id
-                        ? "border-orange-400 bg-orange-50 ring-1 ring-orange-300"
-                        : "bg-black/[0.03] border-border/40 hover:border-orange-300 hover:bg-orange-50/40",
+                        ? "border-warning-bd bg-warning-bg ring-1 ring-warning-bd"
+                        : "bg-surface-2 border-border/40 hover:border-warning-bd hover:bg-warning-bg/40",
                     ].join(" ")}
                   >
                     <p className="text-sm text-foreground leading-snug mb-1.5">
@@ -322,7 +322,7 @@ export function CreateMatchModal({
                         {(g.tags ?? []).map((t) => (
                           <span
                             key={t}
-                            className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
+                            className="text-[10px] text-muted-foreground bg-surface-2 px-1.5 py-0.5 rounded"
                           >
                             {t}
                           </span>
@@ -361,7 +361,7 @@ export function CreateMatchModal({
                     value={receiverSearch}
                     onChange={(e) => setReceiverSearch(e.target.value)}
                     placeholder="Search by name or email…"
-                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-white placeholder:text-muted-foreground/50 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-200"
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-sm border border-border bg-surface-2 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-info-bd focus:ring-1 focus:ring-info-bd"
                   />
                 </div>
                 {filteredReceiverCandidates.length === 0 ? (
@@ -376,10 +376,10 @@ export function CreateMatchModal({
                         type="button"
                         onClick={() => selectReceiver(attendee.id)}
                         className={[
-                          "w-full text-left px-3 py-2.5 rounded-lg border transition-all text-sm",
+                          "w-full text-left px-3 py-2.5 rounded-sm border transition-all text-sm",
                           receiverAttendeeId === attendee.id
-                            ? "border-blue-400 bg-blue-50 text-foreground"
-                            : "border-border hover:border-blue-200 hover:bg-blue-50/50",
+                            ? "border-info-bd bg-info-bg text-foreground"
+                            : "border-border hover:border-info-bd hover:bg-info-bg/50",
                         ].join(" ")}
                       >
                         <div className="flex items-center justify-between">
@@ -389,7 +389,7 @@ export function CreateMatchModal({
                               {attendee.email}
                             </span>
                           </div>
-                          <span className="text-xs text-blue-600 font-medium shrink-0">
+                          <span className="text-xs text-info-fg font-medium shrink-0">
                             {dreams.length} dream
                             {dreams.length !== 1 ? "s" : ""}
                           </span>
@@ -428,10 +428,10 @@ export function CreateMatchModal({
                     type="button"
                     onClick={() => selectDream(d.id)}
                     className={[
-                      "w-full text-left rounded-xl border px-3.5 py-3 transition-colors",
+                      "w-full text-left rounded-sm border px-3.5 py-3 transition-colors",
                       dreamId === d.id
-                        ? "border-blue-400 bg-blue-50 ring-1 ring-blue-300"
-                        : "bg-black/[0.03] border-border/40 hover:border-blue-300 hover:bg-blue-50/40",
+                        ? "border-info-bd bg-info-bg ring-1 ring-info-bd"
+                        : "bg-surface-2 border-border/40 hover:border-info-bd hover:bg-info-bg/40",
                     ].join(" ")}
                   >
                     <p className="text-sm text-foreground leading-snug mb-1.5">
@@ -447,7 +447,7 @@ export function CreateMatchModal({
                         {(d.tags ?? []).map((t) => (
                           <span
                             key={t}
-                            className="text-[10px] text-muted-foreground bg-black/5 px-1.5 py-0.5 rounded"
+                            className="text-[10px] text-muted-foreground bg-surface-2 px-1.5 py-0.5 rounded"
                           >
                             {t}
                           </span>
@@ -467,12 +467,12 @@ export function CreateMatchModal({
           receiverEntry &&
           selectedGive &&
           selectedDream && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm space-y-2">
+            <div className="rounded-md border border-primary/20 bg-primary/5 px-4 py-3 text-sm space-y-2">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
                 Match Preview
               </p>
               <div className="flex items-start gap-2">
-                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">
+                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-warning-bg text-warning-fg font-medium">
                   Giver
                 </span>
                 <div>
@@ -486,7 +486,7 @@ export function CreateMatchModal({
                 </div>
               </div>
               <div className="flex items-start gap-2">
-                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">
+                <span className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-info-bg text-info-fg font-medium">
                   Receiver
                 </span>
                 <div>
@@ -503,7 +503,7 @@ export function CreateMatchModal({
           )}
 
         {error && (
-          <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          <p className="text-xs text-danger-fg bg-danger-bg border border-danger-bd rounded-lg px-3 py-2">
             {error}
           </p>
         )}
@@ -554,16 +554,16 @@ function Section({
 }: SectionProps) {
   const accent =
     color === "orange"
-      ? "text-orange-600 border-orange-200 bg-orange-50/60"
-      : "text-blue-600 border-blue-200 bg-blue-50/60";
+      ? "text-warning-fg border-warning-bd bg-warning-bg/60"
+      : "text-info-fg border-info-bd bg-info-bg/60";
 
   return (
     <div
-      className={`rounded-xl border p-4 transition-all ${collapsed ? accent : "border-border bg-white"}`}
+      className={`rounded-xl border p-4 transition-all ${collapsed ? accent : "border-border bg-surface"}`}
     >
       <div className="flex items-center justify-between mb-3">
         <p
-          className={`text-xs font-semibold uppercase tracking-widest ${collapsed ? (color === "orange" ? "text-orange-600" : "text-blue-600") : "text-muted-foreground"}`}
+          className={`text-xs font-semibold uppercase tracking-widest ${collapsed ? (color === "orange" ? "text-warning-fg" : "text-info-fg") : "text-muted-foreground"}`}
         >
           {label}
         </p>
@@ -579,7 +579,7 @@ function Section({
       </div>
       {collapsed && summary ? (
         <p
-          className={`text-sm font-medium ${color === "orange" ? "text-orange-800" : "text-blue-800"}`}
+          className={`text-sm font-medium ${color === "orange" ? "text-warning-fg" : "text-info-fg"}`}
         >
           {summary}
         </p>

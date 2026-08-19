@@ -52,12 +52,12 @@ export function Modal({
 
       {/* Modal Content */}
       <div
-        className={`relative w-full ${maxWidth} bg-white border border-border rounded-2xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 overflow-hidden flex flex-col max-h-[90vh] ${className ?? ""}`}
+        className={`relative w-full ${maxWidth} bg-surface border border-border rounded-xl shadow-2xl animate-in zoom-in-95 fade-in duration-200 overflow-hidden flex flex-col max-h-[90vh] ${className ?? ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         {title && (
-          <div className="flex items-center justify-between px-6 py-4 border-b border-black/5">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <h3 className="text-lg font-semibold text-foreground">
               {title || " "}
             </h3>

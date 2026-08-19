@@ -1,3 +1,4 @@
+import { DREAM_LOGO_LIGHT_URL } from "./_brand";
 import { sendEmail } from "./_transport";
 
 interface SendEventSummaryArgs {
@@ -62,7 +63,7 @@ export async function sendEventSummaryEmail({
                   <!-- Header -->
                   <tr>
                     <td style="background:#0b0b0b;padding:28px 40px;">
-                      <span style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.5px;">Dream</span>
+                      <img src="${DREAM_LOGO_LIGHT_URL}" alt="Dream" height="32" style="display:block;height:32px;width:auto;border:0;outline:none;text-decoration:none;" />
                     </td>
                   </tr>
 
@@ -107,7 +108,7 @@ export async function sendEventSummaryEmail({
                       <!-- CTA -->
                       <table cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
                         <tr>
-                          <td style="border-radius:8px;background:#FF6B35;">
+                          <td style="border-radius:8px;background:#363C83;">
                             <a href="${dashboardUrl}"
                                style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
                               Open event dashboard →

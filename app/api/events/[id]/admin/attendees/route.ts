@@ -1,13 +1,18 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
+import { eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { eventsService } from "@/lib/services";
-import { toAttendee, toDream, toGive } from "@/types/entities";
 import type { ApiResponse } from "@/types";
+import type {
+  DbAttendee,
+  DbAttendeeProfile,
+  DbDream,
+  DbGive,
+} from "@/types/database";
 import type { AttendeeWithDetails } from "@/types/entities";
-import type { DbAttendee, DbDream, DbGive } from "@/types/database";
+import { toAttendee, toDream, toGive } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -74,6 +79,30 @@ export async function GET(
     );
   }
 
+  const attendeeIds = attendeeRows.map((attendee) => attendee.id);
+  const { data: profileRows, error: profilesError } = attendeeIds.length
+    ? await db
+        .from("attendee_profiles")
+        .select("attendee_id, photo_url")
+        .eq("event_id", eventId)
+        .in("attendee_id", attendeeIds)
+        .returns<Array<Pick<DbAttendeeProfile, "attendee_id" | "photo_url">>>()
+    : { data: [], error: null };
+
+  if (profilesError) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Failed to fetch profiles" },
+      { status: 500 },
+    );
+  }
+
+  const photoUrlByAttendeeId = new Map(
+    (profileRows ?? []).map((profile) => [
+      profile.attendee_id,
+      profile.photo_url,
+    ]),
+  );
+
   const results = await Promise.all(
     attendeeRows.map(async (row) => {
       const [dreamsRes, givesRes] = await Promise.all([
@@ -92,7 +121,10 @@ export async function GET(
       ]);
 
       return {
-        attendee: toAttendee(row),
+        attendee: {
+          ...toAttendee(row),
+          photoUrl: photoUrlByAttendeeId.get(row.id) ?? null,
+        },
         dreams: (dreamsRes.data ?? []).map(toDream),
         gives: (givesRes.data ?? []).map(toGive),
       };

@@ -17,7 +17,7 @@ export function StepComplete({
 }: StepCompleteProps) {
   // Read the event's accent color from the nearest ancestor so white-labeled
   // events fire confetti in their own brand color instead of Dream orange
-  // (spec J). Falls back to Dream orange when no override is in effect.
+  // (spec J). Falls back to Dream indigo when no override is in effect.
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,20 +26,20 @@ export function StepComplete({
         getComputedStyle(containerRef.current)
           .getPropertyValue("--primary")
           .trim()) ||
-      "#f97316";
+      "#363C83";
 
     confetti({
       particleCount: 130,
       spread: 80,
       origin: { y: 0.55 },
-      colors: [accent, accent, "#fbbf24", "#1a1a1a", "#ffffff"],
+      colors: [accent, accent, "#D49943", "#1A1D4A", "#FCFAF7"],
     });
     setTimeout(() => {
       confetti({
         particleCount: 60,
         spread: 130,
         origin: { y: 0.5 },
-        colors: [accent, "#fbbf24", "#ffffff"],
+        colors: [accent, "#D49943", "#FCFAF7"],
       });
     }, 350);
   }, []);
@@ -60,7 +60,7 @@ export function StepComplete({
       >
         {/* Icon */}
         <div className="flex justify-center mb-8">
-          <div className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center animate-bounce">
+          <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center animate-bounce">
             <Sparkles size={48} className="text-primary" />
           </div>
         </div>

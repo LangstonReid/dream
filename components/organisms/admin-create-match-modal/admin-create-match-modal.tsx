@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
-import { Modal } from "@/components/atoms/modal";
+import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { AdminEventAttendee } from "@/app/api/admin/events/[id]/attendees/route";
+import type { AdminEvent } from "@/app/api/admin/events/route";
 import { Button } from "@/components/atoms/button/button";
-import { Select } from "@/components/atoms/select/select";
 import { FormError } from "@/components/atoms/form-error/form-error";
 import { Label } from "@/components/atoms/label/label";
-import type { AdminEvent } from "@/app/api/admin/events/route";
-import type { AdminEventAttendee } from "@/app/api/admin/events/[id]/attendees/route";
+import { Modal } from "@/components/atoms/modal";
+import { Select } from "@/components/atoms/select/select";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -50,8 +50,8 @@ export function AdminCreateMatchModal({
   const [attendees, setAttendees] = useState<AdminEventAttendee[]>([]);
   const [attendeesLoading, setAttendeesLoading] = useState(false);
 
-  const [giverAttendeeId, setGiverAttendeeId] = useState("");
-  const [receiverAttendeeId, setReceiverAttendeeId] = useState("");
+  const [giveId, setGiveId] = useState("");
+  const [dreamId, setDreamId] = useState("");
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -77,8 +77,8 @@ export function AdminCreateMatchModal({
     if (open) {
       setSelectedEventId(preselectedEventId ?? "");
       setAttendees([]);
-      setGiverAttendeeId("");
-      setReceiverAttendeeId("");
+      setGiveId("");
+      setDreamId("");
       setErrors({});
       setSuccessMessage(null);
     }
@@ -92,8 +92,8 @@ export function AdminCreateMatchModal({
       return;
     }
     setAttendeesLoading(true);
-    setGiverAttendeeId("");
-    setReceiverAttendeeId("");
+    setGiveId("");
+    setDreamId("");
     fetch(`/api/admin/events/${selectedEventId}/attendees`)
       .then((r) => r.json())
       .then((json: { success: boolean; data?: AdminEventAttendee[] }) => {
@@ -105,13 +105,23 @@ export function AdminCreateMatchModal({
 
   // ── Derived values ───────────────────────────────────────────────────────
 
-  const giverAttendee = attendees.find((a) => a.id === giverAttendeeId);
-  const receiverAttendee = attendees.find((a) => a.id === receiverAttendeeId);
-  const receiverOptions = attendees.filter((a) => a.id !== giverAttendeeId);
+  const giveOptions = attendees.flatMap((attendee) =>
+    attendee.gives.map((give) => ({ attendee, give })),
+  );
+  const dreamOptions = attendees.flatMap((attendee) =>
+    attendee.dreams.map((dream) => ({ attendee, dream })),
+  );
+  const selectedGive = giveOptions.find((option) => option.give.id === giveId);
+  const selectedDream = dreamOptions.find(
+    (option) => option.dream.id === dreamId,
+  );
+  const eligibleDreams = dreamOptions.filter(
+    (option) => option.attendee.id !== selectedGive?.attendee.id,
+  );
 
   const directionLabel =
-    giverAttendee && receiverAttendee
-      ? `${giverAttendee.name} will give to ${receiverAttendee.name}`
+    selectedGive && selectedDream
+      ? `${selectedGive.attendee.name} will give to ${selectedDream.attendee.name}`
       : null;
 
   // ── Submit ───────────────────────────────────────────────────────────────
@@ -120,12 +130,12 @@ export function AdminCreateMatchModal({
     // Client-side validation (matches server rules exactly)
     const nextErrors: FieldErrors = {};
     if (!selectedEventId) nextErrors.event = "Please select an event.";
-    if (!giverAttendeeId) nextErrors.giver = "Required.";
-    if (!receiverAttendeeId) nextErrors.receiver = "Required.";
+    if (!giveId) nextErrors.giver = "Required.";
+    if (!dreamId) nextErrors.receiver = "Required.";
     if (
-      giverAttendeeId &&
-      receiverAttendeeId &&
-      giverAttendeeId === receiverAttendeeId
+      selectedGive &&
+      selectedDream &&
+      selectedGive.attendee.id === selectedDream.attendee.id
     ) {
       nextErrors.receiver = "Giver and Receiver cannot be the same person.";
     }
@@ -144,8 +154,8 @@ export function AdminCreateMatchModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventId: selectedEventId,
-          giverAttendeeId,
-          receiverAttendeeId,
+          giveId,
+          dreamId,
         }),
       });
       const json = (await res.json()) as
@@ -192,20 +202,8 @@ export function AdminCreateMatchModal({
     >
       {successMessage ? (
         <div className="flex flex-col items-center gap-4 py-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center">
-            <svg
-              className="w-6 h-6 text-green-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
+          <div className="w-12 h-12 rounded-full bg-success-bg flex items-center justify-center">
+            <Check className="w-6 h-6 text-success-fg" aria-hidden="true" />
           </div>
           <p className="text-sm text-foreground font-medium">
             {successMessage}
@@ -235,7 +233,7 @@ export function AdminCreateMatchModal({
 
           {/* Giver */}
           <div>
-            <Label htmlFor="admin-match-giver">Giver</Label>
+            <Label htmlFor="admin-match-giver">Give</Label>
             <Select
               id="admin-match-giver"
               placeholder={
@@ -243,19 +241,22 @@ export function AdminCreateMatchModal({
                   ? "Select an event first"
                   : attendeesLoading
                     ? "Loading attendees…"
-                    : "Select the Giver"
+                    : "Select a Give"
               }
-              options={attendees.map((a) => ({
-                value: a.id,
-                label: `${a.name} (${a.email})`,
+              options={giveOptions.map(({ attendee, give }) => ({
+                value: give.id,
+                label: `${attendee.name}: ${give.description}`,
               }))}
-              value={giverAttendeeId}
+              value={giveId}
               disabled={!selectedEventId || attendeesLoading || submitting}
               error={!!errors.giver}
               onChange={(ev) => {
-                setGiverAttendeeId(ev.target.value);
-                if (ev.target.value === receiverAttendeeId)
-                  setReceiverAttendeeId("");
+                setGiveId(ev.target.value);
+                const nextGive = giveOptions.find(
+                  (option) => option.give.id === ev.target.value,
+                );
+                if (nextGive?.attendee.id === selectedDream?.attendee.id)
+                  setDreamId("");
                 setErrors((prev) => ({ ...prev, giver: undefined }));
               }}
             />
@@ -264,7 +265,7 @@ export function AdminCreateMatchModal({
 
           {/* Receiver */}
           <div>
-            <Label htmlFor="admin-match-receiver">Receiver</Label>
+            <Label htmlFor="admin-match-receiver">Dream</Label>
             <Select
               id="admin-match-receiver"
               placeholder={
@@ -272,17 +273,17 @@ export function AdminCreateMatchModal({
                   ? "Select an event first"
                   : attendeesLoading
                     ? "Loading attendees…"
-                    : "Select the Receiver"
+                    : "Select a Dream"
               }
-              options={receiverOptions.map((a) => ({
-                value: a.id,
-                label: `${a.name} (${a.email})`,
+              options={eligibleDreams.map(({ attendee, dream }) => ({
+                value: dream.id,
+                label: `${attendee.name}: ${dream.description}`,
               }))}
-              value={receiverAttendeeId}
+              value={dreamId}
               disabled={!selectedEventId || attendeesLoading || submitting}
               error={!!errors.receiver}
               onChange={(ev) => {
-                setReceiverAttendeeId(ev.target.value);
+                setDreamId(ev.target.value);
                 setErrors((prev) => ({ ...prev, receiver: undefined }));
               }}
             />
@@ -291,20 +292,20 @@ export function AdminCreateMatchModal({
 
           {/* Direction label */}
           {directionLabel && (
-            <p className="text-sm text-muted-foreground bg-black/[0.03] border border-border rounded-lg px-4 py-3">
+            <p className="text-sm text-muted-foreground bg-surface-2 border border-border rounded-lg px-4 py-3">
               <span className="font-medium text-foreground">
-                {giverAttendee?.name}
+                {selectedGive?.attendee.name}
               </span>
               {" will give to "}
               <span className="font-medium text-foreground">
-                {receiverAttendee?.name}
+                {selectedDream?.attendee.name}
               </span>
             </p>
           )}
 
           {/* Form-level error */}
           {errors.form && (
-            <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div className="px-4 py-3 rounded-xl bg-danger-bg border border-danger-bd text-danger-fg text-sm">
               {errors.form}
             </div>
           )}

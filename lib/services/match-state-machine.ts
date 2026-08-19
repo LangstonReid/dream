@@ -37,8 +37,10 @@ export const MATCH_STATE_MESSAGES = {
   invalidTransition: "This action is not allowed for the current match status.",
   rateLimited:
     "Re-notification is rate-limited to once every 24 hours. Please try again later.",
-  notificationSent: "Notification sent. The match is now in notified status.",
-  notificationResent: "Notification resent successfully.",
+  notificationSent:
+    "Notification accepted by the mail server. Inbox delivery is not confirmed.",
+  notificationResent:
+    "Notification resent and accepted by the mail server. Inbox delivery is not confirmed.",
   matchAccepted:
     "Match accepted. Contact information is now visible on your dashboard.",
   matchDeclined: "You have declined this match.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Plus, Save } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import type { AdminEventAttendee } from "@/app/api/admin/events/[id]/attendees/route";
 import type { AdminEvent } from "@/app/api/admin/events/route";
 import { Button } from "@/components/atoms/button/button";
-import { AdminCreateMatchModal } from "@/components/organisms/admin-create-match-modal/admin-create-match-modal";
 import { useAuth } from "@/lib/hooks/use-auth";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -65,7 +64,6 @@ export default function AdminEventDetailPage(): React.ReactElement {
   const [attendees, setAttendees] = useState<AdminEventAttendee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [matchModalOpen, setMatchModalOpen] = useState(false);
   const [surfacingThreshold, setSurfacingThreshold] = useState("75");
   const [savingThreshold, setSavingThreshold] = useState(false);
 
@@ -103,16 +101,6 @@ export default function AdminEventDetailPage(): React.ReactElement {
       .catch(() => setError("Could not load event data."))
       .finally(() => setLoading(false));
   }, [profile, eventId]);
-
-  function refreshAttendees() {
-    if (!eventId) return;
-    fetch(`/api/admin/events/${eventId}/attendees`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success) setAttendees(json.data ?? []);
-      })
-      .catch(() => {});
-  }
 
   async function saveSurfacingThreshold() {
     const value = Number(surfacingThreshold);
@@ -205,15 +193,6 @@ export default function AdminEventDetailPage(): React.ReactElement {
                   </p>
                 )}
               </div>
-
-              <Button
-                size="sm"
-                onClick={() => setMatchModalOpen(true)}
-                className="h-11 shrink-0 gap-2 bg-primary px-5 text-primary-foreground hover:bg-primary/90"
-              >
-                <Plus size={15} />
-                Create Match
-              </Button>
             </div>
 
             <div className="grid border-t border-border sm:grid-cols-3">
@@ -395,14 +374,6 @@ export default function AdminEventDetailPage(): React.ReactElement {
             </table>
           </div>
         </section>
-
-        {/* Create Match Modal */}
-        <AdminCreateMatchModal
-          open={matchModalOpen}
-          onClose={() => setMatchModalOpen(false)}
-          onSuccess={refreshAttendees}
-          preselectedEventId={eventId}
-        />
       </div>
     </div>
   );

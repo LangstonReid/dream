@@ -8,9 +8,9 @@ import {
   Search,
   Send,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Upload,
+  Users,
 } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -261,7 +261,7 @@ export default function EventMembersPage(): React.ReactElement {
           <section className="rounded-lg border border-border-strong bg-surface-2 p-5 shadow-sm sm:p-6">
             <div className="mb-5 flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-primary" />
+                <Users size={16} className="text-primary" />
                 <h2 className="text-xl font-semibold text-foreground">
                   Manage Attendees
                 </h2>

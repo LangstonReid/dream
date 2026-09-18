@@ -34,8 +34,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
-  // If a specific next page is requested (e.g. password reset), go there
-  if (next) {
+  // If a specific next page is requested (e.g. password reset), go there.
+  // Only same-origin paths: "next=//evil.com" or "next=https://..." is an open redirect.
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
     return NextResponse.redirect(`${origin}${next}`);
   }
 

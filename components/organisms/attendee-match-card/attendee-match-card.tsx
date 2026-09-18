@@ -9,9 +9,9 @@ import {
   MessageSquare,
   MoreHorizontal,
   Phone,
-  Sparkles,
   Star,
   UserCheck,
+  Users,
   X as XIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -140,6 +140,8 @@ interface AttendeeMatchCardItem {
   id: string;
   role: "giver" | "receiver";
   status: MatchStatus;
+  acceptedByMe?: boolean;
+  acceptedByThem?: boolean;
   createdAt: string;
   giveText: string | null;
   dreamText: string | null;
@@ -194,8 +196,17 @@ export function AttendeeMatchCard({
   const hasReceiving = matches.some((match) => match.role === "receiver");
   const isMixedRole = hasGiving && hasReceiving;
   const isGiver = hasGiving && !hasReceiving;
+  // Either side can respond until they have. Contact opens when both have.
   const actionableMatches = matches.filter(
-    (match) => match.status === "notified" && match.role === "receiver",
+    (match) =>
+      (match.status === "notified" || match.status === "accepted") &&
+      !match.acceptedByMe,
+  );
+  const waitingOnThem = matches.some(
+    (match) =>
+      match.status === "accepted" &&
+      match.acceptedByMe &&
+      !match.acceptedByThem,
   );
   const hasUnlocked = matches.some((match) => match.status === "unlocked");
   const hasNotified = matches.some((match) => match.status === "notified");
@@ -274,9 +285,7 @@ export function AttendeeMatchCard({
     }
     let cancelled = false;
     setWhyLoading(true);
-    fetch(
-      `/api/event/${eventId}/matches/${primaryMatchId}/why?token=${encodeURIComponent(token)}`,
-    )
+    fetch(`/api/event/${eventId}/matches/${primaryMatchId}/why`)
       .then((r) => r.json())
       .then((json: { success: boolean; data?: { sentence: string } }) => {
         if (cancelled) return;
@@ -294,7 +303,7 @@ export function AttendeeMatchCard({
     return () => {
       cancelled = true;
     };
-  }, [eventId, primaryMatchId, token]);
+  }, [eventId, primaryMatchId]);
 
   function copyEmail() {
     navigator.clipboard.writeText(otherEmail).then(() => {
@@ -395,14 +404,14 @@ export function AttendeeMatchCard({
   const currentInitial =
     (currentName ?? "You").trim().charAt(0).toUpperCase() || "Y";
   if (variant === "clientCard") {
-    const detailHref = `/event/${eventId}/dashboard/matches/${primaryMatchId}?token=${encodeURIComponent(token)}`;
+    const detailHref = `/event/${eventId}/dashboard/matches/${primaryMatchId}`;
 
     if (allPending) {
       return (
         <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Sparkles size={17} />
+              <Users size={17} />
             </span>
             <div>
               <p className="font-bold text-foreground font-heading">
@@ -417,15 +426,15 @@ export function AttendeeMatchCard({
       );
     }
 
-    if (allAccepted) {
+    if (allAccepted && waitingOnThem) {
       return (
         <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-muted-foreground">
-              Finalizing your match...
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-foreground">
+            You accepted. Waiting on {otherName}.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Contact details are shared once you have both accepted.
+          </p>
         </article>
       );
     }
@@ -563,7 +572,7 @@ export function AttendeeMatchCard({
           ) : revealed ? (
             <>
               <Link
-                href={`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}&tab=messages&match=${primaryMatchId}`}
+                href={`/event/${eventId}/dashboard?tab=messages&match=${primaryMatchId}`}
                 data-no-card-open
                 className="inline-flex items-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-foreground/90"
               >
@@ -647,7 +656,7 @@ export function AttendeeMatchCard({
         ].join(" ")}
       >
         <div className="p-6 flex items-center gap-3">
-          <Sparkles size={16} className="text-muted-foreground/60 shrink-0" />
+          <Users size={16} className="text-muted-foreground/60 shrink-0" />
           <p className="text-sm text-muted-foreground italic">
             You have a new match coming, your organizer is preparing the
             introduction.
@@ -761,8 +770,8 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── ACCEPTED, transient state, server immediately moves to unlocked ──
-  if (allAccepted) {
+  // ── ACCEPTED by this viewer, waiting on the other person ──
+  if (allAccepted && waitingOnThem) {
     return (
       <div
         className={[
@@ -771,10 +780,12 @@ export function AttendeeMatchCard({
           cardBg,
         ].join(" ")}
       >
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-          <p className="text-sm text-muted-foreground">
-            Finalizing your match…
+        <div className="p-6">
+          <p className="text-sm font-semibold text-foreground">
+            You accepted. Waiting on {otherName}.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Contact details are shared once you have both accepted.
           </p>
         </div>
       </div>

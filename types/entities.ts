@@ -149,6 +149,8 @@ export interface Match {
   notifiedAt: string | null;
   respondedAt: string | null;
   unlockedAt: string | null;
+  acceptedByAAt: string | null;
+  acceptedByBAt: string | null;
   giveId: string | null;
   dreamId: string | null;
   draftText: string | null;
@@ -259,7 +261,6 @@ export interface CreateEventInput {
   description?: string;
   category?: string;
   attendeeCap?: number;
-  status?: EventStatus;
   hostName?: string;
   coverImageUrl?: string;
   logoUrl?: string;
@@ -276,7 +277,6 @@ export interface UpdateEventInput {
   description?: string;
   category?: string;
   attendeeCap?: number;
-  status?: EventStatus;
   hostName?: string;
   coverImageUrl?: string;
   logoUrl?: string | null;
@@ -532,6 +532,8 @@ export const toMatch = (db: DbMatch): Match => ({
   notifiedAt: db.notified_at,
   respondedAt: db.responded_at,
   unlockedAt: db.unlocked_at,
+  acceptedByAAt: db.accepted_by_a_at ?? null,
+  acceptedByBAt: db.accepted_by_b_at ?? null,
   giveId: db.give_id ?? null,
   dreamId: db.dream_id ?? null,
   draftText: db.draft_text ?? null,

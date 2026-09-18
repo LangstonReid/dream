@@ -180,14 +180,19 @@ export const matchesService = {
     if (to === "accepted" || to === "declined") update.responded_at = now;
     if (to === "unlocked") update.unlocked_at = now;
 
+    // Compare-and-set on the status we just read, so two concurrent calls
+    // (a double click, a retried request) cannot both transition and fire
+    // side effects twice. Zero rows updated means someone else moved it.
     const { data, error } = await supabase
       .from("matches")
       .update(update)
       .eq("id", id)
+      .eq("status", current.data.status)
       .select()
-      .single<DbMatch>();
+      .maybeSingle<DbMatch>();
 
     if (error) return { data: null, error: error.message };
+    if (!data) return { data: null, error: MATCH_STATE_MESSAGES.invalidTransition };
     return { data: toMatch(data), error: null };
   },
 

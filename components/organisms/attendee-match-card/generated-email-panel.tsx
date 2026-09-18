@@ -33,7 +33,7 @@ async function fetchCached(
 ): Promise<EmailPayload | null> {
   try {
     const res = await fetch(
-      `/api/event/${eventId}/matches/${matchId}/generate-email?token=${encodeURIComponent(token)}`,
+      `/api/event/${eventId}/matches/${matchId}/generate-email`,
     );
     const json = (await res.json()) as ApiResponse<{
       subject: string | null;

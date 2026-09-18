@@ -1,48 +1,63 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+
 import { activityLogService, eventsService } from "@/lib/services";
+import {
+  activateEventFromIntent,
+  verifyIntentForEvent,
+} from "@/lib/services/event-activation";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
-import { ACTIVITY_ACTIONS, type Event } from "@/types/entities";
+import type { DbEvent } from "@/types/database";
+import { ACTIVITY_ACTIONS, type Event, toEvent } from "@/types/entities";
 
+/**
+ * Activate an event after payment. The client sends the Stripe intent id it
+ * just confirmed; the server verifies that intent with Stripe before changing
+ * anything. Ownership alone is not enough: an organizer cannot activate their
+ * own unpaid event. The Stripe webhook does the same check independently.
+ */
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse<ApiResponse<Event>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
 
-  // Ensure user is authenticated
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: "Unauthorized",
-      },
+      { data: null, success: false, message: "Unauthorized" },
       { status: 401 },
     );
   }
 
-  // Fetch the event and verify ownership
+  let intentId: string | undefined;
+  try {
+    intentId = ((await request.json()) as { intentId?: string }).intentId;
+  } catch {
+    intentId = undefined;
+  }
+  if (!intentId) {
+    return NextResponse.json(
+      { data: null, success: false, message: "intentId is required" },
+      { status: 400 },
+    );
+  }
+
   const { data: event, error: fetchError } = await eventsService.getEvent(
     supabase,
     id,
   );
   if (fetchError || !event) {
     return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: fetchError ?? "Event not found",
-      },
+      { data: null, success: false, message: "Event not found" },
       { status: 404 },
     );
   }
-
   if (event.organizerId !== user.id) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
@@ -50,24 +65,37 @@ export async function POST(
     );
   }
 
-  const { data, error } = await eventsService.activateEvent(supabase, id);
+  const check = await verifyIntentForEvent(intentId, id, user.id);
+  if (!check.ok) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: `Payment not confirmed: ${check.reason}`,
+      },
+      { status: 402 },
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data, error } = await activateEventFromIntent(admin, id, check);
   if (error || !data) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: error ?? "Activation failed",
+        message: error?.message ?? "Activation failed",
       },
       { status: 500 },
     );
   }
 
-  await activityLogService.logActivity(supabase, {
+  await activityLogService.logActivity(admin, {
     eventId: id,
     userId: user.id,
     action: ACTIVITY_ACTIONS.EVENT_ACTIVATED,
-    metadata: { source: "manual" },
+    metadata: { source: "client_confirmed", intentId, kind: check.kind },
   });
 
-  return NextResponse.json({ data, success: true });
+  return NextResponse.json({ data: toEvent(data as DbEvent), success: true });
 }

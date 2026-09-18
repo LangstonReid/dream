@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { withAttendeeCookie } from "@/lib/auth/attendee";
+import { limitRequest } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -16,10 +17,13 @@ interface Body {
 }
 
 interface PublicJoinResult {
-  token: string;
-  attendeeId: string;
+  /** Null when the email already belongs to an onboarded attendee. */
+  token: string | null;
+  attendeeId: string | null;
   /** True if a matching attendee already existed for this email. */
   existing: boolean;
+  /** True if that attendee has already finished onboarding. */
+  onboarded: boolean;
 }
 
 const TOKEN_EXPIRY_MS = 12 * 60 * 60 * 1000;
@@ -44,6 +48,20 @@ export async function POST(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<PublicJoinResult>>> {
   const { eventId } = await params;
+
+  const wait = await limitRequest(request, "public-join", {
+    perIp: [20, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
 
   let body: Body;
   try {
@@ -118,11 +136,15 @@ export async function POST(
 
   if (existing) {
     if (existing.onboarding_completed) {
+      // Never hand an onboarded attendee's live token to whoever typed their
+      // email. Tell the client the account exists; it routes to the sign-in
+      // link flow, which proves ownership of the inbox.
       return NextResponse.json({
         data: {
-          token: existing.token,
-          attendeeId: existing.id,
+          token: null,
+          attendeeId: null,
           existing: true,
+          onboarded: true,
         },
         success: true,
       });
@@ -140,10 +162,19 @@ export async function POST(
         { status: 500 },
       );
     }
-    return NextResponse.json({
-      data: { token, attendeeId: existing.id, existing: true },
-      success: true,
-    });
+    return withAttendeeCookie(
+      NextResponse.json({
+        data: {
+          token,
+          attendeeId: existing.id,
+          existing: true,
+          onboarded: false,
+        },
+        success: true,
+      }),
+      eventId,
+      token,
+    );
   }
 
   // Enforce attendee cap if one is set.
@@ -199,8 +230,17 @@ export async function POST(
     metadata: { via: "public_join_link" },
   });
 
-  return NextResponse.json({
-    data: { token: inserted.token, attendeeId: inserted.id, existing: false },
-    success: true,
-  });
+  return withAttendeeCookie(
+    NextResponse.json({
+      data: {
+        token: inserted.token,
+        attendeeId: inserted.id,
+        existing: false,
+        onboarded: false,
+      },
+      success: true,
+    }),
+    eventId,
+    inserted.token,
+  );
 }

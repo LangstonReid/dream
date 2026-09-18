@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
-
+import { limitRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee } from "@/types/database";
@@ -40,6 +41,20 @@ export async function POST(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<RephraseResult>>> {
   const { eventId } = await params;
+
+  const wait = await limitRequest(request, "rephrase", {
+    perIp: [60, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
 
   let body: Body;
   try {
@@ -92,12 +107,10 @@ export async function POST(
   // Token auth: ensure the caller is a real attendee on this event. We don't
   // require onboarding_completed, this route runs during onboarding itself.
   const admin = createAdminClient();
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee) {
     return NextResponse.json(

@@ -127,7 +127,8 @@ export function useUpdateEvent() {
 export function useActivateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => eventsApi.activateEvent(id),
+    mutationFn: ({ id, intentId }: { id: string; intentId: string }) =>
+      eventsApi.activateEvent(id, intentId),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.events.detail(updated.id),

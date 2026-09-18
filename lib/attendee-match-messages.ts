@@ -1,3 +1,4 @@
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -49,13 +50,8 @@ export async function validateUnlockedMatchMessageAccess({
     return { ok: false, status: 400, message: "Missing token." };
   }
 
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id, name, email")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .eq("onboarding_completed", true)
-    .single<Pick<DbAttendee, "id" | "name" | "email">>();
+  const found = await findAttendeeRow(eventId, token);
+  const attendee = found.data?.onboarding_completed ? found.data : null;
 
   if (!attendee) {
     return { ok: false, status: 401, message: "Unauthorized" };

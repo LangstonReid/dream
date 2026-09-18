@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { Heart, Sparkles, X } from "lucide-react";
+import { Heart, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
@@ -121,7 +121,7 @@ export function AttendeeDetailModal({
           {/* Dreams */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles size={14} className="text-primary" />
+              <Users size={14} className="text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Dreams
               </h3>

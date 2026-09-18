@@ -1,5 +1,5 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
-import { emailAvatar, renderShell } from "./_layout";
+import { emailAvatar, escapeHtml, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonReminderArgs {
@@ -56,7 +56,7 @@ function matchCard(args: ReachOutReminderArgs): string {
               </td>
               <td style="vertical-align:middle;">
                 <p style="margin:0;font-size:17px;font-weight:700;color:#0b0b0b;line-height:1.2;">
-                  ${args.matchFullName}
+                  ${escapeHtml(args.matchFullName)}
                 </p>
                 <p style="margin:3px 0 0;font-size:13px;color:#666666;line-height:1.4;">
                   ${args.matchOccupation || ""}
@@ -74,7 +74,7 @@ function matchCard(args: ReachOutReminderArgs): string {
               ${pillLabel}
             </span>
             <p style="margin:8px 0 0;font-size:15px;color:#0b0b0b;line-height:1.5;">
-              ${labelText}
+              ${escapeHtml(labelText)}
             </p>
           </div>
         </td>
@@ -84,17 +84,17 @@ function matchCard(args: ReachOutReminderArgs): string {
 
 function templates(args: ReachOutReminderArgs): string {
   const subject = encodeURIComponent(
-    `${args.matchFirstName}, from ${args.eventName}`,
+    `${args.matchFirstName}, from ${escapeHtml(args.eventName)}`,
   );
   const body = encodeURIComponent(
-    `Hi ${args.matchFirstName},\n\nWe were matched at ${args.eventName}, ` +
+    `Hi ${args.matchFirstName},\n\nWe were matched at ${escapeHtml(args.eventName)}, ` +
       (args.version === "dreamer"
         ? "I'd love a quick call to follow up on what you offered to support me with."
         : "I'd love a quick call to follow up on what you're working on.") +
       `\n\nDo you have 15 minutes this/next week?\n\n, ${args.recipientFirstName}`,
   );
   const mailto = args.matchEmail
-    ? `mailto:${args.matchEmail}?subject=${subject}&body=${body}`
+    ? `mailto:${args.matchEmail}?subject=${escapeHtml(subject)}&body=${escapeHtml(body)}`
     : null;
 
   return `
@@ -102,12 +102,12 @@ function templates(args: ReachOutReminderArgs): string {
       Suggested intro
     </p>
     <div style="border:1px solid #ececec;border-radius:10px;padding:14px 16px;background:#fafafa;font-size:14px;color:#444;line-height:1.6;">
-      Hi ${args.matchFirstName}, we were matched at ${args.eventName}, ${
+      Hi ${escapeHtml(args.matchFirstName)}, we were matched at ${escapeHtml(args.eventName)}, ${
         args.version === "dreamer"
           ? "I'd love a quick call to follow up on what you offered to support me with."
           : "I'd love a quick call to follow up on what you're working on."
       }
-      Do you have 15 minutes this/next week?<br/><br/>, ${args.recipientFirstName}
+      Do you have 15 minutes this/next week?<br/><br/>, ${escapeHtml(args.recipientFirstName)}
     </div>
     ${
       mailto
@@ -142,11 +142,11 @@ export async function sendReachOutReminderEmail(
 
   const body = `
     <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#0b0b0b;line-height:1.25;letter-spacing:-0.3px;">
-      Still want to reach out to ${args.matchFirstName}?
+      Still want to reach out to ${escapeHtml(args.matchFirstName)}?
     </h1>
 
     <p style="margin:0 0 4px;font-size:16px;color:#0b0b0b;line-height:1.6;">
-      A couple days ago you opened ${args.matchFirstName}'s match from <strong>${args.eventName}</strong>. We're sending one quick nudge in case it's still on your list, here's everything you need to send a short note.
+      A couple days ago you opened ${escapeHtml(args.matchFirstName)}'s match from <strong>${escapeHtml(args.eventName)}</strong>. We're sending one quick nudge in case it's still on your list, here's everything you need to send a short note.
     </p>
 
     ${matchCard(args)}

@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -60,7 +60,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse> {
   const { eventId } = await params;
-  const token = req.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(req, eventId);
 
   if (!token) {
     return NextResponse.json(
@@ -71,12 +71,7 @@ export async function GET(
 
   const supabase = createAdminClient();
 
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return NextResponse.json(

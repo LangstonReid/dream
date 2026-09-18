@@ -10,7 +10,9 @@ import type { MatchStatus } from "@/types/database";
  * Notes:
  * - notified → notified is intentional (re-notification keeps the state but bumps notified_at).
  *   The 24-hour rate limit lives in the API route (depends on email_log), not here.
- * - accepted → unlocked is chained automatically by the attendee respond route.
+ * - accepted → unlocked happens when the second person accepts. Contact
+ *   details are shared only when both accepted_by_a_at and accepted_by_b_at
+ *   are set (see the respond route).
  */
 export const MATCH_TRANSITIONS: Record<
   MatchStatus,
@@ -42,7 +44,9 @@ export const MATCH_STATE_MESSAGES = {
   notificationResent:
     "Notification resent and accepted by the mail server. Inbox delivery is not confirmed.",
   matchAccepted:
-    "Match accepted. Contact information is now visible on your dashboard.",
+    "You are both in. Contact details are now visible on your dashboard.",
+  waitingForOther:
+    "Accepted. Contact details are shared once the other person accepts too.",
   matchDeclined: "You have declined this match.",
   matchDeleted: "Match has been deleted and both attendees have been notified.",
   archiveBlocked:

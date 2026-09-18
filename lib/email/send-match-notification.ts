@@ -1,5 +1,11 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, emailAvatar, renderShell, signOff } from "./_layout";
+import {
+  ctaButton,
+  emailAvatar,
+  escapeHtml,
+  renderShell,
+  signOff,
+} from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonArgs {
@@ -27,7 +33,7 @@ function lockup(args: CommonArgs): string {
         </td>
         <td style="vertical-align:middle;">
           <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;color:#888888;text-transform:uppercase;">Your match</p>
-          <p style="margin:4px 0 0;font-size:17px;font-weight:700;color:#0b0b0b;line-height:1.2;">${args.matchedFullName}</p>
+          <p style="margin:4px 0 0;font-size:17px;font-weight:700;color:#0b0b0b;line-height:1.2;">${escapeHtml(args.matchedFullName)}</p>
           <p style="margin:2px 0 0;font-size:13px;color:#666666;line-height:1.4;">${args.matchedOccupation || ""}</p>
         </td>
       </tr>
@@ -162,17 +168,17 @@ function renderDreamerBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     ${lockup(args)}
 
     <p style="margin:0 0 20px;">
-      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is offering to help you with the specific dream you shared recently. You mentioned you're looking for ${args.dreamPhrase}. ${args.matchedFirstName} is a ${args.matchedOccupation} and wanted our help reaching out in order to offer you ${args.giveOfferPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is offering to help you with the specific dream you shared recently. You mentioned you're looking for ${args.dreamPhrase}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and wanted our help reaching out in order to offer you ${args.giveOfferPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
     </p>
 
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
     <ol style="margin:0 0 24px;padding-left:22px;line-height:1.8;">
-      <li>Open your matches below within ${args.eventName}'s exclusive opportunity network</li>
+      <li>Open your matches below within ${escapeHtml(args.eventName)}'s exclusive opportunity network</li>
       <li>Find the members actively waiting to support you with the goals you shared and copy their email</li>
       <li>Reach out with a time that works this/next week to connect.</li>
     </ol>
@@ -183,7 +189,7 @@ function renderDreamerBody(
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }
 
@@ -193,12 +199,12 @@ function renderGiverBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     ${lockup(args)}
 
     <p style="margin:0 0 20px;">
-      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is looking for your support with something you mentioned you can help with. You recently shared that you can offer ${args.givePhrase}. ${args.matchedFirstName} is a ${args.matchedOccupation} and we thought you'd be the perfect person to support them. Their goal is ${args.dreamGoalPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is looking for your support with something you mentioned you can help with. You recently shared that you can offer ${args.givePhrase}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and we thought you'd be the perfect person to support them. Their goal is ${args.dreamGoalPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
     </p>
 
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
@@ -214,7 +220,7 @@ function renderGiverBody(
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }
 
@@ -231,23 +237,14 @@ function renderReasonList(
               ? `<p style="margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#f97316;text-transform:uppercase;">Reason ${index + 1}</p>`
               : ""
           }
-          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${labels.give}</p>
+          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${escapeHtml(labels.give)}</p>
           <p style="margin:0 0 14px;color:#222222;line-height:1.55;">${escapeHtml(reason.giveText)}</p>
-          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${labels.dream}</p>
+          <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.1em;color:#999999;text-transform:uppercase;">${escapeHtml(labels.dream)}</p>
           <p style="margin:0;color:#222222;line-height:1.55;">${escapeHtml(reason.dreamText)}</p>
         </div>
       `,
     )
     .join("");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 function renderConsolidatedDreamerBody(
@@ -256,12 +253,12 @@ function renderConsolidatedDreamerBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     ${lockup(args)}
 
     <p style="margin:0 0 18px;">
-      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and can help with a few specific things you shared.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and can help with a few specific things you shared.
     </p>
 
     ${renderReasonList(args.reasons, {
@@ -271,14 +268,14 @@ function renderConsolidatedDreamerBody(
 
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
     <ol style="margin:0 0 24px;padding-left:22px;line-height:1.8;">
-      <li>Open your matches below within ${args.eventName}'s exclusive opportunity network</li>
-      <li>Find ${args.matchedFirstName} and copy their email</li>
+      <li>Open your matches below within ${escapeHtml(args.eventName)}'s exclusive opportunity network</li>
+      <li>Find ${escapeHtml(args.matchedFirstName)} and copy their email</li>
       <li>Reach out with a time that works this/next week to connect.</li>
     </ol>
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }
 
@@ -288,12 +285,12 @@ function renderConsolidatedGiverBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 12px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 12px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     ${lockup(args)}
 
     <p style="margin:0 0 18px;">
-      <strong>${args.matchedFullName}</strong> also came to ${args.eventName} and is looking for your support with a few things you mentioned you can help with.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is looking for your support with a few things you mentioned you can help with.
     </p>
 
     ${renderReasonList(args.reasons, {
@@ -304,12 +301,12 @@ function renderConsolidatedGiverBody(
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
     <ol style="margin:0 0 24px;padding-left:22px;line-height:1.8;">
       <li>Open our exclusive opportunity network</li>
-      <li>Find ${args.matchedFirstName} and copy their email</li>
+      <li>Find ${escapeHtml(args.matchedFirstName)} and copy their email</li>
       <li>Reach out to schedule a time that works for you this/next week.</li>
     </ol>
 
     ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }

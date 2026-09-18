@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Heart, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, Heart, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -102,10 +102,9 @@ export function MyDreamsAndGives({
     setPendingId(id);
     try {
       const path = kind === "dream" ? "dreams" : "gives";
-      const res = await fetch(
-        `/api/event/${eventId}/${path}/${id}?token=${encodeURIComponent(token)}`,
-        { method: "DELETE" },
-      );
+      const res = await fetch(`/api/event/${eventId}/${path}/${id}`, {
+        method: "DELETE",
+      });
       const json = (await res.json()) as { success: boolean; message?: string };
       if (!json.success) {
         toast.error(json.message ?? "Could not remove. Please try again.");
@@ -178,7 +177,7 @@ export function MyDreamsAndGives({
       >
         <span className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={13} className="text-primary shrink-0" />
+            <Users size={13} className="text-primary shrink-0" />
             My Dreams
           </span>
           <CountPill count={dreams.length} />

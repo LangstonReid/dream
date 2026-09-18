@@ -1,5 +1,5 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
-import { ctaButton, dreamSignOff, renderShell } from "./_layout";
+import { ctaButton, dreamSignOff, escapeHtml, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendOrganizerWelcomeArgs {
@@ -18,7 +18,7 @@ export async function sendOrganizerWelcomeEmail(
 
   const body = `
     <p style="margin:0 0 20px;font-size:18px;font-weight:700;">
-      Congratulations${args.firstName ? `, ${args.firstName}` : ""}!
+      Congratulations${args.firstName ? `, ${escapeHtml(args.firstName)}` : ""}!
     </p>
 
     <p style="margin:0 0 20px;">

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { stripe } from "@/lib/clients/stripe";
+import { resolveCoupon } from "@/lib/services/coupons.service";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
@@ -47,28 +47,8 @@ export async function POST(
     );
   }
 
-  // Validate the promotion code against Stripe
-  let promoCodes: Awaited<ReturnType<typeof stripe.promotionCodes.list>>;
-  try {
-    promoCodes = await stripe.promotionCodes.list({
-      code,
-      active: true,
-      limit: 1,
-    });
-  } catch (err) {
-    console.error("Stripe promotionCodes.list error:", err);
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: "Failed to validate coupon. Please try again.",
-      },
-      { status: 500 },
-    );
-  }
-
-  const promo = promoCodes.data[0];
-  if (!promo) {
+  const resolved = await resolveCoupon(code);
+  if (!resolved) {
     return NextResponse.json(
       {
         data: null,
@@ -78,35 +58,7 @@ export async function POST(
       { status: 422 },
     );
   }
-
-  // Fetch the coupon details, try promotion.coupon first, then direct coupon field
-  const rawCoupon =
-    promo.promotion?.coupon ??
-    (promo as unknown as Record<string, unknown>).coupon;
-  const couponId =
-    typeof rawCoupon === "string"
-      ? rawCoupon
-      : rawCoupon && typeof rawCoupon === "object" && "id" in rawCoupon
-        ? (rawCoupon as { id: string }).id
-        : null;
-
-  if (!couponId) {
-    console.error(
-      "Could not extract coupon ID from promo:",
-      JSON.stringify(promo),
-    );
-    return NextResponse.json(
-      {
-        data: null,
-        success: false,
-        message: "This coupon code is invalid or has expired.",
-      },
-      { status: 422 },
-    );
-  }
-
-  const coupon = await stripe.coupons.retrieve(couponId);
-  const discountPercent = coupon.percent_off ?? 0;
+  const discountPercent = resolved.percentOff;
 
   // Return the discount, frontend handles both 100% (SetupIntent) and partial
   // (PaymentIntent) flows. Event activation happens after card validation.

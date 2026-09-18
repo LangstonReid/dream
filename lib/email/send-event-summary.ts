@@ -1,4 +1,5 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
+import { escapeHtml } from "./_layout";
 import { sendEmail } from "./_transport";
 
 interface SendEventSummaryArgs {
@@ -76,11 +77,11 @@ export async function sendEventSummaryEmail({
                       </p>
 
                       <h1 style="margin:0 0 24px;font-size:24px;font-weight:700;color:#0b0b0b;line-height:1.25;">
-                        ${eventName}
+                        ${escapeHtml(eventName)}
                       </h1>
 
                       <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#333333;">
-                        Hi ${organizerName}, your event wrapped. Here's the
+                        Hi ${escapeHtml(organizerName)}, your event wrapped. Here's the
                         shape of what your community built together.
                       </p>
 
@@ -137,11 +138,6 @@ export async function sendEventSummaryEmail({
                   </tr>
 
                 </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-                Powered by www.dream.inc
               </td>
             </tr>
           </table>

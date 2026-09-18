@@ -259,6 +259,8 @@ export type Database = {
           event_id: string;
           id: string;
           invited_at: string;
+          login_token: string | null;
+          login_token_expires_at: string | null;
           name: string;
           notification_email: string | null;
           onboarding_completed: boolean;
@@ -273,6 +275,8 @@ export type Database = {
           event_id: string;
           id?: string;
           invited_at?: string;
+          login_token?: string | null;
+          login_token_expires_at?: string | null;
           name: string;
           notification_email?: string | null;
           onboarding_completed?: boolean;
@@ -287,6 +291,8 @@ export type Database = {
           event_id?: string;
           id?: string;
           invited_at?: string;
+          login_token?: string | null;
+          login_token_expires_at?: string | null;
           name?: string;
           notification_email?: string | null;
           onboarding_completed?: boolean;
@@ -329,6 +335,7 @@ export type Database = {
           quality_calibration: Json | null;
           status: string;
           stripe_payment_intent_id: string | null;
+          stripe_setup_intent_id: string | null;
           suggested_dreams: Json | null;
           suggested_gives: Json | null;
           tenant_id: string | null;
@@ -357,6 +364,7 @@ export type Database = {
           quality_calibration?: Json | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
+          stripe_setup_intent_id?: string | null;
           suggested_dreams?: Json | null;
           suggested_gives?: Json | null;
           tenant_id?: string | null;
@@ -385,6 +393,7 @@ export type Database = {
           quality_calibration?: Json | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
+          stripe_setup_intent_id?: string | null;
           suggested_dreams?: Json | null;
           suggested_gives?: Json | null;
           tenant_id?: string | null;
@@ -771,6 +780,8 @@ export type Database = {
       };
       matches: {
         Row: {
+          accepted_by_a_at: string | null;
+          accepted_by_b_at: string | null;
           attendee_a_id: string | null;
           attendee_b_id: string | null;
           created_at: string;
@@ -782,11 +793,13 @@ export type Database = {
           generated_email_body: string | null;
           generated_email_subject: string | null;
           give_id: string | null;
+          giver_draft_text: string | null;
           giver_email_body: string | null;
           giver_email_subject: string | null;
           id: string;
           notified_at: string | null;
           outcome_note: string | null;
+          receiver_draft_text: string | null;
           receiver_email_body: string | null;
           receiver_email_subject: string | null;
           responded_at: string | null;
@@ -798,6 +811,8 @@ export type Database = {
           why_sentence: string | null;
         };
         Insert: {
+          accepted_by_a_at?: string | null;
+          accepted_by_b_at?: string | null;
           attendee_a_id?: string | null;
           attendee_b_id?: string | null;
           created_at?: string;
@@ -809,11 +824,13 @@ export type Database = {
           generated_email_body?: string | null;
           generated_email_subject?: string | null;
           give_id?: string | null;
+          giver_draft_text?: string | null;
           giver_email_body?: string | null;
           giver_email_subject?: string | null;
           id?: string;
           notified_at?: string | null;
           outcome_note?: string | null;
+          receiver_draft_text?: string | null;
           receiver_email_body?: string | null;
           receiver_email_subject?: string | null;
           responded_at?: string | null;
@@ -825,6 +842,8 @@ export type Database = {
           why_sentence?: string | null;
         };
         Update: {
+          accepted_by_a_at?: string | null;
+          accepted_by_b_at?: string | null;
           attendee_a_id?: string | null;
           attendee_b_id?: string | null;
           created_at?: string;
@@ -836,11 +855,13 @@ export type Database = {
           generated_email_body?: string | null;
           generated_email_subject?: string | null;
           give_id?: string | null;
+          giver_draft_text?: string | null;
           giver_email_body?: string | null;
           giver_email_subject?: string | null;
           id?: string;
           notified_at?: string | null;
           outcome_note?: string | null;
+          receiver_draft_text?: string | null;
           receiver_email_body?: string | null;
           receiver_email_subject?: string | null;
           responded_at?: string | null;

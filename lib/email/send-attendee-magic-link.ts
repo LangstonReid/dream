@@ -1,4 +1,5 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
+import { escapeHtml } from "./_layout";
 import { sendEmail } from "./_transport";
 
 export async function sendAttendeeMagicLinkEmail({
@@ -6,15 +7,19 @@ export async function sendAttendeeMagicLinkEmail({
   name,
   eventName,
   eventId,
-  token,
+  loginToken,
 }: {
   to: string;
   name: string;
   eventName: string;
   eventId: string;
-  token: string;
+  loginToken: string;
 }): Promise<{ success: boolean; error?: string }> {
-  const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
+  const params = new URLSearchParams({
+    login: loginToken,
+    next: `/event/${eventId}/dashboard`,
+  });
+  const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/event/${eventId}/session?${params.toString()}`;
 
   try {
     await sendEmail({
@@ -45,10 +50,10 @@ export async function sendAttendeeMagicLinkEmail({
                   <tr>
                     <td style="padding:40px;color:#1a1a1a;">
 
-                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${name},</p>
+                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(name)},</p>
 
                       <p style="margin:0 0 32px;font-size:15px;line-height:1.6;">
-                        Here's your sign-in link for <strong>${eventName}</strong>.
+                        Here's your sign-in link for <strong>${escapeHtml(eventName)}</strong>.
                         This link is valid for 15 minutes and works from any device.
                       </p>
 
@@ -82,17 +87,12 @@ export async function sendAttendeeMagicLinkEmail({
                   <tr>
                     <td style="background:#f9f9f9;padding:20px 40px;border-top:1px solid #eeeeee;">
                       <p style="margin:0;font-size:12px;color:#999999;line-height:1.5;">
-                        You received this email because a sign-in was requested for ${eventName}.
+                        You received this email because a sign-in was requested for ${escapeHtml(eventName)}.
                       </p>
                     </td>
                   </tr>
 
                 </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-                Powered by www.dream.inc
               </td>
             </tr>
           </table>

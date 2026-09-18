@@ -123,7 +123,7 @@ export async function signInWithMagicLink(email: string): Promise<AuthResult> {
     email,
     options: {
       emailRedirectTo: `${APP_URL}/auth/callback`,
-      shouldCreateUser: true,
+      shouldCreateUser: false,
     },
   });
 

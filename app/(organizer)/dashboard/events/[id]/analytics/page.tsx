@@ -6,7 +6,6 @@ import {
   CircleDot,
   Clock,
   Link as LinkIcon,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
@@ -449,7 +448,7 @@ export default function EventAnalyticsPage(): React.ReactElement {
                 </p>
                 <h2 className="mt-2 flex items-center gap-2 text-2xl font-extrabold leading-tight tracking-normal text-heading sm:text-[32px]">
                   {greeting}
-                  <Sparkles size={20} className="text-primary" />
+                  <Users size={20} className="text-primary" />
                 </h2>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                   Your event has{" "}
@@ -746,7 +745,7 @@ function AnalyticsStatCard({
         {value}
       </p>
       <p className="mt-2 text-xs font-medium text-muted-foreground">{note}</p>
-      <Sparkles
+      <Users
         className="absolute bottom-2.5 right-3 text-border-strong"
         size={36}
       />
@@ -787,7 +786,7 @@ function ThemeCard({
     <div className="min-h-[210px] rounded-lg border border-border-strong bg-surface p-4 shadow-sm sm:p-5">
       <h3 className="flex items-center gap-1 text-lg font-semibold text-foreground">
         {title}
-        <Sparkles size={15} className="text-primary" />
+        <Users size={15} className="text-primary" />
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
       {terms.length === 0 ? (

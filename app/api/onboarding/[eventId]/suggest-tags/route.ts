@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
-
+import { limitRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
 
@@ -10,6 +11,19 @@ interface RouteParams {
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { eventId } = await params;
+
+  const wait = await limitRequest(req, "suggest-tags", {
+    perIp: [60, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
   const supabase = createAdminClient();
 
   const body = await req.json().catch(() => null);
@@ -21,12 +35,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
 
   // Validate token
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(req, eventId, body.token),
+  );
 
   if (!attendee) {
     return NextResponse.json(

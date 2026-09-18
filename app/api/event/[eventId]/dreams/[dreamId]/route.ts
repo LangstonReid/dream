@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 
@@ -24,7 +24,7 @@ export async function DELETE(
 ): Promise<NextResponse<ApiResponse<{ deleted: true }>>> {
   const { eventId, dreamId } = await params;
   const url = new URL(request.url);
-  const token = url.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
 
   if (!token) {
     return NextResponse.json(
@@ -35,12 +35,7 @@ export async function DELETE(
 
   const admin = createAdminClient();
 
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<{ id: string }>();
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return NextResponse.json(

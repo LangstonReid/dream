@@ -18,9 +18,9 @@ import {
   Phone,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -59,7 +59,6 @@ type FlowStep =
   | "phone"
   | "dreamOne"
   | "giveOne"
-  | "matchTeaser"
   | "dreamsMore"
   | "givesMore"
   | "phoneConfirm";
@@ -134,8 +133,8 @@ interface SpeechRecognitionResultLike {
   };
 }
 
-const INVITED_FLOW_STEPS = 7;
-const PUBLIC_FLOW_STEPS = 8;
+const INVITED_FLOW_STEPS = 6;
+const PUBLIC_FLOW_STEPS = 7;
 const SUGGESTIONS_ERROR =
   "Suggestions could not be loaded at this time. You can continue without them.";
 
@@ -158,39 +157,32 @@ const STEP_META: Record<
   },
   dreamOne: {
     step: 2,
-    eyebrow: "Attendee · Step 2 of 7",
+    eyebrow: "Attendee · Step 2 of 6",
     title: "What's your biggest goal right now?",
     subtitle: "Be specific, this helps us find the right people.",
   },
   giveOne: {
     step: 3,
-    eyebrow: "Attendee · Step 3 of 7",
+    eyebrow: "Attendee · Step 3 of 6",
     title: "What can you help with?",
     subtitle:
       "Think: skills, connections, experience, capital, feedback, advice.",
   },
-  matchTeaser: {
-    step: 4,
-    eyebrow: "Attendee · Step 4 of 7",
-    title: "Here's who we found for you",
-    subtitle:
-      "Based on your first dream and give, Dream found people worth meeting. Add more to unlock more, and better, matches.",
-  },
   dreamsMore: {
-    step: 5,
-    eyebrow: "Attendee · Step 5 of 7",
+    step: 4,
+    eyebrow: "Attendee · Step 4 of 6",
     title: "Two more things you're looking for",
     subtitle: "Optional, but more dreams = better matches.",
   },
   givesMore: {
-    step: 6,
-    eyebrow: "Attendee · Step 6 of 7",
+    step: 5,
+    eyebrow: "Attendee · Step 5 of 6",
     title: "Two more things you can offer",
     subtitle: "What else can you contribute to this room?",
   },
   phoneConfirm: {
-    step: 7,
-    eyebrow: "Attendee · Step 7 of 7",
+    step: 6,
+    eyebrow: "Attendee · Step 6 of 6",
     title: "Confirm/edit phone number",
     subtitle: "Required. Only revealed to people you match with.",
   },
@@ -278,9 +270,7 @@ export function OnboardingFlow({
   );
   const polishReviewId = useRef(0);
 
-  const dashboardUrl = currentToken
-    ? `/event/${eventId}/dashboard?token=${encodeURIComponent(currentToken)}`
-    : "/";
+  const dashboardUrl = currentToken ? `/event/${eventId}/dashboard` : "/";
 
   useEffect(() => {
     if (!currentToken || step === "publicGate") return;
@@ -328,8 +318,15 @@ export function OnboardingFlow({
       const json = (await res.json()) as {
         success: boolean;
         message?: string;
-        data?: { token: string };
+        data?: { token: string | null; onboarded?: boolean };
       };
+
+      if (json.success && json.data?.onboarded) {
+        setPublicJoinError(
+          "You have already joined this event. Use the link in your email to open your dashboard, or ask your host to send a new one.",
+        );
+        return;
+      }
 
       if (!json.success || !json.data?.token) {
         setPublicJoinError(json.message ?? "Could not start onboarding.");
@@ -358,9 +355,7 @@ export function OnboardingFlow({
 
     if (pathType !== "invited" || !currentToken || priorCheckDone) return;
 
-    fetch(
-      `/api/onboarding/${eventId}/prior-profile?token=${encodeURIComponent(currentToken)}`,
-    )
+    fetch(`/api/onboarding/${eventId}/prior-profile`)
       .then((r) => r.json())
       .then((json) => {
         if (json.success && json.data) {
@@ -741,7 +736,6 @@ export function OnboardingFlow({
               : meta.title
           }
           subtitle={meta.subtitle}
-          compact={step === "matchTeaser"}
         />
 
         {step === "phone" && (
@@ -790,16 +784,7 @@ export function OnboardingFlow({
               updateEntry("give", 0, "description", draft.description);
               updateEntry("give", 0, "category", draft.category);
             }}
-            onSubmit={() => openPolishReview("give", [0], "matchTeaser")}
-          />
-        )}
-
-        {step === "matchTeaser" && (
-          <MatchTeaserStep
-            eventId={eventId}
-            token={currentToken ?? ""}
-            giveText={gives[0]?.description ?? ""}
-            onDone={() => setStep("dreamsMore")}
+            onSubmit={() => openPolishReview("give", [0], "dreamsMore")}
           />
         )}
 
@@ -811,7 +796,7 @@ export function OnboardingFlow({
             suggestions={suggestedDreams}
             suggestionsError={dreamSuggestionsError}
             calibration={qualityCalibration}
-            onBack={() => setStep("matchTeaser")}
+            onBack={() => setStep("giveOne")}
             onChange={updateEntry}
             onNext={() => openPolishReview("dream", [1, 2], "givesMore")}
           />
@@ -1375,7 +1360,7 @@ function PhoneCompletePanel({ country }: { country: CountryCode }) {
       </div>
       <div className="rounded-lg border border-primary/20 bg-primary/[0.04] p-5">
         <div className="flex gap-3">
-          <Sparkles size={18} className="mt-0.5 shrink-0 text-primary" />
+          <Users size={18} className="mt-0.5 shrink-0 text-primary" />
           <p className="text-sm leading-relaxed text-muted-foreground">
             Complete your profile to enter the event dashboard.
           </p>
@@ -2095,166 +2080,6 @@ function VoiceTextarea({
   );
 }
 
-function MatchTeaserStep({
-  eventId,
-  token,
-  giveText,
-  onDone,
-}: {
-  eventId: string;
-  token: string;
-  giveText: string;
-  onDone: () => void;
-}) {
-  const [counter, setCounter] = useState(0);
-  const [teaser, setTeaser] = useState(giveText);
-  const [secondsLeft, setSecondsLeft] = useState(7);
-
-  useEffect(() => {
-    let frame = 0;
-    const target = 3;
-    const interval = window.setInterval(() => {
-      frame += 1;
-      setCounter(Math.min(target, Math.ceil((target * frame) / 12)));
-      if (frame >= 12) window.clearInterval(interval);
-    }, 90);
-    const countdown = window.setInterval(() => {
-      setSecondsLeft((current) => Math.max(1, current - 1));
-    }, 1000);
-    const timeout = window.setTimeout(onDone, 7000);
-
-    fetchPolished(eventId, token, "give", giveText)
-      .then((result) => {
-        setTeaser(result.polished || giveText);
-      })
-      .catch(() => setTeaser(giveText));
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearInterval(countdown);
-      window.clearTimeout(timeout);
-    };
-  }, [eventId, giveText, onDone, token]);
-
-  const statusText =
-    secondsLeft > 4
-      ? "Finding early match previews"
-      : secondsLeft > 2
-        ? "Preparing your next profile prompts"
-        : "Taking you to add two more Dreams";
-  const previewCards = [
-    {
-      initials: "MR",
-      name: "Marcus Rivera",
-      topic: "Seed-stage fundraising",
-      bio: "Leads a climate-focused fund and is actively writing seed checks.",
-    },
-    {
-      initials: "PP",
-      name: "Priya Patel",
-      topic: "Technical co-founder search",
-      bio: "Full-stack engineer who has co-founded and scaled early products.",
-    },
-    {
-      initials: "JS",
-      name: "James Sullivan",
-      topic: "Product advisory feedback",
-      bio: "Built and exited a B2B SaaS platform and now advises early-stage teams.",
-    },
-  ];
-
-  return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <p className="text-sm font-semibold text-muted-foreground">
-          Dream found <span className="text-foreground">{counter}</span> people
-          worth meeting.
-        </p>
-        <p className="text-xs font-semibold text-primary">
-          Preview only. Unlocks after more detail.
-        </p>
-      </div>
-      <div className="space-y-4">
-        {previewCards.map((card, index) => (
-          <article
-            key={card.name}
-            className="rounded-lg border border-border bg-surface p-5 shadow-[0_10px_28px_rgba(15,23,42,0.08)]"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1">
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-base">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                    Y
-                  </span>
-                  <span className="font-semibold text-foreground">You</span>
-                  <span className="text-muted-foreground">matched with</span>
-                  <span
-                    className={[
-                      "flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white",
-                      index === 1
-                        ? "bg-indigo-500"
-                        : index === 2
-                          ? "bg-emerald-600"
-                          : "bg-sky-600",
-                    ].join(" ")}
-                  >
-                    {card.initials}
-                  </span>
-                  <span className="font-bold text-foreground">{card.name}</span>
-                </div>
-                <p className="text-base text-muted-foreground">
-                  for{" "}
-                  <span className="font-bold text-foreground">
-                    {card.topic}
-                  </span>
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {card.bio}
-                </p>
-                <div className="mt-4 rounded-lg border border-border bg-surface-2 p-3">
-                  <p className="select-none text-sm leading-relaxed text-foreground blur-[4px]">
-                    {teaser}
-                  </p>
-                </div>
-              </div>
-              <p className="shrink-0 text-sm italic text-muted-foreground sm:pt-28">
-                Unlocks after you add more
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-3 py-2 text-sm font-semibold text-muted-foreground">
-                <MessageSquare size={15} />
-                Message
-              </span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground">
-                <X size={16} />
-              </span>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-muted-foreground">
-                <Star size={16} />
-              </span>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="mt-5 space-y-3">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 size={16} className="animate-spin text-primary" />
-            {statusText}
-          </div>
-          <p className="font-semibold text-muted-foreground">{secondsLeft}s</p>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-1000"
-            style={{ width: `${((8 - secondsLeft) / 7) * 100}%` }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function FieldLabel({
   label,
   children,
@@ -2492,7 +2317,7 @@ function CompletionPopover({
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/35 px-5 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-lg border border-border bg-surface p-8 text-center shadow-[0_24px_70px_rgba(15,23,42,0.25)]">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Sparkles size={38} />
+          <Users size={38} />
         </div>
         <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">
           Profile complete

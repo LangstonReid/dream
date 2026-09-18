@@ -10,8 +10,7 @@ import {
   RefreshCw,
   Search,
   Send,
-  Sparkles,
-  WandSparkles,
+  Users,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -148,7 +147,7 @@ export function MatchPanelView({
               }}
               className="inline-flex items-center justify-center gap-2.5 rounded-sm bg-brand-navy px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             >
-              <WandSparkles size={16} />
+              <Users size={16} />
               Suggested matches
               {suggestionCount !== null && (
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-teal px-2 text-xs font-bold text-brand-navy">
@@ -541,7 +540,7 @@ function GenerateTab({
         />
         <div className="flex flex-col items-center justify-center rounded-md border border-border bg-surface-2 px-5 py-10 text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
-            <Sparkles size={20} />
+            <Users size={20} />
           </div>
           <h2 className="mb-2 text-xl font-bold text-foreground">
             Ready to find matches
@@ -560,7 +559,7 @@ function GenerateTab({
             {isWorking ? (
               <RefreshCw size={16} className="animate-spin" />
             ) : (
-              <Sparkles size={16} />
+              <Users size={16} />
             )}
             {generating
               ? "Finding matches…"
@@ -754,7 +753,7 @@ function AiModalHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
-          <WandSparkles size={20} />
+          <Users size={20} />
         </div>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint font-heading">

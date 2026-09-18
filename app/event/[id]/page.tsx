@@ -1,17 +1,22 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
+import {
+  attendeeCookieName,
+  findAttendeeRow,
+  resolvePageToken,
+} from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; link?: string }>;
 }
 
 export default async function EventJoinPage({
@@ -19,27 +24,41 @@ export default async function EventJoinPage({
   searchParams,
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId } = await params;
-  const { token } = await searchParams;
+  const query = await searchParams;
+  const cookieStore = await cookies();
+  const resolved = resolvePageToken(
+    eventId,
+    query.token,
+    cookieStore.get(attendeeCookieName(eventId))?.value,
+    `/event/${eventId}`,
+  );
+  if (resolved.redirectTo) redirect(resolved.redirectTo);
+  const token = resolved.token;
 
   if (!token) {
     return (
-      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+      <ErrorState
+        message={
+          query.link === "expired"
+            ? "This invitation link has expired. Please contact your event organizer to request a new one."
+            : "This invitation link is invalid. Please contact your event organizer."
+        }
+      />
     );
   }
 
-  const supabase = createClient(cookies());
-
-  // Look up attendee by event + token (RLS allows public read with the token)
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  // Look up attendee by event + token through the service-role client; expiry enforced.
+  const { data: attendee, expired } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return (
-      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+      <ErrorState
+        message={
+          expired
+            ? "This invitation link has expired. Please contact your event organizer to request a new one."
+            : "This invitation link is invalid. Please contact your event organizer."
+        }
+      />
     );
   }
 

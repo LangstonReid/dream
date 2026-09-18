@@ -1,4 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  ATTENDEE_COOKIE_MAX_AGE_S,
+  attendeeCookieOptions,
+  findAttendeeRow,
+} from "@/lib/auth/attendee";
 import { sendDashboardEmail } from "@/lib/email/send-dashboard";
 import { activityLogService } from "@/lib/services";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
@@ -73,12 +78,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
 
   // ── 2. Validate token → fetch attendee ─────────────────────────────────────
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return NextResponse.json(
@@ -245,10 +245,18 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     );
   }
 
-  // ── 8. Expire invite token (non-fatal) ─────────────────────────────────────
+  // ── 8. Rotate the invite token into a 30-day session token ─────────────────
+  // The invite token was single-purpose. Issue a fresh one, set it as the
+  // HttpOnly attendee cookie on this response, and use it in the dashboard
+  // email so links keep working. Previously this step expired the token and
+  // then emailed it, which only worked because expiry was not enforced.
+  const sessionToken = crypto.randomUUID();
+  const sessionExpiresAt = new Date(
+    Date.now() + ATTENDEE_COOKIE_MAX_AGE_S * 1000,
+  ).toISOString();
   await supabase
     .from("event_attendees")
-    .update({ token_expires_at: new Date().toISOString() })
+    .update({ token: sessionToken, token_expires_at: sessionExpiresAt })
     .eq("id", attendee.id);
 
   // ── 9. Activity log: rollup entry attributed to the attendee ───────────────
@@ -298,15 +306,18 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         firstName: profile.fullName.split(/\s+/)[0] ?? attendee.name,
         eventName: eventBranding?.name ?? "your event",
         eventId,
-        token: attendee.token,
+        token: sessionToken,
         organizerName,
         organizerLogoUrl: eventBranding?.logo_url ?? null,
         organizerAccentColor: eventBranding?.accent_color ?? null,
       }),
   });
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     success: true,
     message: "You're all set! Your profile is live.",
   });
+  const { name: cookieName, ...cookieOptions } = attendeeCookieOptions(eventId);
+  response.cookies.set(cookieName, sessionToken, cookieOptions);
+  return response;
 }

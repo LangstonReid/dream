@@ -10,7 +10,7 @@ interface MagicLinkFormProps {
   eventName: string;
 }
 
-type Status = "idle" | "submitting" | "sent" | "not_found" | "error";
+type Status = "idle" | "submitting" | "sent" | "error";
 
 export function MagicLinkForm({ eventId, eventName }: MagicLinkFormProps) {
   const [email, setEmail] = useState("");
@@ -40,12 +40,7 @@ export function MagicLinkForm({ eventId, eventName }: MagicLinkFormProps) {
         return;
       }
 
-      // API returns { found: true | false }
-      if (json.data?.found === false) {
-        setStatus("not_found");
-        return;
-      }
-
+      // The response is the same whether or not the email is known.
       setStatus("sent");
     } catch {
       setStatus("error");
@@ -63,39 +58,14 @@ export function MagicLinkForm({ eventId, eventName }: MagicLinkFormProps) {
           Check your email for a sign-in link.
         </p>
         <p className="text-xs text-muted-foreground">
-          The link is valid for 15 minutes.
-        </p>
-      </div>
-    );
-  }
-
-  if (status === "not_found") {
-    return (
-      <div className="text-center space-y-4 py-2">
-        <p className="text-sm text-foreground">
-          We couldn&apos;t find that email at this event.
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Looking to join{" "}
-          <span className="font-medium text-foreground">{eventName}</span>?
-        </p>
-        <Link
-          href={`/event/${eventId}/join`}
-          className="inline-block text-sm font-medium text-primary hover:underline"
-        >
-          Join the event →
-        </Link>
-        <p className="pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              setStatus("idle");
-              setEmail("");
-            }}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          If that email joined {eventName}, the link is on its way and works for
+          15 minutes. Not joined yet?{" "}
+          <Link
+            href={`/event/${eventId}/join`}
+            className="font-medium text-primary hover:underline"
           >
-            Try a different email
-          </button>
+            Join the event
+          </Link>
         </p>
       </div>
     );

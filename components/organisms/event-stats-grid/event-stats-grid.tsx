@@ -8,8 +8,8 @@ import {
   Gift,
   Handshake,
   Mail,
-  Sparkles,
   Star,
+  Users,
 } from "lucide-react";
 
 import { StatCard } from "@/components/molecules/stat-card/stat-card";
@@ -90,7 +90,7 @@ export function EventStatsGrid({
           />
           <StatCard
             label="Matches Created"
-            icon={Sparkles}
+            icon={Users}
             value={stats?.matchesCreated ?? null}
             loading={isLoading}
           />

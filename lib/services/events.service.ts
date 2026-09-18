@@ -78,7 +78,7 @@ export const eventsService = {
         description: input.description ?? null,
         category: input.category ?? null,
         attendee_cap: input.attendeeCap ?? null,
-        status: input.status ?? "draft",
+        status: "draft",
         host_name: input.hostName ?? null,
         cover_image_url: input.coverImageUrl ?? null,
         logo_url: input.logoUrl ?? null,
@@ -112,7 +112,6 @@ export const eventsService = {
         ...(input.attendeeCap !== undefined && {
           attendee_cap: input.attendeeCap,
         }),
-        ...(input.status !== undefined && { status: input.status }),
         ...(input.hostName !== undefined && { host_name: input.hostName }),
         ...(input.coverImageUrl !== undefined && {
           cover_image_url: input.coverImageUrl,

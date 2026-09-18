@@ -16,6 +16,15 @@ export async function GET(
 ): Promise<NextResponse<ApiResponse<User>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
   const { data, error } = await usersService.getUser(supabase, id);
 
   if (error || !data) {
@@ -38,6 +47,15 @@ export async function PATCH(
 ): Promise<NextResponse<ApiResponse<User>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
   const body = (await request.json()) as UpdateUserInput;
 
   const { data, error } = await usersService.updateUser(supabase, id, body);
@@ -62,6 +80,15 @@ export async function DELETE(
 ): Promise<NextResponse<ApiResponse<null>>> {
   const supabase = createClient(cookies());
   const { id } = await params;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== id) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Unauthorized" },
+      { status: 401 },
+    );
+  }
   const { error } = await usersService.deleteUser(supabase, id);
 
   if (error) {

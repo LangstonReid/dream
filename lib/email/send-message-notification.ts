@@ -1,5 +1,5 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendMessageNotificationArgs {
@@ -19,15 +19,6 @@ function firstName(value: string): string {
   return value.trim().split(/\s+/)[0] || value;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 export async function sendMessageNotificationEmail(
   args: SendMessageNotificationArgs,
 ): Promise<SendResult> {
@@ -43,10 +34,10 @@ export async function sendMessageNotificationEmail(
   const safeEventName = escapeHtml(args.eventName);
 
   const body = `
-    <p style="margin:0 0 20px;">Hey ${safeRecipientName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(safeRecipientName)},</p>
 
     <p style="margin:0 0 20px;">
-      <strong>${safeSenderName}</strong> sent you a new message from your <strong>${safeEventName}</strong> match.
+      <strong>${escapeHtml(safeSenderName)}</strong> sent you a new message from your <strong>${escapeHtml(safeEventName)}</strong> match.
     </p>
 
     ${ctaButton("Open message", dashboardUrl, brand.accentColor)}
@@ -60,7 +51,7 @@ export async function sendMessageNotificationEmail(
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `${senderFirstName} sent you a message from ${args.eventName}.`,
+    preheader: `${senderFirstName} sent you a message from ${escapeHtml(args.eventName)}.`,
   });
 
   try {

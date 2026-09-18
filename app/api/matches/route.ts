@@ -22,12 +22,15 @@ export async function GET(
 
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("eventId");
-  const userId = searchParams.get("userId");
+  // "mine" returns the caller's matches. The caller's id comes from the
+  // session, never from the query string.
+  const mine =
+    searchParams.get("mine") === "true" || searchParams.has("userId");
 
-  if (userId) {
+  if (mine) {
     const { data, error } = await matchesService.getMatchesByUser(
       supabase,
-      userId,
+      user.id,
     );
     if (error || !data)
       return NextResponse.json(

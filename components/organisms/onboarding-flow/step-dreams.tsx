@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Sparkles, X } from "lucide-react";
+import { Pencil, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button/button";
@@ -168,7 +168,7 @@ export function StepDreams({
             <StepIndicator currentStep={currentStep} totalSteps={totalSteps} />
 
             <div className="flex items-center gap-2 mb-1">
-              <Sparkles size={20} className="text-primary" />
+              <Users size={20} className="text-primary" />
               <h1 className="text-2xl font-bold bg-linear-to-r from-primary to-foreground bg-clip-text text-transparent">
                 {firstName ? `Welcome, ${firstName}.` : "Your Dreams"}
               </h1>
@@ -407,7 +407,7 @@ export function StepDreams({
             {aiSuggestions.length > 0 && (
               <div className="bg-surface-2 border border-primary/10 rounded-xl p-5">
                 <div className="flex items-center gap-2 mb-1">
-                  <Sparkles size={13} className="text-primary/70" />
+                  <Users size={13} className="text-primary/70" />
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Suggested Dreams
                   </p>

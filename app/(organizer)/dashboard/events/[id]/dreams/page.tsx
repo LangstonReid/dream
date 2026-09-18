@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { Check, Search, Sparkles } from "lucide-react";
+import { Check, Search, Users } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -255,7 +255,7 @@ export default function EventDreamsPage(): React.ReactElement {
           <section className="rounded-lg border border-border-strong bg-surface-2 p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-primary" />
+                <Users size={16} className="text-primary" />
                 <h2 className="text-xl font-semibold text-foreground">
                   All Dreams Submitted
                 </h2>
@@ -278,7 +278,7 @@ export default function EventDreamsPage(): React.ReactElement {
           <section className="min-h-[220px] rounded-lg border border-border-strong bg-surface p-5 shadow-sm sm:p-7">
             {dreamTerms.length === 0 ? (
               <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-                <Sparkles size={28} className="opacity-35" />
+                <Users size={28} className="opacity-35" />
                 <p className="text-sm italic">No dream themes yet.</p>
                 <p className="max-w-md text-xs">
                   Themes will appear here from submitted dream categories, tags,
@@ -450,7 +450,7 @@ function DreamRow({
 function EmptyDreamState(): React.ReactElement {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border-strong bg-surface py-16 text-muted-foreground">
-      <Sparkles size={30} className="opacity-35" />
+      <Users size={30} className="opacity-35" />
       <p className="text-sm italic">No dreams yet.</p>
       <p className="max-w-md text-center text-xs">
         Attendees will see their dreams here once they complete onboarding.

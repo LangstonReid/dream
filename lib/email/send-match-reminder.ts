@@ -1,5 +1,5 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell, signOff } from "./_layout";
+import { ctaButton, escapeHtml, renderShell, signOff } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface CommonReminderArgs {
@@ -81,10 +81,10 @@ function renderDreamerBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${args.eventName}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${args.matchedFullName}</strong> is offering you ${args.dreamPhrase}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${escapeHtml(args.matchedFullName)}</strong> is offering you ${args.dreamPhrase}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
     </p>
 
     <p style="margin:0 0 20px;">
@@ -100,7 +100,7 @@ function renderDreamerBody(
       <li>Send a time that works best for a brief chat. One email, one conversation… and you might finally get your dream off the ground.</li>
     </ol>
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }
 
@@ -110,10 +110,10 @@ function renderGiverBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${args.eventName}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${args.matchedFullName}</strong>'s dream of ${args.giveOfferPhrase}. They asked us to follow up with you directly.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${escapeHtml(args.matchedFullName)}</strong>'s dream of ${args.giveOfferPhrase}. They asked us to follow up with you directly.
     </p>
 
     <p style="margin:0 0 8px;">
@@ -136,6 +136,6 @@ function renderGiverBody(
       That's it. One email, one conversation, and you might just change someone's entire trajectory for the better.
     </p>
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }

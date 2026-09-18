@@ -1,4 +1,5 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
+import { escapeHtml } from "./_layout";
 import { sendEmail } from "./_transport";
 
 interface SendMatchDeletedParams {
@@ -50,11 +51,11 @@ export async function sendMatchDeletedEmail({
 
                   <tr>
                     <td style="padding:40px;color:#1a1a1a;">
-                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${recipientName},</p>
+                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(recipientName)},</p>
 
                       <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">
                         Just letting you know that one of your matches in
-                        <strong>${eventName}</strong> has been removed by the event organizer.
+                        <strong>${escapeHtml(eventName)}</strong> has been removed by the event organizer.
                         No action is needed from you.
                       </p>
 
@@ -89,11 +90,6 @@ export async function sendMatchDeletedEmail({
                   </tr>
 
                 </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-                Powered by www.dream.inc
               </td>
             </tr>
           </table>

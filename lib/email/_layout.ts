@@ -79,11 +79,6 @@ export function renderShell(opts: ShellOptions): string {
               ${opts.body}
             </td>
           </tr>
-          <tr>
-            <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-              Powered by www.dream.inc
-            </td>
-          </tr>
         </table>
       </td>
     </tr>
@@ -110,10 +105,12 @@ export function ctaButton(
     </table>`;
 }
 
-export function signOff(eventName: string): string {
+/** Organizer-voice sign-off. Always the organizer's own name, never ours. */
+export function signOff(organizerName: string, eventName: string): string {
   return `
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      We know some good will come from this, - Langston from ${eventName}
+      We know some good will come from this.<br />
+      ${escapeHtml(organizerName)}, ${escapeHtml(eventName)}
     </p>`;
 }
 
@@ -153,4 +150,20 @@ export function emailAvatar(opts: {
     <div style="width:${size}px;height:${size}px;border-radius:50%;background:#f1f1f1;color:#0b0b0b;font-weight:700;font-size:${fontSize}px;line-height:${size}px;text-align:center;letter-spacing:0.5px;">
       ${initials}
     </div>`;
+}
+
+/**
+ * Escape a string for interpolation into email HTML. Every attendee- or
+ * organizer-supplied value (names, occupations, dream and give text, phrased
+ * sentences, event names) must pass through here. An attendee whose
+ * occupation is `<a href="https://evil">Reset your password</a>` otherwise
+ * sends a live link to their match under the organizer's name.
+ */
+export function escapeHtml(value: string | null | undefined): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }

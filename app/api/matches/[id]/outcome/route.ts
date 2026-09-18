@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { activityLogService, matchesService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -53,12 +53,7 @@ export async function POST(
   }
 
   // Token-authenticate: caller must be one of the two attendees on this match
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", match.eventId)
-    .eq("token", body.token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(match.eventId, body.token);
 
   if (
     !attendee ||

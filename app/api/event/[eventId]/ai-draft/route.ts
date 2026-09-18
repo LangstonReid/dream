@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -31,12 +32,10 @@ export async function POST(
   const admin = createAdminClient();
 
   // Validate token
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee || !attendee.onboarding_completed) {
     return NextResponse.json(
@@ -71,16 +70,21 @@ export async function POST(
     );
   }
 
-  // ── Return cached draft if already generated ─────────────────────────────
-  const existingDraft = match.draft_text;
+  const isGiver =
+    (isAttendeeA && match.direction === "a_gives_b") ||
+    (isAttendeeB && match.direction === "b_gives_a");
+
+  // ── Return this side's cached draft if already generated ─────────────────
+  // Drafts are cached per role. A single shared draft handed the second
+  // person a message written in the first person's voice.
+  const existingDraft = isGiver
+    ? match.giver_draft_text
+    : match.receiver_draft_text;
   if (existingDraft) {
     return NextResponse.json({ data: { draft: existingDraft }, success: true });
   }
 
   // ── Generate draft ────────────────────────────────────────────────────────
-  const isGiver =
-    (isAttendeeA && match.direction === "a_gives_b") ||
-    (isAttendeeB && match.direction === "b_gives_a");
 
   const otherId = isAttendeeA ? match.attendee_b_id : match.attendee_a_id;
   if (!otherId) {
@@ -182,10 +186,12 @@ Keep it under 120 words. First person, friendly tone. Express genuine interest i
     const draft = completion.choices[0]?.message?.content?.trim() ?? "";
     if (!draft) throw new Error("Empty response");
 
-    // Persist draft to DB so it is never regenerated
+    // Persist this side's draft so it is never regenerated
     await admin
       .from("matches")
-      .update({ draft_text: draft })
+      .update(
+        isGiver ? { giver_draft_text: draft } : { receiver_draft_text: draft },
+      )
       .eq("id", match.id);
 
     return NextResponse.json({ data: { draft }, success: true });

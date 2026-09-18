@@ -14,7 +14,6 @@ import {
   Palette,
   Pencil,
   Share2,
-  Sparkles,
   Target,
   User,
   Users,
@@ -639,7 +638,7 @@ export default function EventDetailPage(): React.ReactElement {
               <section className="overflow-hidden rounded-lg border border-border-strong bg-surface-2 shadow-sm">
                 <div className="flex flex-col gap-3 border-b border-border-strong px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <Sparkles size={15} className="text-foreground" />
+                    <Users size={15} className="text-foreground" />
                     <h2 className="text-base font-semibold text-foreground">
                       Suggested matches
                     </h2>
@@ -948,7 +947,7 @@ export default function EventDetailPage(): React.ReactElement {
           <div className="self-start overflow-hidden rounded-lg border border-border-strong bg-surface-2 shadow-sm">
             <div className="border-b border-border-strong px-5 py-4">
               <div className="flex items-center gap-2">
-                <Sparkles size={15} className="text-primary" />
+                <Users size={15} className="text-primary" />
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                   Event Configuration
                 </h2>
@@ -1195,7 +1194,7 @@ export default function EventDetailPage(): React.ReactElement {
               className="scroll-mt-24 rounded-xl border border-border-strong bg-surface-2 p-4 sm:p-6"
             >
               <div className="flex items-center gap-2 mb-1">
-                <Sparkles size={15} className="text-primary" />
+                <Users size={15} className="text-primary" />
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
                   Suggested Dreams
                 </h2>

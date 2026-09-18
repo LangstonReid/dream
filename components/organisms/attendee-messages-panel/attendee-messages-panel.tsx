@@ -11,7 +11,7 @@ import {
   MessageSquare,
   Search,
   Send,
-  Sparkles,
+  Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -411,13 +411,13 @@ export function AttendeeMessagesPanel({
   const fetchMessages = useCallback(
     async (matchId: string): Promise<MatchMessagesResult | null> => {
       const response = await fetch(
-        `/api/event/${eventId}/matches/${matchId}/messages?token=${encodeURIComponent(token)}`,
+        `/api/event/${eventId}/matches/${matchId}/messages`,
       );
       const json = (await response.json()) as ApiResponse<MatchMessagesResult>;
       if (!json.success || !json.data) return null;
       return json.data;
     },
-    [eventId, token],
+    [eventId],
   );
 
   const messagesQuery = useQuery({
@@ -1095,7 +1095,7 @@ function ConversationPane({
             >
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Sparkles size={16} />
+                  <Users size={16} />
                 </span>
                 <span className="min-w-0 text-sm">
                   <span className="font-bold text-primary">Matched for: </span>
@@ -1322,12 +1322,12 @@ function DreamIntroMessage({
   return (
     <div className="flex items-end justify-start gap-2">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Sparkles size={15} />
+        <Users size={15} />
       </div>
       <div className="flex max-w-[min(72%,640px)] flex-col items-start">
         <div className="rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-foreground shadow-sm">
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-2.5 py-1 text-[11px] font-bold text-primary">
-            <Sparkles size={13} />
+            <Users size={13} />
             Dream
           </div>
           <p className="whitespace-pre-wrap break-words">{message.body}</p>

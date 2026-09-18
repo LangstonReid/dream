@@ -4,6 +4,7 @@ import {
   ensureMatchConversation,
   validateUnlockedMatchMessageAccess,
 } from "@/lib/attendee-match-messages";
+import { getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { sendUnreadMessageNotification } from "@/lib/services/message-notifications.service";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -56,7 +57,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<MatchMessagesResult>>> {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   const admin = createAdminClient();
 
   const access = await validateUnlockedMatchMessageAccess({
@@ -189,7 +190,7 @@ export async function POST(
     admin,
     eventId,
     matchId,
-    token: body.token,
+    token: getAttendeeToken(request, eventId, body.token),
   });
 
   if (!access.ok) {

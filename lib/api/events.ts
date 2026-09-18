@@ -49,8 +49,12 @@ export const eventsApi = {
   deleteEvent: (id: string) =>
     apiFetch<null>(`/api/events/${id}`, { method: "DELETE" }),
 
-  activateEvent: (id: string) =>
-    apiFetch<Event>(`/api/events/${id}/activate`, { method: "POST" }),
+  activateEvent: (id: string, intentId: string) =>
+    apiFetch<Event>(`/api/events/${id}/activate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ intentId }),
+    }),
 
   getEventStats: (id: string) =>
     apiFetch<EventStats>(`/api/events/${id}/stats`),

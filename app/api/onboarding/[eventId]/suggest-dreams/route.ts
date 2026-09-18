@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
-
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
+import { limitRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface RouteParams {
@@ -14,6 +15,19 @@ const VALID_CATEGORIES = DREAM_GIVE_CATEGORIES.map(
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { eventId } = await params;
+
+  const wait = await limitRequest(req, "suggest-dreams", {
+    perIp: [60, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
   const supabase = createAdminClient();
 
   const body = await req.json().catch(() => null);
@@ -37,13 +51,12 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     );
   }
 
-  if (body?.token) {
-    const { data: attendee } = await supabase
-      .from("event_attendees")
-      .select("id")
-      .eq("event_id", eventId)
-      .eq("token", body.token)
-      .single<{ id: string }>();
+  {
+    // Requires a valid attendee token (cookie or body): these call the model.
+    const { data: attendee } = await findAttendeeRow(
+      eventId,
+      getAttendeeToken(req, eventId, body?.token),
+    );
 
     if (!attendee) {
       return NextResponse.json(

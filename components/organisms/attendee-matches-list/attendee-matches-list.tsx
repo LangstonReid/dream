@@ -16,6 +16,10 @@ export interface AttendeeMatchView {
   otherAttendeeId: string;
   role: "giver" | "receiver";
   status: MatchStatus;
+  /** This viewer has accepted. */
+  acceptedByMe?: boolean;
+  /** The other person has accepted. */
+  acceptedByThem?: boolean;
   createdAt: string;
   otherName: string;
   otherEmail: string;

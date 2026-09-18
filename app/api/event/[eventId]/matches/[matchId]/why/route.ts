@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
-
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee, DbMatch } from "@/types/database";
@@ -34,7 +34,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<WhyResult>>> {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -45,12 +45,7 @@ export async function GET(
   const admin = createAdminClient();
 
   // Token auth: caller must be an attendee on this event.
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
 
   if (!viewer) {
     return NextResponse.json(

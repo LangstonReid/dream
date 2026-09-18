@@ -1,4 +1,4 @@
-import { ArrowRight, LockKeyhole, Sparkles, Users } from "lucide-react";
+import { ArrowRight, LockKeyhole, Users } from "lucide-react";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -184,7 +184,7 @@ export default async function Home(): Promise<React.ReactElement> {
 
       <section className="mx-auto w-full max-w-[1180px] px-6 pb-16 sm:px-8">
         <div className="border-t border-border pt-7 text-center text-[14px] leading-6 text-text-faint">
-          <Sparkles
+          <Users
             className="mx-auto mb-3 text-accent"
             size={18}
             aria-hidden="true"

@@ -721,7 +721,6 @@ export function CreateEventModal({
         eventDate: data.eventDate || undefined,
         location: data.location,
         attendeeCap: Number(data.attendeeCap),
-        status: "draft",
         matchDeliveryTiming: data.matchDeliveryTiming,
         onboardingHeadline: data.onboardingHeadline || undefined,
       });

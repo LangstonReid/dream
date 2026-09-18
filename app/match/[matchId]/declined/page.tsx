@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { matchesService } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
@@ -48,12 +49,7 @@ export default async function MatchDeclinedPage({
   // Validate token belongs to a participant, needed for the dashboard back-link
   let dashboardToken: string | null = null;
   if (match && token) {
-    const { data: attendee } = await supabase
-      .from("event_attendees")
-      .select("id")
-      .eq("event_id", match.eventId)
-      .eq("token", token)
-      .single<DbAttendee>();
+    const { data: attendee } = await findAttendeeRow(match.eventId, token);
     if (
       attendee &&
       (attendee.id === match.attendeeAId || attendee.id === match.attendeeBId)
@@ -83,7 +79,7 @@ export default async function MatchDeclinedPage({
           </p>
           {dashboardToken && eventId && (
             <Link
-              href={`/event/${eventId}/dashboard?token=${dashboardToken}`}
+              href={`/event/${eventId}/dashboard`}
               className="inline-block pt-2 text-sm font-medium text-primary hover:underline"
             >
               Back to my dashboard →

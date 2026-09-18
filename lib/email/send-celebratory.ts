@@ -1,5 +1,5 @@
 import { DREAM_ORANGE } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
 import { sendEmail } from "./_transport";
 
 interface SendCelebratoryParams {
@@ -33,7 +33,7 @@ export async function sendCelebratoryEmail({
 
   const body = `
     <p style="margin:0 0 16px;font-size:24px;line-height:1.3;font-weight:700;color:#0b0b0b;">
-      Nice move, ${recipientName}.
+      Nice move, ${escapeHtml(recipientName)}.
     </p>
 
     <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#0b0b0b;">
@@ -41,7 +41,7 @@ export async function sendCelebratoryEmail({
     </p>
 
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#0b0b0b;">
-      ${otherName} is expecting to hear from you. Most introductions that go nowhere fail because
+      ${escapeHtml(otherName)} is expecting to hear from you. Most introductions that go nowhere fail because
       nobody sent the first message. A short note today is worth more than a perfect one next month.
     </p>
 
@@ -61,7 +61,7 @@ export async function sendCelebratoryEmail({
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Don't let this one slip, reach out to ${otherName}`,
+    preheader: `Don't let this one slip, reach out to ${escapeHtml(otherName)}`,
   });
 
   try {

@@ -1,5 +1,5 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendWelcomeArgs {
@@ -32,10 +32,10 @@ export async function sendDashboardEmail(
   const dashboardUrl = `${APP_URL}/event/${args.eventId}/dashboard?token=${args.token}`;
 
   const body = `
-    <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.firstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You're officially part of ${args.eventName}'s exclusive dream network!
+      You're officially part of ${escapeHtml(args.eventName)}'s exclusive dream network!
     </p>
 
     <p style="margin:0 0 20px;">
@@ -54,7 +54,8 @@ export async function sendDashboardEmail(
     ${ctaButton("View Your Profile →", dashboardUrl, brand.accentColor)}
 
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      We know some good will come from this, - Langston from ${args.eventName}
+      We know some good will come from this.<br />
+      ${escapeHtml(args.organizerName)}, ${escapeHtml(args.eventName)}
     </p>
   `;
 
@@ -62,7 +63,7 @@ export async function sendDashboardEmail(
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `You're officially part of ${args.eventName}'s exclusive dream network!`,
+    preheader: `You're officially part of ${escapeHtml(args.eventName)}'s exclusive dream network!`,
   });
 
   try {

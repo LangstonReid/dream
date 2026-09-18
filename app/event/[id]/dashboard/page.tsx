@@ -1,8 +1,14 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { AttendeeDashboardTabs } from "@/components/organisms/attendee-dashboard-tabs/attendee-dashboard-tabs";
 import type { AttendeeMatchView } from "@/components/organisms/attendee-matches-list/attendee-matches-list";
+import {
+  attendeeCookieName,
+  findAttendeeRow,
+  resolvePageToken,
+} from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -17,7 +23,7 @@ import type {
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; tab?: string; match?: string }>;
 }
 
 interface DbEventFull {
@@ -38,22 +44,25 @@ export default async function AttendeeDashboardPage({
   searchParams,
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId } = await params;
-  const { token } = await searchParams;
-
+  const query = await searchParams;
+  const cookieStore = await cookies();
+  const resolved = resolvePageToken(
+    eventId,
+    query.token,
+    cookieStore.get(attendeeCookieName(eventId))?.value,
+    `/event/${eventId}/dashboard${query.tab ? `?tab=${query.tab}` : ""}`,
+  );
+  if (resolved.redirectTo) redirect(resolved.redirectTo);
+  const token = resolved.token;
   if (!token) redirect(`/event/${eventId}`);
 
   const admin = createAdminClient();
 
-  // Validate token
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  // Validate token (expiry enforced)
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee || !attendee.onboarding_completed) {
-    redirect(`/event/${eventId}?token=${token}`);
+    redirect(`/event/${eventId}`);
   }
 
   // Fetch all data in parallel
@@ -305,16 +314,27 @@ export default async function AttendeeDashboardPage({
     const prof = matchedProfiles[i];
     const conversation = conversationMap.get(m.id);
     const latestMessage = latestMessageMap.get(m.id);
+    const isMe = (id: string | null) => id === attendee.id;
+    const acceptedByMe = isMe(m.attendee_a_id)
+      ? Boolean(m.accepted_by_a_at)
+      : Boolean(m.accepted_by_b_at);
+    const acceptedByThem = isMe(m.attendee_a_id)
+      ? Boolean(m.accepted_by_b_at)
+      : Boolean(m.accepted_by_a_at);
+    // Contact details leave the server only once both people have accepted.
+    const unlocked = m.status === "unlocked";
     return {
       id: m.id,
       otherAttendeeId: otherAttendeeId ?? m.id,
       role: isGiver ? "giver" : "receiver",
       status: m.status,
+      acceptedByMe,
+      acceptedByThem,
       createdAt: m.created_at,
       otherName:
         prof.otherProfile?.full_name ?? prof.otherAttendee?.name ?? "Unknown",
-      otherEmail: prof.otherAttendee?.email ?? "",
-      otherPhone: prof.otherProfile?.phone ?? null,
+      otherEmail: unlocked ? (prof.otherAttendee?.email ?? "") : "",
+      otherPhone: unlocked ? (prof.otherProfile?.phone ?? null) : null,
       otherPhotoUrl: prof.otherProfile?.photo_url ?? null,
       otherOccupation: prof.otherProfile?.occupation ?? null,
       giveText: prof.giveText,

@@ -1,5 +1,5 @@
 import { DREAM_ORANGE } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
 import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
 
 interface SendPasswordResetArgs {
@@ -16,7 +16,7 @@ export async function sendPasswordResetEmail(
   args: SendPasswordResetArgs,
 ): Promise<SendResult> {
   const body = `
-    <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.firstName)},</p>
 
     <p style="margin:0 0 8px;">
       Tap below to reset your password. This link expires in 30 minutes.

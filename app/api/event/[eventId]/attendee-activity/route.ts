@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { activityLogService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -78,12 +78,10 @@ export async function POST(
   }
 
   const admin = createAdminClient();
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id, event_id")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<Pick<DbAttendee, "id" | "event_id">>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee) {
     return NextResponse.json(

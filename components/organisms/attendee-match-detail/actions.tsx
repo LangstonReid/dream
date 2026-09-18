@@ -49,9 +49,7 @@ export function AttendeeMatchDetailActions({
     }
 
     if (action === "decline") {
-      router.push(
-        `/event/${eventId}/dashboard?token=${encodeURIComponent(token)}`,
-      );
+      router.push(`/event/${eventId}/dashboard`);
       return;
     }
 
@@ -64,7 +62,7 @@ export function AttendeeMatchDetailActions({
       <div className="flex flex-wrap items-center gap-2">
         {revealed ? (
           <a
-            href={`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}&tab=messages&match=${matchId}`}
+            href={`/event/${eventId}/dashboard?tab=messages&match=${matchId}`}
             className="inline-flex items-center gap-2 rounded-sm bg-foreground px-5 py-3 text-sm font-bold text-background transition-colors hover:bg-foreground/90"
           >
             <MessageSquare size={17} />

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
-
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee, DbAttendeeProfile, DbMatch } from "@/types/database";
@@ -182,8 +182,7 @@ export async function POST(
   } catch {
     // Token may also come as a query param for convenience.
   }
-  const token =
-    body.token ?? request.nextUrl.searchParams.get("token") ?? undefined;
+  const token = body.token ?? getAttendeeToken(request, eventId) ?? undefined;
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -193,12 +192,7 @@ export async function POST(
 
   const admin = createAdminClient();
 
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id, name, email")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id" | "name" | "email">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
 
   if (!viewer) {
     return NextResponse.json(
@@ -362,7 +356,7 @@ export async function GET(
   >
 > {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -372,12 +366,7 @@ export async function GET(
 
   const admin = createAdminClient();
 
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
   if (!viewer) {
     return NextResponse.json(
       { data: null, success: false, message: "Unauthorized" },

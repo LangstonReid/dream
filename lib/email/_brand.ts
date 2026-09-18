@@ -1,7 +1,8 @@
 // Kept under the legacy name so existing email templates remain compatible.
 export const DREAM_ORANGE = "#363C83";
 export const DREAM_BLACK = "#0b0b0b";
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "";
+export const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_BASE_URL ?? "";
 
 const SUPABASE_PUBLIC_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(
   /\/$/,

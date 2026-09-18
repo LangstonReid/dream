@@ -40,7 +40,11 @@ function getResend(): Resend {
 
 /** Plain sending address, e.g. `hello@dream.inc`. */
 export function fromAddress(): string {
-  return process.env.EMAIL_FROM ?? "hello@dream.inc";
+  const raw =
+    process.env.EMAIL_FROM ?? process.env.RESEND_FROM ?? "hello@dream.inc";
+  // Accept "Name <addr>" from legacy config and keep only the address.
+  const m = raw.match(/<([^>]+)>/);
+  return (m?.[1] ?? raw).trim();
 }
 
 /** `Dream <hello@dream.inc>`. Used by sign-in and account emails. */

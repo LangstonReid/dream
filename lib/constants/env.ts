@@ -13,6 +13,13 @@ import { z } from "zod";
  * which is what most existing call sites used.
  */
 
+/** "Dream <hello@dream.inc>" or "hello@dream.inc" both give the address. */
+function plainAddress(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const m = value.match(/<([^>]+)>/);
+  return (m?.[1] ?? value).trim();
+}
+
 function lazy<T>(
   name: string,
   schema: z.ZodType<T>,
@@ -82,21 +89,28 @@ const cronSchema = z.object({
 
 export const appEnv = lazy("app", appSchema, () => ({
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
-  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_APP_URL:
+    process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_BASE_URL,
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
   NODE_ENV: process.env.NODE_ENV,
 }));
 
 export const supabaseEnv = lazy("supabase", supabasePublicSchema, () => ({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  // Legacy name from the first .env files: NEXT_PUBLIC_SUPABASE_ANON_KEY.
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY:
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 }));
 
 export const supabaseServerEnv = lazy(
   "supabase (server)",
   supabaseServerSchema,
-  () => ({ SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }),
+  // Legacy name: SUPABASE_SERVICE_ROLE_KEY.
+  () => ({
+    SUPABASE_SECRET_KEY:
+      process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY,
+  }),
 );
 
 export const openaiEnv = lazy("openai", openaiSchema, () => ({
@@ -113,7 +127,7 @@ export const stripeEnv = lazy("stripe", stripeSchema, () => ({
 export const emailEnv = lazy("email", emailSchema, () => ({
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
-  EMAIL_FROM: process.env.EMAIL_FROM,
+  EMAIL_FROM: plainAddress(process.env.EMAIL_FROM ?? process.env.RESEND_FROM),
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
 }));
 

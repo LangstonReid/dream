@@ -13,7 +13,9 @@ function requireEnv(name: string): string {
 }
 
 const supabaseUrl = requireEnv("NEXT_PUBLIC_SUPABASE_URL");
-const supabaseKey = requireEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY");
+const supabaseKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
+  requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
 // Routes that require an authenticated session
 const PROTECTED_ROUTES = ["/dashboard", "/onboarding", "/profile", "/admin"];

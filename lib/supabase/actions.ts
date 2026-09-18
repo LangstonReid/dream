@@ -53,7 +53,7 @@ export async function registerWithPassword(
   // (created by the DB trigger) is fully available before the first session.
   await supabase.auth.signOut();
 
-  return { successUrl: "/login?registered=true" };
+  return { successUrl: "/sign-in?registered=true" };
 }
 
 /**

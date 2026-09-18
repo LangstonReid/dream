@@ -24,7 +24,7 @@ const FLOWS = [
     tone: "heading",
     description:
       "See the whole network: organizers, events, attendees, and the matching engine.",
-    href: "/login",
+    href: "/sign-in",
     cta: "Admin sign in",
     icon: LockKeyhole,
   },
@@ -131,7 +131,7 @@ export default async function Home(): Promise<React.ReactElement> {
               <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
             </Link>
             <Link
-              href="/login"
+              href="/sign-in"
               className="inline-flex min-h-14 items-center justify-center rounded-sm border border-border-strong bg-surface px-7 text-[16px] font-bold text-foreground no-underline transition hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
               Sign in
@@ -190,6 +190,14 @@ export default async function Home(): Promise<React.ReactElement> {
             aria-hidden="true"
           />
           Attendees join from the event link shared by their organizer.
+          <br />
+          Attended a Dream event?{" "}
+          <Link
+            href="/sign-in"
+            className="text-primary no-underline hover:underline"
+          >
+            Sign in to your Home.
+          </Link>
         </div>
       </section>
     </main>

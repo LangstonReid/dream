@@ -1,6 +1,7 @@
+import { PHRASING_MODEL } from "@/lib/ai/models";
 import { openai } from "@/lib/clients/openai";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = PHRASING_MODEL;
 
 export type PhrasingContext =
   | "match_dreamer_dream"

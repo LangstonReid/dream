@@ -66,12 +66,12 @@ Per-event organizer theming applies only to the invite, welcome page, onboarding
 
 ## Matching
 
-- Embeddings are computed when a dream or give is saved, never in a cron.
-- Retrieval is a SQL query against the HNSW index, never a JavaScript loop over embeddings.
-- Scoring runs per attendee as a job in `matching_jobs`, claimed with `FOR UPDATE SKIP LOCKED`. The cron is a sweeper for stuck jobs, nothing more.
-- Every score is persisted in `matching_scores` keyed by text hash. A pair is re-scored only when its text changed.
+- Embeddings are computed when onboarding completes (`lib/ai-matching/embed.ts`, in `after()`), never on the request path. The run's embedding stage is only a catch-up for anything that missed.
+- Retrieval is one SQL call, `retrieve_matching_candidates`, against the HNSW index. Never a JavaScript loop over embeddings.
+- Scoring claims batches from `matching_run_candidates` with `FOR UPDATE SKIP LOCKED` and runs several batches concurrently. The organizer's "start" request does up to 45 seconds of work inline; the every-minute cron recovers stuck runs and finishes the rest.
+- Every score is persisted in `matching_scores` keyed by text hash, model and prompt version. A pair is re-scored only when its text changed.
 - One OpenAI client, `lib/clients/openai.ts`, with a timeout and one retry. Model names are constants in `lib/ai/models.ts`, never inline.
-- Every OpenAI call writes its cost to `events.ai_spend_cents` and refuses to run once `ai_budget_cents` is reached.
+- Every OpenAI call in the matcher goes through `recordUsage` (`lib/ai-matching/cost.ts`), which writes `ai_usage_log` and `events.ai_spend_cents`. `assertBudget` stops a run once `ai_budget_cents` is reached; the default is fixed and not organizer-editable.
 - Any attendee-written text sent to a model is wrapped as untrusted data inside a JSON payload, as `lib/ai-matching/prompts.ts` already does.
 
 ## Email

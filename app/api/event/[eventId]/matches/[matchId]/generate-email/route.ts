@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL } from "@/lib/ai/models";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -63,7 +64,7 @@ Rules:
 async function runCleaningCall(prompt: string): Promise<string | null> {
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
       max_tokens: CLEAN_MAX_TOKENS,

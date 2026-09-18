@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { CRON_LOOKBACK_START } from "@/lib/cron/window";
 import { sendEventSummaryEmail } from "@/lib/email/send-event-summary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SENT_STATUSES } from "@/types/entities";
@@ -50,6 +50,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     .select("id, name, organizer_id, event_date")
     .not("event_date", "is", null)
     .lte("event_date", now)
+    // Only recent events. Without this floor every past event is re-read on
+    // every tick forever, and the email_log check below runs for each one.
+    .gte("event_date", CRON_LOOKBACK_START())
     .returns<
       Array<{
         id: string;

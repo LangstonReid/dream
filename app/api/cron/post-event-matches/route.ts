@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { CRON_LOOKBACK_START } from "@/lib/cron/window";
 import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import { activityLogService, matchesService } from "@/lib/services";
 import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
@@ -55,6 +55,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     .eq("match_delivery_timing", "after")
     .not("event_date", "is", null)
     .lte("event_date", now)
+    // Only recent events. Without this floor every past event is re-read on
+    // every tick forever, and the email_log check below runs for each one.
+    .gte("event_date", CRON_LOOKBACK_START())
     .returns<
       Array<{
         id: string;

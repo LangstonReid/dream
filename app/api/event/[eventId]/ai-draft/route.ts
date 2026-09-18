@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL } from "@/lib/ai/models";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -177,7 +178,7 @@ Keep it under 120 words. First person, friendly tone. Express genuine interest i
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
       messages: [{ role: "user", content: prompt }],
       max_tokens: 200,
       temperature: 0.7,

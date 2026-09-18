@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
+import { embedAttendeeSources } from "@/lib/ai-matching/embed";
 import {
   ATTENDEE_COOKIE_MAX_AGE_S,
   attendeeCookieOptions,
@@ -337,6 +338,16 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         organizerLogoUrl: eventBranding?.logo_url ?? null,
         organizerAccentColor: eventBranding?.accent_color ?? null,
       }),
+  });
+
+  // Embeddings are computed at save time so matching runs start from
+  // retrieval. The attendee does not wait on this.
+  after(async () => {
+    try {
+      await embedAttendeeSources(supabase, eventId, attendee.id);
+    } catch (err) {
+      console.error("Embedding at onboarding failed:", err);
+    }
   });
 
   const response = NextResponse.json({

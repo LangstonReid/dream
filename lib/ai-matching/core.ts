@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { EMBEDDING_MODEL, SCORING_MODEL } from "@/lib/ai/models";
 
 export const TRIGGERING_LENSES = [
   "semantic_expansion",
@@ -28,8 +29,8 @@ export const AI_MATCH_CALIBRATION = {
   feedbackPositiveLimit: 6,
   feedbackNegativeLimit: 6,
   promptVersion: "holistic-v6+compatibility-v1",
-  embeddingModel: "text-embedding-3-small",
-  scoringModel: "gpt-5.4-mini-2026-03-17",
+  embeddingModel: EMBEDDING_MODEL,
+  scoringModel: SCORING_MODEL,
   scoreBands: [
     { min: 90, max: 100, label: "excellent" },
     { min: 75, max: 89, label: "strong" },

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL } from "@/lib/ai/models";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -207,7 +208,7 @@ async function generateWhySentence({
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },

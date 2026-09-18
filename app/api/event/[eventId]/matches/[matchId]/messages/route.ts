@@ -1,4 +1,5 @@
 import { after, type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL } from "@/lib/ai/models";
 
 import {
   ensureMatchConversation,
@@ -50,7 +51,7 @@ interface CreateMessageBody {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
-const DREAM_INTRO_MODEL = "gpt-4o-mini";
+const DREAM_INTRO_MODEL = PHRASING_MODEL;
 
 export async function GET(
   request: NextRequest,

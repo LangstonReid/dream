@@ -59,6 +59,57 @@ export type Database = {
           },
         ];
       };
+      ai_usage_log: {
+        Row: {
+          cost_cents: number;
+          created_at: string;
+          event_id: string;
+          id: string;
+          input_tokens: number;
+          model: string;
+          output_tokens: number;
+          purpose: string;
+          run_id: string | null;
+        };
+        Insert: {
+          cost_cents?: number;
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          input_tokens?: number;
+          model: string;
+          output_tokens?: number;
+          purpose: string;
+          run_id?: string | null;
+        };
+        Update: {
+          cost_cents?: number;
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          input_tokens?: number;
+          model?: string;
+          output_tokens?: number;
+          purpose?: string;
+          run_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_log_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_usage_log_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "matching_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attendee_demographics: {
         Row: {
           age: string | null;
@@ -297,6 +348,7 @@ export type Database = {
       event_attendees: {
         Row: {
           created_at: string;
+          cross_event_opt_in: boolean;
           email: string;
           email_bounced_at: string | null;
           email_opt_out_at: string | null;
@@ -316,6 +368,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          cross_event_opt_in?: boolean;
           email: string;
           email_bounced_at?: string | null;
           email_opt_out_at?: string | null;
@@ -335,6 +388,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          cross_event_opt_in?: boolean;
           email?: string;
           email_bounced_at?: string | null;
           email_opt_out_at?: string | null;
@@ -365,13 +419,17 @@ export type Database = {
       events: {
         Row: {
           accent_color: string | null;
+          ai_budget_cents: number;
           ai_match_surfacing_threshold: number;
+          ai_spend_cents: number;
           attendee_cap: number | null;
           category: string | null;
           cover_image_url: string | null;
           created_at: string;
+          cross_event_matching: boolean;
           demographics_in_matching: boolean;
           description: string | null;
+          ends_at: string | null;
           event_date: string | null;
           host_name: string | null;
           id: string;
@@ -387,23 +445,29 @@ export type Database = {
           quality_calibration: Json | null;
           reply_to: string | null;
           sender_name: string | null;
+          starts_at: string | null;
           status: string;
           stripe_payment_intent_id: string | null;
           stripe_setup_intent_id: string | null;
           suggested_dreams: Json | null;
           suggested_gives: Json | null;
           tenant_id: string | null;
+          timezone: string | null;
           updated_at: string;
         };
         Insert: {
           accent_color?: string | null;
+          ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
+          ai_spend_cents?: number;
           attendee_cap?: number | null;
           category?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
+          cross_event_matching?: boolean;
           demographics_in_matching?: boolean;
           description?: string | null;
+          ends_at?: string | null;
           event_date?: string | null;
           host_name?: string | null;
           id?: string;
@@ -419,23 +483,29 @@ export type Database = {
           quality_calibration?: Json | null;
           reply_to?: string | null;
           sender_name?: string | null;
+          starts_at?: string | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_setup_intent_id?: string | null;
           suggested_dreams?: Json | null;
           suggested_gives?: Json | null;
           tenant_id?: string | null;
+          timezone?: string | null;
           updated_at?: string;
         };
         Update: {
           accent_color?: string | null;
+          ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
+          ai_spend_cents?: number;
           attendee_cap?: number | null;
           category?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
+          cross_event_matching?: boolean;
           demographics_in_matching?: boolean;
           description?: string | null;
+          ends_at?: string | null;
           event_date?: string | null;
           host_name?: string | null;
           id?: string;
@@ -451,12 +521,14 @@ export type Database = {
           quality_calibration?: Json | null;
           reply_to?: string | null;
           sender_name?: string | null;
+          starts_at?: string | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_setup_intent_id?: string | null;
           suggested_dreams?: Json | null;
           suggested_gives?: Json | null;
           tenant_id?: string | null;
+          timezone?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1256,6 +1328,45 @@ export type Database = {
           },
         ];
       };
+      matching_scores: {
+        Row: {
+          created_at: string;
+          dream_text_hash: string;
+          give_text_hash: string;
+          helpfulness_score: number;
+          one_line_explanation: string;
+          prompt_version: string;
+          scoring_model: string;
+          triggering_lens: string;
+          verification_reason: string | null;
+          verification_status: string;
+        };
+        Insert: {
+          created_at?: string;
+          dream_text_hash: string;
+          give_text_hash: string;
+          helpfulness_score: number;
+          one_line_explanation: string;
+          prompt_version: string;
+          scoring_model: string;
+          triggering_lens: string;
+          verification_reason?: string | null;
+          verification_status: string;
+        };
+        Update: {
+          created_at?: string;
+          dream_text_hash?: string;
+          give_text_hash?: string;
+          helpfulness_score?: number;
+          one_line_explanation?: string;
+          prompt_version?: string;
+          scoring_model?: string;
+          triggering_lens?: string;
+          verification_reason?: string | null;
+          verification_status?: string;
+        };
+        Relationships: [];
+      };
       users_profiles: {
         Row: {
           created_at: string;
@@ -1392,6 +1503,29 @@ export type Database = {
       pgp_key_id: {
         Args: { "": string };
         Returns: string;
+      };
+      record_ai_spend: {
+        Args: {
+          p_cost_cents: number;
+          p_event_id: string;
+          p_input_tokens: number;
+          p_model: string;
+          p_output_tokens: number;
+          p_purpose: string;
+          p_run_id: string;
+        };
+        Returns: {
+          budget_cents: number;
+          spend_cents: number;
+        }[];
+      };
+      recover_stuck_matching_runs: {
+        Args: { p_stale_minutes?: number };
+        Returns: number;
+      };
+      retrieve_matching_candidates: {
+        Args: { p_event_id: string; p_per_dream?: number; p_run_id: string };
+        Returns: number;
       };
       uuid_generate_v1: {
         Args: Record<PropertyKey, never>;

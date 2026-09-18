@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { CRON_LOOKBACK_START } from "@/lib/cron/window";
 import { prepareFollowupSends } from "@/lib/email/followup-orchestrator";
 import { emailLogService } from "@/lib/services/email-log.service";
 import { hasSuccessfulSendForAttendee } from "@/lib/services/match-emails.service";
@@ -47,6 +47,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     .select("id, name, organizer_id, event_date")
     .not("event_date", "is", null)
     .lte("event_date", cutoff)
+    // Only recent events. Without this floor every past event is re-read on
+    // every tick forever, and the email_log check below runs for each one.
+    .gte("event_date", CRON_LOOKBACK_START())
     .returns<
       Array<{
         id: string;

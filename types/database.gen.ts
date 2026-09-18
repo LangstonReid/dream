@@ -110,6 +110,48 @@ export type Database = {
           },
         ];
       };
+      attendee_activity: {
+        Row: {
+          created_at: string;
+          event_id: string | null;
+          id: string;
+          kind: string;
+          other_first_name: string | null;
+          person_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_id?: string | null;
+          id?: string;
+          kind: string;
+          other_first_name?: string | null;
+          person_id: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string | null;
+          id?: string;
+          kind?: string;
+          other_first_name?: string | null;
+          person_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attendee_activity_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendee_activity_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attendee_demographics: {
         Row: {
           age: string | null;
@@ -237,34 +279,40 @@ export type Database = {
         Row: {
           attendee_id: string | null;
           category: string | null;
+          copied_from_id: string | null;
           created_at: string;
           description: string;
-          event_id: string;
+          event_id: string | null;
           id: string;
+          person_id: string | null;
           tags: string[] | null;
-          tenant_id: string;
+          tenant_id: string | null;
           user_id: string | null;
         };
         Insert: {
           attendee_id?: string | null;
           category?: string | null;
+          copied_from_id?: string | null;
           created_at?: string;
           description: string;
-          event_id: string;
+          event_id?: string | null;
           id?: string;
+          person_id?: string | null;
           tags?: string[] | null;
-          tenant_id: string;
+          tenant_id?: string | null;
           user_id?: string | null;
         };
         Update: {
           attendee_id?: string | null;
           category?: string | null;
+          copied_from_id?: string | null;
           created_at?: string;
           description?: string;
-          event_id?: string;
+          event_id?: string | null;
           id?: string;
+          person_id?: string | null;
           tags?: string[] | null;
-          tenant_id?: string;
+          tenant_id?: string | null;
           user_id?: string | null;
         };
         Relationships: [
@@ -276,10 +324,24 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "dreams_copied_from_id_fkey";
+            columns: ["copied_from_id"];
+            isOneToOne: false;
+            referencedRelation: "dreams";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "dreams_event_id_fkey";
             columns: ["event_id"];
             isOneToOne: false;
             referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dreams_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
             referencedColumns: ["id"];
           },
         ];
@@ -352,6 +414,7 @@ export type Database = {
           email: string;
           email_bounced_at: string | null;
           email_opt_out_at: string | null;
+          email_verified: boolean;
           event_id: string;
           id: string;
           invited_at: string;
@@ -361,6 +424,7 @@ export type Database = {
           notification_email: string | null;
           onboarding_completed: boolean;
           onboarding_completed_at: string | null;
+          person_id: string | null;
           tenant_id: string;
           token: string;
           token_expires_at: string | null;
@@ -372,6 +436,7 @@ export type Database = {
           email: string;
           email_bounced_at?: string | null;
           email_opt_out_at?: string | null;
+          email_verified?: boolean;
           event_id: string;
           id?: string;
           invited_at?: string;
@@ -381,6 +446,7 @@ export type Database = {
           notification_email?: string | null;
           onboarding_completed?: boolean;
           onboarding_completed_at?: string | null;
+          person_id?: string | null;
           tenant_id: string;
           token: string;
           token_expires_at?: string | null;
@@ -392,6 +458,7 @@ export type Database = {
           email?: string;
           email_bounced_at?: string | null;
           email_opt_out_at?: string | null;
+          email_verified?: boolean;
           event_id?: string;
           id?: string;
           invited_at?: string;
@@ -401,6 +468,7 @@ export type Database = {
           notification_email?: string | null;
           onboarding_completed?: boolean;
           onboarding_completed_at?: string | null;
+          person_id?: string | null;
           tenant_id?: string;
           token?: string;
           token_expires_at?: string | null;
@@ -412,6 +480,13 @@ export type Database = {
             columns: ["event_id"];
             isOneToOne: false;
             referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_attendees_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
             referencedColumns: ["id"];
           },
         ];
@@ -537,34 +612,40 @@ export type Database = {
         Row: {
           attendee_id: string | null;
           category: string | null;
+          copied_from_id: string | null;
           created_at: string;
           description: string;
-          event_id: string;
+          event_id: string | null;
           id: string;
+          person_id: string | null;
           tags: string[] | null;
-          tenant_id: string;
+          tenant_id: string | null;
           user_id: string | null;
         };
         Insert: {
           attendee_id?: string | null;
           category?: string | null;
+          copied_from_id?: string | null;
           created_at?: string;
           description: string;
-          event_id: string;
+          event_id?: string | null;
           id?: string;
+          person_id?: string | null;
           tags?: string[] | null;
-          tenant_id: string;
+          tenant_id?: string | null;
           user_id?: string | null;
         };
         Update: {
           attendee_id?: string | null;
           category?: string | null;
+          copied_from_id?: string | null;
           created_at?: string;
           description?: string;
-          event_id?: string;
+          event_id?: string | null;
           id?: string;
+          person_id?: string | null;
           tags?: string[] | null;
-          tenant_id?: string;
+          tenant_id?: string | null;
           user_id?: string | null;
         };
         Relationships: [
@@ -576,10 +657,24 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "gives_copied_from_id_fkey";
+            columns: ["copied_from_id"];
+            isOneToOne: false;
+            referencedRelation: "gives";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "gives_event_id_fkey";
             columns: ["event_id"];
             isOneToOne: false;
             referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gives_person_id_fkey";
+            columns: ["person_id"];
+            isOneToOne: false;
+            referencedRelation: "people";
             referencedColumns: ["id"];
           },
         ];
@@ -1367,6 +1462,66 @@ export type Database = {
         };
         Relationships: [];
       };
+      people: {
+        Row: {
+          auth_user_id: string | null;
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string | null;
+          email: string;
+          first_event_id: string | null;
+          home_intro_seen_at: string | null;
+          id: string;
+          last_event_id: string | null;
+          password_set_at: string | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          auth_user_id?: string | null;
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          email: string;
+          first_event_id?: string | null;
+          home_intro_seen_at?: string | null;
+          id?: string;
+          last_event_id?: string | null;
+          password_set_at?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          auth_user_id?: string | null;
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          email?: string;
+          first_event_id?: string | null;
+          home_intro_seen_at?: string | null;
+          id?: string;
+          last_event_id?: string | null;
+          password_set_at?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "people_first_event_id_fkey";
+            columns: ["first_event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "people_last_event_id_fkey";
+            columns: ["last_event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       users_profiles: {
         Row: {
           created_at: string;
@@ -1426,6 +1581,10 @@ export type Database = {
       };
       armor: {
         Args: { "": string };
+        Returns: string;
+      };
+      auth_user_id_for_email: {
+        Args: { p_email: string };
         Returns: string;
       };
       can_manage_ai_event: {

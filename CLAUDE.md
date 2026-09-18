@@ -56,7 +56,8 @@ Per-event organizer theming applies only to the invite, welcome page, onboarding
 
 ## Security defaults
 
-- Attendee identity comes from the session cookie via `requirePerson()`. Never from a query parameter. `?token=` is accepted only on the invite landing route, where it is exchanged and never echoed into a new URL.
+- Attendee identity comes from the Supabase session via `requirePerson()` (`lib/auth/person.ts`), which resolves the `people` row. The per-event attendee cookie is honoured for one more release through `findAttendeeBySession` fallback in `lib/auth/attendee.ts`. `?token=` is accepted only on the invite landing and session-exchange routes, where it is exchanged and never echoed into a new URL.
+- One person per email. `people.email` is unique and lowercased; the `event_attendees` insert trigger attaches every new row to the existing person. Attendee auth users carry `user_metadata.kind = "attendee"` and get no `users_profiles` row.
 - Every API route starts with one of `requirePerson()`, `requireOrganizer(eventId)`, `requireSuperAdmin()`, or `requireCronSecret()` from `lib/auth/`. No copy-pasted auth blocks.
 - Every request body and query is parsed with Zod before use.
 - Contact details (email, phone) are returned only for matches in `unlocked` status, which requires both sides to have accepted.

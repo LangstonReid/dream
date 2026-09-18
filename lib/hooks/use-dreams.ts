@@ -39,9 +39,11 @@ export function useCreateDream() {
   return useMutation({
     mutationFn: (input: CreateDreamInput) => dreamsApi.createDream(input),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.dreams.byEvent(created.eventId),
-      });
+      if (created.eventId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.dreams.byEvent(created.eventId),
+        });
+      }
       if (created.userId) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.dreams.byUser(created.userId),
@@ -60,9 +62,11 @@ export function useUpdateDream() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.dreams.detail(updated.id),
       });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.dreams.byEvent(updated.eventId),
-      });
+      if (updated.eventId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.dreams.byEvent(updated.eventId),
+        });
+      }
     },
   });
 }

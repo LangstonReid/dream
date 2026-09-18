@@ -36,6 +36,7 @@ import {
   type PhoneValue,
   validateRegionalPhoneNumber,
 } from "@/lib/onboarding/phone";
+import { createClient } from "@/lib/supabase/client";
 import type { DbQualityCalibration } from "@/types/database";
 import { fetchPolished } from "./polish-review-modal";
 import {
@@ -76,6 +77,15 @@ interface OnboardingFlowProps {
   attendeeEmail?: string;
   qualityCalibration?: DbQualityCalibration | null;
   onboardingHeadline?: string | null;
+}
+
+interface CompleteResponse {
+  success: boolean;
+  message?: string;
+  /** One-time session token for invited attendees; null for public join. */
+  tokenHash?: string | null;
+  accountEmail?: string;
+  next?: string;
 }
 
 interface PublicJoinState {
@@ -599,7 +609,7 @@ export function OnboardingFlow({
         method: "POST",
         body: formData,
       });
-      const json = (await res.json()) as { success: boolean; message?: string };
+      const json = (await res.json()) as CompleteResponse;
 
       if (!json.success) {
         setSubmitError(
@@ -608,7 +618,8 @@ export function OnboardingFlow({
         return;
       }
 
-      showCompletionThenRedirect(dreams.length, gives.length);
+      await adoptAccountSession(json);
+      showCompletionThenRedirect(dreams.length, gives.length, json);
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
@@ -641,14 +652,19 @@ export function OnboardingFlow({
         method: "POST",
         body: formData,
       });
-      const json = (await res.json()) as { success: boolean; message?: string };
+      const json = (await res.json()) as CompleteResponse;
       if (!json.success) {
         setSubmitError(
           json.message ?? "Something went wrong. Please try submitting again.",
         );
         return;
       }
-      showCompletionThenRedirect(payload.dreams.length, payload.gives.length);
+      await adoptAccountSession(json);
+      showCompletionThenRedirect(
+        payload.dreams.length,
+        payload.gives.length,
+        json,
+      );
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
@@ -656,11 +672,37 @@ export function OnboardingFlow({
     }
   }
 
-  function showCompletionThenRedirect(dreamCount: number, giveCount: number) {
+  /**
+   * Finishing creates the attendee's Dream account. Invited attendees get a
+   * one-time token here and are signed in before the celebration ends.
+   * Public-join attendees get their session from the emailed link instead.
+   */
+  async function adoptAccountSession(json: CompleteResponse) {
+    if (!json.tokenHash) return;
+    try {
+      await createClient().auth.verifyOtp({
+        type: "magiclink",
+        token_hash: json.tokenHash,
+      });
+    } catch {
+      // Home will ask them to sign in; the event side is already complete.
+    }
+  }
+
+  function showCompletionThenRedirect(
+    dreamCount: number,
+    giveCount: number,
+    json?: CompleteResponse,
+  ) {
     setCompletionSummary({ dreamCount, giveCount });
     setShowCompletion(true);
+    const destination = json?.tokenHash
+      ? (json.next ?? "/home")
+      : json && json.tokenHash === null && json.accountEmail
+        ? `/sign-in/check-email?email=${encodeURIComponent(json.accountEmail)}&variant=public_join`
+        : dashboardUrl;
     window.setTimeout(() => {
-      router.push(dashboardUrl);
+      router.push(destination);
     }, 2500);
   }
 

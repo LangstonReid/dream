@@ -207,6 +207,9 @@ export async function POST(
       email,
       token,
       token_expires_at: tokenExpiresAt,
+      // Typed by the attendee, not sent by the organizer: unproven until they
+      // open the link we email after Finish.
+      email_verified: false,
     })
     .select("id, token")
     .single<{ id: string; token: string }>();

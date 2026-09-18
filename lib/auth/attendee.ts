@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 
+import { getPerson } from "@/lib/auth/person";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
 
@@ -65,7 +66,7 @@ export async function findAttendeeByToken(
   eventId: string,
   token: string | null | undefined,
 ): Promise<AttendeeAuthResult> {
-  if (!token) return { ok: false, status: 401, message: "Unauthorized" };
+  if (!token) return findAttendeeBySession(eventId);
 
   const admin = createAdminClient();
   const { data } = await admin
@@ -85,6 +86,32 @@ export async function findAttendeeByToken(
     };
   }
 
+  return { ok: true, attendee: data as DbAttendee };
+}
+
+/**
+ * Dream account path. A signed-in person is an attendee of every event that
+ * has an event_attendees row linked to them. This is what makes the
+ * per-event routes work from /home without a per-event cookie.
+ */
+export async function findAttendeeBySession(
+  eventId: string,
+): Promise<AttendeeAuthResult> {
+  let person: Awaited<ReturnType<typeof getPerson>> = null;
+  try {
+    person = await getPerson();
+  } catch {
+    person = null;
+  }
+  if (!person) return { ok: false, status: 401, message: "Unauthorized" };
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("event_attendees")
+    .select("*")
+    .eq("event_id", eventId)
+    .eq("person_id", person.id)
+    .maybeSingle();
+  if (!data) return { ok: false, status: 401, message: "Unauthorized" };
   return { ok: true, attendee: data as DbAttendee };
 }
 
@@ -113,7 +140,10 @@ export async function findAttendeeRow(
   token: string | null | undefined,
   options: { allowExpired?: boolean } = {},
 ): Promise<{ data: DbAttendee | null; expired: boolean }> {
-  if (!token) return { data: null, expired: false };
+  if (!token) {
+    const bySession = await findAttendeeBySession(eventId);
+    return { data: bySession.ok ? bySession.attendee : null, expired: false };
+  }
   if (options.allowExpired) {
     const admin = createAdminClient();
     const { data } = await admin

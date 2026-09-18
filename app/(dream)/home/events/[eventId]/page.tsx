@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { formatEventDate } from "@/components/dream/event-stub";
+import { HomeShell } from "@/components/dream/home-shell";
+import { AttendeeDashboardTabs } from "@/components/organisms/attendee-dashboard-tabs/attendee-dashboard-tabs";
+import { requirePerson, resolveRoles } from "@/lib/auth/person";
+import { home } from "@/lib/copy/home";
+import { loadAttendeeDashboard } from "@/lib/services/attendee-dashboard.service";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { DbAttendee } from "@/types/database";
+
+interface PageProps {
+  params: Promise<{ eventId: string }>;
+}
+
+/**
+ * One event inside Home. Dream-branded; the organizer's name, logo mark and
+ * description appear as content, never as the page's brand.
+ */
+export default async function HomeEventPage({
+  params,
+}: PageProps): Promise<React.ReactElement> {
+  const auth = await requirePerson();
+  const { eventId } = await params;
+  if (!auth.ok) redirect(`/sign-in?next=/home/events/${eventId}`);
+
+  const admin = createAdminClient();
+  const { data: attendee } = await admin
+    .from("event_attendees")
+    .select("*")
+    .eq("event_id", eventId)
+    .eq("person_id", auth.person.id)
+    .maybeSingle<DbAttendee>();
+  if (!attendee) notFound();
+  if (!attendee.onboarding_completed) redirect(`/event/${eventId}`);
+
+  const [data, roles] = await Promise.all([
+    loadAttendeeDashboard(eventId, attendee),
+    resolveRoles(auth.userId, auth.person.email),
+  ]);
+  const { event, profile } = data;
+  const date = formatEventDate(event?.event_date ?? null);
+  const firstName =
+    auth.person.display_name?.split(/\s+/)[0] ??
+    data.displayName.split(/\s+/)[0] ??
+    "";
+
+  return (
+    <HomeShell firstName={firstName} isOrganizer={roles.organizer}>
+      <div className="mb-6 flex flex-col gap-3 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <Link
+            href="/home"
+            className="dream-label no-underline hover:text-foreground"
+          >
+            ← {home.nav.home}
+          </Link>
+          <h1 className="font-display mt-2 truncate text-[36px] leading-[1.05] tracking-[-0.01em] text-foreground sm:text-[44px]">
+            {event?.name ?? "Event"}
+          </h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[14px] text-text-dim">
+            {event?.logo_url ? (
+              // biome-ignore lint/performance/noImgElement: organizer logo, small mark only
+              <img
+                src={event.logo_url}
+                alt=""
+                className="h-6 w-6 rounded-sm object-contain"
+              />
+            ) : null}
+            <span>{event?.host_name ?? "Your host"}</span>
+            {date ? <span>· {date}</span> : null}
+            {event?.location ? <span>· {event.location}</span> : null}
+          </p>
+        </div>
+      </div>
+      <div className="[&_.bg-background]:bg-transparent">
+        <AttendeeDashboardTabs
+          eventId={eventId}
+          token=""
+          attendeeId={attendee.id}
+          eventName={event?.name ?? "Your event"}
+          eventCategory={event?.category ?? null}
+          eventDescription={event?.description ?? null}
+          eventDate={event?.event_date ?? null}
+          eventLocation={event?.location ?? null}
+          eventHostName={event?.host_name ?? null}
+          eventAttendeeCap={event?.attendee_cap ?? null}
+          displayName={data.displayName}
+          attendeeEmail={attendee.email}
+          occupation={profile?.occupation ?? null}
+          personalLink={profile?.personal_link ?? null}
+          photoUrl={profile?.photo_url ?? null}
+          oneLiner={profile?.one_liner ?? null}
+          phone={profile?.phone ?? null}
+          accentColor="#5B3BE8"
+          dreams={data.dreams}
+          gives={data.gives}
+          matches={data.matchViews}
+          presenceList={data.presenceList}
+          totalPeerCount={data.totalPeerCount}
+        />
+      </div>
+    </HomeShell>
+  );
+}

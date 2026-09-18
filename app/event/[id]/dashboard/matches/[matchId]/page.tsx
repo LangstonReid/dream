@@ -53,7 +53,7 @@ export default async function AttendeeMatchDetailPage({
   if (resolved.redirectTo) redirect(resolved.redirectTo);
   const token = resolved.token;
 
-  if (!token) redirect(`/event/${eventId}`);
+  // No token means the Dream session (if any) identifies the attendee.
 
   const admin = createAdminClient();
 
@@ -282,7 +282,7 @@ export default async function AttendeeMatchDetailPage({
             <AttendeeMatchDetailActions
               eventId={eventId}
               matchId={matchId}
-              token={token}
+              token={token ?? ""}
               otherFirstName={otherFirstName}
               canRespond={canRespond}
               revealed={revealed}

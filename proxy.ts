@@ -23,6 +23,14 @@ const AUTH_ROUTES = ["/login", "/register"];
 // Paths where we need to check the user's role
 const ROLE_CHECK_PATHS = ["/admin", "/dashboard", "/login", "/register"];
 
+function signInUrl(request: NextRequest, next: string | null): URL {
+  const url = new URL("/sign-in", request.url);
+  if (next?.startsWith("/") && !next.startsWith("//")) {
+    url.searchParams.set("next", next);
+  }
+  return url;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const isProtectedRoute = PROTECTED_ROUTES.some((route) =>
@@ -36,9 +44,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   if (!hasAuthCookie) {
     if (isProtectedRoute) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirectTo", pathname);
-      return NextResponse.redirect(loginUrl);
+      return NextResponse.redirect(signInUrl(request, pathname));
+    }
+    // One sign-in for everyone. The old organizer login page forwards.
+    if (pathname === "/login") {
+      const next = request.nextUrl.searchParams.get("redirectTo");
+      return NextResponse.redirect(signInUrl(request, next));
     }
     return NextResponse.next({ request });
   }
@@ -70,9 +81,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Redirect unauthenticated users away from protected pages
   if (!user && isProtectedRoute) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(signInUrl(request, pathname));
+  }
+  if (!user && pathname === "/login") {
+    return NextResponse.redirect(signInUrl(request, null));
   }
 
   // For paths that need role awareness, fetch the user's role once
@@ -84,6 +96,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       .single<{ user_role: string }>();
 
     const isSuperAdmin = profile?.user_role === "super_admin";
+
+    // No organizer profile means an attendee account. Their place is Home.
+    if (
+      !profile &&
+      (pathname.startsWith("/dashboard") || pathname.startsWith("/admin"))
+    ) {
+      return NextResponse.redirect(new URL("/home", request.url));
+    }
+    if (!profile && isAuthRoute) {
+      return NextResponse.redirect(new URL("/home", request.url));
+    }
 
     // Super admin hitting /dashboard → send to /admin
     if (isSuperAdmin && pathname.startsWith("/dashboard")) {

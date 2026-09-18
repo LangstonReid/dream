@@ -5,6 +5,12 @@ import {
   attendeeCookieOptions,
   findAttendeeRow,
 } from "@/lib/auth/attendee";
+import {
+  ensureAuthUser,
+  logActivity,
+  mintImmediateSession,
+  sendAccountLink,
+} from "@/lib/auth/person";
 import { sendDashboardEmail } from "@/lib/email/send-dashboard";
 import { activityLogService } from "@/lib/services";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
@@ -350,9 +356,50 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
   });
 
+  // ── 11. The Dream account ──────────────────────────────────────────────────
+  // Finishing onboarding is what creates (or attaches to) the person's Dream
+  // account. An organizer-invited attendee proved their email by opening the
+  // invite, so they get a session token right now and land on Home without
+  // an email step. A public-join attendee typed their own email, so their
+  // session comes from the link we send.
+  let tokenHash: string | null = null;
+  let accountEmail = attendee.email.toLowerCase();
+  try {
+    const person = await ensureAuthUser(accountEmail, profile.fullName);
+    accountEmail = person.email;
+    await supabase
+      .from("people")
+      .update({
+        last_event_id: eventId,
+        first_event_id: person.first_event_id ?? eventId,
+        display_name: person.display_name ?? profile.fullName,
+        phone: person.phone ?? (phone || null),
+      })
+      .eq("id", person.id);
+    if (!attendee.person_id) {
+      await supabase
+        .from("event_attendees")
+        .update({ person_id: person.id })
+        .eq("id", attendee.id);
+    }
+    await logActivity(person.id, eventId, "joined");
+    if (attendee.email_verified) {
+      tokenHash = await mintImmediateSession(person.email);
+    } else {
+      await sendAccountLink(person.email, "signin", `/home?from=${eventId}`);
+    }
+  } catch (err) {
+    // The event side is complete. Account creation failing must not undo it;
+    // the attendee can still sign in from dream.inc later.
+    console.error("Account creation after onboarding failed:", err);
+  }
+
   const response = NextResponse.json({
     success: true,
     message: "You're all set! Your profile is live.",
+    tokenHash,
+    accountEmail,
+    next: `/home?from=${eventId}`,
   });
   const { name: cookieName, ...cookieOptions } = attendeeCookieOptions(eventId);
   response.cookies.set(cookieName, sessionToken, cookieOptions);

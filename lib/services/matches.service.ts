@@ -10,6 +10,7 @@ import {
 } from "@/types/entities";
 
 import { canTransition, MATCH_STATE_MESSAGES } from "./match-state-machine";
+import { logPersonActivity } from "./person-activity";
 import type { ServiceResult } from "./users.service";
 
 /**
@@ -117,6 +118,20 @@ export const matchesService = {
       .single<DbMatch>();
 
     if (error) return { data: null, error: error.message };
+    await Promise.all([
+      logPersonActivity(supabase, {
+        attendeeId: input.attendeeAId,
+        eventId: input.eventId,
+        kind: "matched",
+        otherAttendeeId: input.attendeeBId,
+      }),
+      logPersonActivity(supabase, {
+        attendeeId: input.attendeeBId,
+        eventId: input.eventId,
+        kind: "matched",
+        otherAttendeeId: input.attendeeAId,
+      }),
+    ]);
     return { data: toMatch(data), error: null };
   },
 

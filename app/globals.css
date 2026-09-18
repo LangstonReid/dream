@@ -89,6 +89,157 @@
   --sidebar: var(--background);
 }
 
+/*
+ * Dream brand scope. Everything an attendee sees after onboarding (Home,
+ * sign-in, account) lives inside an element with class `dream`. It swaps the
+ * semantic variables so existing utilities (bg-background, text-primary,
+ * border-border) render the Dream system: paper, ink, Dream purple, Bodoni
+ * Moda display, Instrument Sans body, 0px cards, rounded buttons.
+ * Organizer surfaces are untouched. Tokens per CLAUDE.md, Brand tokens.
+ */
+.dream {
+  color-scheme: light;
+
+  --paper: #f9f6f1;
+  --paper-2: #f3eee6;
+  --ink: #1b1517;
+  --ink-2: #4a3f42;
+  --mute: #857876;
+  --line: #ddd3cc;
+  --theme: #5b3be8;
+  --theme-deep: #4a2fc4;
+  --role-catcher: #6b3fa0;
+  --role-maker: #2a9d8f;
+
+  --bg: var(--paper);
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --surface: #fffdf9;
+  --surface-2: var(--paper-2);
+  --surface-3: #ebe4da;
+  --white2: #fffdf9;
+  --border: var(--line);
+  --border-strong: #cdbfb6;
+  --hover: rgba(27, 21, 23, 0.04);
+
+  --text: var(--ink);
+  --heading: var(--ink);
+  --text-dim: var(--ink-2);
+  --text-faint: var(--mute);
+
+  --primary: var(--theme);
+  --primary-ink: #ffffff;
+  --primary-tint: rgba(91, 59, 232, 0.08);
+  --primary-tint-bd: rgba(91, 59, 232, 0.3);
+
+  --accent: var(--role-maker);
+  --accent-bg: rgba(42, 157, 143, 0.12);
+  --accent-bd: rgba(42, 157, 143, 0.4);
+
+  --card-shadow: 0 1px 0 rgba(27, 21, 23, 0.04);
+  --radius: 0px;
+  --font-heading: var(--font-bodoni);
+  --font-display: var(--font-bodoni);
+  --font-sans: var(--font-instrument);
+
+  font-family: var(--font-instrument), "Instrument Sans", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dream .font-display,
+.dream .font-heading {
+  font-family: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
+}
+
+/* Small-type voice shared with the harp legend. */
+.dream .dream-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+/* Event stub: a ticket with a perforated left edge, made with a mask. */
+.dream .dream-stub {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+  transform-style: preserve-3d;
+}
+.dream .dream-stub::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: var(--paper);
+  -webkit-mask:
+    radial-gradient(circle at 0 4px, transparent 3px, #000 3.5px) 0 0 / 10px 8px
+    repeat-y;
+  mask:
+    radial-gradient(circle at 0 4px, transparent 3px, #000 3.5px) 0 0 / 10px 8px
+    repeat-y;
+}
+.dream .dream-stub:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px -12px rgba(27, 21, 23, 0.35);
+}
+.dream .dream-stamp {
+  display: inline-block;
+  transform: rotate(6deg);
+  border: 1px solid currentColor;
+  border-right-width: 1.5px;
+  border-bottom-width: 0.75px;
+  padding: 2px 6px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+@keyframes dream-settle {
+  from {
+    transform: rotate(2deg) translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(0deg) translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes dream-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.dream .dream-settle {
+  animation: dream-settle 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.dream .dream-rise {
+  animation: dream-rise 300ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream .dream-settle,
+  .dream .dream-rise {
+    animation: none;
+  }
+  .dream .dream-stub:hover {
+    transform: none;
+  }
+}
+
 /* Client-provided dark reference: midnight canvas, indigo controls, teal success. */
 .dark {
   color-scheme: dark;

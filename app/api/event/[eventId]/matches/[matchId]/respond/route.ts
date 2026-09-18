@@ -9,6 +9,7 @@ import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
+import { logPersonActivity } from "@/lib/services/person-activity";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbMatch } from "@/types/database";
@@ -173,6 +174,29 @@ export async function POST(
     action: ACTIVITY_ACTIONS.MATCH_ACCEPTED,
     metadata: { matchId, bothAccepted },
   });
+  const otherAttendeeId = isA ? match.attendeeBId : match.attendeeAId;
+  await logPersonActivity(admin, {
+    attendeeId: attendee.id,
+    eventId,
+    kind: "accepted",
+    otherAttendeeId,
+  });
+  if (bothAccepted) {
+    await Promise.all([
+      logPersonActivity(admin, {
+        attendeeId: attendee.id,
+        eventId,
+        kind: "introduced",
+        otherAttendeeId,
+      }),
+      logPersonActivity(admin, {
+        attendeeId: otherAttendeeId,
+        eventId,
+        kind: "introduced",
+        otherAttendeeId: attendee.id,
+      }),
+    ]);
+  }
 
   if (!bothAccepted) {
     return NextResponse.json({

@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-
 import {
   ATTENDEE_COOKIE_MAX_AGE_S,
   attendeeCookieOptions,
   findAttendeeByToken,
 } from "@/lib/auth/attendee";
+import { ensureAuthUser, mintImmediateSession } from "@/lib/auth/person";
+import { supabaseEnv } from "@/lib/constants/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -80,5 +82,46 @@ export async function GET(
   const response = NextResponse.redirect(target);
   const { name, ...options } = attendeeCookieOptions(eventId);
   response.cookies.set(name, sessionToken, options);
+
+  // A link that reached this inbox proves the address. Give the person a
+  // Dream session on the same response so old emails land signed in and the
+  // dashboard page can hand them to Home.
+  try {
+    const admin = createAdminClient();
+    const { data: row } = await admin
+      .from("event_attendees")
+      .select("email, name, onboarding_completed")
+      .eq("event_id", eventId)
+      .eq("token", sessionToken)
+      .maybeSingle<{
+        email: string;
+        name: string;
+        onboarding_completed: boolean;
+      }>();
+    if (row?.onboarding_completed) {
+      const person = await ensureAuthUser(row.email, row.name);
+      const tokenHash = await mintImmediateSession(person.email);
+      const {
+        NEXT_PUBLIC_SUPABASE_URL: url,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: key,
+      } = supabaseEnv();
+      const supabase = createServerClient(url, key, {
+        cookies: {
+          getAll: () => request.cookies.getAll(),
+          setAll: (cookiesToSet) => {
+            for (const { name: n, value, options: o } of cookiesToSet) {
+              response.cookies.set(n, value, o);
+            }
+          },
+        },
+      });
+      await supabase.auth.verifyOtp({
+        type: "magiclink",
+        token_hash: tokenHash,
+      });
+    }
+  } catch (err) {
+    console.error("Dream session from legacy link failed:", err);
+  }
   return response;
 }

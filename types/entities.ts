@@ -103,8 +103,9 @@ export interface Dream {
   id: string;
   userId: string | null;
   attendeeId: string | null;
-  eventId: string;
-  tenantId: string;
+  /** Null for person-level entries written on dream.inc before an event adopted them. */
+  eventId: string | null;
+  tenantId: string | null;
   description: string;
   category: string | null;
   tags: string[];
@@ -115,8 +116,9 @@ export interface Give {
   id: string;
   userId: string | null;
   attendeeId: string | null;
-  eventId: string;
-  tenantId: string;
+  /** Null for person-level entries written on dream.inc before an event adopted them. */
+  eventId: string | null;
+  tenantId: string | null;
   description: string;
   category: string | null;
   tags: string[];
@@ -401,7 +403,12 @@ export type EmailType =
   | "post_event_followup_reach_out_reminder"
   | "attendee_magic_link"
   | "message_notification"
-  | "organizer_welcome";
+  | "organizer_welcome"
+  | "account_signin"
+  | "account_setpassword"
+  | "account_reset"
+  | "account_noaccount"
+  | "account_welcome";
 
 /**
  * email_log statuses that mean "this email went out". The Resend webhook

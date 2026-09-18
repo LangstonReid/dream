@@ -1,6 +1,6 @@
 import { DREAM_ORANGE } from "./_brand";
 import { ctaButton, escapeHtml, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { dreamSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendPasswordResetArgs {
   to: string;
@@ -40,13 +40,13 @@ export async function sendPasswordResetEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to: args.to,
       subject: `Reset your Dream password.`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

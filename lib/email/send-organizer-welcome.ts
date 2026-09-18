@@ -1,6 +1,6 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
 import { ctaButton, dreamSignOff, escapeHtml, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { dreamSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendOrganizerWelcomeArgs {
   to: string;
@@ -51,13 +51,13 @@ export async function sendOrganizerWelcomeEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to: args.to,
       subject: `Congratulations! Your Dream account is live! Go make your first match.`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

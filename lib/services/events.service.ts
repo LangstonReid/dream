@@ -80,6 +80,8 @@ export const eventsService = {
         attendee_cap: input.attendeeCap ?? null,
         status: "draft",
         host_name: input.hostName ?? null,
+        sender_name: input.senderName ?? null,
+        reply_to: input.replyTo ?? null,
         cover_image_url: input.coverImageUrl ?? null,
         logo_url: input.logoUrl ?? null,
         accent_color: input.accentColor ?? null,
@@ -113,6 +115,10 @@ export const eventsService = {
           attendee_cap: input.attendeeCap,
         }),
         ...(input.hostName !== undefined && { host_name: input.hostName }),
+        ...(input.senderName !== undefined && {
+          sender_name: input.senderName,
+        }),
+        ...(input.replyTo !== undefined && { reply_to: input.replyTo }),
         ...(input.coverImageUrl !== undefined && {
           cover_image_url: input.coverImageUrl,
         }),

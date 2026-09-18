@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Match } from "@/types/entities";
+import { SENT_STATUSES } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string; matchId: string }>;
@@ -107,7 +108,7 @@ export async function POST(
     .select("sent_at")
     .eq("match_id", matchId)
     .eq("email_type", "match_notification")
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .gte("sent_at", rateLimitCutoff)
     .order("sent_at", { ascending: false })
     .limit(1);

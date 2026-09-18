@@ -1,8 +1,11 @@
 import { DREAM_ORANGE } from "./_brand";
 import { ctaButton, escapeHtml, renderShell } from "./_layout";
-import { sendEmail } from "./_transport";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendCelebratoryParams {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   otherName: string;
@@ -20,6 +23,7 @@ interface SendCelebratoryParams {
  */
 export async function sendCelebratoryEmail({
   to,
+  unsubscribeToken,
   recipientName,
   otherName,
   eventName,
@@ -58,6 +62,7 @@ export async function sendCelebratoryEmail({
   `;
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
@@ -65,13 +70,14 @@ export async function sendCelebratoryEmail({
   });
 
   try {
-    await sendEmail({
-      from: `Dream <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
       subject: `Don't let this one slip, reach out to ${otherName}`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

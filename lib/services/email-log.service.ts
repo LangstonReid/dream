@@ -30,6 +30,8 @@ export const emailLogService = {
         email_type: input.emailType,
         sent_at: new Date().toISOString(),
         status: input.status,
+        provider_message_id: input.providerMessageId ?? null,
+        error: input.error ?? null,
       })
       .select()
       .single<DbEmailLog>();

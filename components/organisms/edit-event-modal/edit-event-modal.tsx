@@ -26,6 +26,15 @@ const editEventSchema = z.object({
     .string()
     .min(1, { message: "Required." })
     .max(100, { message: "Maximum 100 characters." }),
+  senderName: z
+    .string()
+    .max(80, { message: "Maximum 80 characters." })
+    .optional(),
+  replyTo: z
+    .string()
+    .email({ message: "Enter a valid email address." })
+    .or(z.literal(""))
+    .optional(),
   description: z
     .string()
     .min(1, { message: "Required." })
@@ -100,6 +109,8 @@ export function EditEventModal({
     defaultValues: {
       name: event.name,
       hostName: event.hostName ?? "",
+      senderName: event.senderName ?? "",
+      replyTo: event.replyTo ?? "",
       description: event.description ?? "",
       category: event.category ?? "",
       accentColor: event.accentColor ?? DEFAULT_EVENT_ACCENT_COLOR,
@@ -113,6 +124,7 @@ export function EditEventModal({
   });
 
   const descriptionValue = watch("description");
+  const hostNameValue = watch("hostName");
   const accentColorValue = watch("accentColor");
 
   const handleLogoUpload = async (file: File) => {
@@ -195,6 +207,8 @@ export function EditEventModal({
         input: {
           name: data.name,
           hostName: data.hostName,
+          senderName: data.senderName?.trim() || null,
+          replyTo: data.replyTo?.trim() || null,
           description: data.description,
           category: data.category,
           coverImageUrl: coverImageUrl || undefined,
@@ -233,6 +247,19 @@ export function EditEventModal({
             placeholder="e.g. Buildspace, YC"
             error={errors.hostName?.message}
             {...register("hostName")}
+          />
+          <FormField
+            label="Invite emails come from"
+            placeholder={hostNameValue || "Defaults to the host name"}
+            error={errors.senderName?.message}
+            {...register("senderName")}
+          />
+          <FormField
+            label="Replies go to"
+            placeholder="you@yourorg.com"
+            type="email"
+            error={errors.replyTo?.message}
+            {...register("replyTo")}
           />
 
           {/* Row 2: Description (full width) */}

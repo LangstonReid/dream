@@ -6,6 +6,7 @@ import { dashboardPathForRole, USER_ROLES } from "@/lib/home-route";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { SENT_STATUSES } from "@/types/entities";
 
 /**
  * Auth callback route.
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .select("id")
       .eq("user_id", data.user.id)
       .eq("email_type", "organizer_welcome")
-      .eq("status", "sent")
+      .in("status", SENT_STATUSES)
       .limit(1);
 
     if (!priorSends || priorSends.length === 0) {

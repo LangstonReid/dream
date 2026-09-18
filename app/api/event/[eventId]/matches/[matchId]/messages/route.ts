@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
 import {
   ensureMatchConversation,
@@ -289,12 +289,20 @@ export async function POST(
     }
   }
 
-  await sendUnreadMessageNotification({
-    admin,
-    eventId,
-    match: access.match,
-    conversation,
-    message: inserted,
+  // The sender should not wait on the recipient's email. `after` runs once
+  // the response has been sent and keeps the function alive until it settles.
+  after(async () => {
+    try {
+      await sendUnreadMessageNotification({
+        admin,
+        eventId,
+        match: access.match,
+        conversation,
+        message: inserted,
+      });
+    } catch (err) {
+      console.error("Message notification failed:", err);
+    }
   });
 
   return NextResponse.json({

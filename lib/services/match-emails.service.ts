@@ -1,6 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { EmailType, MatchEmailType } from "@/types/entities";
+import {
+  type EmailType,
+  LIFECYCLE_EMAIL_TYPES,
+  type MatchEmailType,
+  SENT_STATUSES,
+} from "@/types/entities";
 import { emailLogService } from "./email-log.service";
 import {
   combineEmailSendResult,
@@ -23,6 +28,7 @@ export const REMINDER_WINDOW_MS = REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 interface SendResult {
   success: boolean;
   error?: string;
+  messageId?: string;
 }
 
 interface OrchestrateOptions {
@@ -59,6 +65,31 @@ interface OrchestrateResult {
   error?: string;
   /** True when an existing successful log row blocked a fresh send. */
   skippedDuplicate: boolean;
+  /** True when the recipient opted out or their address bounced. */
+  skippedSuppressed?: boolean;
+}
+
+/**
+ * Suppression check. Lifecycle emails respect the attendee's opt-out;
+ * every email respects a hard bounce. Sign-in and invite emails are never
+ * blocked by opt-out because the attendee asked for them.
+ */
+async function isSuppressed(
+  supabase: SupabaseClient,
+  attendeeId: string,
+  emailType: EmailType,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("event_attendees")
+    .select("email_opt_out_at, email_bounced_at")
+    .eq("id", attendeeId)
+    .maybeSingle<{
+      email_opt_out_at: string | null;
+      email_bounced_at: string | null;
+    }>();
+  if (!data) return false;
+  if (data.email_bounced_at) return true;
+  return LIFECYCLE_EMAIL_TYPES.has(emailType) && !!data.email_opt_out_at;
 }
 
 /**
@@ -75,7 +106,7 @@ export async function hasSuccessfulSend(
     .select("id")
     .eq("match_id", matchId)
     .eq("email_type", emailType)
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .limit(1);
   if (error) return { data: false, error: error.message };
   return { data: (data?.length ?? 0) > 0, error: null };
@@ -97,7 +128,7 @@ export async function hasSuccessfulSendForAttendee(
     .eq("match_id", matchId)
     .eq("attendee_id", attendeeId)
     .eq("email_type", emailType)
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .limit(1);
   return (data?.length ?? 0) > 0;
 }
@@ -197,6 +228,25 @@ export async function orchestrateEmailSend(
     }
   }
 
+  if (
+    opts.attendeeId &&
+    (await isSuppressed(supabase, opts.attendeeId, opts.emailType))
+  ) {
+    await emailLogService.logEmail(supabase, {
+      userId: opts.userId,
+      attendeeId: opts.attendeeId,
+      matchId: opts.matchId,
+      emailType: opts.emailType,
+      status: "suppressed",
+    });
+    return {
+      attempted: false,
+      success: true,
+      skippedDuplicate: false,
+      skippedSuppressed: true,
+    };
+  }
+
   let result: SendResult;
   try {
     result = await opts.send();
@@ -213,6 +263,8 @@ export async function orchestrateEmailSend(
     matchId: opts.matchId,
     emailType: opts.emailType,
     status: result.success ? "sent" : "failed",
+    providerMessageId: result.messageId ?? null,
+    error: result.success ? null : (result.error ?? null),
   });
   const finalResult = combineEmailSendResult(result, logResult.error);
 

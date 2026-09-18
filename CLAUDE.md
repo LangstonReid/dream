@@ -78,7 +78,8 @@ Per-event organizer theming applies only to the invite, welcome page, onboarding
 
 - One transport, `lib/email/_transport.ts`, on Resend. No SMTP, no per-message transporters.
 - Invite and onboarding emails are in the organizer's voice (`events.sender_name`, `events.reply_to`). Post-join emails are from "Dream for {Event}".
-- Every lifecycle email carries `List-Unsubscribe` headers and checks `attendee_profiles.email_opt_out_at`.
+- Every lifecycle email carries `List-Unsubscribe` headers and a footer link. `orchestrateEmailSend` skips lifecycle types when `event_attendees.email_opt_out_at` is set and every type when `email_bounced_at` is set. Sign-in and invite emails ignore opt-out.
+- The Resend webhook at `/api/email/resend-webhook` sets `email_bounced_at` on hard bounces and complaints. Dedup checks use `SENT_STATUSES` (`sent` or `delivered`), never the literal `sent`.
 - Every cron checks `email_log` before doing any model or email work, and scans only events from the last seven days.
 
 ## Working with an agent

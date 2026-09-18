@@ -18,6 +18,9 @@ interface AttendeeRow {
   email: string;
   notification_email: string | null;
   token: string;
+  unsubscribe_token: string;
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
 }
 
 interface ProfileRow {
@@ -59,7 +62,9 @@ export async function sendMatchNotificationPair(
   const [attendeesRes, profilesRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .in("id", [giverAttendeeId, dreamerAttendeeId])
       .returns<AttendeeRow[]>(),
     admin
@@ -128,6 +133,7 @@ export async function sendMatchNotificationPair(
       eventName: event.name,
       eventId: event.id,
       token: dreamer.token,
+      unsubscribeToken: dreamer.unsubscribe_token,
       organizerName,
       organizerLogoUrl: event.logoUrl,
       organizerAccentColor: event.accentColor,
@@ -145,6 +151,7 @@ export async function sendMatchNotificationPair(
       eventName: event.name,
       eventId: event.id,
       token: giver.token,
+      unsubscribeToken: giver.unsubscribe_token,
       organizerName,
       organizerLogoUrl: event.logoUrl,
       organizerAccentColor: event.accentColor,
@@ -202,7 +209,9 @@ export async function sendConsolidatedMatchNotificationPair(
   const [attendeesRes, profilesRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .in("id", [giverAttendeeId, dreamerAttendeeId])
       .returns<AttendeeRow[]>(),
     admin
@@ -252,6 +261,7 @@ export async function sendConsolidatedMatchNotificationPair(
       eventName: event.name,
       eventId: event.id,
       token: dreamer.token,
+      unsubscribeToken: dreamer.unsubscribe_token,
       organizerName,
       organizerLogoUrl: event.logoUrl,
       organizerAccentColor: event.accentColor,
@@ -268,6 +278,7 @@ export async function sendConsolidatedMatchNotificationPair(
       eventName: event.name,
       eventId: event.id,
       token: giver.token,
+      unsubscribeToken: giver.unsubscribe_token,
       organizerName,
       organizerLogoUrl: event.logoUrl,
       organizerAccentColor: event.accentColor,

@@ -40,6 +40,9 @@ interface AttendeeForNotification {
   email: string;
   notification_email: string | null;
   token: string;
+  unsubscribe_token: string;
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
 }
 
 function otherAttendeeId(
@@ -93,7 +96,9 @@ export async function sendUnreadMessageNotification({
           .single<Pick<DbAttendee, "id" | "name">>(),
         admin
           .from("event_attendees")
-          .select("id, name, email, notification_email, token")
+          .select(
+            "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+          )
           .eq("id", recipientAttendeeId)
           .single<AttendeeForNotification>(),
         admin
@@ -134,6 +139,7 @@ export async function sendUnreadMessageNotification({
       priorNotificationLastSentAt: notificationRes.data?.last_sent_at ?? null,
     });
     if (!shouldSend) return;
+    if (recipient.email_opt_out_at || recipient.email_bounced_at) return;
 
     const result = await sendMessageNotificationEmail({
       to: recipient.notification_email ?? recipient.email,
@@ -143,6 +149,7 @@ export async function sendUnreadMessageNotification({
       eventId,
       matchId: match.id,
       token: recipient.token,
+      unsubscribeToken: recipient.unsubscribe_token,
       organizerName: event.host_name,
       organizerLogoUrl: event.logo_url,
       organizerAccentColor: event.accent_color,

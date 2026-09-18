@@ -13,6 +13,11 @@ export interface ShellOptions {
   minimal?: boolean;
   /** Preview text shown in inbox preview line. */
   preheader?: string;
+  /**
+   * One-click opt-out link. Present on every lifecycle email (matches,
+   * reminders, follow-ups, chat). Absent on sign-in and invite emails.
+   */
+  unsubscribeUrl?: string;
 }
 
 const FONT_STACK = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
@@ -40,6 +45,17 @@ function header(opts: ShellOptions): string {
     <tr>
       <td style="padding:28px 24px 12px;">
         <img src="${opts.logoUrl}" alt="" height="40" style="display:block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
+      </td>
+    </tr>`;
+}
+
+function footer(opts: ShellOptions): string {
+  if (!opts.unsubscribeUrl) return "";
+  return `
+    <tr>
+      <td style="padding:0 24px 32px;font-size:12px;line-height:1.6;color:#857876;">
+        You are getting this because you joined an event on Dream.
+        <a href="${opts.unsubscribeUrl}" style="color:#857876;text-decoration:underline;">Stop these emails</a>.
       </td>
     </tr>`;
 }
@@ -79,6 +95,7 @@ export function renderShell(opts: ShellOptions): string {
               ${opts.body}
             </td>
           </tr>
+          ${footer(opts)}
         </table>
       </td>
     </tr>

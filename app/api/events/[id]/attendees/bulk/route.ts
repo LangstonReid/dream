@@ -213,6 +213,8 @@ export async function POST(
             eventId,
             token: attendee.token,
             organizerName,
+            senderName: event.senderName ?? organizerName,
+            replyTo: event.replyTo ?? organizerProfile?.email ?? null,
             organizerLogoUrl: event.logoUrl,
             organizerAccentColor: event.accentColor,
           }),

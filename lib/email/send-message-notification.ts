@@ -1,8 +1,11 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, escapeHtml, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendMessageNotificationArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   senderName: string;
@@ -48,6 +51,7 @@ export async function sendMessageNotificationEmail(
   `;
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
@@ -55,13 +59,14 @@ export async function sendMessageNotificationEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject: `New message from ${senderFirstName} at ${args.eventName}`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

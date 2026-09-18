@@ -236,7 +236,9 @@ async function dispatchDeletionEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", giverAttendeeId)
       .single<{
         id: string;
@@ -244,10 +246,15 @@ async function dispatchDeletionEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", receiverAttendeeId)
       .single<{
         id: string;
@@ -255,6 +262,9 @@ async function dispatchDeletionEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("events")
@@ -280,6 +290,7 @@ async function dispatchDeletionEmails(
           eventName: event.name,
           eventId: match.eventId,
           token: giver.token,
+          unsubscribeToken: giver.unsubscribe_token,
         }),
         sendMatchDeletedEmail({
           to: receiver.notification_email ?? receiver.email,
@@ -287,6 +298,7 @@ async function dispatchDeletionEmails(
           eventName: event.name,
           eventId: match.eventId,
           token: receiver.token,
+          unsubscribeToken: receiver.unsubscribe_token,
         }),
       ]);
       if (g.success && r.success) return { success: true };

@@ -6,9 +6,12 @@ import {
   renderShell,
   signOff,
 } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface CommonArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientFirstName: string;
   matchedFullName: string;
@@ -90,6 +93,7 @@ export async function sendMatchNotificationEmail(
       : renderGiverBody(args, brand.accentColor, dashboardUrl);
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
@@ -100,13 +104,14 @@ export async function sendMatchNotificationEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,
@@ -137,6 +142,7 @@ export async function sendConsolidatedMatchNotificationEmail(
       : renderConsolidatedGiverBody(args, brand.accentColor, dashboardUrl);
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
@@ -147,13 +153,14 @@ export async function sendConsolidatedMatchNotificationEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

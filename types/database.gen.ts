@@ -237,9 +237,11 @@ export type Database = {
         Row: {
           attendee_id: string | null;
           email_type: string;
+          error: string | null;
           event_id: string | null;
           id: string;
           match_id: string | null;
+          provider_message_id: string | null;
           sent_at: string;
           status: string;
           user_id: string | null;
@@ -247,9 +249,11 @@ export type Database = {
         Insert: {
           attendee_id?: string | null;
           email_type: string;
+          error?: string | null;
           event_id?: string | null;
           id?: string;
           match_id?: string | null;
+          provider_message_id?: string | null;
           sent_at?: string;
           status: string;
           user_id?: string | null;
@@ -257,9 +261,11 @@ export type Database = {
         Update: {
           attendee_id?: string | null;
           email_type?: string;
+          error?: string | null;
           event_id?: string | null;
           id?: string;
           match_id?: string | null;
+          provider_message_id?: string | null;
           sent_at?: string;
           status?: string;
           user_id?: string | null;
@@ -292,6 +298,8 @@ export type Database = {
         Row: {
           created_at: string;
           email: string;
+          email_bounced_at: string | null;
+          email_opt_out_at: string | null;
           event_id: string;
           id: string;
           invited_at: string;
@@ -304,10 +312,13 @@ export type Database = {
           tenant_id: string;
           token: string;
           token_expires_at: string | null;
+          unsubscribe_token: string;
         };
         Insert: {
           created_at?: string;
           email: string;
+          email_bounced_at?: string | null;
+          email_opt_out_at?: string | null;
           event_id: string;
           id?: string;
           invited_at?: string;
@@ -320,10 +331,13 @@ export type Database = {
           tenant_id: string;
           token: string;
           token_expires_at?: string | null;
+          unsubscribe_token?: string;
         };
         Update: {
           created_at?: string;
           email?: string;
+          email_bounced_at?: string | null;
+          email_opt_out_at?: string | null;
           event_id?: string;
           id?: string;
           invited_at?: string;
@@ -336,6 +350,7 @@ export type Database = {
           tenant_id?: string;
           token?: string;
           token_expires_at?: string | null;
+          unsubscribe_token?: string;
         };
         Relationships: [
           {
@@ -370,6 +385,8 @@ export type Database = {
           organizer_id: string;
           payment_completed: boolean;
           quality_calibration: Json | null;
+          reply_to: string | null;
+          sender_name: string | null;
           status: string;
           stripe_payment_intent_id: string | null;
           stripe_setup_intent_id: string | null;
@@ -400,6 +417,8 @@ export type Database = {
           organizer_id: string;
           payment_completed?: boolean;
           quality_calibration?: Json | null;
+          reply_to?: string | null;
+          sender_name?: string | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_setup_intent_id?: string | null;
@@ -430,6 +449,8 @@ export type Database = {
           organizer_id?: string;
           payment_completed?: boolean;
           quality_calibration?: Json | null;
+          reply_to?: string | null;
+          sender_name?: string | null;
           status?: string;
           stripe_payment_intent_id?: string | null;
           stripe_setup_intent_id?: string | null;

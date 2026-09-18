@@ -1,8 +1,11 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
 import { escapeHtml } from "./_layout";
-import { sendEmail } from "./_transport";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendMatchDeletedParams {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   eventName: string;
@@ -18,6 +21,7 @@ interface SendMatchDeletedParams {
  */
 export async function sendMatchDeletedEmail({
   to,
+  unsubscribeToken,
   recipientName,
   eventName,
   eventId,
@@ -26,8 +30,9 @@ export async function sendMatchDeletedEmail({
   const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
 
   try {
-    await sendEmail({
-      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
       subject: `A match in ${eventName} has been removed`,
       html: `
@@ -97,7 +102,7 @@ export async function sendMatchDeletedEmail({
         </html>
       `,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

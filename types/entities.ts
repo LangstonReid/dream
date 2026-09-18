@@ -73,6 +73,10 @@ export interface Event {
   status: EventStatus;
   createdAt: string;
   hostName: string | null;
+  /** From name on invite and onboarding emails. Falls back to hostName. */
+  senderName: string | null;
+  /** Reply-To on invite and onboarding emails. Falls back to the organizer's email. */
+  replyTo: string | null;
   coverImageUrl: string | null;
   /** Optional custom logo URL (spec J1). Renders on attendee-facing pages in
    *  place of the Dream wordmark when set. Organizer-facing surfaces always
@@ -259,6 +263,8 @@ export interface CreateEventInput {
   category?: string;
   attendeeCap?: number;
   hostName?: string;
+  senderName?: string | null;
+  replyTo?: string | null;
   coverImageUrl?: string;
   logoUrl?: string;
   accentColor?: string;
@@ -275,6 +281,8 @@ export interface UpdateEventInput {
   category?: string;
   attendeeCap?: number;
   hostName?: string;
+  senderName?: string | null;
+  replyTo?: string | null;
   coverImageUrl?: string;
   logoUrl?: string | null;
   accentColor?: string;
@@ -366,6 +374,10 @@ export interface LogEmailInput {
   matchId?: string;
   emailType: string;
   status: string;
+  /** Provider message id, when the send reached the provider. */
+  providerMessageId?: string | null;
+  /** Failure reason, when the send failed. */
+  error?: string | null;
 }
 
 /**
@@ -390,6 +402,30 @@ export type EmailType =
   | "attendee_magic_link"
   | "message_notification"
   | "organizer_welcome";
+
+/**
+ * email_log statuses that mean "this email went out". The Resend webhook
+ * upgrades `sent` to `delivered`, so every dedup check must accept both.
+ */
+export const SENT_STATUSES = ["sent", "delivered"] as const;
+
+/**
+ * Emails an attendee can opt out of. Everything else (invites, sign-in links,
+ * the "your profile is live" email, organizer emails) always sends unless the
+ * address has hard-bounced.
+ */
+export const LIFECYCLE_EMAIL_TYPES: ReadonlySet<EmailType> = new Set<EmailType>(
+  [
+    "match_notification",
+    "contact_reveal",
+    "celebratory",
+    "reminder",
+    "match_deleted",
+    "post_event_followup",
+    "post_event_followup_reach_out_reminder",
+    "message_notification",
+  ],
+);
 
 /**
  * Canonical activity_log action names. Use this constant from API routes, * never pass a raw string. Adding a new action means adding it here first.
@@ -458,6 +494,8 @@ export const toEvent = (db: DbEvent): Event => ({
   status: db.status,
   createdAt: db.created_at,
   hostName: db.host_name ?? null,
+  senderName: db.sender_name ?? null,
+  replyTo: db.reply_to ?? null,
   coverImageUrl: db.cover_image_url ?? null,
   logoUrl: db.logo_url ?? null,
   accentColor: db.accent_color ?? null,

@@ -145,7 +145,7 @@ export async function signOut(): Promise<void> {
 }
 
 /**
- * Send a password reset email using the Email 06 template via nodemailer.
+ * Send a password reset email using the Email 06 template through Resend.
  * Generates a Supabase recovery action link and embeds it in our own email so
  * the V1 Email Suite styling is consistent. User clicks the link →
  * /auth/callback → /reset-password.

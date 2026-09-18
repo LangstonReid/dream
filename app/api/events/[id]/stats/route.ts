@@ -4,6 +4,7 @@ import { eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
+import { SENT_STATUSES } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -132,7 +133,7 @@ export async function GET(
           .from("email_log")
           .select("id", { count: "exact", head: true })
           .eq("email_type", "attendee_invitation")
-          .eq("status", "sent")
+          .in("status", SENT_STATUSES)
           .in("attendee_id", attendeeIds),
     admin
       .from("match_suggestions")

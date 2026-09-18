@@ -1,8 +1,11 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
 import { emailAvatar, escapeHtml, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface CommonFollowupArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientFirstName: string;
   matchFirstName: string;
@@ -140,6 +143,7 @@ export async function sendFollowupEmail(
 
   const accentColor = args.organizerAccentColor?.trim() || DREAM_ORANGE;
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: args.organizerLogoUrl ?? null,
     accentColor,
@@ -147,13 +151,14 @@ export async function sendFollowupEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

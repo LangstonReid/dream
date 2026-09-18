@@ -1,6 +1,6 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
 import { escapeHtml } from "./_layout";
-import { sendEmail } from "./_transport";
+import { dreamSender, sendEmail } from "./_transport";
 
 export async function sendAttendeeMagicLinkEmail({
   to,
@@ -22,8 +22,8 @@ export async function sendAttendeeMagicLinkEmail({
   const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/event/${eventId}/session?${params.toString()}`;
 
   try {
-    await sendEmail({
-      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to,
       subject: `Your sign-in link for ${eventName}`,
       html: `
@@ -100,7 +100,7 @@ export async function sendAttendeeMagicLinkEmail({
         </html>
       `,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

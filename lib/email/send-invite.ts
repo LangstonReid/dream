@@ -1,8 +1,15 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, escapeHtml, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { organizerSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendInviteArgs {
+  /**
+   * From display name. Attendees see "{senderName} via Dream". Defaults to
+   * organizerName. Comes from events.sender_name when the organizer set one.
+   */
+  senderName?: string | null;
+  /** Reply-To address, normally the organizer's own email. */
+  replyTo?: string | null;
   to: string;
   /** Attendee's first name (already split). */
   firstName: string;
@@ -68,13 +75,14 @@ export async function sendInviteEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: organizerSender(args.senderName ?? args.organizerName),
+      replyTo: args.replyTo ?? undefined,
       to: args.to,
       subject: `Your invitation to ${args.eventName}'s exclusive opportunity network`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

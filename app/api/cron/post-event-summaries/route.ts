@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { sendEventSummaryEmail } from "@/lib/email/send-event-summary";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { SENT_STATUSES } from "@/types/entities";
 
 /**
  * Post-event summary cron (spec M3).
@@ -77,7 +78,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       .select("id")
       .eq("event_id", event.id)
       .eq("email_type", "post_event_summary")
-      .eq("status", "sent")
+      .in("status", SENT_STATUSES)
       .limit(1);
 
     if (priorLog && priorLog.length > 0) {

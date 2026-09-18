@@ -1,8 +1,11 @@
 import { APP_URL, resolveBrand } from "./_brand";
 import { ctaButton, escapeHtml, renderShell, signOff } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface CommonReminderArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientFirstName: string;
   matchedFullName: string;
@@ -50,6 +53,7 @@ export async function sendMatchReminderEmail(
       : renderGiverBody(args, brand.accentColor, dashboardUrl);
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
@@ -60,13 +64,14 @@ export async function sendMatchReminderEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

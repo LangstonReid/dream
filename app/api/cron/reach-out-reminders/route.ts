@@ -143,7 +143,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     ] = await Promise.all([
       admin
         .from("event_attendees")
-        .select("id, name, email, notification_email, token")
+        .select(
+          "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+        )
         .eq("id", attendeeId)
         .single<{
           id: string;
@@ -151,6 +153,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
           email: string;
           notification_email: string | null;
           token: string;
+          unsubscribe_token: string;
+          email_opt_out_at: string | null;
+          email_bounced_at: string | null;
         }>(),
       admin
         .from("event_attendees")
@@ -232,6 +237,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,
+            unsubscribeToken: recipient.unsubscribe_token,
             organizerName,
             dreamLabel: phrased,
           }
@@ -247,6 +253,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,
+            unsubscribeToken: recipient.unsubscribe_token,
             organizerName,
             giveLabel: phrased,
           },

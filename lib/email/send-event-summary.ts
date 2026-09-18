@@ -1,8 +1,11 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
 import { escapeHtml } from "./_layout";
-import { sendEmail } from "./_transport";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendEventSummaryArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   organizerName: string;
   eventId: string;
@@ -26,6 +29,7 @@ interface SendEventSummaryArgs {
  */
 export async function sendEventSummaryEmail({
   to,
+  unsubscribeToken,
   organizerName,
   eventId,
   eventName,
@@ -44,8 +48,9 @@ export async function sendEventSummaryEmail({
     </td>`;
 
   try {
-    await sendEmail({
-      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
       subject: `Your recap from ${eventName}`,
       html: `
@@ -145,7 +150,7 @@ export async function sendEventSummaryEmail({
         </html>
       `,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

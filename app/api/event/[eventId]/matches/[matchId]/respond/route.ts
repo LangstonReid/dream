@@ -222,7 +222,9 @@ async function dispatchUnlockEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", giverAttendeeId)
       .single<{
         id: string;
@@ -230,10 +232,15 @@ async function dispatchUnlockEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", receiverAttendeeId)
       .single<{
         id: string;
@@ -241,6 +248,9 @@ async function dispatchUnlockEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("events")
@@ -277,6 +287,7 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: giver.token,
+          unsubscribeToken: giver.unsubscribe_token,
           organizerLogoUrl: event.logo_url,
           organizerAccentColor: event.accent_color,
         }),
@@ -289,6 +300,7 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: receiver.token,
+          unsubscribeToken: receiver.unsubscribe_token,
           organizerLogoUrl: event.logo_url,
           organizerAccentColor: event.accent_color,
         }),
@@ -317,6 +329,7 @@ async function dispatchUnlockEmails(
         eventName: event.name,
         eventId,
         token: receiver.token,
+        unsubscribeToken: receiver.unsubscribe_token,
         organizerLogoUrl: event.logo_url,
         organizerAccentColor: event.accent_color,
       }),

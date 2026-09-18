@@ -67,6 +67,8 @@ const stripeSchema = z.object({
 
 const emailSchema = z.object({
   RESEND_API_KEY: z.string().min(1, "Resend API key is required"),
+  /** Signing secret of the Resend webhook endpoint (starts with whsec_). */
+  RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
   EMAIL_FROM: z
     .string()
     .email("EMAIL_FROM must be a plain address")
@@ -110,6 +112,7 @@ export const stripeEnv = lazy("stripe", stripeSchema, () => ({
 
 export const emailEnv = lazy("email", emailSchema, () => ({
   RESEND_API_KEY: process.env.RESEND_API_KEY,
+  RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
 }));

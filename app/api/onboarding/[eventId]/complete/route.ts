@@ -39,8 +39,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const notificationEmail =
     (formData.get("notificationEmail") as string | null)?.trim() || null;
   const demographicsRaw = formData.get("demographics") as string | null;
-  let demographicsData: { ageRange?: string; race?: string; region?: string } =
-    {};
+  let demographicsData: { race?: string; age?: string; location?: string } = {};
   if (demographicsRaw) {
     try {
       demographicsData = JSON.parse(demographicsRaw);
@@ -172,9 +171,6 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       personal_link: profile.personalLink || null,
       one_liner: oneLiner.slice(0, 160) || null,
       phone: phone || null,
-      age_range: demographicsData.ageRange || null,
-      race: demographicsData.race || null,
-      region: demographicsData.region?.trim().slice(0, 100) || null,
     })
     .select()
     .single<DbAttendeeProfile>();
@@ -184,6 +180,24 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       { success: false, message: "Failed to save profile." },
       { status: 500 },
     );
+  }
+
+  // Optional demographics live in their own table with no organizer read
+  // policy; organizers only ever see room totals through an RPC.
+  const clean = (v?: string) => {
+    const t = v?.trim().slice(0, 100);
+    return t && t !== "Prefer not to say" ? t : null;
+  };
+  const race = clean(demographicsData.race);
+  const age = clean(demographicsData.age);
+  const location = clean(demographicsData.location);
+  if (race || age || location) {
+    await supabase
+      .from("attendee_demographics")
+      .upsert(
+        { attendee_id: attendee.id, event_id: eventId, race, age, location },
+        { onConflict: "attendee_id" },
+      );
   }
 
   // ── 5. Insert dreams ───────────────────────────────────────────────────────

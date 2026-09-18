@@ -129,9 +129,6 @@ export interface AttendeeProfile {
   personalLink: string | null;
   oneLiner: string | null;
   phone: string | null;
-  ageRange: string | null;
-  race: string | null;
-  region: string | null;
   createdAt: string;
 }
 
@@ -512,9 +509,6 @@ export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
   personalLink: db.personal_link,
   oneLiner: db.one_liner ?? null,
   phone: db.phone ?? null,
-  ageRange: db.age_range ?? null,
-  race: db.race ?? null,
-  region: db.region ?? null,
   createdAt: db.created_at,
 });
 

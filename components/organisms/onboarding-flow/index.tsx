@@ -42,6 +42,7 @@ import {
   ReturningUserReview,
   type ReviewSubmitPayload,
 } from "./returning-user-review";
+import { type AboutYou, EMPTY_ABOUT_YOU, StepAboutYou } from "./step-about-you";
 
 export interface AISuggestion {
   description: string;
@@ -61,6 +62,7 @@ type FlowStep =
   | "giveOne"
   | "dreamsMore"
   | "givesMore"
+  | "aboutYou"
   | "phoneConfirm";
 
 interface OnboardingFlowProps {
@@ -133,8 +135,8 @@ interface SpeechRecognitionResultLike {
   };
 }
 
-const INVITED_FLOW_STEPS = 6;
-const PUBLIC_FLOW_STEPS = 7;
+const INVITED_FLOW_STEPS = 7;
+const PUBLIC_FLOW_STEPS = 8;
 const SUGGESTIONS_ERROR =
   "Suggestions could not be loaded at this time. You can continue without them.";
 
@@ -157,32 +159,39 @@ const STEP_META: Record<
   },
   dreamOne: {
     step: 2,
-    eyebrow: "Attendee · Step 2 of 6",
+    eyebrow: "Attendee · Step 2 of 7",
     title: "What's your biggest goal right now?",
     subtitle: "Be specific, this helps us find the right people.",
   },
   giveOne: {
     step: 3,
-    eyebrow: "Attendee · Step 3 of 6",
+    eyebrow: "Attendee · Step 3 of 7",
     title: "What can you help with?",
     subtitle:
       "Think: skills, connections, experience, capital, feedback, advice.",
   },
   dreamsMore: {
     step: 4,
-    eyebrow: "Attendee · Step 4 of 6",
+    eyebrow: "Attendee · Step 4 of 7",
     title: "Two more things you're looking for",
     subtitle: "Optional, but more dreams = better matches.",
   },
   givesMore: {
     step: 5,
-    eyebrow: "Attendee · Step 5 of 6",
+    eyebrow: "Attendee · Step 5 of 7",
     title: "Two more things you can offer",
     subtitle: "What else can you contribute to this room?",
   },
-  phoneConfirm: {
+  aboutYou: {
     step: 6,
-    eyebrow: "Attendee · Step 6 of 6",
+    eyebrow: "Attendee · Step 6 of 7",
+    title: "A little about you",
+    subtitle:
+      "Optional. Helps your host understand the room. Never shown per person.",
+  },
+  phoneConfirm: {
+    step: 7,
+    eyebrow: "Attendee · Step 7 of 7",
     title: "Confirm/edit phone number",
     subtitle: "Required. Only revealed to people you match with.",
   },
@@ -234,6 +243,7 @@ export function OnboardingFlow({
   });
   const [fullName, setFullName] = useState(attendeeName);
   const [capturedEmail, setCapturedEmail] = useState(attendeeEmail);
+  const [aboutYou, setAboutYou] = useState<AboutYou>(EMPTY_ABOUT_YOU);
   const [currentToken, setCurrentToken] = useState<string | null>(
     token ?? null,
   );
@@ -582,6 +592,7 @@ export function OnboardingFlow({
     );
     formData.append("dreams", JSON.stringify(dreams));
     formData.append("gives", JSON.stringify(gives));
+    formData.append("demographics", JSON.stringify(aboutYou));
 
     try {
       const res = await fetch(`/api/onboarding/${eventId}/complete`, {
@@ -812,7 +823,16 @@ export function OnboardingFlow({
             calibration={qualityCalibration}
             onBack={() => setStep("dreamsMore")}
             onChange={updateEntry}
-            onNext={() => openPolishReview("give", [1, 2], "phoneConfirm")}
+            onNext={() => openPolishReview("give", [1, 2], "aboutYou")}
+          />
+        )}
+
+        {step === "aboutYou" && (
+          <StepAboutYou
+            value={aboutYou}
+            onChange={setAboutYou}
+            onBack={() => setStep("givesMore")}
+            onNext={() => setStep("phoneConfirm")}
           />
         )}
 
@@ -848,7 +868,7 @@ export function OnboardingFlow({
               setPhoneError(null);
               setSubmitError(null);
             }}
-            onBack={() => setStep("givesMore")}
+            onBack={() => setStep("aboutYou")}
             onNext={submitOnboarding}
           />
         )}

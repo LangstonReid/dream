@@ -192,7 +192,8 @@ export const matchesService = {
       .maybeSingle<DbMatch>();
 
     if (error) return { data: null, error: error.message };
-    if (!data) return { data: null, error: MATCH_STATE_MESSAGES.invalidTransition };
+    if (!data)
+      return { data: null, error: MATCH_STATE_MESSAGES.invalidTransition };
     return { data: toMatch(data), error: null };
   },
 

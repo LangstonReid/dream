@@ -59,9 +59,53 @@ export type Database = {
           },
         ];
       };
+      attendee_demographics: {
+        Row: {
+          age: string | null;
+          attendee_id: string;
+          created_at: string;
+          event_id: string;
+          location: string | null;
+          race: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          age?: string | null;
+          attendee_id: string;
+          created_at?: string;
+          event_id: string;
+          location?: string | null;
+          race?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          age?: string | null;
+          attendee_id?: string;
+          created_at?: string;
+          event_id?: string;
+          location?: string | null;
+          race?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attendee_demographics_attendee_id_fkey";
+            columns: ["attendee_id"];
+            isOneToOne: true;
+            referencedRelation: "event_attendees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendee_demographics_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       attendee_profiles: {
         Row: {
-          age_range: string | null;
           attendee_id: string;
           created_at: string;
           event_id: string;
@@ -72,11 +116,8 @@ export type Database = {
           personal_link: string | null;
           phone: string | null;
           photo_url: string | null;
-          race: string | null;
-          region: string | null;
         };
         Insert: {
-          age_range?: string | null;
           attendee_id: string;
           created_at?: string;
           event_id: string;
@@ -87,11 +128,8 @@ export type Database = {
           personal_link?: string | null;
           phone?: string | null;
           photo_url?: string | null;
-          race?: string | null;
-          region?: string | null;
         };
         Update: {
-          age_range?: string | null;
           attendee_id?: string;
           created_at?: string;
           event_id?: string;
@@ -102,8 +140,6 @@ export type Database = {
           personal_link?: string | null;
           phone?: string | null;
           photo_url?: string | null;
-          race?: string | null;
-          region?: string | null;
         };
         Relationships: [
           {
@@ -319,6 +355,7 @@ export type Database = {
           category: string | null;
           cover_image_url: string | null;
           created_at: string;
+          demographics_in_matching: boolean;
           description: string | null;
           event_date: string | null;
           host_name: string | null;
@@ -348,6 +385,7 @@ export type Database = {
           category?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
+          demographics_in_matching?: boolean;
           description?: string | null;
           event_date?: string | null;
           host_name?: string | null;
@@ -377,6 +415,7 @@ export type Database = {
           category?: string | null;
           cover_image_url?: string | null;
           created_at?: string;
+          demographics_in_matching?: boolean;
           description?: string | null;
           event_date?: string | null;
           host_name?: string | null;
@@ -1300,6 +1339,14 @@ export type Database = {
       deny_ai_match_suggestion: {
         Args: { p_event_id: string; p_suggestion_id: string };
         Returns: string;
+      };
+      event_demographics_summary: {
+        Args: { p_event_id: string };
+        Returns: {
+          count: number;
+          field: string;
+          value: string;
+        }[];
       };
       gen_random_bytes: {
         Args: { "": number };

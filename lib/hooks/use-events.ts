@@ -63,6 +63,14 @@ export function useEventStats(id: string | undefined) {
   });
 }
 
+export function useEventDemographics(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.demographics(id!),
+    queryFn: () => eventsApi.getEventDemographics(id!),
+    enabled: !!id,
+  });
+}
+
 export function useOrganizerEventStats(organizerId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.events.organizerStats(organizerId!),

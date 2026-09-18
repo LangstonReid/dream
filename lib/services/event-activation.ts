@@ -68,10 +68,5 @@ export async function activateEventFromIntent(
           payment_completed: true,
           stripe_setup_intent_id: check.intentId,
         };
-  return admin
-    .from("events")
-    .update(patch)
-    .eq("id", eventId)
-    .select()
-    .single();
+  return admin.from("events").update(patch).eq("id", eventId).select().single();
 }

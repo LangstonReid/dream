@@ -1,4 +1,5 @@
 import type { EventActivityItem } from "@/app/api/events/[id]/activity/route";
+import type { EventDemographics } from "@/app/api/events/[id]/demographics/route";
 import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
 import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
@@ -58,6 +59,9 @@ export const eventsApi = {
 
   getEventStats: (id: string) =>
     apiFetch<EventStats>(`/api/events/${id}/stats`),
+
+  getEventDemographics: (id: string) =>
+    apiFetch<EventDemographics>(`/api/events/${id}/demographics`),
 
   getOrganizerEventStats: (organizerId: string) =>
     apiFetch<OrganizerEventStatsMap>(

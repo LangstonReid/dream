@@ -24,7 +24,11 @@ interface Window {
 
 const memory = new Map<string, Window>();
 
-function memoryLimit(key: string, limit: number, windowSeconds: number): RateLimitResult {
+function memoryLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): RateLimitResult {
   const now = Date.now();
   const current = memory.get(key);
   if (!current || current.resetAt <= now) {
@@ -43,7 +47,11 @@ function memoryLimit(key: string, limit: number, windowSeconds: number): RateLim
   };
 }
 
-async function upstashLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult | null> {
+async function upstashLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitResult | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
@@ -51,7 +59,10 @@ async function upstashLimit(key: string, limit: number, windowSeconds: number): 
     // INCR then EXPIRE on first hit, pipelined. Fixed window, good enough here.
     const res = await fetch(`${url}/pipeline`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify([
         ["INCR", key],
         ["EXPIRE", key, windowSeconds, "NX"],
@@ -64,23 +75,39 @@ async function upstashLimit(key: string, limit: number, windowSeconds: number): 
     const count = Number(rows[0]?.result ?? 0);
     const ttl = Number(rows[2]?.result ?? windowSeconds);
     const ok = count <= limit;
-    return { ok, remaining: Math.max(0, limit - count), retryAfterSeconds: ok ? 0 : Math.max(1, ttl) };
+    return {
+      ok,
+      remaining: Math.max(0, limit - count),
+      retryAfterSeconds: ok ? 0 : Math.max(1, ttl),
+    };
   } catch {
     return null;
   }
 }
 
 export function rateLimitMode(): "upstash" | "memory" {
-  return process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? "upstash" : "memory";
+  return process.env.UPSTASH_REDIS_REST_URL &&
+    process.env.UPSTASH_REDIS_REST_TOKEN
+    ? "upstash"
+    : "memory";
 }
 
-export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-  return (await upstashLimit(`rl:${key}`, limit, windowSeconds)) ?? memoryLimit(key, limit, windowSeconds);
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<RateLimitResult> {
+  return (
+    (await upstashLimit(`rl:${key}`, limit, windowSeconds)) ??
+    memoryLimit(key, limit, windowSeconds)
+  );
 }
 
 export function clientIp(request: NextRequest): string {
   const fwd = request.headers.get("x-forwarded-for");
-  return (fwd ? fwd.split(",")[0] : request.headers.get("x-real-ip")) ?? "unknown";
+  return (
+    (fwd ? fwd.split(",")[0] : request.headers.get("x-real-ip")) ?? "unknown"
+  );
 }
 
 /**
@@ -93,11 +120,19 @@ export async function limitRequest(
   scope: string,
   opts: { perIp: [number, number]; perKey?: [string, number, number] },
 ): Promise<number | null> {
-  const ip = await rateLimit(`${scope}:ip:${clientIp(request)}`, opts.perIp[0], opts.perIp[1]);
+  const ip = await rateLimit(
+    `${scope}:ip:${clientIp(request)}`,
+    opts.perIp[0],
+    opts.perIp[1],
+  );
   if (!ip.ok) return ip.retryAfterSeconds;
   if (opts.perKey) {
     const [key, limit, windowSeconds] = opts.perKey;
-    const k = await rateLimit(`${scope}:key:${key.toLowerCase()}`, limit, windowSeconds);
+    const k = await rateLimit(
+      `${scope}:key:${key.toLowerCase()}`,
+      limit,
+      windowSeconds,
+    );
     if (!k.ok) return k.retryAfterSeconds;
   }
   return null;

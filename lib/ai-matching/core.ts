@@ -52,9 +52,8 @@ interface MatchingTextInput {
   tags?: string[] | null;
   occupation?: string | null;
   oneLiner?: string | null;
-  region?: string | null;
-  ageRange?: string | null;
-  race?: string | null;
+  /** Only present when the event has demographics_in_matching enabled. */
+  location?: string | null;
   eventCategory?: string | null;
   eventLocation?: string | null;
 }
@@ -66,7 +65,7 @@ export function buildMatchingText(input: MatchingTextInput): string {
     input.tags?.length ? `tags: ${input.tags.join(", ")}` : null,
     input.occupation ? `occupation: ${input.occupation.trim()}` : null,
     input.oneLiner ? `profile: ${input.oneLiner.trim()}` : null,
-    input.region ? `region: ${input.region.trim()}` : null,
+    input.location ? `location: ${input.location.trim()}` : null,
     input.eventCategory
       ? `event category: ${input.eventCategory.trim()}`
       : null,

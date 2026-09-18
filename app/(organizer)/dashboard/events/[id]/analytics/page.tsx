@@ -13,11 +13,16 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
+import type { EventDemographics } from "@/app/api/events/[id]/demographics/route";
 import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
 import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useDreamsByEvent } from "@/lib/hooks/use-dreams";
-import { useEvent, useEventStats } from "@/lib/hooks/use-events";
+import {
+  useEvent,
+  useEventDemographics,
+  useEventStats,
+} from "@/lib/hooks/use-events";
 import { useGivesByEvent } from "@/lib/hooks/use-gives";
 import { useMatchesByEvent } from "@/lib/hooks/use-matches";
 import type { Attendee, Dream, Give, Match } from "@/types/entities";
@@ -227,6 +232,7 @@ export default function EventAnalyticsPage(): React.ReactElement {
     refetch: refetchAttendees,
   } = useAttendees(id);
   const { data: stats, refetch: refetchStats } = useEventStats(id);
+  const { data: demographics } = useEventDemographics(id);
   const { data: dreams = [], refetch: refetchDreams } = useDreamsByEvent(id);
   const { data: gives = [], refetch: refetchGives } = useGivesByEvent(id);
   const {
@@ -696,6 +702,38 @@ export default function EventAnalyticsPage(): React.ReactElement {
               )}
             </div>
           </section>
+
+          <section className="rounded-lg border border-border-strong bg-surface p-4 shadow-sm sm:p-5">
+            <h3 className="text-lg font-semibold text-foreground">
+              Who is in the room
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Optional questions attendees answered while joining. Totals only,
+              never individual answers. Groups smaller than five are shown as
+              Other.
+            </p>
+            {!demographics || demographics.responded === 0 ? (
+              <EmptyCard message="No one has answered the optional questions yet." />
+            ) : (
+              <div className="mt-5 grid gap-4 md:grid-cols-3">
+                <DemographicsColumn
+                  title="Background"
+                  buckets={demographics.race}
+                  total={demographics.responded}
+                />
+                <DemographicsColumn
+                  title="Age"
+                  buckets={demographics.age}
+                  total={demographics.responded}
+                />
+                <DemographicsColumn
+                  title="Location"
+                  buckets={demographics.location}
+                  total={demographics.responded}
+                />
+              </div>
+            )}
+          </section>
         </div>
 
         <EventQuickStats
@@ -865,6 +903,46 @@ function CandidateRow({ row }: { row: CandidateRow }): React.ReactElement {
           {row.status}
         </span>
       </div>
+    </div>
+  );
+}
+
+function DemographicsColumn({
+  title,
+  buckets,
+  total,
+}: {
+  title: string;
+  buckets: EventDemographics["race"];
+  total: number;
+}): React.ReactElement {
+  return (
+    <div className="rounded-lg border border-border-strong bg-surface-2 p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <ul className="mt-3 space-y-2">
+        {buckets.map((bucket) => {
+          const share =
+            total > 0 ? Math.round((bucket.count / total) * 100) : 0;
+          return (
+            <li key={bucket.value} className="text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-foreground">{bucket.value}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {bucket.count} ({share}%)
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 w-full rounded-full bg-surface">
+                <div
+                  className="h-1.5 rounded-full bg-primary"
+                  style={{ width: `${share}%` }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

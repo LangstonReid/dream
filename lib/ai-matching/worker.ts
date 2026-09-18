@@ -39,13 +39,15 @@ interface EventContext {
   category: string | null;
   location: string | null;
   ai_match_surfacing_threshold: number;
+  demographics_in_matching: boolean;
 }
 
 interface ProfileContext {
   attendee_id: string;
   occupation: string | null;
   one_liner: string | null;
-  region: string | null;
+  /** Only populated when the event has opted demographics into matching. */
+  location: string | null;
 }
 
 interface DreamRow {
@@ -115,7 +117,9 @@ async function loadContext(
     await Promise.all([
       supabase
         .from("events")
-        .select("id, category, location, ai_match_surfacing_threshold")
+        .select(
+          "id, category, location, ai_match_surfacing_threshold, demographics_in_matching",
+        )
         .eq("id", eventId)
         .single<EventContext>(),
       supabase
@@ -132,9 +136,9 @@ async function loadContext(
         .returns<GiveRow[]>(),
       supabase
         .from("attendee_profiles")
-        .select("attendee_id, occupation, one_liner, region")
+        .select("attendee_id, occupation, one_liner")
         .eq("event_id", eventId)
-        .returns<ProfileContext[]>(),
+        .returns<Omit<ProfileContext, "location">[]>(),
     ]);
 
   if (eventResult.error || !eventResult.data) {
@@ -144,6 +148,18 @@ async function loadContext(
   if (givesResult.error) throw new Error(givesResult.error.message);
   if (profilesResult.error) throw new Error(profilesResult.error.message);
 
+  // Demographics feed the matcher only when the event has opted in. Off by
+  // default and not exposed in the UI; see 20260918000006.
+  const locations = new Map<string, string | null>();
+  if (eventResult.data.demographics_in_matching) {
+    const demo = await supabase
+      .from("attendee_demographics")
+      .select("attendee_id, location")
+      .eq("event_id", eventId);
+    for (const row of demo.data ?? [])
+      locations.set(row.attendee_id, row.location);
+  }
+
   return {
     event: eventResult.data,
     dreams: dreamsResult.data ?? [],
@@ -151,7 +167,7 @@ async function loadContext(
     profiles: new Map(
       (profilesResult.data ?? []).map((profile) => [
         profile.attendee_id,
-        profile,
+        { ...profile, location: locations.get(profile.attendee_id) ?? null },
       ]),
     ),
   };
@@ -172,7 +188,7 @@ function sourceText(
     tags: source.tags,
     occupation: profile?.occupation,
     oneLiner: profile?.one_liner,
-    region: profile?.region,
+    location: profile?.location,
     eventCategory: context.event.category,
     eventLocation: context.event.location,
   });
@@ -453,7 +469,7 @@ function promptContext(context: LoadedContext, attendeeId: string): string {
   return [
     profile?.occupation,
     profile?.one_liner,
-    profile?.region,
+    profile?.location,
     context.event.category,
     context.event.location,
   ]

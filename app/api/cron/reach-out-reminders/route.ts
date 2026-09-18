@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { combineDescriptions, phraseForEmail } from "@/lib/ai/email-phrasing";
+import { requireCronSecret } from "@/lib/auth";
 import { sendReachOutReminderEmail } from "@/lib/email/send-reach-out-reminder";
 import { emailLogService } from "@/lib/services/email-log.service";
 import { hasSuccessfulSendForAttendee } from "@/lib/services/match-emails.service";
@@ -31,25 +32,8 @@ interface ClickRow {
  * Auth: set CRON_SECRET and call with `Authorization: Bearer <secret>`.
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "CRON_SECRET is not configured. Refusing to run in production.",
-      },
-      { status: 500 },
-    );
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
   const cutoff = new Date(

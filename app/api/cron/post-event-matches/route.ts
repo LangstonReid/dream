@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth";
 import { CRON_LOOKBACK_START } from "@/lib/cron/window";
 import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import { activityLogService, matchesService } from "@/lib/services";
@@ -21,25 +22,8 @@ import { ACTIVITY_ACTIONS, toMatch } from "@/types/entities";
  * to `notified` only after a successful send.
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "CRON_SECRET is not configured. Refusing to run in production.",
-      },
-      { status: 500 },
-    );
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
   const now = new Date().toISOString();

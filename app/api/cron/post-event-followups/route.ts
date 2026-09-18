@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth";
 import { CRON_LOOKBACK_START } from "@/lib/cron/window";
 import { prepareFollowupSends } from "@/lib/email/followup-orchestrator";
 import { emailLogService } from "@/lib/services/email-log.service";
@@ -19,25 +20,8 @@ const FOLLOWUP_DELAY_MS = FOLLOWUP_DELAY_HOURS * 60 * 60 * 1000;
  * Auth: set CRON_SECRET and call with `Authorization: Bearer <secret>`.
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "CRON_SECRET is not configured. Refusing to run in production.",
-      },
-      { status: 500 },
-    );
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - FOLLOWUP_DELAY_MS).toISOString();

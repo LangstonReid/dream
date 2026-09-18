@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth";
 import { sendMatchReminderPair } from "@/lib/email/match-reminder-orchestrator";
 import {
   orchestrateMatchEmail,
@@ -22,29 +23,8 @@ import { toMatch } from "@/types/entities";
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else {
-    // Without a configured secret, refuse to run in production. Local dev can
-    // omit CRON_SECRET to test, but only if NODE_ENV !== 'production'.
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "CRON_SECRET is not configured. Refusing to run in production.",
-        },
-        { status: 500 },
-      );
-    }
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
 

@@ -4,6 +4,7 @@ import {
   advanceMatchingRun,
   cleanupMatchingRuns,
 } from "@/lib/ai-matching/worker";
+import { requireCronSecret } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbMatchingRun } from "@/types/database";
 
@@ -24,21 +25,8 @@ const TICK_BUDGET_MS = 50_000;
 const STALE_RUN_MINUTES = 30;
 
 async function handler(request: NextRequest): Promise<NextResponse> {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      { success: false, message: "CRON_SECRET is not configured." },
-      { status: 500 },
-    );
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const started = Date.now();
   const admin = createAdminClient();

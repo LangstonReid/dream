@@ -131,7 +131,7 @@ export async function POST(
   const { data: attendee, error: insertError } =
     await attendeesService.addAttendee(supabase, {
       eventId,
-      tenantId: event.tenantId,
+      tenantId: event.tenantId ?? event.organizerId,
       name: body.name,
       email: body.email,
     });

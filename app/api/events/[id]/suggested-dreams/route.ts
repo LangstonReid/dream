@@ -4,6 +4,7 @@ import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { DbSuggestedDream } from "@/types/database";
+import type { Json } from "@/types/database.gen";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -84,7 +85,7 @@ export async function PUT(
 
   const { error } = await supabase
     .from("events")
-    .update({ suggested_dreams: sanitized })
+    .update({ suggested_dreams: sanitized as unknown as Json })
     .eq("id", eventId);
 
   if (error) {

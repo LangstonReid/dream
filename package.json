@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "check:copy": "node scripts/check-copy.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm check:copy",
-    "db:types": "supabase gen types typescript --linked --schema public > types/database.ts"
+    "db:types": "node scripts/gen-types.mjs \"${DATABASE_URL:?set DATABASE_URL to the database to introspect}\" > types/database.gen.ts && biome format --write types/database.gen.ts",
+    "db:replay": "scripts/db-replay.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -50,7 +51,8 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.4",
-    "@types/nodemailer": "^7.0.11"
+    "@types/nodemailer": "^7.0.11",
+    "@supabase/postgres-meta": "^0.91.0"
   },
   "packageManager": "pnpm@10.28.0"
 }

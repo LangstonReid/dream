@@ -85,14 +85,9 @@ export async function POST(
 
   const { data: event } = await admin
     .from("events")
-    .select("id, status, tenant_id, attendee_cap")
+    .select("id, status, tenant_id, organizer_id, attendee_cap")
     .eq("id", eventId)
-    .single<{
-      id: string;
-      status: string;
-      tenant_id: string | null;
-      attendee_cap: number | null;
-    }>();
+    .single();
 
   if (!event) {
     return NextResponse.json(
@@ -176,7 +171,7 @@ export async function POST(
     .from("event_attendees")
     .insert({
       event_id: eventId,
-      tenant_id: event.tenant_id,
+      tenant_id: event.tenant_id ?? event.organizer_id,
       name,
       email,
       token,

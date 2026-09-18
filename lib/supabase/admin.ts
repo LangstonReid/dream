@@ -1,12 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 
+import { supabaseEnv, supabaseServerEnv } from "@/lib/constants/env";
+import type { Database } from "@/types/database";
+
 /**
- * Admin Supabase client, uses the service-role key (SUPABASE_SECRET_KEY).
- * Bypasses RLS. Only call from server-side API routes after manually
- * validating the caller's identity (token check, auth check, etc.).
+ * Admin Supabase client using the secret key. Bypasses RLS.
+ * Only call from server code after the caller's identity has been verified.
  */
 export const createAdminClient = () =>
-  createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SECRET_KEY!,
+  createClient<Database>(
+    supabaseEnv().NEXT_PUBLIC_SUPABASE_URL,
+    supabaseServerEnv().SUPABASE_SECRET_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
   );

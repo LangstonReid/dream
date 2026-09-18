@@ -54,7 +54,4 @@ CREATE POLICY "Super admin can delete coupons"
   );
 
 -- ── Seed a test coupon for development ─────────────────────
--- Remove this before going to production!
-INSERT INTO public.coupons (code, is_active, expires_at)
-VALUES ('DREAMFREE', true, NULL)
-ON CONFLICT (code) DO NOTHING;
+-- (A DREAMFREE 100% coupon used to be seeded here. Removed; see 20260918000001_remove_dev_seeds.sql.)

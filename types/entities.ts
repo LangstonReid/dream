@@ -63,7 +63,8 @@ export interface User {
 
 export interface Event {
   id: string;
-  tenantId: string;
+  /** Nullable in the database today; the organizations work will make it required. */
+  tenantId: string | null;
   organizerId: string;
   name: string;
   description: string | null;
@@ -548,7 +549,7 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   userBId: db.user_b_id ?? null,
   attendeeAId: db.attendee_a_id ?? null,
   attendeeBId: db.attendee_b_id ?? null,
-  status: db.status,
+  status: db.status ?? "pending_review",
   reasoning: db.reasoning ?? null,
   confidence: db.confidence ?? null,
   giveDescription: db.give_description ?? null,

@@ -1,11 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import type { cookies } from "next/headers";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+import { supabaseEnv } from "@/lib/constants/env";
+import type { Database } from "@/types/database";
 
 export const createClient = (cookieStore: ReturnType<typeof cookies>) => {
-  return createServerClient(supabaseUrl!, supabaseKey!, {
+  const {
+    NEXT_PUBLIC_SUPABASE_URL: url,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: key,
+  } = supabaseEnv();
+  return createServerClient<Database>(url, key, {
     cookies: {
       async getAll() {
         return (await cookieStore).getAll();
@@ -17,9 +21,8 @@ export const createClient = (cookieStore: ReturnType<typeof cookies>) => {
             store.set(name, value, options);
           }
         } catch {
-          // The `setAll` method was called from a Server Component.
-          // This can be ignored if you have middleware refreshing
-          // user sessions.
+          // Called from a Server Component. Safe to ignore when middleware
+          // refreshes sessions.
         }
       },
     },

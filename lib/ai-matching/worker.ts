@@ -659,10 +659,10 @@ async function advanceScoring(
       eventId: row.event_id,
       action: row.action,
       timestamp: row.created_at,
-      dreamText: row.dream_text,
-      giveText: row.give_text,
+      dreamText: row.dream_text ?? undefined,
+      giveText: row.give_text ?? undefined,
       aiScore: row.ai_score,
-      triggeringLens: row.triggering_lens,
+      triggeringLens: (row.triggering_lens as TriggeringLens | null) ?? null,
     })),
     run.event_id,
   );

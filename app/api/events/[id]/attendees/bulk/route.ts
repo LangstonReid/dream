@@ -153,7 +153,7 @@ export async function POST(
       supabase,
       {
         eventId,
-        tenantId: event.tenantId,
+        tenantId: event.tenantId ?? event.organizerId,
         name,
         email,
       },

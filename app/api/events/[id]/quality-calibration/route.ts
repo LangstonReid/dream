@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { DbQualityCalibration } from "@/types/database";
+import type { Json } from "@/types/database.gen";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -94,7 +95,9 @@ export async function PUT(
 
   const { error } = await supabase
     .from("events")
-    .update({ quality_calibration: hasAnyValue ? sanitized : null })
+    .update({
+      quality_calibration: (hasAnyValue ? sanitized : null) as unknown as Json,
+    })
     .eq("id", eventId);
 
   if (error) {

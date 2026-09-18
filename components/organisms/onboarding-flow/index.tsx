@@ -44,6 +44,7 @@ import {
   type ReviewSubmitPayload,
 } from "./returning-user-review";
 import { type AboutYou, EMPTY_ABOUT_YOU, StepAboutYou } from "./step-about-you";
+import { WelcomeStep } from "./welcome-step";
 
 export interface AISuggestion {
   description: string;
@@ -57,6 +58,7 @@ interface OnboardingEntry {
 }
 
 type FlowStep =
+  | "welcome"
   | "publicGate"
   | "phone"
   | "dreamOne"
@@ -154,6 +156,12 @@ const STEP_META: Record<
   FlowStep,
   { step: number; eyebrow: string; title: string; subtitle: string }
 > = {
+  welcome: {
+    step: 0,
+    eyebrow: "You're invited",
+    title: "",
+    subtitle: "",
+  },
   publicGate: {
     step: 1,
     eyebrow: "Join the room · Step 1 of 8",
@@ -244,8 +252,10 @@ export function OnboardingFlow({
   onboardingHeadline,
 }: OnboardingFlowProps) {
   const router = useRouter();
+  // Invited guests see the "You're invited" page first. Public joiners start
+  // at the gate that creates their row.
   const initialStep: FlowStep =
-    pathType === "public" && !token ? "publicGate" : "phone";
+    pathType === "public" && !token ? "publicGate" : "welcome";
   const [step, setStep] = useState<FlowStep>(initialStep);
   const [publicJoin, setPublicJoin] = useState<PublicJoinState>({
     fullName: attendeeName,
@@ -704,6 +714,16 @@ export function OnboardingFlow({
     window.setTimeout(() => {
       router.push(destination);
     }, 2500);
+  }
+
+  if (step === "welcome") {
+    return (
+      <OnboardingShell logoUrl={logoUrl} eventName={eventName}>
+        <div className="mx-auto max-w-[1300px] px-5 py-6 sm:px-8">
+          <WelcomeStep eventName={eventName} onJoin={() => setStep("phone")} />
+        </div>
+      </OnboardingShell>
+    );
   }
 
   if (step === "publicGate") {
@@ -2399,9 +2419,12 @@ function CompletionPopover({
             {giveCount} {giveCount === 1 ? "Give" : "Gives"}
           </span>
         </div>
-        <div className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+        <p className="mt-6 text-[13px] leading-[1.6] text-muted-foreground">
+          Everything you wrote is saved to your Dream account.
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 size={16} className="animate-spin text-primary" />
-          Opening your attendee profile
+          Opening your room
         </div>
       </div>
     </div>

@@ -1,14 +1,13 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { activityLogService, eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { activityLogService, eventsService } from "@/lib/services";
 import type { ApiResponse } from "@/types";
 import {
   ACTIVITY_ACTIONS,
-  type Event,
   type CreateEventInput,
+  type Event,
 } from "@/types/entities";
 
 export async function GET(
@@ -81,10 +80,10 @@ export async function POST(
 
   const body = (await request.json()) as CreateEventInput;
 
-  // Always use the authenticated user's ID as organizerId — never trust the client
+  // Always use the authenticated user's ID as organizerId, never trust the client
   body.organizerId = user.id;
 
-  // Use admin client for DB operations — bypasses RLS so users whose profile
+  // Use admin client for DB operations, bypasses RLS so users whose profile
   // row is missing or has NULL tenant_id can still create events.
   const admin = createAdminClient();
 
@@ -95,7 +94,7 @@ export async function POST(
     .eq("id", user.id)
     .maybeSingle<{ tenant_id: string | null }>();
 
-  // Ensure the user has a profile row — create one if the signup trigger missed it
+  // Ensure the user has a profile row, create one if the signup trigger missed it
   if (!profile) {
     await admin.from("users_profiles").insert({
       id: user.id,
@@ -104,7 +103,7 @@ export async function POST(
     });
   }
 
-  // Always derive tenantId server-side — never trust the client
+  // Always derive tenantId server-side, never trust the client
   body.tenantId = profile?.tenant_id ?? user.id;
 
   if (!body.name) {

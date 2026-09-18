@@ -35,7 +35,7 @@ const ALL_TYPES: MatchEmailType[] = [
 
 /**
  * Resend a previously-failed lifecycle email for a match. Only retries entries
- * whose latest log row for the requested email type is `failed` — never sends
+ * whose latest log row for the requested email type is `failed`, never sends
  * fresh on a clean match (use the notify route for that).
  */
 export async function POST(
@@ -92,7 +92,7 @@ export async function POST(
 
   // Refuse to resend on stale matches whose underlying Dream or Give was
   // deleted by the attendee. The cascade nulls the FK and we soft-delete the
-  // match — re-notifying would email the other side about a non-existent ask.
+  // match, re-notifying would email the other side about a non-existent ask.
   if (match.status === "deleted") {
     return NextResponse.json(
       {

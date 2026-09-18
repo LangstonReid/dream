@@ -9,8 +9,8 @@ import {
 import { loadStripe } from "@stripe/stripe-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button/button";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -136,7 +136,7 @@ function StripePaymentForm({
     setPayError(null);
 
     if (mode === "setup") {
-      // 100% off — validate card only, no charge
+      // 100% off, validate card only, no charge
       const { error } = await stripe.confirmSetup({
         elements,
         confirmParams: {
@@ -153,7 +153,7 @@ function StripePaymentForm({
         return;
       }
 
-      // Card is valid — activate the event
+      // Card is valid, activate the event
       const res = await fetch(`/api/events/${eventId}/activate`, {
         method: "POST",
       });
@@ -168,7 +168,7 @@ function StripePaymentForm({
         onSuccess();
       }
     } else {
-      // Partial or no discount — charge the card
+      // Partial or no discount, charge the card
       const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {
@@ -294,11 +294,11 @@ export function EventPaymentScreen({
       .finally(() => setIntentLoading(false));
   };
 
+  // Runs once on mount. Coupon application calls fetchIntent again with the new percent.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchIntent is recreated every render; re-running would refetch the intent in a loop
   useEffect(() => {
     fetchIntent(0);
-    // intentionally only on mount — coupon application calls fetchIntent again with the new percent
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id]);
+  }, []);
 
   const handleSuccess = () => {
     invalidateEventCache();

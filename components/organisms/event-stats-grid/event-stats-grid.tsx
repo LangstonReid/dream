@@ -36,7 +36,7 @@ export function EventStatsGrid({
 
   return (
     <div className="space-y-6">
-      {/* Event recap — the "how is my event going" summary, always refreshed. */}
+      {/* Event recap, the "how is my event going" summary, always refreshed. */}
       <section>
         <div className="flex items-center justify-between mb-3">
           <div>
@@ -44,7 +44,7 @@ export function EventStatsGrid({
               Event Recap
             </h2>
             <p className="text-xs text-muted-foreground/70 mt-0.5">
-              The success story for your event — updating in real time.
+              The success story for your event, updating in real time.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function EventStatsGrid({
         </div>
       </section>
 
-      {/* Operational metrics — organizer's pipeline view. */}
+      {/* Operational metrics, organizer's pipeline view. */}
       <section>
         <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/70 mb-3">
           Operations

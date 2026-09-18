@@ -12,7 +12,7 @@ import {
 export type { EmailType, MatchEmailType };
 
 /**
- * Reminder window — how long after a `notified` transition before the system
+ * Reminder window, how long after a `notified` transition before the system
  * sends a reminder email. Configurable via env var, defaults to 3 days.
  */
 export const REMINDER_WINDOW_DAYS = Number(
@@ -35,7 +35,7 @@ interface OrchestrateOptions {
   /**
    * Match this email belongs to. Required for match-lifecycle types so the
    * dedup primitive can find prior successful sends. Omit for invite/dashboard
-   * emails — those have no match context and are intentionally re-sendable.
+   * emails, those have no match context and are intentionally re-sendable.
    */
   matchId?: string;
   emailType: EmailType;
@@ -45,8 +45,7 @@ interface OrchestrateOptions {
    */
   allowResend?: boolean;
   /**
-   * Send function that performs the actual mail delivery. Receives no args —
-   * the caller closes over the recipient/template data. Returns a SendResult.
+   * Send function that performs the actual mail delivery. Receives no args, * the caller closes over the recipient/template data. Returns a SendResult.
    */
   send: () => Promise<SendResult>;
 }
@@ -64,7 +63,7 @@ interface OrchestrateResult {
 
 /**
  * Has there ever been a successful send for this (matchId, emailType) pair?
- * This is the dedup primitive — failed attempts do NOT count.
+ * This is the dedup primitive, failed attempts do NOT count.
  */
 export async function hasSuccessfulSend(
   supabase: SupabaseClient,
@@ -162,7 +161,7 @@ export async function getLatestEmailLogByType(
  *   `status='sent'` row for this (matchId, emailType) pair short-circuits the
  *   send and returns `skippedDuplicate: true`.
  * - Runs the send (catching exceptions), and writes one row to `email_log`
- *   with `status='sent' | 'failed'`. Never throws — failures are persisted so
+ *   with `status='sent' | 'failed'`. Never throws, failures are persisted so
  *   the admin UI can surface them and offer a manual resend.
  * - The actor is recorded via `userId` or `attendeeId` (or both).
  *

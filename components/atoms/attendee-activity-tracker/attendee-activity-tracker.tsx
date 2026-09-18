@@ -27,7 +27,7 @@ export function AttendeeActivityTracker({
       body: JSON.stringify({ token, action, matchId }),
       signal: controller.signal,
     }).catch(() => {
-      // Observational logging — failures are non-fatal and intentionally silent.
+      // Observational logging, failures are non-fatal and intentionally silent.
     });
     return () => controller.abort();
   }, [eventId, token, action, matchId]);

@@ -97,7 +97,7 @@ export async function POST(
   }
 
   // Rate-limit guard: at most one *successful* match_notification email per
-  // match per 24h. Failed attempts do NOT reserve the slot — they should be
+  // match per 24h. Failed attempts do NOT reserve the slot, they should be
   // resendable immediately so an admin can retry without waiting.
   const rateLimitCutoff = new Date(
     Date.now() - MATCH_NOTIFICATION_RATE_LIMIT_MS,
@@ -135,14 +135,14 @@ export async function POST(
     );
   }
 
-  // Resolve the receiver attendee (defensive — orchestrator validates too)
+  // Resolve the receiver attendee (defensive, orchestrator validates too)
   const receiverAttendeeId = getReceiverAttendeeId(match);
   if (!receiverAttendeeId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "Match has no receiver — it may be a legacy user-based match.",
+        message: "Match has no receiver, it may be a legacy user-based match.",
       },
       { status: 422 },
     );
@@ -169,13 +169,13 @@ export async function POST(
         success: false,
         message:
           orchestrated.error ??
-          "Notification could not be sent. The failure has been logged — please try Resend.",
+          "Notification could not be sent. The failure has been logged, please try Resend.",
       },
       { status: 502 },
     );
   }
 
-  // Transition state — works for pending → notified and notified → notified (re-notify)
+  // Transition state, works for pending → notified and notified → notified (re-notify)
   const isRenotify = match.status === "notified";
   const { data: updated, error: transitionError } =
     await matchesService.transitionStatus(admin, matchId, "notified");

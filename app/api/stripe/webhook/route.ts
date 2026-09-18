@@ -1,11 +1,11 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
-import Stripe from "stripe";
+import type Stripe from "stripe";
 
 import { stripe } from "@/lib/clients/stripe";
-import { createClient } from "@/lib/supabase/server";
 import { activityLogService, eventsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "";
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // Use a service-role equivalent — the webhook runs outside user session
+  // Use a service-role equivalent, the webhook runs outside user session
   // We use the anon client here; RLS bypass requires service role key for production.
   // For now, use server client with auth.admin capabilities via Supabase service key.
   const supabase = createClient(cookies());
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (event.type === "payment_intent.payment_failed") {
     const paymentIntent = event.data.object as Stripe.PaymentIntent;
     const eventId = paymentIntent.metadata?.eventId;
-    // Event stays in draft — log for observability
+    // Event stays in draft, log for observability
     console.log(`Payment failed for event ${eventId}. Event remains draft.`);
   }
 

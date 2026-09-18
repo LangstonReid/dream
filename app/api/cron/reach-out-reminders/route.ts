@@ -24,7 +24,7 @@ interface ClickRow {
 }
 
 /**
- * Cron — fires the reach-out reminder 72h after an attendee clicks
+ * Cron, fires the reach-out reminder 72h after an attendee clicks
  * "I want to reach out" on Email 08, if no further action has been taken.
  * Hard ceiling: one reminder per (matchId, attendeeId).
  *

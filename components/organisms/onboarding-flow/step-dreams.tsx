@@ -288,14 +288,18 @@ export function StepDreams({
               </div>
             )}
 
-            {/* Add dream form — hidden when at limit */}
+            {/* Add dream form, hidden when at limit */}
             {dreams.length < 3 && (
               <div className="bg-surface border border-border rounded-xl p-4 space-y-3 mb-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label
+                    htmlFor="fld-step-dreams-295"
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  >
                     Dream Description *
                   </label>
                   <textarea
+                    id="fld-step-dreams-295"
                     ref={textareaRef}
                     value={descInput}
                     onChange={(e) => {
@@ -314,10 +318,14 @@ export function StepDreams({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label
+                    htmlFor="fld-step-dreams-317"
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  >
                     Category *
                   </label>
                   <select
+                    id="fld-step-dreams-317"
                     value={categoryInput}
                     onChange={(e) => {
                       setCategoryInput(e.target.value);
@@ -383,7 +391,7 @@ export function StepDreams({
             )}
           </div>
 
-          {/* ── Right panel — Calibration + Suggested Dreams ──────────── */}
+          {/* ── Right panel, Calibration + Suggested Dreams ──────────── */}
           <div
             className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full"
             style={{ scrollbarWidth: "none" }}

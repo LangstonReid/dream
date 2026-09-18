@@ -63,7 +63,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(`${origin}/login?error=access_denied`);
   }
 
-  // Email 05 — fires once per organizer on first verified sign-in. The same
+  // Email 05, fires once per organizer on first verified sign-in. The same
   // dedup check tells us whether to redirect the organizer to /dashboard with
   // a ?welcome=1 query param so the dashboard can fire its celebration overlay.
   let isFirstOrganizerSignIn = false;

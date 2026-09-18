@@ -275,7 +275,7 @@ export function EditEventModal({
           />
           <FormField
             label="Location"
-            placeholder="SF — Pier 39, or Virtual"
+            placeholder="SF, Pier 39, or Virtual"
             error={errors.location?.message}
             {...register("location")}
           />

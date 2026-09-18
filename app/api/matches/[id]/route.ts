@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { matchesService } from "@/lib/services";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Match, MatchStatus } from "@/types/entities";
 
@@ -142,7 +141,7 @@ export async function DELETE(
     );
   }
 
-  // Soft delete — sets status to 'deleted' via the state machine
+  // Soft delete, sets status to 'deleted' via the state machine
   const { data, error } = await matchesService.deleteMatch(supabase, id);
 
   if (error || !data) {

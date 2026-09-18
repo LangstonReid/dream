@@ -430,7 +430,7 @@ export function AttendeeMessagesPanel({
         ? fetchMessages(selectedConversationMatchId)
         : Promise.resolve(null),
     enabled: Boolean(selectedConversationMatchId),
-    staleTime: Infinity, // Messages stay fresh — realtime handles updates
+    staleTime: Infinity, // Messages stay fresh, realtime handles updates
     gcTime: 10 * 60 * 1000, // Keep in cache 10 minutes
   });
 

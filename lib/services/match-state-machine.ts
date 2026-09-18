@@ -9,7 +9,7 @@ import type { MatchStatus } from "@/types/database";
  *
  * Notes:
  * - notified → notified is intentional (re-notification keeps the state but bumps notified_at).
- *   The 24-hour rate limit lives in the API route (depends on email_log) — not here.
+ *   The 24-hour rate limit lives in the API route (depends on email_log), not here.
  * - accepted → unlocked is chained automatically by the attendee respond route.
  */
 export const MATCH_TRANSITIONS: Record<

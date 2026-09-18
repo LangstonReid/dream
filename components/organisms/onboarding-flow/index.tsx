@@ -160,7 +160,7 @@ const STEP_META: Record<
     step: 2,
     eyebrow: "Attendee · Step 2 of 7",
     title: "What's your biggest goal right now?",
-    subtitle: "Be specific — this helps us find the right people.",
+    subtitle: "Be specific, this helps us find the right people.",
   },
   giveOne: {
     step: 3,
@@ -174,13 +174,13 @@ const STEP_META: Record<
     eyebrow: "Attendee · Step 4 of 7",
     title: "Here's who we found for you",
     subtitle:
-      "Based on your first dream and give, Dream found people worth meeting. Add more to unlock more — and better — matches.",
+      "Based on your first dream and give, Dream found people worth meeting. Add more to unlock more, and better, matches.",
   },
   dreamsMore: {
     step: 5,
     eyebrow: "Attendee · Step 5 of 7",
     title: "Two more things you're looking for",
-    subtitle: "Optional — but more dreams = better matches.",
+    subtitle: "Optional, but more dreams = better matches.",
   },
   givesMore: {
     step: 6,
@@ -1784,13 +1784,13 @@ function CalibrationGuidePanel({
   const highExample =
     (isDream ? calibration?.dreamHigh : calibration?.giveHigh) ||
     (isDream
-      ? "I'm raising a $1.5M pre-seed for a climate logistics startup — looking for intros to climate-focused angels or seed funds in the Bay Area."
+      ? "I'm raising a $1.5M pre-seed for a climate logistics startup, looking for intros to climate-focused angels or seed funds in the Bay Area."
       : "I can make warm intros to 15+ seed-stage VCs and climate-tech angels I've co-invested with over the past five years.");
   const descriptor =
     (isDream ? calibration?.dreamDescriptor : calibration?.giveDescriptor) ||
     (isDream
-      ? "Stage, amount, sector, and the exact type of connection you need — that's what turns a vague ask into a match."
-      : "Specificity — how many, what type, your relationship to them. That's what turns a vague offer into a real match.");
+      ? "Stage, amount, sector, and the exact type of connection you need, that's what turns a vague ask into a match."
+      : "Specificity, how many, what type, your relationship to them. That's what turns a vague offer into a real match.");
 
   return (
     <aside className="space-y-4">
@@ -1976,8 +1976,8 @@ function WritingCard({
         />
         <p className="text-sm leading-relaxed text-muted-foreground">
           {kind === "dream"
-            ? "You'll add 2 more dreams after seeing your first matches — this one gets you started."
-            : "Voice works well here — say what you can contribute out loud. You can always edit it."}
+            ? "You'll add 2 more dreams after seeing your first matches, this one gets you started."
+            : "Voice works well here, say what you can contribute out loud. You can always edit it."}
         </p>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>

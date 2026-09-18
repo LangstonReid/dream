@@ -1,13 +1,13 @@
-import type { ApiResponse } from "@/types";
-import type {
-  Event,
-  CreateEventInput,
-  UpdateEventInput,
-} from "@/types/entities";
-import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { EventActivityItem } from "@/app/api/events/[id]/activity/route";
+import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
 import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
+import type { ApiResponse } from "@/types";
+import type {
+  CreateEventInput,
+  Event,
+  UpdateEventInput,
+} from "@/types/entities";
 
 export type {
   EventStats,

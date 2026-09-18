@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/types";
-import type { Give, CreateGiveInput, UpdateGiveInput } from "@/types/entities";
+import type { CreateGiveInput, Give, UpdateGiveInput } from "@/types/entities";
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);

@@ -1,12 +1,12 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 import { stripe } from "@/lib/clients/stripe";
-import { createClient } from "@/lib/supabase/server";
 import { eventsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
-const FLAT_RATE_CENTS = 50000; // $500 flat — see V1 pricing spec.
+const FLAT_RATE_CENTS = 50000; // $500 flat, see V1 pricing spec.
 
 interface CreatePaymentIntentBody {
   eventId: string;

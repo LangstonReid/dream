@@ -1,11 +1,10 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { matchesService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 
 import type { ApiResponse } from "@/types";
-import type { Match, CreateMatchInput } from "@/types/entities";
+import type { CreateMatchInput, Match } from "@/types/entities";
 
 export async function GET(
   request: NextRequest,

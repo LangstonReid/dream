@@ -6,9 +6,8 @@ import {
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
 import type { Match } from "@/types/entities";
-
-import { sendFollowupEmail } from "./send-followup";
 import type { SendResult } from "./_transport";
+import { sendFollowupEmail } from "./send-followup";
 
 interface AttendeeRow {
   id: string;

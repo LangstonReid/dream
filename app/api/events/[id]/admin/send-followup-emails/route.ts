@@ -23,7 +23,7 @@ interface FollowupResult {
 
 /**
  * Manual trigger to flush post-event follow-ups for an event. The 48h cron
- * (`/api/cron/post-event-followups`) does this automatically — this endpoint
+ * (`/api/cron/post-event-followups`) does this automatically, this endpoint
  * exists for organizers who want to send earlier or retry. Per-recipient
  * dedup means re-running is safe and won't double-send.
  */

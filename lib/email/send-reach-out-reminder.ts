@@ -84,14 +84,14 @@ function matchCard(args: ReachOutReminderArgs): string {
 
 function templates(args: ReachOutReminderArgs): string {
   const subject = encodeURIComponent(
-    `${args.matchFirstName} — from ${args.eventName}`,
+    `${args.matchFirstName}, from ${args.eventName}`,
   );
   const body = encodeURIComponent(
-    `Hi ${args.matchFirstName},\n\nWe were matched at ${args.eventName} — ` +
+    `Hi ${args.matchFirstName},\n\nWe were matched at ${args.eventName}, ` +
       (args.version === "dreamer"
         ? "I'd love a quick call to follow up on what you offered to support me with."
         : "I'd love a quick call to follow up on what you're working on.") +
-      `\n\nDo you have 15 minutes this/next week?\n\n— ${args.recipientFirstName}`,
+      `\n\nDo you have 15 minutes this/next week?\n\n, ${args.recipientFirstName}`,
   );
   const mailto = args.matchEmail
     ? `mailto:${args.matchEmail}?subject=${subject}&body=${body}`
@@ -102,13 +102,12 @@ function templates(args: ReachOutReminderArgs): string {
       Suggested intro
     </p>
     <div style="border:1px solid #ececec;border-radius:10px;padding:14px 16px;background:#fafafa;font-size:14px;color:#444;line-height:1.6;">
-      Hi ${args.matchFirstName}, we were matched at ${args.eventName} —
-      ${
+      Hi ${args.matchFirstName}, we were matched at ${args.eventName}, ${
         args.version === "dreamer"
           ? "I'd love a quick call to follow up on what you offered to support me with."
           : "I'd love a quick call to follow up on what you're working on."
       }
-      Do you have 15 minutes this/next week?<br/><br/>— ${args.recipientFirstName}
+      Do you have 15 minutes this/next week?<br/><br/>, ${args.recipientFirstName}
     </div>
     ${
       mailto
@@ -130,7 +129,7 @@ function footer(args: CommonReminderArgs): string {
 }
 
 /**
- * Reach-out reminder — fires 72h after the recipient clicked "I want to reach
+ * Reach-out reminder, fires 72h after the recipient clicked "I want to reach
  * out" on the Email 08 follow-up if no further action was taken. Hard ceiling:
  * one reminder, no further nudges.
  */
@@ -147,7 +146,7 @@ export async function sendReachOutReminderEmail(
     </h1>
 
     <p style="margin:0 0 4px;font-size:16px;color:#0b0b0b;line-height:1.6;">
-      A couple days ago you opened ${args.matchFirstName}'s match from <strong>${args.eventName}</strong>. We're sending one quick nudge in case it's still on your list — here's everything you need to send a short note.
+      A couple days ago you opened ${args.matchFirstName}'s match from <strong>${args.eventName}</strong>. We're sending one quick nudge in case it's still on your list, here's everything you need to send a short note.
     </p>
 
     ${matchCard(args)}

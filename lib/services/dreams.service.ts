@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbDream } from "@/types/database";
 import {
-  toDream,
-  type Dream,
   type CreateDreamInput,
+  type Dream,
+  toDream,
   type UpdateDreamInput,
 } from "@/types/entities";
 

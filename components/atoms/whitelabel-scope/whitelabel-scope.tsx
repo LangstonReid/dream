@@ -12,10 +12,10 @@ interface WhitelabelScopeProps {
  * Attendee-only scope wrapper that re-skins the primary brand color for
  * everything inside it (spec J1). It overrides the Tailwind CSS custom
  * properties that the design system reads:
- *   --primary       — used by `bg-primary`, `text-primary`, `border-primary`, etc.
- *   --ring          — used by `focus:ring-primary`
- *   --chart-1       — used by a few analytics-style accents
- *   --sidebar-primary / --sidebar-ring — consistency; not rendered on attendee
+ *   --primary, used by `bg-primary`, `text-primary`, `border-primary`, etc.
+ *   --ring, used by `focus:ring-primary`
+ *   --chart-1, used by a few analytics-style accents
+ *   --sidebar-primary / --sidebar-ring, consistency; not rendered on attendee
  *                                        pages today but cheap to override.
  *
  * Organizer pages never mount this wrapper, so their Dream-default branding

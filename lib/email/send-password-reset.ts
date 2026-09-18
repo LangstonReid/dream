@@ -10,7 +10,7 @@ interface SendPasswordResetArgs {
 }
 
 /**
- * Email 06 — Password reset. Ultra-minimal Dream-wordmark layout.
+ * Email 06, Password reset. Ultra-minimal Dream-wordmark layout.
  */
 export async function sendPasswordResetEmail(
   args: SendPasswordResetArgs,

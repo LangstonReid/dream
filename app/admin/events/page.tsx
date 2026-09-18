@@ -51,10 +51,10 @@ const TERM_RULES: { pattern: RegExp; terms: string[] }[] = [
   { pattern: /\bfounders?\b/i, terms: ["Founders"] },
   { pattern: /\bco-?founders?\b/i, terms: ["Co-founder"] },
   { pattern: /\bregression testing\b/i, terms: ["Regression testing"] },
-  { pattern: /\bai features?\b/i, terms: ["AI features"] },
+  { pattern: /\bai features?\b/i, terms: ["AI features"] }, // copy-ok: attendee topic label
   { pattern: /\bqa engineers?\b/i, terms: ["QA engineers"] },
   { pattern: /\bproduct teams?\b/i, terms: ["Product teams"] },
-  { pattern: /\bai evaluation\b/i, terms: ["AI evaluation"] },
+  { pattern: /\bai evaluation\b/i, terms: ["AI evaluation"] }, // copy-ok: attendee topic label
   { pattern: /\bcustomer-facing apps?\b/i, terms: ["Customer apps"] },
   { pattern: /\bmentors?|\bmentorship\b/i, terms: ["Mentorship"] },
   { pattern: /\bpricing\b/i, terms: ["Pricing"] },
@@ -70,7 +70,7 @@ const TERM_RULES: { pattern: RegExp; terms: string[] }[] = [
   { pattern: /\bonboarding\b/i, terms: ["Onboarding"] },
   { pattern: /\bmvp validation\b/i, terms: ["MVP validation"] },
   { pattern: /\bintroductions?|\bintros?\b/i, terms: ["Introductions"] },
-  { pattern: /\bai tooling\b/i, terms: ["AI tooling"] },
+  { pattern: /\bai tooling\b/i, terms: ["AI tooling"] }, // copy-ok: attendee topic label
   { pattern: /\bqa process\b/i, terms: ["QA process"] },
   { pattern: /\btesting checklist\b/i, terms: ["Testing checklist"] },
   { pattern: /\bhallucinations?\b/i, terms: ["Hallucinations"] },
@@ -159,7 +159,7 @@ function normalizeTerm(term: string): string {
 }
 
 function extractCompactTerms(description: string): string[] {
-  const source = description.replace(/[’]/g, "'").replace(/[–—]/g, "-");
+  const source = description.replace(/[’]/g, "'").replace(/[–, ]/g, "-");
   const terms: string[] = [];
 
   for (const rule of TERM_RULES) {

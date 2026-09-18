@@ -1,10 +1,8 @@
 "use client";
 
-import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { useTheme } from "next-themes";
-import { useEffect } from "react";
-
 import type { ThemeProviderProps } from "next-themes";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import { useEffect } from "react";
 
 function ThemeEffects(): null {
   const { resolvedTheme } = useTheme();

@@ -1,21 +1,20 @@
-import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendMatchDeletedEmail } from "@/lib/email/send-match-deleted";
 import {
   activityLogService,
   eventsService,
   matchesService,
 } from "@/lib/services";
+import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
-import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
-import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
-import { sendMatchDeletedEmail } from "@/lib/email/send-match-deleted";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Event, Match, MatchStatus } from "@/types/entities";
 
@@ -205,7 +204,7 @@ export async function DELETE(
 
 /**
  * Send the "your match was removed" email to both giver and receiver. Only
- * fires when the match was already past pending — there's no point notifying
+ * fires when the match was already past pending, there's no point notifying
  * about a match that was never visible to the attendees in the first place.
  *
  * Each side is logged independently as `match_deleted` so the admin UI can
@@ -213,7 +212,7 @@ export async function DELETE(
  * dedup means a re-delete (impossible by state machine, but defensive) would
  * be a no-op.
  *
- * Best-effort — failures are persisted to email_log via the orchestrator and
+ * Best-effort, failures are persisted to email_log via the orchestrator and
  * never throw, so the response always returns success to the admin.
  */
 async function dispatchDeletionEmails(

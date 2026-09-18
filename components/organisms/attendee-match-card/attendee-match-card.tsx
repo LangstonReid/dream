@@ -38,13 +38,13 @@ function logAttendeeActivity(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, action, matchId }),
   }).catch(() => {
-    // Observational — swallow failures silently.
+    // Observational, swallow failures silently.
   });
 }
 
 /** Renders the one-sentence match reason (spec H2). Stays quiet during the
  *  initial fetch instead of showing placeholder text that would read like
- *  "AI is thinking" — the goal is to feel like natural editorial copy. */
+ *  "AI is thinking", the goal is to feel like natural editorial copy. */
 function WhySentence({
   sentence,
   loading,
@@ -221,7 +221,7 @@ export function AttendeeMatchCard({
   const [whyLoading, setWhyLoading] = useState(true);
 
   // K1 + Section B: "I connected with them" tap. Ephemeral session confirmation
-  // — server dedupes per (attendee, match) so repeat taps across sessions don't
+  //, server dedupes per (attendee, match) so repeat taps across sessions don't
   // double-count, but we don't bother fetching prior state on mount.
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -285,7 +285,7 @@ export function AttendeeMatchCard({
         }
       })
       .catch(() => {
-        // Non-fatal — the sentence is a nice-to-have. The card still works
+        // Non-fatal, the sentence is a nice-to-have. The card still works
         // without it.
       })
       .finally(() => {
@@ -649,7 +649,7 @@ export function AttendeeMatchCard({
         <div className="p-6 flex items-center gap-3">
           <Sparkles size={16} className="text-muted-foreground/60 shrink-0" />
           <p className="text-sm text-muted-foreground italic">
-            You have a new match coming — your organizer is preparing the
+            You have a new match coming, your organizer is preparing the
             introduction.
           </p>
         </div>
@@ -657,7 +657,7 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── NOTIFIED — receiver sees Accept/Decline, giver sees a holding card ──
+  // ── NOTIFIED, receiver sees Accept/Decline, giver sees a holding card ──
   if (hasNotified && !hasUnlocked) {
     return (
       <div
@@ -695,7 +695,7 @@ export function AttendeeMatchCard({
           {/* H2: one-sentence reason sets context before the raw text. */}
           <WhySentence sentence={whySentence} loading={whyLoading} />
 
-          {/* Give → Dream context — no identity */}
+          {/* Give → Dream context, no identity */}
           <MatchReasonBlocks matches={matches} revealed={false} />
 
           {shouldShowResponseActions ? (
@@ -761,7 +761,7 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── ACCEPTED — transient state, server immediately moves to unlocked ──
+  // ── ACCEPTED, transient state, server immediately moves to unlocked ──
   if (allAccepted) {
     return (
       <div
@@ -781,7 +781,7 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── UNLOCKED — full details revealed (default fallthrough) ──
+  // ── UNLOCKED, full details revealed (default fallthrough) ──
   return (
     <div
       className={[
@@ -815,10 +815,10 @@ export function AttendeeMatchCard({
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Headline — what is being given/received (the actual Dream/Give text). */}
+        {/* Headline, what is being given/received (the actual Dream/Give text). */}
         <MatchReasonBlocks matches={matches} revealed />
 
-        {/* Matched person — name, occupation, email, phone */}
+        {/* Matched person, name, occupation, email, phone */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-3">
             {otherPhotoUrl ? (
@@ -859,7 +859,7 @@ export function AttendeeMatchCard({
             : `Call or text ${otherName.split(" ")[0]} to connect and collect your match... if they don't pick up, send a text.`}
         </p>
 
-        {/* Primary CTA — Call button */}
+        {/* Primary CTA, Call button */}
         {otherPhone ? (
           <div className="space-y-1.5">
             <a
@@ -884,7 +884,7 @@ export function AttendeeMatchCard({
           </button>
         )}
 
-        {/* Generate Email — Suggested Intro panel */}
+        {/* Generate Email, Suggested Intro panel */}
         <GeneratedEmailPanel
           eventId={eventId}
           matchId={primaryMatchId}
@@ -943,7 +943,7 @@ export function AttendeeMatchCard({
           </button>
         )}
 
-        {/* Safety message — always shown on unlocked */}
+        {/* Safety message, always shown on unlocked */}
         <div className="flex items-start gap-2 bg-surface-2 border border-border rounded-xl px-3.5 py-3">
           <Lock size={12} className="text-muted-foreground/50 shrink-0 mt-px" />
           <p className="text-[11px] text-muted-foreground leading-snug">

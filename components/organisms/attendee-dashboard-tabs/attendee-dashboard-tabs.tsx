@@ -132,10 +132,10 @@ export function AttendeeDashboardTabs({
         const data = payload.payload as NewMessageWakeupEvent;
         if (!data.matchId) return;
         if (messageListenerRef.current) {
-          // Messages panel is mounted — it will report accurate count via onUnreadCountChange
+          // Messages panel is mounted, it will report accurate count via onUnreadCountChange
           messageListenerRef.current(data);
         } else {
-          // Messages panel not mounted — increment badge and queue
+          // Messages panel not mounted, increment badge and queue
           setMessageCount((prev) => prev + 1);
           setPendingMessages((prev) => [...prev, data]);
         }

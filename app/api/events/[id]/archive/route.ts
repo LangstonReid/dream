@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { activityLogService, eventsService } from "@/lib/services";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS, type Event } from "@/types/entities";
 
@@ -12,7 +11,7 @@ interface RouteParams {
 }
 
 /**
- * Archive an event — flips status to `archived`. Authoritatively rejects the
+ * Archive an event, flips status to `archived`. Authoritatively rejects the
  * call when the event is not currently active (you cannot archive a draft, you
  * cannot archive something that is already archived). Both the event organizer
  * and any super_admin may archive.

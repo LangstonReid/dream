@@ -49,7 +49,7 @@ export async function registerWithPassword(
     return { error: error.message };
   }
 
-  // Sign out so the user must log in manually — this ensures the profile
+  // Sign out so the user must log in manually, this ensures the profile
   // (created by the DB trigger) is fully available before the first session.
   await supabase.auth.signOut();
 
@@ -150,7 +150,7 @@ export async function signOut(): Promise<void> {
  * the V1 Email Suite styling is consistent. User clicks the link →
  * /auth/callback → /reset-password.
  *
- * Always returns success to the caller — never reveals whether an account
+ * Always returns success to the caller, never reveals whether an account
  * exists for the given email.
  */
 export async function requestPasswordReset(email: string): Promise<AuthResult> {

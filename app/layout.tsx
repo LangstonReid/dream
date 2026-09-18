@@ -9,7 +9,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dream",
-  description: "Dream — Know who you should meet.",
+  description: "Dream, Know who you should meet.",
   icons: {
     icon: [{ url: "/brand/icon/icon-dark.svg", type: "image/svg+xml" }],
     shortcut: "/brand/icon/icon-dark.svg",

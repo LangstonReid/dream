@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { activityLogService, eventsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import {
   ACTIVITY_ACTIONS,
@@ -169,8 +168,7 @@ export async function DELETE(
     );
   }
 
-  // Snapshot the deletion to the activity log BEFORE the cascade fires —
-  // once the row is gone, the FK cascade would wipe its own log entries too.
+  // Snapshot the deletion to the activity log BEFORE the cascade fires, // once the row is gone, the FK cascade would wipe its own log entries too.
   await activityLogService.logActivity(supabase, {
     eventId: id,
     userId: user.id,

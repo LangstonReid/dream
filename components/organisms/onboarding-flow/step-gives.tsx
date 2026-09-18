@@ -218,7 +218,7 @@ export function StepGives({
     <div className="min-h-screen bg-background py-10 px-6 lg:max-h-screen lg:overflow-hidden">
       <div className="max-w-6xl mx-auto lg:h-[calc(100vh-5rem)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start lg:h-full lg:overflow-hidden">
-          {/* ── Left panel — What others are looking for ──────────── */}
+          {/* ── Left panel, What others are looking for ──────────── */}
 
           {/* ── Center column ─────────────────────────────────────── */}
           <div className="lg:overflow-y-auto lg:max-h-full">
@@ -343,14 +343,18 @@ export function StepGives({
               </div>
             )}
 
-            {/* Add give form — hidden at limit */}
+            {/* Add give form, hidden at limit */}
             {gives.length < 3 && (
               <div className="bg-surface border border-border rounded-xl p-4 space-y-3 mb-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label
+                    htmlFor="fld-step-gives-350"
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  >
                     Give Description *
                   </label>
                   <textarea
+                    id="fld-step-gives-350"
                     ref={textareaRef}
                     value={descInput}
                     onChange={(e) => {
@@ -369,10 +373,14 @@ export function StepGives({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <label
+                    htmlFor="fld-step-gives-372"
+                    className="text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  >
                     Category *
                   </label>
                   <select
+                    id="fld-step-gives-372"
                     value={categoryInput}
                     onChange={(e) => {
                       setCategoryInput(e.target.value);
@@ -438,7 +446,7 @@ export function StepGives({
             )}
           </div>
 
-          {/* ── Right panel — Calibration + AI suggestions ──────────── */}
+          {/* ── Right panel, Calibration + AI suggestions ──────────── */}
           <div
             className="flex flex-col gap-4 lg:overflow-y-auto lg:max-h-full"
             style={{ scrollbarWidth: "none" }}

@@ -127,7 +127,7 @@ export async function POST(
     }
   }
 
-  // Add attendee — service returns unique constraint error on duplicate email
+  // Add attendee, service returns unique constraint error on duplicate email
   const { data: attendee, error: insertError } =
     await attendeesService.addAttendee(supabase, {
       eventId,

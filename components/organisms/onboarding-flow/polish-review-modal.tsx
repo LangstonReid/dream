@@ -16,14 +16,14 @@ interface PolishReviewModalProps {
   onAccept: (text: string) => void;
   onEdit: () => void;
   onClose: () => void;
-  /** "Dream" or "Give" — drives the prompt headline. */
+  /** "Dream" or "Give", drives the prompt headline. */
   noun: string;
 }
 
 /**
  * Shown after an attendee drafts a Dream or Give, when the system has a
  * tidier version of what they wrote. Intentionally avoids any AI language
- * — it reads like auto-correct on a phone keyboard, not an AI assistant.
+ *, it reads like auto-correct on a phone keyboard, not an AI assistant.
  */
 export function PolishReviewModal({
   isOpen,

@@ -1,5 +1,5 @@
 interface AvatarProps {
-  /** Photo URL — when set, renders as an <img>. Falls back to initials when null/empty. */
+  /** Photo URL, when set, renders as an <img>. Falls back to initials when null/empty. */
   photoUrl?: string | null;
   name?: string | null;
   email?: string | null;
@@ -69,6 +69,7 @@ export function Avatar({
       ]
         .filter(Boolean)
         .join(" ")}
+      role="img"
       aria-label={ariaLabel}
     >
       {initialsFor(name, email)}

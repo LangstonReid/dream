@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 export interface OrganizerActivityItem {
@@ -37,7 +36,7 @@ const ACTIVITY_LIMIT = 50;
  *
  * Auth: any authenticated user. Returns only rows for events whose
  * `organizer_id = caller`. Super_admin can use the per-event feed or the
- * /admin global feed instead — this endpoint is intentionally scoped.
+ * /admin global feed instead, this endpoint is intentionally scoped.
  */
 export async function GET(
   _request: NextRequest,
@@ -88,7 +87,7 @@ export async function GET(
 
   const rows = data ?? [];
 
-  // Batched actor lookups — same pattern as the per-event and admin feeds.
+  // Batched actor lookups, same pattern as the per-event and admin feeds.
   const userIds = Array.from(
     new Set(rows.map((r) => r.user_id).filter((id): id is string => !!id)),
   );

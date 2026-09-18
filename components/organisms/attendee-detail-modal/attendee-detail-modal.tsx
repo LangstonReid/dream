@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, Sparkles, Heart } from "lucide-react";
 import { format } from "date-fns";
+import { Heart, Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
 import type { Attendee, Dream, Give } from "@/types/entities";
@@ -52,8 +52,11 @@ export function AttendeeDetailModal({
     <>
       {/* Backdrop */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
+        <button
+          type="button"
+          aria-label="Close"
+          tabIndex={-1}
+          className="fixed inset-0 z-40 cursor-default bg-black/20 backdrop-blur-sm"
           onClick={onClose}
         />
       )}
@@ -92,7 +95,7 @@ export function AttendeeDetailModal({
                   </span>
                 ) : (
                   <span className="text-muted-foreground italic">
-                    Invited — not yet joined
+                    Invited, not yet joined
                   </span>
                 )}
               </p>

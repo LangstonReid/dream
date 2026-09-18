@@ -546,7 +546,7 @@ Rules:
 - Mention both attendee names.
 - Explain the concrete relationship between the Dream and the Give.
 - Use the provided match reason only if it adds useful specificity.
-- Do not say "Dream connected", "Dream introduced", "AI", "algorithm", "score", or "compatibility".
+- Do not say "Dream connected", "Dream introduced", "AI", "algorithm", "score", or "compatibility". // copy-ok: instructs the model to avoid these words
 - Do not promise an outcome or invent details beyond the inputs.`,
         },
         {

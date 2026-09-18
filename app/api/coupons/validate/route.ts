@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 import { stripe } from "@/lib/clients/stripe";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +48,7 @@ export async function POST(
   }
 
   // Validate the promotion code against Stripe
-  let promoCodes;
+  let promoCodes: Awaited<ReturnType<typeof stripe.promotionCodes.list>>;
   try {
     promoCodes = await stripe.promotionCodes.list({
       code,
@@ -79,7 +79,7 @@ export async function POST(
     );
   }
 
-  // Fetch the coupon details — try promotion.coupon first, then direct coupon field
+  // Fetch the coupon details, try promotion.coupon first, then direct coupon field
   const rawCoupon =
     promo.promotion?.coupon ??
     (promo as unknown as Record<string, unknown>).coupon;
@@ -108,12 +108,12 @@ export async function POST(
   const coupon = await stripe.coupons.retrieve(couponId);
   const discountPercent = coupon.percent_off ?? 0;
 
-  // Return the discount — frontend handles both 100% (SetupIntent) and partial
+  // Return the discount, frontend handles both 100% (SetupIntent) and partial
   // (PaymentIntent) flows. Event activation happens after card validation.
   const message =
     discountPercent >= 100
-      ? "Coupon applied — 100% off. Please add a card to verify."
-      : `Coupon applied — ${discountPercent}% off.`;
+      ? "Coupon applied, 100% off. Please add a card to verify."
+      : `Coupon applied, ${discountPercent}% off.`;
 
   return NextResponse.json({
     data: {

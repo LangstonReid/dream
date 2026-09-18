@@ -149,7 +149,7 @@ export function MatchPanelView({
               className="inline-flex items-center justify-center gap-2.5 rounded-sm bg-brand-navy px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             >
               <WandSparkles size={16} />
-              AI Suggestions
+              Suggested matches
               {suggestionCount !== null && (
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-teal px-2 text-xs font-bold text-brand-navy">
                   {suggestionCount}
@@ -214,7 +214,7 @@ export function MatchPanelView({
 
 // ─── Tab button ───────────────────────────────────────────────────────────────
 
-// ─── AI suggestions modal ─────────────────────────────────────────────────────
+// ─── Suggestions modal ─────────────────────────────────────────────────────
 
 function GenerateTab({
   eventId,
@@ -547,8 +547,8 @@ function GenerateTab({
             Ready to find matches
           </h2>
           <p className="mb-5 max-w-md text-sm text-muted-foreground">
-            Our AI will scan everyone&apos;s Dreams and Gives and suggest the
-            strongest pairings for you to review.
+            We read everyone&apos;s dreams and gives and suggest the strongest
+            pairings for you to review.
           </p>
           <Button
             variant="primary"
@@ -1484,7 +1484,7 @@ function PastMatchesTab({
             <div className="px-6 py-12 text-center text-sm italic text-muted-foreground">
               {search.trim()
                 ? "No matches found for your filters."
-                : "No matches yet. Use AI Suggestions or Manual match to start pairing."}
+                : "No matches yet. Use Suggested matches or Manual match to start pairing."}
             </div>
           ) : (
             <div className="divide-y divide-border">

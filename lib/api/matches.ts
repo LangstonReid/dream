@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/types";
-import type { Match, MatchStatus, CreateMatchInput } from "@/types/entities";
+import type { CreateMatchInput, Match, MatchStatus } from "@/types/entities";
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);

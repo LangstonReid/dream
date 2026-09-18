@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import OpenAI from "openai";
+import type OpenAI from "openai";
+
+import { getOpenAI } from "@/lib/clients/openai";
 
 import type {
   DbMatchingFeedbackLog,
@@ -872,7 +874,7 @@ async function advanceScoring(
 export async function advanceMatchingRun(
   supabase: SupabaseClient,
   runId: string,
-  openai: OpenAI = new OpenAI({ apiKey: process.env.OPENAI_API_KEY }),
+  openai: OpenAI = getOpenAI(),
 ): Promise<MatchingRun> {
   const runResult = await supabase
     .from("matching_runs")

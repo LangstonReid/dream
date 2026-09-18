@@ -1,11 +1,10 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { usersService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 
 import type { ApiResponse } from "@/types";
-import type { User, UpdateUserInput } from "@/types/entities";
+import type { UpdateUserInput, User } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;

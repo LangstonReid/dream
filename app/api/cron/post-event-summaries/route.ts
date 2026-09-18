@@ -8,12 +8,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *
  * Once per event, after the event_date has passed, emails the organizer a
  * recap containing Dreams submitted, Gives offered, matches made, and
- * contacts unlocked — the same four Event Recap metrics surfaced on the
+ * contacts unlocked, the same four Event Recap metrics surfaced on the
  * organizer dashboard.
  *
  * Authentication mirrors the other cron routes: set CRON_SECRET and call
  * with `Authorization: Bearer <secret>`. Schedule with Vercel Cron or any
- * other trigger — hourly is reasonable.
+ * other trigger, hourly is reasonable.
  *
  * Dedup: one `email_log` row per event with `email_type='post_event_summary'`
  * and `status='sent'`. Repeat cron runs no-op for already-summarized events.
@@ -71,7 +71,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   let failed = 0;
 
   for (const event of dueEvents) {
-    // Dedup — skip if we already have a successful summary send logged.
+    // Dedup, skip if we already have a successful summary send logged.
     const { data: priorLog } = await admin
       .from("email_log")
       .select("id")
@@ -97,7 +97,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
-    // Pull the four recap metrics — same query set as the Event Recap block
+    // Pull the four recap metrics, same query set as the Event Recap block
     // on the organizer dashboard. head=true so no rows are transferred.
     const [dreamsRes, givesRes, matchesRes, contactsRes] = await Promise.all([
       admin

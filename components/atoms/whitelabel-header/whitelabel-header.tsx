@@ -14,7 +14,7 @@ interface WhitelabelHeaderProps {
  * Small brand header rendered at the top of every attendee-facing page (spec
  * J1). When the event has a `logoUrl` set, it renders the uploaded logo.
  * Otherwise it falls back to the Dream wordmark in the current primary
- * color — which itself cascades from `WhitelabelScope`, so the wordmark
+ * color, which itself cascades from `WhitelabelScope`, so the wordmark
  * automatically re-tints when the organizer sets an accent color.
  */
 export function WhitelabelHeader({

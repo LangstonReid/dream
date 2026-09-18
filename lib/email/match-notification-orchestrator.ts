@@ -37,8 +37,7 @@ function firstName(full: string): string {
 
 /**
  * Resolve all data for the dreamer + giver match notification pair, run AI
- * phrasing in parallel, and send both emails. Returns a single SendResult —
- * `success: true` only when both deliveries succeed.
+ * phrasing in parallel, and send both emails. Returns a single SendResult, * `success: true` only when both deliveries succeed.
  */
 export async function sendMatchNotificationPair(
   admin: SupabaseClient,

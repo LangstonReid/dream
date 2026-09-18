@@ -9,7 +9,7 @@ import type { DbMatch } from "@/types/database";
 import { ACTIVITY_ACTIONS, toMatch } from "@/types/entities";
 
 /**
- * Cron route — flushes match notification emails for events configured with
+ * Cron route, flushes match notification emails for events configured with
  * `match_delivery_timing = 'after'`, once the event_date has passed.
  *
  * Authentication mirrors /api/cron/match-reminders: set CRON_SECRET and call
@@ -45,7 +45,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   const now = new Date().toISOString();
 
   // Events with `after` timing whose event_date has passed. We select those
-  // first, then fan out to their pending matches — keeps the query small and
+  // first, then fan out to their pending matches, keeps the query small and
   // avoids pulling every event on every cron tick.
   const { data: dueEvents } = await admin
     .from("events")

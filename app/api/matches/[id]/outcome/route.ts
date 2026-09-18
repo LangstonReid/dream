@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 import { activityLogService, matchesService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -98,13 +98,13 @@ export async function POST(
     return NextResponse.json({ data: refreshed, success: true });
   }
 
-  // declined — silent transition; only valid from a notified-or-later state
+  // declined, silent transition; only valid from a notified-or-later state
   const { data: declined, error: declineError } =
     await matchesService.transitionStatus(admin, matchId, "declined");
 
   if (declineError || !declined) {
     // If the transition is invalid (e.g. already accepted), don't surface a
-    // hard error to the user — just acknowledge and log.
+    // hard error to the user, just acknowledge and log.
     await activityLogService.logActivity(admin, {
       eventId: match.eventId,
       attendeeId: attendee.id,

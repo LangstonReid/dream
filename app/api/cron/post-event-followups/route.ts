@@ -11,7 +11,7 @@ const FOLLOWUP_DELAY_HOURS = 48;
 const FOLLOWUP_DELAY_MS = FOLLOWUP_DELAY_HOURS * 60 * 60 * 1000;
 
 /**
- * Cron — auto-fires the Email 08 follow-up 48h after an event's end time.
+ * Cron, auto-fires the Email 08 follow-up 48h after an event's end time.
  * Per-recipient dedup so re-runs are safe. Stamps match.followup_sent_at when
  * any recipient receives the email; further runs short-circuit per recipient
  * via email_log.

@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import { openai } from "@/lib/clients/openai";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -15,8 +15,6 @@ interface WhyResult {
    *  "receiver" when the other attendee's Give will help the viewer's Dream. */
   perspective: "giver" | "receiver";
 }
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 /**
  * Token-authed endpoint that returns a one-sentence, human-tone explanation
@@ -128,7 +126,7 @@ export async function GET(
   const anchorText = viewerIsGiver ? dreamText : giveText;
 
   if (!anchorText) {
-    // Nothing specific to anchor on — still produce something human. We
+    // Nothing specific to anchor on, still produce something human. We
     // deliberately do not return a generic canned string; we ask the model
     // to extract whatever it can from the counterpart text.
   }
@@ -140,7 +138,7 @@ export async function GET(
     counterpartText: viewerIsGiver ? giveText : dreamText,
   });
 
-  // Cache for next time (best-effort — a failure here just means we regenerate
+  // Cache for next time (best-effort, a failure here just means we regenerate
   // on the next fetch).
   await admin
     .from("matches")
@@ -163,7 +161,7 @@ interface GenerateArgs {
 /**
  * Calls the LLM with a tightly-constrained prompt and returns a single
  * sentence starting with the required framing. Never surfaces AI-voice and
- * never falls back to a canned generic phrase — if the anchor text is vague,
+ * never falls back to a canned generic phrase, if the anchor text is vague,
  * the model still paraphrases whatever substance is there.
  */
 async function generateWhySentence({
@@ -178,7 +176,7 @@ async function generateWhySentence({
     "After the opening frame, reference the counterpart's specific ask or offer in a warm, conversational, outcome-oriented way.",
     "",
     "Hard rules:",
-    "- Never use the words 'AI', 'algorithm', 'match', 'matching', 'pairing', 'suggest', 'recommend', 'likely', 'optimal', 'complementary', 'synergy', 'fit', 'curated', 'paired'.",
+    "- Never use the words 'AI', 'algorithm', 'match', 'matching', 'pairing', 'suggest', 'recommend', 'likely', 'optimal', 'complementary', 'synergy', 'fit', 'curated', 'paired'.", // copy-ok: instructs the model to avoid these words
     "- Never say 'based on', 'according to', or reference rewriting, polishing, or processing.",
     "- No templated phrasing. No generic fallback like 'could be relevant' or 'might connect well'.",
     "- Even if the text is vague, extract the most concrete outcome possible and write it in plain language.",
@@ -206,7 +204,7 @@ async function generateWhySentence({
         anchorLabel: "their Give",
         anchorText:
           "I spent 8 years as a hiring lead at two YC-backed startups.",
-        good: "They can help you hire early — eight years running talent at two YC startups.",
+        good: "They can help you hire early, eight years running talent at two YC startups.",
         bad: "They can help you with hiring advice.",
       },
     ],
@@ -236,14 +234,14 @@ async function generateWhySentence({
     // Fall through to the deterministic inline fallback below.
   }
 
-  // Last-resort deterministic fallback — quotes the counterpart text so it
+  // Last-resort deterministic fallback, quotes the counterpart text so it
   // still reads specific rather than canned. The UI would prefer the LLM
   // output, but we never leave the field blank.
   const excerpt = anchorText
     ? anchorText.replace(/\s+/g, " ").slice(0, 110)
     : "";
   if (excerpt) {
-    return `${openingFrame} with this — “${excerpt}”.`;
+    return `${openingFrame} with this, “${excerpt}”.`;
   }
   return `${openingFrame} with what they're working on right now.`;
 }

@@ -10,7 +10,7 @@ import type { DbMatch } from "@/types/database";
 import { toMatch } from "@/types/entities";
 
 /**
- * Cron route — sends one-time reminder emails for any match that has been in
+ * Cron route, sends one-time reminder emails for any match that has been in
  * `notified` state for at least REMINDER_WINDOW_DAYS without a response.
  *
  * Authenticate by setting a `CRON_SECRET` env var and calling with:
@@ -117,7 +117,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     });
 
     if (!result.attempted) {
-      skipped++; // dedup hit — already reminded
+      skipped++; // dedup hit, already reminded
     } else {
       attempted++;
       if (result.success) sent++;

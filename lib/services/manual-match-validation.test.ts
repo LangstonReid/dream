@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { test } from "vitest";
 
 import {
   type ManualMatchItem,
@@ -37,28 +38,30 @@ function errorCode(
   return result.error.code;
 }
 
-assert.equal(validate([]).ok, false, "empty batches are rejected");
-assert.equal(
-  errorCode([{ dreamId: "dream-1", giveId: "give-2" }]),
-  "self_match",
-  "self matches are rejected",
-);
-assert.equal(
-  errorCode([
-    { dreamId: "dream-1", giveId: "give-1" },
-    { dreamId: "dream-1", giveId: "give-1" },
-  ]),
-  "duplicate_input",
-  "duplicate submitted pairs are rejected",
-);
-assert.equal(
-  errorCode(
-    [{ dreamId: "dream-1", giveId: "give-1" }],
-    [{ dreamId: "dream-1", giveId: "give-1" }],
-  ),
-  "duplicate_existing",
-  "existing active pairs are rejected",
-);
-assert.deepEqual(validate([{ dreamId: "dream-2", giveId: "give-1" }]), {
-  ok: true,
+test("manual match validation", () => {
+  assert.equal(validate([]).ok, false, "empty batches are rejected");
+  assert.equal(
+    errorCode([{ dreamId: "dream-1", giveId: "give-2" }]),
+    "self_match",
+    "self matches are rejected",
+  );
+  assert.equal(
+    errorCode([
+      { dreamId: "dream-1", giveId: "give-1" },
+      { dreamId: "dream-1", giveId: "give-1" },
+    ]),
+    "duplicate_input",
+    "duplicate submitted pairs are rejected",
+  );
+  assert.equal(
+    errorCode(
+      [{ dreamId: "dream-1", giveId: "give-1" }],
+      [{ dreamId: "dream-1", giveId: "give-1" }],
+    ),
+    "duplicate_existing",
+    "existing active pairs are rejected",
+  );
+  assert.deepEqual(validate([{ dreamId: "dream-2", giveId: "give-1" }]), {
+    ok: true,
+  });
 });

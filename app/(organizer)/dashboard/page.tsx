@@ -262,7 +262,7 @@ function EventStatPill({
   tone?: "neutral" | "accent";
   pulse?: boolean;
 }): React.ReactElement {
-  const display = value === undefined ? "—" : value.toLocaleString();
+  const display = value === undefined ? ", " : value.toLocaleString();
   return (
     <span
       className={[

@@ -45,7 +45,7 @@ export default async function MatchDeclinedPage({
     accentColor = event?.accent_color ?? null;
   }
 
-  // Validate token belongs to a participant — needed for the dashboard back-link
+  // Validate token belongs to a participant, needed for the dashboard back-link
   let dashboardToken: string | null = null;
   if (match && token) {
     const { data: attendee } = await supabase
@@ -75,7 +75,7 @@ export default async function MatchDeclinedPage({
             <span className="text-muted-foreground text-2xl">·</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            That&apos;s okay — we&apos;ll keep looking.
+            That&apos;s okay, we&apos;ll keep looking.
           </h1>
           <p className="text-sm text-muted-foreground">
             Not every match is the right one. We&apos;ll watch for someone

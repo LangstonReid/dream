@@ -2,11 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbMatch } from "@/types/database";
 import {
-  toMatch,
+  type CreateAttendeeMatchInput,
+  type CreateMatchInput,
   type Match,
   type MatchStatus,
-  type CreateMatchInput,
-  type CreateAttendeeMatchInput,
+  toMatch,
 } from "@/types/entities";
 
 import { canTransition, MATCH_STATE_MESSAGES } from "./match-state-machine";
@@ -158,7 +158,7 @@ export const matchesService = {
   /**
    * Guarded state transition. Validates against the match state machine and
    * stamps the appropriate timestamp column on success. All callers should use
-   * this — never update `status` directly.
+   * this, never update `status` directly.
    */
   async transitionStatus(
     supabase: SupabaseClient,

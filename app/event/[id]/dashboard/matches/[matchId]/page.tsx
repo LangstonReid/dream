@@ -228,7 +228,7 @@ export default async function AttendeeMatchDetailPage({
               {/*
                 We deliberately skip match.why_sentence here and always use
                 buildWhyText. The why_sentence column is cached from whichever
-                attendee first triggered the Why API — it carries one role's
+                attendee first triggered the Why API, it carries one role's
                 perspective ("You can help them" vs "They can help you").
                 Using it directly would show the wrong framing to the other
                 attendee. buildWhyText always derives the correct giver/receiver

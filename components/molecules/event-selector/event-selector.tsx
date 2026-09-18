@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/atoms/badge";
 import type { Event, EventStatus } from "@/types/entities";
 

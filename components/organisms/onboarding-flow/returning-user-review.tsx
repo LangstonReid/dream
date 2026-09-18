@@ -133,17 +133,21 @@ export function ReturningUserReview({
           </p>
         </div>
 
-        {/* Profile card — simplified to name + contact only */}
+        {/* Profile card, simplified to name + contact only */}
         <section className="bg-surface border border-border rounded-xl p-6 sm:p-8">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-5">
             Your profile
           </h2>
           <div className="space-y-4 max-w-sm">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label
+                htmlFor="fld-returning-user-review-143"
+                className="text-sm font-medium text-foreground"
+              >
                 Full Name
               </label>
               <input
+                id="fld-returning-user-review-143"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -153,10 +157,14 @@ export function ReturningUserReview({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label
+                htmlFor="fld-returning-user-review-156"
+                className="text-sm font-medium text-foreground"
+              >
                 Email
               </label>
               <input
+                id="fld-returning-user-review-156"
                 type="email"
                 value={attendeeEmail}
                 readOnly
@@ -165,10 +173,14 @@ export function ReturningUserReview({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label
+                htmlFor="fld-returning-user-review-168"
+                className="text-sm font-medium text-foreground"
+              >
                 Phone
               </label>
               <input
+                id="fld-returning-user-review-168"
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -185,7 +197,7 @@ export function ReturningUserReview({
               <p className="text-xs text-muted-foreground">
                 {initialProfile.phone
                   ? "Locked once set, just like your email."
-                  : "Required — only revealed to people you match with."}
+                  : "Required, only revealed to people you match with."}
               </p>
             </div>
           </div>

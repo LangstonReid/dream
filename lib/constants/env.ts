@@ -1,57 +1,143 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-  // Application
-  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("NextJS Boilerplate"),
+/**
+ * Environment configuration, split by concern.
+ *
+ * Each group validates lazily on first access, so a missing OpenAI key cannot
+ * take down the Stripe webhook and a missing Stripe key cannot break a page
+ * that only reads from Supabase. Import the group you need:
+ *
+ *   import { appEnv, supabaseEnv, openaiEnv, stripeEnv, emailEnv, cronEnv } from "@/lib/constants/env";
+ *
+ * `env` is kept as a compatibility alias for the public + Supabase group,
+ * which is what most existing call sites used.
+ */
+
+function lazy<T>(
+  name: string,
+  schema: z.ZodType<T>,
+  read: () => unknown,
+): () => T {
+  let cached: T | undefined;
+  return () => {
+    if (cached !== undefined) return cached;
+    const parsed = schema.safeParse(read());
+    if (!parsed.success) {
+      const issues = parsed.error.issues
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join("; ");
+      throw new Error(`Invalid ${name} environment: ${issues}`);
+    }
+    cached = parsed.data;
+    return cached;
+  };
+}
+
+const appSchema = z.object({
+  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Dream"),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
-
-  // API
   NEXT_PUBLIC_API_URL: z.string().url().default("http://localhost:3000/api"),
-
-  // Supabase
-  NEXT_PUBLIC_SUPABASE_URL: z.string().min(1, "Supabase URL is required"),
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: z
-    .string()
-    .min(1, "Supabase Publishable Key is required"),
-
-  // OpenAI
-  OPENAI_API_KEY: z.string().min(1, "OpenAI API Key is required"),
-
-  // Stripe
-  STRIPE_SECRET_KEY: z.string().min(1, "Stripe Secret Key is required"),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z
-    .string()
-    .min(1, "Stripe Publishable Key is required"),
-  STRIPE_WEBHOOK_SECRET: z.string().min(1, "Stripe Webhook Secret is required"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
 });
 
-/**
- * Validate `process.env` against our schema.
- *
- * In Next.js, `process.env` might contain variables that are only available
- * on the server unless prefixed with `NEXT_PUBLIC_`.
- */
-const _env = envSchema.safeParse({
+const supabasePublicSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.string().url("Supabase URL is required"),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: z
+    .string()
+    .min(1, "Supabase publishable key is required"),
+});
+
+const supabaseServerSchema = z.object({
+  SUPABASE_SECRET_KEY: z.string().min(1, "Supabase secret key is required"),
+});
+
+const openaiSchema = z.object({
+  OPENAI_API_KEY: z.string().min(1, "OpenAI API key is required"),
+});
+
+const stripeSchema = z.object({
+  STRIPE_SECRET_KEY: z.string().min(1, "Stripe secret key is required"),
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z
+    .string()
+    .min(1, "Stripe publishable key is required"),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1, "Stripe webhook secret is required"),
+});
+
+const emailSchema = z.object({
+  RESEND_API_KEY: z.string().min(1, "Resend API key is required"),
+  EMAIL_FROM: z
+    .string()
+    .email("EMAIL_FROM must be a plain address")
+    .default("hello@dream.inc"),
+  EMAIL_FROM_NAME: z.string().min(1).default("Dream"),
+});
+
+const cronSchema = z.object({
+  CRON_SECRET: z.string().min(1, "CRON_SECRET is required in production"),
+});
+
+export const appEnv = lazy("app", appSchema, () => ({
   NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
   NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  NODE_ENV: process.env.NODE_ENV,
+}));
 
+export const supabaseEnv = lazy("supabase", supabasePublicSchema, () => ({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY,
+}));
 
+export const supabaseServerEnv = lazy(
+  "supabase (server)",
+  supabaseServerSchema,
+  () => ({ SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }),
+);
+
+export const openaiEnv = lazy("openai", openaiSchema, () => ({
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+}));
 
+export const stripeEnv = lazy("stripe", stripeSchema, () => ({
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-});
+}));
 
-if (!_env.success) {
-  // eslint-disable-next-line no-console
-  console.error("❌ Invalid environment variables:", _env.error.format());
-  throw new Error("Invalid environment variables");
-}
+export const emailEnv = lazy("email", emailSchema, () => ({
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  EMAIL_FROM: process.env.EMAIL_FROM,
+  EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
+}));
 
-export const env = _env.data;
+export const cronEnv = lazy("cron", cronSchema, () => ({
+  CRON_SECRET: process.env.CRON_SECRET,
+}));
+
+/**
+ * Compatibility alias. Existing imports of `env.NEXT_PUBLIC_*` keep working.
+ * New code should import the specific group instead.
+ */
+export const env = new Proxy(
+  {} as ReturnType<typeof appSchema.parse> &
+    ReturnType<typeof supabasePublicSchema.parse> &
+    ReturnType<typeof stripeSchema.parse> &
+    ReturnType<typeof openaiSchema.parse>,
+  {
+    get(_target, key: string) {
+      if (key in appSchema.shape)
+        return appEnv()[key as keyof ReturnType<typeof appEnv>];
+      if (key in supabasePublicSchema.shape)
+        return supabaseEnv()[key as keyof ReturnType<typeof supabaseEnv>];
+      if (key in stripeSchema.shape)
+        return stripeEnv()[key as keyof ReturnType<typeof stripeEnv>];
+      if (key in openaiSchema.shape)
+        return openaiEnv()[key as keyof ReturnType<typeof openaiEnv>];
+      return undefined;
+    },
+  },
+);

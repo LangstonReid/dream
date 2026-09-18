@@ -19,8 +19,8 @@ interface SendEventSummaryArgs {
  *
  * Fires once per event, after the event_date has passed. Renders the same
  * four recap metrics the organizer sees in the Event Recap block on the
- * dashboard — Dreams submitted, Gives offered, matches made, contacts
- * unlocked — so the email is effectively a shareable receipt of event
+ * dashboard, Dreams submitted, Gives offered, matches made, contacts
+ * unlocked, so the email is effectively a shareable receipt of event
  * outcomes.
  */
 export async function sendEventSummaryEmail({
@@ -84,7 +84,7 @@ export async function sendEventSummaryEmail({
                         shape of what your community built together.
                       </p>
 
-                      <!-- Stats grid — 2x2 table of numbers -->
+                      <!-- Stats grid, 2x2 table of numbers -->
                       <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
                         <tr>
                           ${stat(stats.dreamsSubmitted, "Dreams Submitted")}
@@ -100,9 +100,8 @@ export async function sendEventSummaryEmail({
                       </table>
 
                       <p style="margin:0 0 28px;font-size:14px;line-height:1.6;color:#555555;">
-                        Every introduction that lands — every "coffee next
-                        Tuesday," every cofounder intro, every warm handoff —
-                        started with one of these.
+                        Every introduction that lands, every "coffee next
+                        Tuesday," every cofounder intro, every warm handoff, started with one of these.
                       </p>
 
                       <!-- CTA -->

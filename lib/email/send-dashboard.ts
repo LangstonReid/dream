@@ -16,7 +16,7 @@ interface SendWelcomeArgs {
 }
 
 /**
- * Email 03 — Welcome, You're In! Sent immediately after onboarding completion.
+ * Email 03, Welcome, You're In! Sent immediately after onboarding completion.
  * Replaces the older "Dashboard Ready" email; keeps the same exported name so
  * existing callers and email_log type ('dashboard_ready') stay intact.
  */

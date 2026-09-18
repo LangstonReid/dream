@@ -1,7 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
 import { openai } from "@/lib/clients/openai";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type {
   DbAttendee,

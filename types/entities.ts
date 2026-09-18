@@ -1,5 +1,5 @@
 /**
- * App-level domain entity types — camelCase for use throughout the application.
+ * App-level domain entity types, camelCase for use throughout the application.
  * Mapped from raw DB types via the toXxx() mapper functions below.
  */
 
@@ -371,7 +371,7 @@ export interface LogEmailInput {
 }
 
 /**
- * Canonical lifecycle email types. Every send goes through this union — no
+ * Canonical lifecycle email types. Every send goes through this union, no
  * ad-hoc strings. Match-lifecycle types live alongside the attendee-facing
  * types so a single orchestrator handles all of them.
  */
@@ -394,8 +394,7 @@ export type EmailType =
   | "organizer_welcome";
 
 /**
- * Canonical activity_log action names. Use this constant from API routes —
- * never pass a raw string. Adding a new action means adding it here first.
+ * Canonical activity_log action names. Use this constant from API routes, * never pass a raw string. Adding a new action means adding it here first.
  */
 export const ACTIVITY_ACTIONS = {
   EVENT_CREATED: "event.created",

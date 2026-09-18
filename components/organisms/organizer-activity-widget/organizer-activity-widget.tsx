@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Activity, AlertCircle } from "lucide-react";
+import Link from "next/link";
 
 import { useOrganizerActivity } from "@/lib/hooks/use-events";
 

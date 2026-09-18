@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import { openai } from "@/lib/clients/openai";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -16,15 +16,13 @@ interface GenerateEmailResult {
   role: "giver" | "receiver";
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 // Enforced by the spec (I3): max 60 tokens per cleaning call.
 const CLEAN_MAX_TOKENS = 60;
 
-// Prompts copy-pasted verbatim from spec I4. Do NOT rewrite — the client
+// Prompts copy-pasted verbatim from spec I4. Do NOT rewrite, the client
 // has signed off on the exact wording.
 const DREAM_CLEAN_PROMPT = (raw: string) =>
-  `You are a precise copy editor. A person submitted the following as their 'Dream' — something they are looking for help with — at a networking event
+  `You are a precise copy editor. A person submitted the following as their 'Dream', something they are looking for help with, at a networking event
 
 Raw input: "${raw}"
 
@@ -41,7 +39,7 @@ Rules:
 - Return only the cleaned phrase, nothing else, no explanation`;
 
 const GIVE_CLEAN_PROMPT = (raw: string) =>
-  `You are a precise copy editor. A person submitted the following as their 'Give' — something they are able and willing to offer others — at a networking event.
+  `You are a precise copy editor. A person submitted the following as their 'Give', something they are able and willing to offer others, at a networking event.
 
 Raw input: "${raw}"
 
@@ -59,8 +57,7 @@ Rules:
 
 /**
  * Fires one AI cleaning call with the token limit enforced by the spec.
- * Returns null on any failure so callers can fall back to the raw string —
- * spec I3 says we must never surface a broken template, so nullable output
+ * Returns null on any failure so callers can fall back to the raw string, * spec I3 says we must never surface a broken template, so nullable output
  * + deterministic fallback is the contract.
  */
 async function runCleaningCall(prompt: string): Promise<string | null> {
@@ -98,8 +95,8 @@ interface TemplateArgs {
   cleanedPhrase: string;
 }
 
-// Template A — viewer is the Giver emailing the Receiver.
-// Anchors on the receiver's Dream. Copy is verbatim from spec L3 — do not
+// Template A, viewer is the Giver emailing the Receiver.
+// Anchors on the receiver's Dream. Copy is verbatim from spec L3, do not
 // edit without a matching spec change; the client has signed off on tone.
 function buildTemplateA({
   theirName,
@@ -128,7 +125,7 @@ function buildTemplateA({
   };
 }
 
-// Template B — viewer is the Receiver emailing the Giver.
+// Template B, viewer is the Receiver emailing the Giver.
 // Anchors on the giver's Give. Copy is verbatim from spec L3.
 function buildTemplateB({
   theirName,
@@ -165,7 +162,7 @@ function buildTemplateB({
  * Flow:
  *   1. Token-auth the viewer
  *   2. Load match + resolve giver/receiver perspective
- *   3. If already generated, return the persisted copy (spec I6 — never
+ *   3. If already generated, return the persisted copy (spec I6, never
  *      regenerate; first write wins)
  *   4. Run the single cleaning call for the current template in parallel with
  *      profile hydration. If the cleaning call fails OR required fields are
@@ -310,7 +307,7 @@ export async function POST(
     anchorRes.data?.description?.trim() || "what you're looking for";
 
   // ── Run the cleaning call ─────────────────────────────────────────────────
-  // Only one is actually needed for the active template — but we keep the
+  // Only one is actually needed for the active template, but we keep the
   // surrounding code shaped so adding a second dynamic field in the future is
   // a drop-in `Promise.all`.
   const cleanedPrimary = await runCleaningCall(
@@ -320,14 +317,14 @@ export async function POST(
   );
 
   // Spec I3: on cleaning failure, fall back to the raw submission verbatim so
-  // the template still reads correctly — the bracket is never shown.
+  // the template still reads correctly, the bracket is never shown.
   const cleanedPhrase = cleanedPrimary ?? rawAnchorText;
 
   const { subject, body: emailBody } = viewerIsGiver
     ? buildTemplateA({ theirName, yourName, eventName, cleanedPhrase })
     : buildTemplateB({ theirName, yourName, eventName, cleanedPhrase });
 
-  // Persist for future visits (spec I6). Best-effort — if the write fails we
+  // Persist for future visits (spec I6). Best-effort, if the write fails we
   // still return what we generated; next request will simply regenerate.
   await admin
     .from("matches")
@@ -344,7 +341,7 @@ export async function POST(
   });
 }
 
-// ─── GET — fetch cached email if it exists (used on card mount) ──────────────
+// ─── GET, fetch cached email if it exists (used on card mount) ──────────────
 
 /**
  * Lightweight GET for the client-side "does this match already have a

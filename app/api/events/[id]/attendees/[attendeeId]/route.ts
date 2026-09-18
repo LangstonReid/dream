@@ -1,18 +1,17 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { activityLogService, eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { activityLogService, eventsService } from "@/lib/services";
+import type { ApiResponse } from "@/types";
+import type { DbAttendee, DbDream, DbGive } from "@/types/database";
+import type { Attendee, Dream, Give } from "@/types/entities";
 import {
   ACTIVITY_ACTIONS,
   toAttendee,
   toDream,
   toGive,
 } from "@/types/entities";
-import type { ApiResponse } from "@/types";
-import type { Attendee, Dream, Give } from "@/types/entities";
-import type { DbAttendee, DbDream, DbGive } from "@/types/database";
 
 interface AttendeeDetail {
   attendee: Attendee;

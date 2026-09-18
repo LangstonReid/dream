@@ -24,8 +24,7 @@ interface SearchableSelectProps {
 }
 
 /**
- * Accessible searchable combobox. Closed state looks like a regular select —
- * click/focus opens a panel with a search input that filters the options
+ * Accessible searchable combobox. Closed state looks like a regular select, * click/focus opens a panel with a search input that filters the options
  * list. Keyboard: ↑/↓/Enter/Esc, typing focuses the search box automatically.
  */
 export function SearchableSelect({

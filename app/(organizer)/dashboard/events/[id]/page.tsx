@@ -641,7 +641,7 @@ export default function EventDetailPage(): React.ReactElement {
                   <div className="flex items-center gap-3">
                     <Sparkles size={15} className="text-foreground" />
                     <h2 className="text-base font-semibold text-foreground">
-                      AI Match Suggestions
+                      Suggested matches
                     </h2>
                     <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-white">
                       {topAiSuggestions.length}
@@ -1554,7 +1554,7 @@ export default function EventDetailPage(): React.ReactElement {
                       className="block pt-2"
                     >
                       <p className="text-xs text-primary hover:underline text-center">
-                        +{attendees.length - 5} more — View all attendees
+                        +{attendees.length - 5} more, View all attendees
                       </p>
                     </Link>
                   )}
@@ -1563,7 +1563,7 @@ export default function EventDetailPage(): React.ReactElement {
             </section>
           </div>
 
-          {/* Right Column — Event Details */}
+          {/* Right Column, Event Details */}
           <div className="min-w-0">
             <div className="rounded-xl border border-border-strong bg-surface-2 p-4 sm:p-6">
               <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-5">

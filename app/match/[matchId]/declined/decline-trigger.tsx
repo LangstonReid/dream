@@ -18,7 +18,7 @@ export function DeclineTrigger({ matchId, token }: DeclineTriggerProps) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, action: "declined" }),
     }).catch(() => {
-      // Silent — the user has already been thanked. Logging happens server-side.
+      // Silent, the user has already been thanked. Logging happens server-side.
     });
   }, [matchId, token]);
 

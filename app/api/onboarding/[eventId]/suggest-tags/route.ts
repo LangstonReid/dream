@@ -1,10 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import { type NextRequest, NextResponse } from "next/server";
+import { openai } from "@/lib/clients/openai";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 interface RouteParams {
   params: Promise<{ eventId: string }>;
@@ -92,7 +90,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       },
     });
   } catch {
-    // Non-blocking — return empty arrays if AI fails
+    // Non-blocking, return empty arrays if AI fails
     return NextResponse.json({
       success: true,
       data: {

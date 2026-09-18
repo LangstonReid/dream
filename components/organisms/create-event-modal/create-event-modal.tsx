@@ -419,7 +419,7 @@ function StripeForm({
         return;
       }
 
-      // Card valid — activate the event
+      // Card valid, activate the event
       const res = await fetch(`/api/events/${eventId}/activate`, {
         method: "POST",
       });
@@ -505,11 +505,11 @@ function TimingOption({
 // ─── Isolated field subscribers ───────────────────────────────────────────────
 //
 // These subscribe to specific form fields via `useWatch` so only *they* re-render
-// on keystroke — the big form tree and the expensive EventPreview stay stable
+// on keystroke, the big form tree and the expensive EventPreview stay stable
 // until their relevant field actually changes.
 
 // Wraps the description textarea so the re-render caused by the character
-// counter is scoped to this component only — the siblings (other inputs, the
+// counter is scoped to this component only, the siblings (other inputs, the
 // cover-image dropzone, the color picker) don't re-render as the user types.
 interface DescriptionFieldProps {
   control: Control<FormData>;
@@ -607,7 +607,7 @@ export function CreateEventModal({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // White-label logo (spec J1) — independent of cover image, optional.
+  // White-label logo (spec J1), independent of cover image, optional.
   const [logoUrl, setLogoUrl] = useState("");
   const [logoPreview, setLogoPreview] = useState("");
   const [logoUploading, setLogoUploading] = useState(false);
@@ -792,7 +792,7 @@ export function CreateEventModal({
                   <input
                     id="create-event-name"
                     className={inputClass}
-                    placeholder="e.g. Founders Dinner — Spring"
+                    placeholder="e.g. Founders Dinner, Spring"
                     {...register("name")}
                   />
                   <FieldError message={errors.name?.message} />

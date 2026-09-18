@@ -20,7 +20,7 @@ export interface AdminMatch {
   createdAt: string;
 }
 
-// ─── GET — all matches cross-tenant ──────────────────────────────────────────
+// ─── GET, all matches cross-tenant ──────────────────────────────────────────
 
 export async function GET(
   _request: NextRequest,
@@ -130,7 +130,7 @@ export async function GET(
   return NextResponse.json({ data: result, success: true });
 }
 
-// ─── POST — create a match (super admin) ─────────────────────────────────────
+// ─── POST, create a match (super admin) ─────────────────────────────────────
 
 interface CreateMatchBody {
   eventId: string;
@@ -167,7 +167,7 @@ export async function POST(
 
   const body = (await request.json()) as Partial<CreateMatchBody>;
 
-  // Field-level validation — return specific messages per spec
+  // Field-level validation, return specific messages per spec
   if (!body.eventId) {
     return NextResponse.json(
       {

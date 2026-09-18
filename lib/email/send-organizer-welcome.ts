@@ -8,7 +8,7 @@ interface SendOrganizerWelcomeArgs {
 }
 
 /**
- * Email 05 — sent when an organizer's account is approved and goes live.
+ * Email 05, sent when an organizer's account is approved and goes live.
  * Dream-branded (not organizer-branded). Orange + black only.
  */
 export async function sendOrganizerWelcomeEmail(

@@ -74,14 +74,14 @@ export async function sendContactRevealEmail({
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Your match is unlocked — meet ${otherName}`,
+    preheader: `Your match is unlocked, meet ${otherName}`,
   });
 
   try {
     await sendEmail({
       from: `Dream <${process.env.EMAIL_FROM}>`,
       to,
-      subject: `Your match is unlocked — meet ${otherName}`,
+      subject: `Your match is unlocked, meet ${otherName}`,
       html,
     });
     return { success: true };

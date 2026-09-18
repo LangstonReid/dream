@@ -545,10 +545,10 @@ export default function EventAnalyticsPage(): React.ReactElement {
                 Match quality
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                AI suggestion score distribution
+                Suggestion score distribution
               </p>
               {aiSuggestions.length === 0 ? (
-                <EmptyCard message="No scored AI suggestions yet." />
+                <EmptyCard message="No scored suggestions yet." />
               ) : (
                 <div className="mt-6 space-y-4">
                   {qualityBuckets.map((bucket) => (

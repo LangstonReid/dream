@@ -1,18 +1,16 @@
 "use client";
 
+import type { User } from "@supabase/supabase-js";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
-  useState,
-  useCallback,
   useRef,
+  useState,
 } from "react";
-
 import { signOut as serverSignOut } from "@/lib/supabase/actions";
 import { createClient } from "@/lib/supabase/client";
-
-import type { User } from "@supabase/supabase-js";
 
 export interface UserProfile {
   id: string;
@@ -61,11 +59,11 @@ export function AuthProvider({
           userRole: data.user_role,
         });
       } else if (retries > 0) {
-        // Profile may not be ready yet (DB trigger lag) — retry after a short delay
+        // Profile may not be ready yet (DB trigger lag), retry after a short delay
         await new Promise((r) => setTimeout(r, 1000));
         return fetchProfile(userId, retries - 1);
       } else {
-        // Query returned no data after retries — clear any stale profile
+        // Query returned no data after retries, clear any stale profile
         // so the auth guard in protected pages can react (redirect to /login).
         setProfile(null);
       }
@@ -87,7 +85,7 @@ export function AuthProvider({
         try {
           await fetchProfile(authUser.id);
         } finally {
-          // Always unblock the UI — if fetchProfile throws (network error, RLS, etc.)
+          // Always unblock the UI, if fetchProfile throws (network error, RLS, etc.)
           // we still need to stop loading so the auth guard can redirect.
           setLoading(false);
         }

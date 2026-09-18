@@ -1,19 +1,19 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 
 import {
-  eventsApi,
-  type EventStats,
   type EventActivityItem,
+  type EventStats,
+  eventsApi,
   type OrganizerActivityItem,
   type OrganizerEventStatsMap,
 } from "@/lib/api/events";
 import { queryKeys } from "@/lib/query-keys";
 import type {
-  Event,
   CreateEventInput,
+  Event,
   UpdateEventInput,
 } from "@/types/entities";
 

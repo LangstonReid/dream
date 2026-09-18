@@ -11,8 +11,8 @@ interface SendMatchDeletedParams {
 
 /**
  * Sent to BOTH parties of a match when an organizer deletes it after a
- * notification has already been sent. Tone is informative — no shaming, no
- * justification — just "this match is no longer active, here's where to look
+ * notification has already been sent. Tone is informative, no shaming, no
+ * justification, just "this match is no longer active, here's where to look
  * for new ones."
  */
 export async function sendMatchDeletedEmail({

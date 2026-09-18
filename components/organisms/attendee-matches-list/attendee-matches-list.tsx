@@ -106,7 +106,7 @@ export function AttendeeMatchesList({
   const visibleMatches = useMemo(() => {
     let result = groupedMatches;
 
-    // Role filter — if either toggle is on, narrow to those roles. If both
+    // Role filter, if either toggle is on, narrow to those roles. If both
     // off, show all (the user has no role preference applied).
     if (showReceiving || showGiving) {
       result = result.filter((group) => {
@@ -118,7 +118,7 @@ export function AttendeeMatchesList({
       });
     }
 
-    // Sort — only one sort can be active at a time. If neither is on, the
+    // Sort, only one sort can be active at a time. If neither is on, the
     // natural server order (most recent first) is preserved.
     if (sort === "recent" || sort === "oldest") {
       const dir = sort === "recent" ? -1 : 1;
@@ -172,7 +172,7 @@ export function AttendeeMatchesList({
         {groupedMatches.length === 0 ? (
           <div className="mx-auto max-w-[860px] rounded-lg border border-border/60 bg-surface py-16 text-center">
             <p className="text-sm text-muted-foreground">
-              No matches yet. Check back soon — your organizer is working on it.
+              No matches yet. Check back soon, your organizer is working on it.
             </p>
           </div>
         ) : visibleMatches.length === 0 ? (
@@ -259,7 +259,7 @@ export function AttendeeMatchesList({
       {groupedMatches.length === 0 ? (
         <div className="bg-surface border border-border/60 rounded-md py-14 text-center">
           <p className="text-sm text-muted-foreground">
-            No matches yet. Check back soon — your organizer is working on it.
+            No matches yet. Check back soon, your organizer is working on it.
           </p>
         </div>
       ) : visibleMatches.length === 0 ? (

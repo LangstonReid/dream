@@ -1,22 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
 import { format } from "date-fns";
 import { ArrowRight, Bell, RotateCw, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { notFound, useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
-import { useEvent } from "@/lib/hooks/use-events";
 import {
+  type MatchEmailStatus,
   useAdminAttendees,
   useAdminMatchEmailStatuses,
   useAdminMatches,
   useDeleteAdminMatch,
   useNotifyAdminMatch,
   useResendMatchEmail,
-  type MatchEmailStatus,
 } from "@/lib/hooks/use-admin";
+import { useEvent } from "@/lib/hooks/use-events";
 import type { Match, MatchStatus } from "@/types/entities";
 
 type BadgeVariant =
@@ -183,12 +183,12 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
     );
 
     const giveText = m.giveId
-      ? (giverEntry?.gives.find((g) => g.id === m.giveId)?.description ?? "—")
-      : "—";
+      ? (giverEntry?.gives.find((g) => g.id === m.giveId)?.description ?? ", ")
+      : ", ";
     const dreamText = m.dreamId
       ? (receiverEntry?.dreams.find((d) => d.id === m.dreamId)?.description ??
-        "—")
-      : "—";
+        ", ")
+      : ", ";
 
     return { isGiver, otherEntry, giveText, dreamText };
   }
@@ -207,17 +207,16 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
 
       {/* Status toast */}
       {statusMessage && (
-        <div
+        <output
           className={[
             "mb-4 px-4 py-3 rounded-xl text-sm border",
             statusMessage.tone === "success"
               ? "bg-success-bg border-success-bd text-success-fg"
               : "bg-danger-bg border-danger-bd text-danger-fg",
           ].join(" ")}
-          role="status"
         >
           {statusMessage.text}
-        </div>
+        </output>
       )}
 
       {/* Attendee Header */}

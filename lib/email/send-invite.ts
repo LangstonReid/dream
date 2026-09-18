@@ -12,7 +12,7 @@ interface SendInviteArgs {
   organizerName: string;
   organizerLogoUrl: string | null;
   organizerAccentColor: string | null;
-  /** Reserved for backwards compatibility — not used in new template. */
+  /** Reserved for backwards compatibility, not used in new template. */
   organizerEmail?: string;
 }
 

@@ -176,7 +176,7 @@ export async function POST(
 
   // Auto-notify: per redesign spec A3, accepting an AI-suggested match must
   // immediately send the match notification email and transition the match
-  // to "notified" — but only when the event's match_delivery_timing is
+  // to "notified", but only when the event's match_delivery_timing is
   // 'before_during'. When it's 'after', the match stays pending; the
   // post-event cron flushes notifications once event_date has passed (spec F2).
   const admin = createAdminClient();

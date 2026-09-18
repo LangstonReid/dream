@@ -113,7 +113,7 @@ function footer(args: CommonFollowupArgs): string {
 }
 
 /**
- * Email 08 — Post-event follow-up. Auto-fires 48h after event end.
+ * Email 08, Post-event follow-up. Auto-fires 48h after event end.
  * One per match per attendee. Dreamer/Giver variants share the same template
  * shape; the match card swaps the pill label and signal text.
  */

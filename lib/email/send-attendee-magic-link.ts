@@ -66,7 +66,7 @@ export async function sendAttendeeMagicLinkEmail({
 
                       <p style="margin:0 0 24px;font-size:13px;color:#666666;line-height:1.5;">
                         If you didn't request this, you can safely ignore this email.
-                        This link is personal to you — don't share it.
+                        This link is personal to you, don't share it.
                       </p>
 
                       <hr style="border:none;border-top:1px solid #eeeeee;margin:0 0 24px;" />

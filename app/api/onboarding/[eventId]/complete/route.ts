@@ -152,9 +152,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         .getPublicUrl(path);
       photoUrl = urlData.publicUrl;
     }
-    // Photo upload failure is non-fatal — proceed without photo
+    // Photo upload failure is non-fatal, proceed without photo
   } else if (profile.existingPhotoUrl) {
-    // Returning attendee reused their prior photo — store the URL as-is.
+    // Returning attendee reused their prior photo, store the URL as-is.
     photoUrl = profile.existingPhotoUrl;
   }
 

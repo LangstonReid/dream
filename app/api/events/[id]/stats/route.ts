@@ -45,7 +45,7 @@ export interface EventStats {
  *   - contactsUnlocked    = activity_log.event_id = X AND action = 'attendee.contact_copied'
  *
  * Auth: event organizer OR super_admin. Uses the service-role admin client for
- * the actual counts so RLS doesn't matter — the auth gate above is the only
+ * the actual counts so RLS doesn't matter, the auth gate above is the only
  * check.
  */
 export async function GET(
@@ -92,7 +92,7 @@ export async function GET(
 
   const admin = createAdminClient();
 
-  // Resolve attendee ids first — invites are joined via attendee_id, not event_id.
+  // Resolve attendee ids first, invites are joined via attendee_id, not event_id.
   const { data: attendeeRows } = await admin
     .from("event_attendees")
     .select("id")

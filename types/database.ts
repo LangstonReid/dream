@@ -1,5 +1,5 @@
 /**
- * Raw database row types — snake_case matching Supabase column names exactly.
+ * Raw database row types, snake_case matching Supabase column names exactly.
  * Do NOT use these in the UI. Convert via entity mappers in types/entities.ts.
  */
 
@@ -7,7 +7,7 @@ export type EventStatus = "draft" | "active" | "archived";
 export type MatchDeliveryTiming = "before_during" | "after";
 export type MatchingMode = "ongoing" | "pre_event";
 /** Organizer's stated preference for when matches should happen, captured at
- *  event creation. Purely a data-collection field — distinct from
+ *  event creation. Purely a data-collection field, distinct from
  *  match_delivery_timing, which actually drives when notification emails fire. */
 export type MatchTimingPreference = "before" | "during" | "after" | "anytime";
 export type MatchDirection = "a_gives_b" | "b_gives_a";

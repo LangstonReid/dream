@@ -1,15 +1,14 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
+import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
 import { activityLogService, matchesService } from "@/lib/services";
+import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
-import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
-import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
-import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
-import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
@@ -155,8 +154,7 @@ export async function POST(
     metadata: { matchId },
   });
 
-  // Activity log: contact info was revealed (paired with match acceptance —
-  // separate audit signal so the analytics dashboard can count reveals
+  // Activity log: contact info was revealed (paired with match acceptance, // separate audit signal so the analytics dashboard can count reveals
   // distinctly from acceptances).
   await activityLogService.logActivity(admin, {
     eventId,
@@ -165,7 +163,7 @@ export async function POST(
     metadata: { matchId },
   });
 
-  // Lifecycle emails — fire-and-log. Failures are persisted to email_log so the
+  // Lifecycle emails, fire-and-log. Failures are persisted to email_log so the
   // admin UI can surface a Resend button. We never block the receiver's success
   // response on the email outcome.
   await dispatchUnlockEmails(admin, unlockResult.data, eventId);

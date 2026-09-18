@@ -196,8 +196,7 @@ export async function POST(
     );
   }
 
-  // Surface self-service joins in the organizer activity feed. Best-effort —
-  // failure here must not block the attendee from entering onboarding.
+  // Surface self-service joins in the organizer activity feed. Best-effort, // failure here must not block the attendee from entering onboarding.
   await activityLogService.logActivity(admin, {
     eventId,
     attendeeId: inserted.id,

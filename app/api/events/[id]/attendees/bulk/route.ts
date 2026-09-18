@@ -99,7 +99,7 @@ export async function POST(
     return true;
   });
 
-  // Check attendee cap — trim deduped list to available slots
+  // Check attendee cap, trim deduped list to available slots
   let cappedCount = 0; // how many were dropped due to cap
   if (event.attendeeCap !== null) {
     const { count: currentCount } = await supabase
@@ -138,7 +138,7 @@ export async function POST(
     organizerProfile?.email ??
     "The Organizer";
 
-  // Insert all attendees — collect results
+  // Insert all attendees, collect results
   let added = 0;
   let skipped = 0;
   const insertedAttendees: {
@@ -167,7 +167,7 @@ export async function POST(
       ) {
         skipped++;
       }
-      // Other errors — skip but count as skipped
+      // Other errors, skip but count as skipped
       else {
         skipped++;
       }
@@ -198,7 +198,7 @@ export async function POST(
   }
 
   // Fire emails in background through the orchestrator (which auto-logs).
-  // We do not await — the response returns immediately and emails settle async.
+  // We do not await, the response returns immediately and emails settle async.
   void Promise.allSettled(
     insertedAttendees.map((attendee) =>
       orchestrateEmailSend(supabase, {
@@ -221,7 +221,7 @@ export async function POST(
   );
 
   const cappedNote =
-    cappedCount > 0 ? ` ${cappedCount} not invited — event cap reached.` : "";
+    cappedCount > 0 ? ` ${cappedCount} not invited, event cap reached.` : "";
 
   return NextResponse.json({
     data: { added, skipped, total: deduped.length },

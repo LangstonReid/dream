@@ -65,7 +65,7 @@ export async function POST(
     }>();
 
   if (!attendee) {
-    // Silent — caller will show "join event" suggestion based on empty response
+    // Silent, caller will show "join event" suggestion based on empty response
     return NextResponse.json({ success: true, data: { found: false } });
   }
 

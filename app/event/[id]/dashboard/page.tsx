@@ -88,7 +88,7 @@ export default async function AttendeeDashboardPage({
       .select("*")
       .eq("attendee_id", attendee.id)
       .order("created_at", { ascending: true }),
-    // Show all active matches — pending, accepted, notified (not declined/deleted)
+    // Show all active matches, pending, accepted, notified (not declined/deleted)
     admin
       .from("matches")
       .select("*")

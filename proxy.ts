@@ -3,9 +3,17 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { isSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ?? "";
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    // Fail loudly at boot. An empty key silently signs every user out.
+    throw new Error(`${name} must be set`);
+  }
+  return value;
+}
+
+const supabaseUrl = requireEnv("NEXT_PUBLIC_SUPABASE_URL");
+const supabaseKey = requireEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY");
 
 // Routes that require an authenticated session
 const PROTECTED_ROUTES = ["/dashboard", "/onboarding", "/profile", "/admin"];
@@ -54,7 +62,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     },
   });
 
-  // Refresh the session — IMPORTANT: do not add any logic between createServerClient
+  // Refresh the session, IMPORTANT: do not add any logic between createServerClient
   // and supabase.auth.getUser(). A stale session could allow access to protected routes.
   const {
     data: { user },

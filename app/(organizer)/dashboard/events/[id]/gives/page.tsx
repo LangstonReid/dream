@@ -5,9 +5,8 @@ import { Check, Heart, Search } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
+import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useEvent, useEventStats } from "@/lib/hooks/use-events";
 import { useGivesByEvent } from "@/lib/hooks/use-gives";

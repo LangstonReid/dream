@@ -19,9 +19,9 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
+import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
 import { AttendeeDetailModal } from "@/components/organisms/attendee-detail-modal/attendee-detail-modal";
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
-import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
 import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import {
   useAddAttendee,

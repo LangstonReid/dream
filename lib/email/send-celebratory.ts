@@ -15,7 +15,7 @@ interface SendCelebratoryParams {
 
 /**
  * Sent to the receiver after they accept a match. Tone is encouraging and
- * celebratory — distinct from the factual contact_reveal email and intended to
+ * celebratory, distinct from the factual contact_reveal email and intended to
  * give the receiver a nudge to actually reach out.
  */
 export async function sendCelebratoryEmail({
@@ -48,7 +48,7 @@ export async function sendCelebratoryEmail({
     ${ctaButton(`Open ${eventName} →`, dashboardUrl, accentColor)}
 
     <p style="margin:0 0 16px;font-size:13px;color:#666666;line-height:1.6;">
-      We've drafted a suggested intro for you on your dashboard — copy, tweak, send.
+      We've drafted a suggested intro for you on your dashboard, copy, tweak, send.
     </p>
 
     <p style="margin:0;font-size:15px;color:#0b0b0b;line-height:1.6;">
@@ -61,14 +61,14 @@ export async function sendCelebratoryEmail({
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Don't let this one slip — reach out to ${otherName}`,
+    preheader: `Don't let this one slip, reach out to ${otherName}`,
   });
 
   try {
     await sendEmail({
       from: `Dream <${process.env.EMAIL_FROM}>`,
       to,
-      subject: `Don't let this one slip — reach out to ${otherName}`,
+      subject: `Don't let this one slip, reach out to ${otherName}`,
       html,
     });
     return { success: true };

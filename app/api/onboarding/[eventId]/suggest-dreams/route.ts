@@ -1,10 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import { openai } from "@/lib/clients/openai";
 
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 interface RouteParams {
   params: Promise<{ eventId: string }>;

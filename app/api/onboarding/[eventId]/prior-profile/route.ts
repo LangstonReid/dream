@@ -52,7 +52,7 @@ export type PriorProfileResponse =
  * the same tenant. If so, return the most recent profile + dreams + gives
  * snapshot so the client can pre-populate a review screen.
  *
- * Only `onboarding_completed = true` prior attendees count — an in-progress
+ * Only `onboarding_completed = true` prior attendees count, an in-progress
  * invite on another event never short-circuits the flow.
  */
 export async function GET(

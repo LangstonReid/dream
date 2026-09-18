@@ -9,7 +9,7 @@ export interface ShellOptions {
   accentColor: string;
   /** When true, force Dream wordmark in header (Email 05 / 06). */
   dreamHeader?: boolean;
-  /** Compact header — no logo box, tiny wordmark only (Email 06). */
+  /** Compact header, no logo box, tiny wordmark only (Email 06). */
   minimal?: boolean;
   /** Preview text shown in inbox preview line. */
   preheader?: string;
@@ -122,8 +122,7 @@ export function dreamSignOff(line: string): string {
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
       ${line}
     </p>
-    <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#555555;font-style:italic;">
-      — The Dream Team
+    <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#555555;font-style:italic;">, The Dream Team
     </p>`;
 }
 

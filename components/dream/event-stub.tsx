@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import Link from "next/link";
 
 import { home } from "@/lib/copy/home";
@@ -12,7 +13,9 @@ const STATUS_LABEL: Record<HomeEvent["status"], string> = {
 
 export function formatEventDate(date: string | null): string | null {
   if (!date) return null;
-  const d = new Date(date);
+  // event_date is a date-only string; parse it as a local date so it does
+  // not shift a day back in US time zones.
+  const d = parseISO(date);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-US", {
     weekday: "short",

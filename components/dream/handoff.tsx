@@ -56,10 +56,17 @@ export function Handoff({
   }, [onDone]);
 
   return (
-    <button
-      type="button"
+    // A div, not a button: the overlay contains the real CTA button, and
+    // nested buttons are invalid HTML (hydration error). Clicking anywhere
+    // still skips; Escape and Enter are handled by the keydown listener.
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={home.handoff.line}
       onClick={onDone}
-      aria-label="Continue to Home"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === "Escape" || e.key === " ") onDone();
+      }}
       className="fixed inset-0 z-50 flex cursor-default flex-col items-center justify-center gap-8 bg-[color:var(--paper)] px-6 text-center"
       style={{ animation: reduce ? undefined : "dream-paper 600ms ease both" }}
     >
@@ -99,6 +106,6 @@ export function Handoff({
         </DreamButton>
       </div>
       <style>{`@keyframes dream-paper{from{clip-path:inset(0 round 40px);opacity:.6}to{clip-path:inset(0);opacity:1}}`}</style>
-    </button>
+    </div>
   );
 }

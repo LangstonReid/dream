@@ -96,6 +96,7 @@ export async function sendAccountLinkEmail(
     to: args.to,
     subject: copy.subject,
     html,
+    primaryUrl: args.url,
     tags: { purpose: `account_${args.purpose}` },
   });
 }

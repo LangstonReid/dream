@@ -22,6 +22,12 @@ export interface SendEmailOptions {
   from?: string;
   replyTo?: string;
   /**
+   * The link the message exists to deliver (invite, sign-in, password).
+   * Never sent to the provider; it is printed in the dry-run log so a local
+   * run without a Resend key can still be walked end to end.
+   */
+  primaryUrl?: string;
+  /**
    * One-click unsubscribe target. When set, the message carries
    * `List-Unsubscribe` and `List-Unsubscribe-Post` headers (RFC 8058) so
    * Gmail and Apple Mail show their own unsubscribe control.
@@ -102,7 +108,9 @@ export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
     console.log(
       `[email:dry-run] to=${opts.to} subject="${opts.subject}" from="${
         opts.from ?? dreamSender()
-      }"${opts.unsubscribeUrl ? ` unsubscribe=${opts.unsubscribeUrl}` : ""}`,
+      }"${opts.primaryUrl ? ` link=${opts.primaryUrl}` : ""}${
+        opts.unsubscribeUrl ? ` unsubscribe=${opts.unsubscribeUrl}` : ""
+      }`,
     );
     return { success: true, messageId: `dry-run-${Date.now()}` };
   }

@@ -81,6 +81,7 @@ export async function sendInviteEmail(
       to: args.to,
       subject: `Your invitation to ${args.eventName}'s exclusive opportunity network`,
       html,
+      primaryUrl: entryUrl,
     });
     return sent;
   } catch (err) {

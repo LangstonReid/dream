@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 const schema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1).max(200),
-  next: z.string().optional(),
+  next: z.string().nullish(),
 });
 
 /**

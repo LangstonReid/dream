@@ -6,7 +6,7 @@ import { limitRequest } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email(),
-  next: z.string().optional(),
+  next: z.string().nullish(),
 });
 
 /**

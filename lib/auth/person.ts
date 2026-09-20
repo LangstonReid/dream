@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
@@ -296,7 +297,7 @@ export async function sendAccountLink(
       .maybeSingle<{ name: string; event_date: string | null }>();
     eventName = event?.name ?? null;
     eventDate = event?.event_date
-      ? new Date(event.event_date).toLocaleDateString("en-US", {
+      ? parseISO(event.event_date).toLocaleDateString("en-US", {
           month: "short",
           day: "numeric",
         })

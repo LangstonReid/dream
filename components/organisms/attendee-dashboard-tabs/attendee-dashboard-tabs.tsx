@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Calendar, ChevronDown, MapPin, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -165,7 +165,7 @@ export function AttendeeDashboardTabs({
     eventDate
       ? {
           icon: <Calendar size={13} />,
-          label: format(new Date(eventDate), "PPP"),
+          label: format(parseISO(eventDate), "PPP"),
         }
       : null,
     eventLocation ? { icon: <MapPin size={13} />, label: eventLocation } : null,

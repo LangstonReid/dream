@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   Calendar,
   CircleDot,
@@ -286,11 +286,11 @@ export default function EventAnalyticsPage(): React.ReactElement {
   );
 
   const eventDateLabel = event?.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
     : "Date not set";
 
   const shortEventDate = event?.eventDate
-    ? format(new Date(event.eventDate), "MMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMM d, yyyy")
     : "Date not set";
 
   const timeline = useMemo(() => buildTimeline(matches), [matches]);
@@ -403,7 +403,7 @@ export default function EventAnalyticsPage(): React.ReactElement {
           eventName={event.name}
           eventDateLabel={
             event.eventDate
-              ? format(new Date(event.eventDate), "MMMM d, yyyy")
+              ? format(parseISO(event.eventDate), "MMMM d, yyyy")
               : "Date not set"
           }
           status={event.status}

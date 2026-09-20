@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { notFound, useParams } from "next/navigation";
 import { toast } from "sonner";
 import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
@@ -53,7 +53,7 @@ export default function MatchPanelPage(): React.ReactElement {
   if (isError || !event) notFound();
 
   const eventDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
     : "Date not set";
 
   return (

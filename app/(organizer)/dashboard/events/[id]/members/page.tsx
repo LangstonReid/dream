@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   AlertTriangle,
   Link as LinkIcon,
@@ -222,7 +222,7 @@ export default function EventMembersPage(): React.ReactElement {
           eventName={event.name}
           eventDateLabel={
             event.eventDate
-              ? format(new Date(event.eventDate), "MMMM d, yyyy")
+              ? format(parseISO(event.eventDate), "MMMM d, yyyy")
               : "Date not set"
           }
           status={event.status}
@@ -242,7 +242,7 @@ export default function EventMembersPage(): React.ReactElement {
   }
 
   const eventDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
     : "Date not set";
 
   return (

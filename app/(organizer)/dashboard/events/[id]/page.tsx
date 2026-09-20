@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   AlertTriangle,
   Archive,
@@ -489,10 +489,10 @@ export default function EventDetailPage(): React.ReactElement {
   }
 
   const eventDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
     : "Date not set";
   const compactDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMM d, yyyy")
     : "Date not set";
   const categoryLabel = formatCategoryLabel(event.category);
   const statusLabel =
@@ -1612,7 +1612,7 @@ export default function EventDetailPage(): React.ReactElement {
                     </p>
                     <p className="text-sm font-medium text-foreground">
                       {event.eventDate ? (
-                        format(new Date(event.eventDate), "PPP")
+                        format(parseISO(event.eventDate), "PPP")
                       ) : (
                         <span className="text-muted-foreground/50 italic font-normal text-xs">
                           Not set

@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Check, Heart, Search } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -217,7 +217,7 @@ export default function EventGivesPage(): React.ReactElement {
           eventName={event.name}
           eventDateLabel={
             event.eventDate
-              ? format(new Date(event.eventDate), "MMMM d, yyyy")
+              ? format(parseISO(event.eventDate), "MMMM d, yyyy")
               : "Date not set"
           }
           status={event.status}
@@ -237,7 +237,7 @@ export default function EventGivesPage(): React.ReactElement {
   }
 
   const eventDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
+    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
     : "Date not set";
 
   return (

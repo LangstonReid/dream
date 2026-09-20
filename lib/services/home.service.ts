@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import type { Person } from "@/lib/auth/person";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -81,7 +82,7 @@ function statusFor(
 ): EventStatus {
   const now = Date.now();
   const end = endsAt ? new Date(endsAt).getTime() : null;
-  const day = eventDate ? new Date(eventDate).getTime() : null;
+  const day = eventDate ? parseISO(eventDate).getTime() : null;
   const dayLength = 24 * 60 * 60 * 1000;
   if (end !== null) {
     if (end < now) return recentMatchActivity ? "matching" : "wrapped";

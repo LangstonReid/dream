@@ -198,7 +198,7 @@ const STEP_META: Record<
     step: 5,
     eyebrow: "Attendee · Step 5 of 7",
     title: "Two more things you can offer",
-    subtitle: "What else can you contribute to this room?",
+    subtitle: "Optional. What else can you contribute to this room?",
   },
   aboutYou: {
     step: 6,
@@ -427,9 +427,17 @@ export function OnboardingFlow({
 
     const source = kind === "dream" ? dreams : gives;
     const noun = kind === "dream" ? "Dream" : "Give";
+    // Dreams 2-3 and gives 2-3 are optional: only review what was written.
+    const writtenIndexes = entryIndexes.filter((index) =>
+      source[index]?.description.trim(),
+    );
+    if (writtenIndexes.length === 0) {
+      setStep(nextStep);
+      return;
+    }
     const reviewId = polishReviewId.current + 1;
     polishReviewId.current = reviewId;
-    const entries = entryIndexes.map((index) => ({
+    const entries = writtenIndexes.map((index) => ({
       id: index,
       label: `${noun} ${index + 1}`,
       original: source[index]?.description.trim() ?? "",
@@ -592,8 +600,15 @@ export function OnboardingFlow({
     setPhoneError(result.error);
     if (!result.value) return;
 
-    if (dreams.length !== 3 || gives.length !== 3 || !currentToken) {
-      setSubmitError("Complete all three Dreams and all three Gives first.");
+    // Blank optional slots (dreams 2-3, gives 2-3) are dropped before saving.
+    const writtenDreams = dreams.filter((d) => d.description.trim());
+    const writtenGives = gives.filter((g) => g.description.trim());
+    if (
+      writtenDreams.length === 0 ||
+      writtenGives.length === 0 ||
+      !currentToken
+    ) {
+      setSubmitError("Add at least one Dream and one Give first.");
       return;
     }
 
@@ -610,8 +625,8 @@ export function OnboardingFlow({
         phone: result.value.e164,
       }),
     );
-    formData.append("dreams", JSON.stringify(dreams));
-    formData.append("gives", JSON.stringify(gives));
+    formData.append("dreams", JSON.stringify(writtenDreams));
+    formData.append("gives", JSON.stringify(writtenGives));
     formData.append("demographics", JSON.stringify(aboutYou));
 
     try {
@@ -629,7 +644,11 @@ export function OnboardingFlow({
       }
 
       await adoptAccountSession(json);
-      showCompletionThenRedirect(dreams.length, gives.length, json);
+      showCompletionThenRedirect(
+        writtenDreams.length,
+        writtenGives.length,
+        json,
+      );
     } catch {
       setSubmitError("Something went wrong. Please try submitting again.");
     } finally {
@@ -1716,25 +1735,9 @@ function BatchEntryStep({
     });
   }, [entries.length, kind, onChange]);
 
-  const visibleEntries = [
-    ...entries,
-    ...Array.from({ length: Math.max(0, 3 - entries.length) }, () => ({
-      description: "",
-      category: "",
-      tags: [],
-    })),
-  ].slice(startIndex, 3);
-
   function submit() {
-    const requiredEntries = visibleEntries.every((entry) =>
-      entry.description.trim(),
-    );
-    if (!requiredEntries || entries.length < 3) {
-      setError(
-        `Add both remaining ${kind === "dream" ? "Dreams" : "Gives"} before continuing.`,
-      );
-      return;
-    }
+    // Both slots on this step are optional; a blank slot is simply skipped.
+    setError(null);
     onNext();
   }
 

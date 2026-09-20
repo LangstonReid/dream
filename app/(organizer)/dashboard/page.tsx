@@ -1,6 +1,6 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import {
   Calendar,
   Check,
@@ -153,7 +153,7 @@ function EventCard({
             {event.eventDate && (
               <span className="flex min-w-0 items-center gap-2">
                 <Calendar size={15} className="shrink-0" />
-                {format(new Date(event.eventDate), "MMM d, yyyy")}
+                {format(parseISO(event.eventDate), "MMM d, yyyy")}
               </span>
             )}
             {event.location && (

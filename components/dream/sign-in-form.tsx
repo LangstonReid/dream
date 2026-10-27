@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { account } from "@/lib/copy/account";
-
-import { DreamButton, DreamInput } from "./primitives";
+import { AccountButton, AccountInput } from "./account-fields";
+import { ledeClass, sectionLabel, textLink, titleClass } from "./account-shell";
 
 type Stage = "email" | "password";
 
@@ -15,7 +15,12 @@ type Stage = "email" | "password";
  * a password the field slides in beneath; if not, a link is on its way and
  * we go to the check-email screen. Errors are inline, never toasts.
  */
-export function SignInForm(): React.ReactElement {
+export function SignInForm({
+  as = null,
+}: {
+  /** Which door the person came through, from `?as=` on the page. */
+  as?: "organizer" | "attendee" | null;
+}): React.ReactElement {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
@@ -124,13 +129,18 @@ export function SignInForm(): React.ReactElement {
       noValidate
     >
       <div>
-        <h1 className="font-display text-[44px] leading-[1] tracking-[-0.01em] text-foreground">
-          {account.signin.title}
-        </h1>
-        <p className="mt-4 text-[16px] text-text-dim">{account.signin.lede}</p>
+        {as ? (
+          <p className={`${sectionLabel} mb-3`}>
+            {as === "organizer"
+              ? account.signin.eyebrow_organizer
+              : account.signin.eyebrow_attendee}
+          </p>
+        ) : null}
+        <h1 className={titleClass}>{account.signin.title}</h1>
+        <p className={`mt-4 ${ledeClass}`}>{account.signin.lede}</p>
       </div>
 
-      <DreamInput
+      <AccountInput
         label={account.signin.email_label}
         type="email"
         name="email"
@@ -144,7 +154,7 @@ export function SignInForm(): React.ReactElement {
           stage === "password" ? (
             <button
               type="button"
-              className="text-[13px] font-medium text-primary"
+              className={`${textLink} text-[13px]`}
               onClick={() => {
                 setStage("email");
                 setPassword("");
@@ -159,10 +169,9 @@ export function SignInForm(): React.ReactElement {
 
       {stage === "password" ? (
         <div
-          className="dream-rise"
           style={shake ? { animation: "dream-shake 300ms ease" } : undefined}
         >
-          <DreamInput
+          <AccountInput
             ref={passwordRef}
             label={account.signin.password_label}
             type="password"
@@ -175,14 +184,14 @@ export function SignInForm(): React.ReactElement {
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
             <Link
               href={`/sign-in/forgot?email=${encodeURIComponent(email)}`}
-              className="text-primary no-underline hover:underline"
+              className={textLink}
             >
               {account.signin.forgot}
             </Link>
             <button
               type="button"
               onClick={sendLinkInstead}
-              className="text-primary hover:underline"
+              className={textLink}
             >
               {account.signin.use_link}
             </button>
@@ -190,20 +199,22 @@ export function SignInForm(): React.ReactElement {
         </div>
       ) : null}
 
-      <DreamButton type="submit" loading={busy} className="self-start">
+      <AccountButton type="submit" loading={busy} className="w-full">
         {stage === "email" ? account.signin.continue : account.signin.signin}
         <span aria-hidden="true">→</span>
-      </DreamButton>
+      </AccountButton>
 
       <p className="text-[14px] text-text-dim">
         {account.signin.new_here}{" "}
-        <Link
-          href="/join"
-          className="text-primary no-underline hover:underline"
-        >
+        <Link href="/join" className={textLink}>
           {account.signin.create}
         </Link>
       </p>
+      {as ? (
+        <p className="-mt-2 text-[13px] text-text-dim">
+          {account.signin.wrong_door}
+        </p>
+      ) : null}
       <style>{`@keyframes dream-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}`}</style>
     </form>
   );

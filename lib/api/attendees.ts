@@ -1,3 +1,4 @@
+import type { AttendeeDetail } from "@/app/api/events/[id]/attendees/[attendeeId]/route";
 import type { ApiResponse } from "@/types";
 import type { Attendee } from "@/types/entities";
 
@@ -15,6 +16,9 @@ async function apiFetch<T>(
 export const attendeesApi = {
   getByEvent: (eventId: string) =>
     apiFetch<Attendee[]>(`/api/events/${eventId}/attendees`),
+
+  getDetail: (eventId: string, attendeeId: string) =>
+    apiFetch<AttendeeDetail>(`/api/events/${eventId}/attendees/${attendeeId}`),
 
   add: (eventId: string, input: { name: string; email: string }) =>
     apiFetch<Attendee>(`/api/events/${eventId}/attendees`, {

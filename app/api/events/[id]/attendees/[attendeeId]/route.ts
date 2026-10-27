@@ -4,7 +4,12 @@ import { activityLogService, eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
-import type { DbAttendee, DbDream, DbGive } from "@/types/database";
+import type {
+  DbAttendee,
+  DbAttendeeProfile,
+  DbDream,
+  DbGive,
+} from "@/types/database";
 import type { Attendee, Dream, Give } from "@/types/entities";
 import {
   ACTIVITY_ACTIONS,
@@ -13,8 +18,16 @@ import {
   toGive,
 } from "@/types/entities";
 
-interface AttendeeDetail {
+export interface AttendeeProfileSummary {
+  occupation: string;
+  personalLink: string | null;
+  photoUrl: string | null;
+}
+
+export interface AttendeeDetail {
   attendee: Attendee;
+  /** What the attendee wrote about themselves; null until they finish onboarding. */
+  profile: AttendeeProfileSummary | null;
   dreams: Dream[];
   gives: Give[];
 }
@@ -149,8 +162,16 @@ export async function GET(
     );
   }
 
-  // Fetch dreams and gives by attendee_id in parallel
-  const [dreamsRes, givesRes] = await Promise.all([
+  // Fetch the profile, dreams and gives by attendee_id in parallel
+  const [profileRes, dreamsRes, givesRes] = await Promise.all([
+    supabase
+      .from("attendee_profiles")
+      .select("occupation, personal_link, photo_url")
+      .eq("attendee_id", attendeeId)
+      .eq("event_id", eventId)
+      .maybeSingle<
+        Pick<DbAttendeeProfile, "occupation" | "personal_link" | "photo_url">
+      >(),
     supabase
       .from("dreams")
       .select("*")
@@ -168,6 +189,13 @@ export async function GET(
   return NextResponse.json({
     data: {
       attendee: toAttendee(attendeeRow),
+      profile: profileRes.data
+        ? {
+            occupation: profileRes.data.occupation,
+            personalLink: profileRes.data.personal_link,
+            photoUrl: profileRes.data.photo_url,
+          }
+        : null,
       dreams: (dreamsRes.data ?? []).map(toDream),
       gives: (givesRes.data ?? []).map(toGive),
     },

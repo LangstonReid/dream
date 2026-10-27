@@ -14,6 +14,19 @@ export function useAttendees(eventId: string | undefined) {
   });
 }
 
+/** One attendee with their profile, dreams and gives. Fetched when opened. */
+export function useAttendeeDetail(
+  eventId: string | undefined,
+  attendeeId: string | null,
+) {
+  return useQuery({
+    queryKey: queryKeys.attendees.detail(eventId!, attendeeId!),
+    queryFn: () => attendeesApi.getDetail(eventId!, attendeeId!),
+    enabled: !!eventId && !!attendeeId,
+    select: (res) => res.data,
+  });
+}
+
 export function useAddAttendee(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({

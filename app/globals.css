@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
 /* Keep Tailwind's dark utilities in sync with next-themes' class strategy. */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.theme-light, .theme-light *)));
 
-/* Dream light theme — warm canvas, indigo interaction, teal success */
-:root {
+/* Dream light theme — warm canvas, indigo interaction, teal success.
+   `.theme-light` re-declares it inside a dark page, so an attendee who picks
+   light on the account screens gets light even when <html> is dark. */
+:root,
+.theme-light {
   --brand-navy: #1a1d4a;
   --brand-teal: #3ebeb3;
   --brand-purple: #5455a5;
@@ -42,6 +45,13 @@
   --info-bg: rgba(100, 152, 191, 0.14);
   --info-fg: #687784;
   --info-bd: rgba(100, 152, 191, 0.35);
+
+  /* Role and word-map hues the harp reads. The teal role token is only 3.1:1
+     as text on this surface, so the give side reads a shade darker. */
+  --role-maker-fg: var(--success-fg);
+  --role-catcher-fg: var(--brand-purple);
+  --map-dream-fg: var(--role-catcher-fg);
+  --map-give-fg: color-mix(in srgb, var(--success-fg) 70%, black);
   --warning-bg: rgba(212, 153, 67, 0.17);
   --warning-fg: #98661c;
   --warning-bd: rgba(212, 153, 67, 0.5);
@@ -275,6 +285,10 @@
   --info-bg: rgba(100, 152, 191, 0.2);
   --info-fg: #8fb6db;
   --info-bd: rgba(100, 152, 191, 0.42);
+
+  /* Royal purple is 2.6:1 on the dark surface, so the catcher hue lightens. */
+  --role-catcher-fg: color-mix(in srgb, var(--brand-purple) 62%, white);
+  --map-give-fg: var(--role-maker-fg);
   --warning-bg: rgba(212, 153, 67, 0.2);
   --warning-fg: #e0b063;
   --warning-bd: rgba(212, 153, 67, 0.42);
@@ -357,6 +371,8 @@
   --color-accent-bd: var(--accent-bd);
   --color-success-bg: var(--success-bg);
   --color-success-fg: var(--success-fg);
+  --color-role-maker-fg: var(--role-maker-fg);
+  --color-role-catcher-fg: var(--role-catcher-fg);
   --color-success-bd: var(--success-bd);
   --color-info-bg: var(--info-bg);
   --color-info-fg: var(--info-fg);
@@ -774,5 +790,368 @@
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+/* ── Landing page (public home) ───────────────────────────────────────────── */
+
+/*
+  Landing page tokens.
+
+  The public page runs on the product's own brand, not a marketing palette:
+  the warm canvas, the indigo primary, and the purple/teal role pair from
+  `:root` above. The values are repeated here rather than referenced because
+  `.dark` redefines the root tokens, and a visitor who once picked the dark
+  theme inside the product would otherwise get a half-dark landing page.
+
+  Two values are deliberately darker than a straight copy:
+    --lp-ink-muted is ink at 64% rather than 50%. At 50% it measures 3.3:1 on
+      the canvas; 64% clears 4.9:1 on paper, white, and all three soft cards.
+    --lp-focus is the gold family's darker shade. Brand gold is 2.35:1 on the
+      canvas, under the 3:1 a focus ring needs; this one is 4.1:1 or better on
+      every light surface. Dark surfaces switch back to brand gold (6.4:1).
+*/
+.lp {
+  --lp-paper: #fcf8f3;
+  --lp-card: #ffffff;
+  --lp-ink: #161824;
+  --lp-heading: #1a1d4a;
+  --lp-ink-body: rgba(22, 24, 36, 0.74);
+  --lp-ink-muted: rgba(22, 24, 36, 0.64);
+  --lp-line: #ece5d9;
+  --lp-line-strong: #dcd4c6;
+
+  --lp-primary: #363c83;
+  --lp-primary-soft: #ecedf7;
+  --lp-catcher: #5455a5;
+  --lp-maker: #0da08f;
+  /* Teal as text: the ring teal is only 3.1:1, fine for a ring, not for words. */
+  --lp-maker-ink: color-mix(in srgb, #0da08f 70%, black);
+  --lp-teal-soft: #e1f0ea;
+  /* A sample organizer's colour for the landing joining frame. 7.4:1 on white. */
+  --lp-sample-org: #2f5d50;
+  --lp-gold: #d49943;
+  --lp-gold-soft: #f5e8d5;
+  --lp-focus: #98661c;
+
+  --lp-night: #1a1d4a;
+  --lp-night-ink: #fcf8f3;
+  --lp-night-mute: #d9cfe6;
+
+  --lp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lp-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --lp-shadow-nav:
+    0 0.7px 1.5px rgba(22, 24, 36, 0.02), 0 3px 9px rgba(22, 24, 36, 0.04);
+  --lp-shadow-stage: 0 4px 12px rgba(22, 24, 36, 0.1);
+
+  background: var(--lp-paper);
+  color: var(--lp-ink);
+  color-scheme: light;
+  font-family: var(--font-open-sans), system-ui, sans-serif;
+}
+
+/* Dark surfaces carry their own focus colour. */
+.lp-on-dark {
+  --lp-focus: var(--lp-gold);
+}
+
+.lp :focus-visible {
+  outline: 2px solid var(--lp-focus);
+  outline-offset: 2px;
+}
+
+/* The one gradient on the page: the 1px hairline between catcher and maker. */
+.lp-hairline {
+  background: linear-gradient(90deg, var(--lp-catcher), var(--lp-maker));
+}
+
+/* The final screen's echo: hovering or focusing "Start a pilot" joins the
+   seat pair beside it. Pure CSS, so the last screen ships no script for it. */
+.lp-echo-line {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms var(--lp-spring);
+}
+
+.lp-cta:has([data-lp-primary]:hover, [data-lp-primary]:focus-visible)
+  .lp-echo-line {
+  transform: scaleX(1);
+}
+
+.lp section[id] {
+  scroll-margin-top: 64px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lp) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* No !important needed: this rule is unlayered, so it already outranks every
+   Tailwind utility, which all live in the utilities layer. */
+@media (prefers-reduced-motion: reduce) {
+  .lp *,
+  .lp *::before,
+  .lp *::after {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+    transition-duration: 150ms;
+  }
+}
+
+/*
+  Landing utilities. Colours resolve through the `.lp` scope above, so they are
+  inert anywhere else. The type scale is the page's whole scale: nothing on the
+  landing page is set at a size that is not one of these.
+*/
+@theme inline {
+  /* Colour names never reuse a type-scale name: both share the text- prefix. */
+  --color-lp-paper: var(--lp-paper);
+  --color-lp-card: var(--lp-card);
+  --color-lp-ink: var(--lp-ink);
+  --color-lp-navy: var(--lp-heading);
+  --color-lp-ink-body: var(--lp-ink-body);
+  --color-lp-ink-muted: var(--lp-ink-muted);
+  --color-lp-line: var(--lp-line);
+  --color-lp-line-strong: var(--lp-line-strong);
+  --color-lp-primary: var(--lp-primary);
+  --color-lp-primary-soft: var(--lp-primary-soft);
+  --color-lp-catcher: var(--lp-catcher);
+  --color-lp-maker: var(--lp-maker);
+  --color-lp-maker-ink: var(--lp-maker-ink);
+  --color-lp-teal-soft: var(--lp-teal-soft);
+  --color-lp-sample-org: var(--lp-sample-org);
+  --color-lp-gold: var(--lp-gold);
+  --color-lp-gold-soft: var(--lp-gold-soft);
+  --color-lp-night: var(--lp-night);
+  --color-lp-night-ink: var(--lp-night-ink);
+  --color-lp-night-mute: var(--lp-night-mute);
+
+  --text-lp-display: 72px;
+  --text-lp-display--line-height: 1.08;
+  --text-lp-display--letter-spacing: -2px;
+  --text-lp-display-m: 44px;
+  --text-lp-display-m--line-height: 1.1;
+  --text-lp-display-m--letter-spacing: -1px;
+  --text-lp-heading: 44px;
+  --text-lp-heading--line-height: 1.15;
+  --text-lp-heading--letter-spacing: -1.2px;
+  --text-lp-heading-m: 32px;
+  --text-lp-heading-m--line-height: 1.2;
+  --text-lp-heading-m--letter-spacing: -0.8px;
+  --text-lp-heading-sm: 22px;
+  --text-lp-heading-sm--line-height: 1.27;
+  --text-lp-heading-sm--letter-spacing: -0.25px;
+  --text-lp-sub: 20px;
+  --text-lp-sub--line-height: 1.4;
+  --text-lp-body: 17px;
+  --text-lp-body--line-height: 1.55;
+  --text-lp-body-sm: 14px;
+  --text-lp-body-sm--line-height: 1.43;
+  --text-lp-caption: 12px;
+  --text-lp-caption--line-height: 1.33;
+  --text-lp-caption--letter-spacing: 0.12em;
+
+  --shadow-lp-nav: var(--lp-shadow-nav);
+  --shadow-lp-stage: var(--lp-shadow-stage);
+  --ease-lp: var(--lp-ease);
+  --ease-lp-spring: var(--lp-spring);
+}
+
+/* ── Landing v3: the stage ────────────────────────────────────────────────── */
+
+/*
+  Screen one is dark and screen two is paper, and a component belongs to one
+  or the other, never both. The hero card is the single designed overlap: a
+  paper object resting on the stage, which is why it is the only thing on the
+  page besides the scrolled nav that casts a shadow.
+*/
+.lp {
+  --lp-stage: var(--lp-night);
+  --lp-stage-ink: #fcf8f3;
+  --lp-stage-body: rgba(252, 248, 243, 0.78);
+  --lp-stage-mute: rgba(252, 248, 243, 0.62);
+  --lp-stage-line: rgba(252, 248, 243, 0.14);
+  --lp-stage-soft: rgba(217, 207, 230, 0.16);
+  --lp-shadow-card:
+    rgba(22, 24, 36, 0.01) 0 1px 3px, rgba(22, 24, 36, 0.02) 0 3px 7px,
+    rgba(22, 24, 36, 0.02) 0 7px 15px, rgba(22, 24, 36, 0.04) 0 14px 28px,
+    rgba(22, 24, 36, 0.05) 0 23px 52px;
+}
+
+.lp-stage {
+  background: var(--lp-stage);
+  color: var(--lp-stage-ink);
+}
+
+/* The one gradient on the page: a haze behind the hero card, never on text. */
+.lp-aura {
+  background:
+    radial-gradient(
+      42rem 28rem at 50% 42%,
+      color-mix(in srgb, var(--lp-night-mute) 32%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 22rem at 68% 64%,
+      color-mix(in srgb, var(--lp-catcher) 20%, transparent),
+      transparent 72%
+    );
+  filter: blur(18px);
+}
+
+.lp-card-shadow {
+  box-shadow: var(--lp-shadow-card);
+}
+
+/* Receipt rows and chips settle in; nothing here runs longer than 400ms. */
+@keyframes lp-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lp-row-in {
+  animation: lp-row-in 220ms var(--lp-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-row-in {
+    animation: lp-row-in 150ms linear both;
+  }
+  .lp-aura {
+    filter: none;
+  }
+}
+
+/* ── Harp tooltip ─────────────────────────────────────────────────────────── */
+/* Positioned from script (it follows the pointer); only the fade lives here. */
+.harp-tip {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.harp-tip[data-on="true"] {
+  opacity: 1;
+}
+.harp-tip small {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .harp-tip {
+    transition: none;
+  }
+}
+
+/* ── Account screens ──────────────────────────────────────────────────────── */
+
+/*
+  Account screens sit inside the `.dream` layout, which would hand them Bodoni
+  Moda and Instrument Sans. They wear the root theme instead (see
+  `DreamScope`), so the scope puts the root fonts back.
+*/
+.acct-scope {
+  --font-heading: var(--font-antic-didone);
+  --font-display: var(--font-antic-didone);
+  --font-sans: var(--font-open-sans);
+  font-family: var(--font-open-sans), system-ui, sans-serif;
+}
+.dream .acct-scope .font-heading,
+.dream .acct-scope .font-display {
+  font-family: var(--font-antic-didone), serif;
+}
+
+/* Buttons press 1px. */
+.acc-press:active {
+  translate: 0 1px;
+}
+
+/* ── Theme switch ─────────────────────────────────────────────────────────── */
+
+/* The thumb slides with a little overshoot, so the choice lands. */
+.theme-thumb {
+  transition:
+    translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 200ms ease;
+}
+@keyframes theme-sun {
+  from {
+    rotate: -90deg;
+    scale: 0.6;
+  }
+  to {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes theme-moon {
+  0% {
+    rotate: 0deg;
+  }
+  35% {
+    rotate: -24deg;
+  }
+  70% {
+    rotate: 10deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes theme-device {
+  0%,
+  100% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.25;
+  }
+}
+.theme-icon-sun {
+  animation: theme-sun 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-icon-moon {
+  animation: theme-moon 620ms ease-in-out;
+}
+.theme-icon-device {
+  animation: theme-device 380ms ease-out;
+}
+
+/* The new theme spreads from the button pressed. */
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: view transition pseudo-element. */
+html[data-theme-reveal]::view-transition-old(root) {
+  animation: none;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: view transition pseudo-element. */
+html[data-theme-reveal]::view-transition-new(root) {
+  animation: theme-reveal 560ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-thumb {
+    transition: none;
+  }
+  .theme-icon-sun,
+  .theme-icon-moon,
+  .theme-icon-device {
+    animation: none;
   }
 }

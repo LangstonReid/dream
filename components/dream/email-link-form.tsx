@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { account } from "@/lib/copy/account";
 
-import { DreamButton, DreamInput } from "./primitives";
+import { AccountButton, AccountInput } from "./account-fields";
 
 /** Email field plus one button. Sends a sign-in or reset link. */
 export function EmailLinkForm({
@@ -53,7 +53,7 @@ export function EmailLinkForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      <DreamInput
+      <AccountInput
         label={account.signin.email_label}
         type="email"
         autoComplete="email"
@@ -62,9 +62,9 @@ export function EmailLinkForm({
         onChange={(e) => setEmail(e.target.value)}
         error={error}
       />
-      <DreamButton type="submit" loading={busy} className="self-start">
+      <AccountButton type="submit" loading={busy} className="w-full">
         {cta} <span aria-hidden="true">→</span>
-      </DreamButton>
+      </AccountButton>
     </form>
   );
 }

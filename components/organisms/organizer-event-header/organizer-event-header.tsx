@@ -1,10 +1,35 @@
 "use client";
 
-import { ArrowLeft, Check, Menu, X } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+/**
+ * The one dashboard header.
+ *
+ * Everything sits on a single 64px row: the event name takes the slack between
+ * the back control and the tabs, so a long name gets its space from the layout
+ * rather than from an ellipsis. Below `lg` the tabs collapse into a menu.
+ */
 
-type EventHeaderTab =
+import {
+  BarChart3,
+  ChevronLeft,
+  Gift,
+  Heart,
+  LayoutGrid,
+  Menu,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+import { StatusPill } from "@/components/atoms/status-pill/status-pill";
+import { ThemeToggle } from "@/components/atoms/theme-toggle/theme-toggle";
+import { Tooltip } from "@/components/atoms/tooltip";
+import { AccountMenu } from "@/components/organisms/dashboard-navbar/account-menu";
+import { resolveStatus } from "@/lib/organizer/vocabulary";
+import type { EventStatus } from "@/types/entities";
+
+export type EventHeaderTab =
   | "overview"
   | "analytics"
   | "attendees"
@@ -12,183 +37,207 @@ type EventHeaderTab =
   | "dreams"
   | "gives";
 
-interface OrganizerEventHeaderProps {
-  eventId: string;
-  eventName: string;
-  eventDateLabel: string;
-  status: string;
-  activeTab: EventHeaderTab;
-  backHref?: string;
-}
-
-const tabs: Array<{
+const TABS: Array<{
   id: EventHeaderTab;
   label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   href: (eventId: string) => string;
 }> = [
   {
     id: "overview",
     label: "Overview",
-    href: (eventId) => `/dashboard/events/${eventId}`,
+    icon: LayoutGrid,
+    href: (id) => `/dashboard/events/${id}`,
   },
   {
     id: "analytics",
     label: "Analytics",
-    href: (eventId) => `/dashboard/events/${eventId}/analytics`,
+    icon: BarChart3,
+    href: (id) => `/dashboard/events/${id}/analytics`,
   },
   {
     id: "attendees",
     label: "Attendees",
-    href: (eventId) => `/dashboard/events/${eventId}/members`,
+    icon: Users,
+    href: (id) => `/dashboard/events/${id}/members`,
   },
   {
     id: "matches",
     label: "Matches",
-    href: (eventId) => `/dashboard/events/${eventId}/matches`,
+    icon: Sparkles,
+    href: (id) => `/dashboard/events/${id}/matches`,
   },
   {
     id: "dreams",
     label: "Dreams",
-    href: (eventId) => `/dashboard/events/${eventId}/dreams`,
+    icon: Heart,
+    href: (id) => `/dashboard/events/${id}/dreams`,
   },
   {
     id: "gives",
     label: "Gives",
-    href: (eventId) => `/dashboard/events/${eventId}/gives`,
+    icon: Gift,
+    href: (id) => `/dashboard/events/${id}/gives`,
   },
 ];
-
-function statusLabel(status: string): string {
-  if (status === "active") return "Published";
-  if (status === "archived") return "Archived";
-  return "Draft";
-}
-
-function StatusPill({ status }: { status: string }): React.ReactElement {
-  return (
-    <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-      {status === "active" && <Check size={14} />}
-      {statusLabel(status)}
-    </span>
-  );
-}
 
 export function OrganizerEventHeader({
   eventId,
   eventName,
-  eventDateLabel,
   status,
   activeTab,
   backHref = "/dashboard",
-}: OrganizerEventHeaderProps): React.ReactElement {
+}: {
+  eventId: string;
+  eventName: string;
+  /**
+   * Accepted so the other event pages keep compiling. Not shown: events no
+   * longer carry a date an organizer sees. Callers drop it with the date
+   * removal change.
+   */
+  eventDateLabel?: string;
+  status: EventStatus;
+  activeTab: EventHeaderTab;
+  backHref?: string;
+}): React.ReactElement {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pendingTab, setPendingTab] = useState<EventHeaderTab | null>(null);
-  const displayedActiveTab = pendingTab ?? activeTab;
+  const [truncated, setTruncated] = useState(false);
+  // A state ref: flipping `truncated` swaps the Tooltip wrapper for a bare
+  // span, which remounts this element and must re-attach the observer.
+  const [nameEl, setNameEl] = useState<HTMLSpanElement | null>(null);
 
+  // Only offer the name in a tooltip when it is actually cut off.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: eventName changes the text being measured, so a new event must re-check
   useEffect(() => {
-    if (pendingTab === activeTab) setPendingTab(null);
-  }, [activeTab, pendingTab]);
+    const el = nameEl;
+    if (!el) return;
+    const check = () => setTruncated(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [nameEl, eventName]);
 
-  const activeTabLabel =
-    tabs.find((tab) => tab.id === displayedActiveTab)?.label ?? "Overview";
+  const nameNode = (
+    <span
+      ref={setNameEl}
+      className="block truncate text-[15px] font-bold text-heading"
+    >
+      {eventName}
+    </span>
+  );
 
   return (
-    <section className="z-20 w-full overflow-x-hidden border-b border-border bg-background lg:sticky lg:top-0">
-      <div className="grid w-full min-w-0 max-w-full gap-3 px-4 py-4 sm:px-6 lg:min-h-[96px] lg:grid-cols-[120px_minmax(0,280px)_1fr] lg:items-center lg:gap-5 lg:px-8 xl:grid-cols-[130px_minmax(240px,400px)_minmax(420px,1fr)_auto] xl:gap-6 xl:px-10">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 lg:block">
-          <Link
-            href={backHref}
-            className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft size={16} />
-            Your Events
-          </Link>
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
+      <div className="flex h-16 w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/dashboard"
+          aria-label="Dream dashboard"
+          className="shrink-0 text-primary transition-opacity hover:opacity-80"
+        >
+          <Sparkles size={22} strokeWidth={2.2} aria-hidden="true" />
+        </Link>
 
+        <Link
+          href={backHref}
+          className="hidden shrink-0 items-center gap-1 rounded-sm py-1.5 pr-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+        >
+          <ChevronLeft size={15} aria-hidden="true" />
+          Your events
+        </Link>
+
+        <StatusPill status={resolveStatus(status)} />
+
+        {/* The flexible middle. Long names eat this space before they truncate. */}
+        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+          {truncated ? (
+            <Tooltip label={eventName} className="min-w-0 flex-1">
+              {nameNode}
+            </Tooltip>
+          ) : (
+            <span className="min-w-0 flex-1">{nameNode}</span>
+          )}
+        </div>
+
+        <nav
+          aria-label="Event pages"
+          className="hidden shrink-0 items-center gap-1 lg:flex"
+        >
+          {TABS.map((tab) => {
+            const isActive = tab.id === activeTab;
+            const Icon = tab.icon;
+            const link = (
+              <Link
+                href={tab.href(eventId)}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={tab.label}
+                className={[
+                  "flex h-16 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-semibold transition-colors xl:px-3",
+                  isActive
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                ].join(" ")}
+              >
+                <Icon size={15} className="shrink-0 xl:hidden" />
+                <span className="hidden xl:inline">{tab.label}</span>
+              </Link>
+            );
+            return (
+              <span key={tab.id} className="xl:contents">
+                <span className="xl:hidden">
+                  <Tooltip label={tab.label} side="bottom">
+                    {link}
+                  </Tooltip>
+                </span>
+                <span className="hidden xl:block">{link}</span>
+              </span>
+            );
+          })}
+        </nav>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+          <ThemeToggle />
+          <AccountMenu compact />
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
-            aria-controls="event-tab-menu"
-            className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-sm border border-border-strong bg-white2 px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground lg:hidden"
+            aria-label="Pages"
+            className="rounded-sm p-2 text-muted-foreground transition-colors hover:bg-hover hover:text-foreground lg:hidden"
           >
-            {menuOpen ? <X size={16} /> : <Menu size={16} />}
-            <span className="truncate">{activeTabLabel}</span>
+            {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
-
-        <div className="min-w-0 border-border-strong lg:border-l lg:pl-6">
-          <h1 className="truncate text-[30px] font-normal leading-tight tracking-normal text-heading sm:text-[38px] lg:text-[36px] xl:text-[42px]">
-            {eventName}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{eventDateLabel}</p>
-        </div>
-
-        <nav className="hidden min-w-0 items-center justify-between gap-x-4 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground lg:flex xl:gap-x-6">
-          <span className="flex items-center gap-x-4 xl:gap-x-6">
-            {tabs.map((tab) => {
-              const isActive = tab.id === displayedActiveTab;
-              return (
-                <Link
-                  key={tab.id}
-                  onClick={() => setPendingTab(tab.id)}
-                  className={[
-                    "border-b-2 pb-3 transition-colors",
-                    isActive
-                      ? "border-primary text-primary"
-                      : "border-transparent hover:text-foreground",
-                  ].join(" ")}
-                  href={tab.href(eventId)}
-                >
-                  {tab.label}
-                </Link>
-              );
-            })}
-          </span>
-          <span className="xl:hidden">
-            <StatusPill status={status} />
-          </span>
-        </nav>
-
-        <div className="hidden xl:flex justify-end">
-          <StatusPill status={status} />
-        </div>
-
-        <div className="flex min-w-0 items-center justify-between gap-3 lg:hidden">
-          <StatusPill status={status} />
-        </div>
-
-        {menuOpen && (
-          <nav
-            id="event-tab-menu"
-            className="grid overflow-hidden rounded-lg border border-border-strong bg-white2 shadow-sm lg:hidden"
-          >
-            {tabs.map((tab) => {
-              const isActive = tab.id === displayedActiveTab;
-              return (
-                <Link
-                  key={tab.id}
-                  href={tab.href(eventId)}
-                  onClick={() => {
-                    setPendingTab(tab.id);
-                    setMenuOpen(false);
-                  }}
-                  className={[
-                    "flex items-center justify-between border-b border-border px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] last:border-0",
-                    isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-hover hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {tab.label}
-                  {isActive && (
-                    <span className="h-2 w-2 rounded-full bg-primary" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
       </div>
-    </section>
+
+      {menuOpen && (
+        <nav
+          aria-label="Event pages"
+          className="grid border-t border-border bg-surface lg:hidden"
+        >
+          {TABS.map((tab) => {
+            const isActive = tab.id === activeTab;
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.id}
+                href={tab.href(eventId)}
+                onClick={() => setMenuOpen(false)}
+                aria-current={isActive ? "page" : undefined}
+                className={[
+                  "flex items-center gap-2.5 border-b border-border px-5 py-3 text-sm font-semibold last:border-0",
+                  isActive
+                    ? "bg-primary-tint text-primary"
+                    : "text-muted-foreground hover:bg-hover hover:text-foreground",
+                ].join(" ")}
+              >
+                <Icon size={16} />
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+    </header>
   );
 }

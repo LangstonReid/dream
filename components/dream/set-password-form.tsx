@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { generatePassword, validatePassword } from "@/lib/auth/password";
 import { account } from "@/lib/copy/account";
-
-import { DreamButton, DreamInput } from "./primitives";
+import { AccountButton, AccountInput } from "./account-fields";
+import { ledeClass, textLink, titleClass } from "./account-shell";
 
 /**
  * One field, show/hide, an ink line that fills as they type, and "Make one
@@ -116,16 +116,16 @@ export function SetPasswordForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
       <div>
-        <h1 className="font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">
+        <h1 className={titleClass}>
           {reset ? account.password.title_reset : account.password.title}
         </h1>
-        <p className="mt-4 text-[16px] leading-[1.6] text-text-dim">
+        <p className={`mt-4 ${ledeClass}`}>
           {reset ? account.password.lede_reset : account.password.lede}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <DreamInput
+        <AccountInput
           label={account.password.label}
           type={visible ? "text" : "password"}
           autoComplete="new-password"
@@ -139,7 +139,7 @@ export function SetPasswordForm({
           trailing={
             <button
               type="button"
-              className="text-[13px] font-medium text-primary"
+              className={`${textLink} text-[13px]`}
               onClick={() => setVisible((v) => !v)}
               aria-pressed={visible}
             >
@@ -162,12 +162,12 @@ export function SetPasswordForm({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <DreamButton variant="ghost" type="button" onClick={makeOne}>
+        <AccountButton variant="ghost" type="button" onClick={makeOne}>
           {account.password.make}
-        </DreamButton>
-        <DreamButton type="submit" loading={busy}>
+        </AccountButton>
+        <AccountButton type="submit" loading={busy}>
           {account.password.save} <span aria-hidden="true">→</span>
-        </DreamButton>
+        </AccountButton>
       </div>
     </form>
   );

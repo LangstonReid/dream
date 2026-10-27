@@ -14,6 +14,7 @@ import {
   findAttendeeRow,
   resolvePageToken,
 } from "@/lib/auth/attendee";
+import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -170,7 +171,7 @@ export default async function AttendeeMatchDetailPage({
   const revealed = match.status === "unlocked";
   const canRespond = match.status === "notified" && !viewerIsGiver;
   const dashboardHref = `/event/${eventId}/dashboard`;
-  const accentColor = event?.accent_color ?? "#363C83";
+  const accentColor = event?.accent_color ?? DEFAULT_EVENT_ACCENT_COLOR;
 
   return (
     <WhitelabelScope

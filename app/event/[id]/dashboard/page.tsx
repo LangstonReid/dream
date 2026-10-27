@@ -9,6 +9,7 @@ import {
   resolvePageToken,
 } from "@/lib/auth/attendee";
 import { getPerson } from "@/lib/auth/person";
+import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
 import { loadAttendeeDashboard } from "@/lib/services/attendee-dashboard.service";
 
 interface PageProps {
@@ -53,7 +54,7 @@ export default async function AttendeeDashboardPage({
 
   const data = await loadAttendeeDashboard(eventId, attendee);
   const { event, profile } = data;
-  const accentColor = event?.accent_color ?? "#363C83";
+  const accentColor = event?.accent_color ?? DEFAULT_EVENT_ACCENT_COLOR;
 
   return (
     <WhitelabelScope

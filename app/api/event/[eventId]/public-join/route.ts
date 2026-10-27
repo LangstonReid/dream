@@ -1,7 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { withAttendeeCookie } from "@/lib/auth/attendee";
+import { googleDisplayName, isVerifiedGoogleUser } from "@/lib/auth/google";
+import { getSessionUser } from "@/lib/auth/person";
 import { limitRequest } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
+import { escapeLikePattern } from "@/lib/sql-like";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee } from "@/types/database";
@@ -14,12 +17,20 @@ interface RouteParams {
 interface Body {
   name?: string;
   email?: string;
+  /**
+   * Join as the person signed in with Google, taking name and email from that
+   * session instead of from this body. Only a verified Google address passes.
+   */
+  useSession?: boolean;
 }
 
 interface PublicJoinResult {
   /** Null when the email already belongs to an onboarded attendee. */
   token: string | null;
   attendeeId: string | null;
+  /** The name and email the attendee row holds, as the server settled them. */
+  name?: string;
+  email?: string;
   /** True if a matching attendee already existed for this email. */
   existing: boolean;
   /** True if that attendee has already finished onboarding. */
@@ -73,8 +84,27 @@ export async function POST(
     );
   }
 
-  const name = body.name?.trim();
-  const email = body.email ? normalizeEmail(body.email) : "";
+  let name = body.name?.trim();
+  let email = body.email ? normalizeEmail(body.email) : "";
+  // An address typed into a form is unproven. One Google has vouched for is.
+  let emailVerified = false;
+
+  if (body.useSession === true) {
+    const user = await getSessionUser();
+    if (!user || !isVerifiedGoogleUser(user) || !user.email) {
+      return NextResponse.json(
+        {
+          data: null,
+          success: false,
+          message: "Sign in with Google to continue.",
+        },
+        { status: 401 },
+      );
+    }
+    email = normalizeEmail(user.email);
+    name = googleDisplayName(user) ?? name ?? email.split("@")[0];
+    emailVerified = true;
+  }
 
   if (!name || name.length < 2) {
     return NextResponse.json(
@@ -131,7 +161,7 @@ export async function POST(
     .from("event_attendees")
     .select("id, token, onboarding_completed")
     .eq("event_id", eventId)
-    .ilike("email", email)
+    .ilike("email", escapeLikePattern(email))
     .maybeSingle<Pick<DbAttendee, "id" | "token" | "onboarding_completed">>();
 
   if (existing) {
@@ -153,7 +183,11 @@ export async function POST(
     const tokenExpiresAt = new Date(Date.now() + TOKEN_EXPIRY_MS).toISOString();
     const { error: updateError } = await admin
       .from("event_attendees")
-      .update({ token, token_expires_at: tokenExpiresAt })
+      .update({
+        token,
+        token_expires_at: tokenExpiresAt,
+        ...(emailVerified ? { email_verified: true } : {}),
+      })
       .eq("id", existing.id);
 
     if (updateError) {
@@ -167,6 +201,8 @@ export async function POST(
         data: {
           token,
           attendeeId: existing.id,
+          name,
+          email,
           existing: true,
           onboarded: false,
         },
@@ -208,8 +244,8 @@ export async function POST(
       token,
       token_expires_at: tokenExpiresAt,
       // Typed by the attendee, not sent by the organizer: unproven until they
-      // open the link we email after Finish.
-      email_verified: false,
+      // open the link we email after Finish. Google has already proven it.
+      email_verified: emailVerified,
     })
     .select("id, token")
     .single<{ id: string; token: string }>();
@@ -238,6 +274,8 @@ export async function POST(
       data: {
         token: inserted.token,
         attendeeId: inserted.id,
+        name,
+        email,
         existing: false,
         onboarded: false,
       },

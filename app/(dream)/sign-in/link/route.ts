@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { destinationFor, safeNextPath } from "@/lib/auth/person";
+import { requestOrigin } from "@/lib/auth/request-origin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
  * link goes to /sign-in/expired. Works in whichever browser opens it.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const origin = request.nextUrl.origin;
+  const origin = requestOrigin(request);
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type");
   const next = safeNextPath(request.nextUrl.searchParams.get("next"));

@@ -22,6 +22,19 @@ export const account = {
     eyebrow_attendee: "Attendee",
     wrong_door: "Picked the wrong door? Your email sorts it out.",
   },
+  google: {
+    continue: "Continue with Google",
+    or: "or",
+    start_failed: "Could not reach Google. Try again or use your email.",
+    errors: {
+      google_failed:
+        "Google sign-in did not finish. Try again, or use your email.",
+      google_organizer_email:
+        "That email belongs to an organizer account. Sign in with your password.",
+      google_unverified:
+        "Google could not confirm that email address. Use your email instead.",
+    },
+  },
   theme: {
     label: "Theme",
     light: "Light",

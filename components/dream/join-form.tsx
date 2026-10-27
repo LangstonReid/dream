@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { account } from "@/lib/copy/account";
-
-import { DreamButton, DreamInput } from "./primitives";
+import { AccountButton, AccountInput } from "./account-fields";
+import { ledeClass, textLink, titleClass } from "./account-shell";
 
 /** Self-signup without an invite: first name and email, then a link. */
 export function JoinForm(): React.ReactElement {
@@ -56,21 +56,17 @@ export function JoinForm(): React.ReactElement {
   return (
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
       <div>
-        <h1 className="font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">
-          {account.join.title}
-        </h1>
-        <p className="mt-4 text-[16px] leading-[1.6] text-text-dim">
-          {account.join.lede}
-        </p>
+        <h1 className={titleClass}>{account.join.title}</h1>
+        <p className={`mt-4 ${ledeClass}`}>{account.join.lede}</p>
       </div>
-      <DreamInput
+      <AccountInput
         label={account.join.first_name}
         autoComplete="given-name"
         autoFocus
         value={firstName}
         onChange={(e) => setFirstName(e.target.value)}
       />
-      <DreamInput
+      <AccountInput
         label={account.signin.email_label}
         type="email"
         autoComplete="email"
@@ -78,15 +74,12 @@ export function JoinForm(): React.ReactElement {
         onChange={(e) => setEmail(e.target.value)}
         error={error}
       />
-      <DreamButton type="submit" loading={busy} className="self-start">
+      <AccountButton type="submit" loading={busy} className="w-full">
         {account.join.cta} <span aria-hidden="true">→</span>
-      </DreamButton>
+      </AccountButton>
       <p className="text-[14px] text-text-dim">
         {account.join.have_account}{" "}
-        <Link
-          href="/sign-in"
-          className="text-primary no-underline hover:underline"
-        >
+        <Link href="/sign-in" className={textLink}>
           {account.join.signin}
         </Link>
       </p>

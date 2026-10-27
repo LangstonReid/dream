@@ -40,6 +40,8 @@ export const queryKeys = {
   },
   attendees: {
     byEvent: (eventId: string) => ["attendees", "event", eventId] as const,
+    detail: (eventId: string, attendeeId: string) =>
+      ["attendees", "event", eventId, attendeeId] as const,
   },
   messages: {
     byMatch: (eventId: string, matchId: string) =>

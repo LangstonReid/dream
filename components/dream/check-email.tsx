@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 
 import { account, fill } from "@/lib/copy/account";
 import { createClient } from "@/lib/supabase/client";
-
+import { AccountButton } from "./account-fields";
+import { ledeClass, textLink, titleClass } from "./account-shell";
 import { Envelope } from "./envelope";
-import { DreamButton } from "./primitives";
 
 const RESEND_WAITS = [30, 60, 120];
 
@@ -90,31 +90,29 @@ export function CheckEmail(): React.ReactElement {
     <div className="flex flex-col gap-6">
       <Envelope />
       <div>
-        <h1 className="font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">
-          {title}
-        </h1>
-        <p className="mt-4 text-[16px] leading-[1.6] text-text-dim">{body}</p>
+        <h1 className={titleClass}>{title}</h1>
+        <p className={`mt-4 ${ledeClass}`}>{body}</p>
       </div>
 
       {gmail || outlook ? (
         <div className="flex gap-3">
           {gmail ? (
-            <DreamButton
+            <AccountButton
               variant="ghost"
               type="button"
               onClick={() => window.open("https://mail.google.com", "_blank")}
             >
               {account.check.open_gmail}
-            </DreamButton>
+            </AccountButton>
           ) : null}
           {outlook ? (
-            <DreamButton
+            <AccountButton
               variant="ghost"
               type="button"
               onClick={() => window.open("https://outlook.live.com", "_blank")}
             >
               {account.check.open_outlook}
-            </DreamButton>
+            </AccountButton>
           ) : null}
         </div>
       ) : null}
@@ -125,7 +123,7 @@ export function CheckEmail(): React.ReactElement {
         ) : secondsLeft > 0 ? (
           <p>{fill(account.check.resend_in, { time: `${mm}:${ss}` })}</p>
         ) : (
-          <DreamButton
+          <AccountButton
             variant="quiet"
             type="button"
             onClick={resend}
@@ -133,13 +131,13 @@ export function CheckEmail(): React.ReactElement {
             className="self-start"
           >
             {account.check.resend}
-          </DreamButton>
+          </AccountButton>
         )}
         <p>
           {account.check.wrong_email}{" "}
           <Link
             href={`/sign-in?email=${encodeURIComponent(email)}`}
-            className="text-primary no-underline hover:underline"
+            className={textLink}
           >
             {account.check.use_different}
           </Link>

@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
@@ -20,8 +21,11 @@ import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/ro
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
+import { Popover } from "@/components/atoms/popover";
 import { ManualMatchWorkflow } from "@/components/organisms/manual-match-workflow/manual-match-workflow";
 import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
+import { fill } from "@/lib/copy/account";
+import { matchFilters, matchRows } from "@/lib/copy/matches";
 import {
   useAdminAttendees,
   useAdminMatchEmailStatuses,
@@ -29,6 +33,7 @@ import {
   useNotifyAdminMatch,
 } from "@/lib/hooks/use-admin";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { roleLabel } from "@/lib/organizer/vocabulary";
 import { queryKeys } from "@/lib/query-keys";
 import type { Attendee, Match, MatchingRun } from "@/types/entities";
 
@@ -619,7 +624,9 @@ function GenerateTab({
             disabled={selectedFilteredCount === 0 || isWorking || isBulkWorking}
             className="inline-flex items-center justify-center rounded-sm px-3.5 py-2 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {bulkAction === "deny" ? "Denying..." : "Deny selected"}
+            {bulkAction === "deny"
+              ? matchRows.skipping
+              : matchRows.skip_selected}
           </button>
           <Button
             variant="primary"
@@ -942,7 +949,7 @@ function SuggestionCard({
           disabled={disabled}
           className="inline-flex h-8 items-center justify-center rounded-sm px-3 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Deny
+          {matchRows.skip}
         </button>
       </div>
     </div>
@@ -1087,20 +1094,6 @@ function formatDate(iso: string): string {
   });
 }
 
-function formatRelative(iso: string): string {
-  const value = new Date(iso).getTime();
-  const now = Date.now();
-  const diff = Math.max(0, now - value);
-  const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d ago`;
-  return formatDate(iso);
-}
-
 function PastStatusBadge({
   status,
 }: {
@@ -1138,31 +1131,6 @@ type StatusFilter = "all" | PastStatus;
 type MessageFilter = "any" | "messaged" | "not_messaged";
 type TimeFilter = "all" | "7d" | "30d";
 
-function FilterPill({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border-strong bg-surface text-muted-foreground hover:text-foreground",
-      ].join(" ")}
-    >
-      {children}
-    </button>
-  );
-}
-
 function PersonCell({
   name,
   photoUrl,
@@ -1187,7 +1155,13 @@ function PersonCell({
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-heading">{name}</p>
         <p className="text-xs text-muted-foreground">
-          {tone === "sage" ? "Giver" : "Dreamer"}
+          <span
+            className={
+              tone === "sage" ? "text-role-maker-fg" : "text-role-catcher-fg"
+            }
+          >
+            {tone === "sage" ? roleLabel("maker") : roleLabel("catcher")}
+          </span>
         </p>
       </div>
     </div>
@@ -1212,6 +1186,11 @@ function PastMatchesTab({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [messageFilter, setMessageFilter] = useState<MessageFilter>("any");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
+  // Badge on the Filter button: how many groups are off their default.
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (messageFilter !== "any" ? 1 : 0) +
+    (timeFilter !== "all" ? 1 : 0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [renotifyingId, setRenotifyingId] = useState<string | null>(null);
   const [detailMatchId, setDetailMatchId] = useState<string | null>(null);
@@ -1324,7 +1303,9 @@ function PastMatchesTab({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+    // Not overflow-hidden: the Filter popover has to open past the card when
+    // there are few rows. The table wrapper below rounds its own corners.
+    <div className="rounded-lg border border-border bg-surface shadow-sm">
       <div className="border-b border-border px-4 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -1375,69 +1356,78 @@ function PastMatchesTab({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-bold uppercase tracking-[0.14em] text-text-faint">
-            Filter
-          </span>
-          <FilterPill
-            active={statusFilter === "all"}
-            onClick={() => setStatusFilter("all")}
-          >
-            All statuses
-          </FilterPill>
-          <FilterPill
-            active={statusFilter === "pending"}
-            onClick={() => setStatusFilter("pending")}
-          >
-            Pending
-          </FilterPill>
-          <FilterPill
-            active={statusFilter === "completed"}
-            onClick={() => setStatusFilter("completed")}
-          >
-            Completed
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "any"}
-            onClick={() => setMessageFilter("any")}
-          >
-            Any messaging
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "messaged"}
-            onClick={() => setMessageFilter("messaged")}
-          >
-            Messaged
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "not_messaged"}
-            onClick={() => setMessageFilter("not_messaged")}
-          >
-            Not messaged
-          </FilterPill>
-        </div>
-
+        {/*
+          Three filter groups used to occupy two full rows above the table.
+          Collapsed into one popover so the table starts higher up the page.
+        */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <FilterPill
-              active={timeFilter === "all"}
-              onClick={() => setTimeFilter("all")}
-            >
-              All time
-            </FilterPill>
-            <FilterPill
-              active={timeFilter === "7d"}
-              onClick={() => setTimeFilter("7d")}
-            >
-              Last 7 days
-            </FilterPill>
-            <FilterPill
-              active={timeFilter === "30d"}
-              onClick={() => setTimeFilter("30d")}
-            >
-              Last 30 days
-            </FilterPill>
-          </div>
+          <Popover
+            width={240}
+            trigger={({ open, toggle }) => (
+              <button
+                type="button"
+                onClick={toggle}
+                aria-expanded={open}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary"
+              >
+                <SlidersHorizontal size={14} />
+                {matchFilters.trigger}
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
+          >
+            {() => (
+              <div className="space-y-3">
+                {(
+                  [
+                    {
+                      group: matchFilters.status,
+                      value: statusFilter,
+                      set: setStatusFilter as (v: string) => void,
+                    },
+                    {
+                      group: matchFilters.messaging,
+                      value: messageFilter,
+                      set: setMessageFilter as (v: string) => void,
+                    },
+                    {
+                      group: matchFilters.time,
+                      value: timeFilter,
+                      set: setTimeFilter as (v: string) => void,
+                    },
+                  ] as const
+                ).map(({ group, value, set }) => (
+                  <div key={group.label}>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
+                      {group.label}
+                    </p>
+                    <div className="mt-1 space-y-0.5">
+                      {group.options.map(([optionValue, label]) => (
+                        <button
+                          key={optionValue}
+                          type="button"
+                          onClick={() => set(optionValue)}
+                          className={[
+                            "block w-full rounded-sm px-2 py-1 text-left text-[13px] transition-colors",
+                            value === optionValue
+                              ? "bg-primary-tint font-semibold text-primary"
+                              : "text-foreground hover:bg-hover",
+                          ].join(" ")}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Popover>
+
           <p className="text-sm text-muted-foreground">
             {rows.length} / {allRows.length} matches
           </p>
@@ -1467,12 +1457,12 @@ function PastMatchesTab({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-b-lg">
         <div className="min-w-[820px]">
           <div className="grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint font-heading sm:px-5">
             <span />
-            <span>Giver</span>
-            <span>Dreamer</span>
+            <span>{roleLabel("maker")}</span>
+            <span>{roleLabel("catcher")}</span>
             <span>Status</span>
             <span>Match</span>
             <span>Activity</span>
@@ -1527,16 +1517,36 @@ function PastMatchesTab({
                     </p>
                   </div>
 
-                  <div className="flex flex-col justify-center">
-                    <span className="text-sm font-semibold leading-tight text-muted-foreground">
-                      {formatRelative(row.activityAt)}
+                  {/*
+                    Two labelled values, not one date printed twice. The old
+                    cell rendered the relative and absolute form of the same
+                    timestamp, which read as "Aug 25, 2026Aug 25, 2026".
+                  */}
+                  <div className="flex flex-col justify-center gap-0.5">
+                    <span className="text-xs leading-tight text-muted-foreground">
+                      {fill(matchRows.created, {
+                        date: formatDate(row.createdAt),
+                      })}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(row.activityAt)}
-                    </span>
+                    {row.activityAt === row.createdAt ? (
+                      <span className="text-xs leading-tight text-text-faint">
+                        {matchRows.no_activity}
+                      </span>
+                    ) : (
+                      <span className="text-xs leading-tight text-muted-foreground">
+                        {fill(matchRows.last_activity, {
+                          date: formatDate(row.activityAt),
+                        })}
+                      </span>
+                    )}
                     {row.notifyCount > 0 && (
-                      <span className="mt-1 text-xs text-primary">
-                        {row.notifyCount} emails
+                      <span className="mt-0.5 inline-flex w-fit rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        {fill(
+                          row.notifyCount === 1
+                            ? matchRows.email_one
+                            : matchRows.email_many,
+                          { n: row.notifyCount },
+                        )}
                       </span>
                     )}
                   </div>

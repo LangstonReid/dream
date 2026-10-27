@@ -18,6 +18,15 @@ export const account = {
     rate_limited: "Too many tries. Wait a minute or use a link.",
     edit_email: "Edit",
     start_pilot: "Start a pilot",
+    eyebrow_organizer: "Organizer",
+    eyebrow_attendee: "Attendee",
+    wrong_door: "Picked the wrong door? Your email sorts it out.",
+  },
+  theme: {
+    label: "Theme",
+    light: "Light",
+    dark: "Dark",
+    device: "Device",
   },
   check: {
     title: "Check your inbox.",

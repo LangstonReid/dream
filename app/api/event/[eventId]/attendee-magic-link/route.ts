@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
-
 import { sendAttendeeMagicLinkEmail } from "@/lib/email/send-attendee-magic-link";
 import { limitRequest } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
+import { escapeLikePattern } from "@/lib/sql-like";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
@@ -74,7 +74,7 @@ export async function POST(
     .from("event_attendees")
     .select("id, name, email, onboarding_completed")
     .eq("event_id", eventId)
-    .ilike("email", email)
+    .ilike("email", escapeLikePattern(email))
     .eq("onboarding_completed", true)
     .maybeSingle();
 

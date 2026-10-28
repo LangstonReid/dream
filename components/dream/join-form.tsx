@@ -7,6 +7,7 @@ import { useState } from "react";
 import { account } from "@/lib/copy/account";
 import { AccountButton, AccountInput } from "./account-fields";
 import { ledeClass, textLink, titleClass } from "./account-shell";
+import { GoogleOption } from "./google-button";
 
 /** Self-signup without an invite: first name and email, then a link. */
 export function JoinForm(): React.ReactElement {
@@ -77,6 +78,7 @@ export function JoinForm(): React.ReactElement {
       <AccountButton type="submit" loading={busy} className="w-full">
         {account.join.cta} <span aria-hidden="true">→</span>
       </AccountButton>
+      <GoogleOption />
       <p className="text-[14px] text-text-dim">
         {account.join.have_account}{" "}
         <Link href="/sign-in" className={textLink}>

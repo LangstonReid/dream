@@ -5,8 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { account } from "@/lib/copy/account";
+
 import { AccountButton, AccountInput } from "./account-fields";
 import { ledeClass, sectionLabel, textLink, titleClass } from "./account-shell";
+import { GoogleOption } from "./google-button";
 
 type Stage = "email" | "password";
 
@@ -24,6 +26,11 @@ export function SignInForm({
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
+  const errorKey = params.get("error");
+  const googleError =
+    errorKey && Object.hasOwn(account.google.errors, errorKey)
+      ? account.google.errors[errorKey as keyof typeof account.google.errors]
+      : null;
   const [email, setEmail] = useState(params.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [stage, setStage] = useState<Stage>("email");
@@ -128,6 +135,12 @@ export function SignInForm({
       className="flex flex-col gap-6"
       noValidate
     >
+      {googleError ? (
+        <p role="alert" className="text-[14px] font-medium text-danger-fg">
+          {googleError}
+        </p>
+      ) : null}
+
       <div>
         {as ? (
           <p className={`${sectionLabel} mb-3`}>
@@ -203,6 +216,8 @@ export function SignInForm({
         {stage === "email" ? account.signin.continue : account.signin.signin}
         <span aria-hidden="true">→</span>
       </AccountButton>
+
+      {stage === "email" ? <GoogleOption next={next} /> : null}
 
       <p className="text-[14px] text-text-dim">
         {account.signin.new_here}{" "}

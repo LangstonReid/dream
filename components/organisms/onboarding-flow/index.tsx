@@ -30,6 +30,7 @@ import type { PriorProfileResponse } from "@/app/api/onboarding/[eventId]/prior-
 import { Button } from "@/components/atoms/button/button";
 import { Modal } from "@/components/atoms/modal";
 import { ThemeToggle } from "@/components/atoms/theme-toggle/theme-toggle";
+import { GoogleButton } from "@/components/dream/google-button";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import {
   formatPhoneInput,
@@ -324,31 +325,32 @@ export function OnboardingFlow({
       .catch(() => setGiveSuggestionsError(SUGGESTIONS_ERROR));
   }, [currentToken, dreams, eventId]);
 
-  async function handlePublicJoinSubmit() {
+  /**
+   * Joins the event and starts onboarding. With `useSession` the server takes
+   * name and email from the Google session instead of from this form.
+   */
+  async function joinPublic(body: {
+    name?: string;
+    email?: string;
+    useSession?: boolean;
+  }) {
     setPublicJoinError(null);
-    const name = publicJoin.fullName.trim();
-    const email = publicJoin.email.trim().toLowerCase();
-
-    if (name.length < 2) {
-      setPublicJoinError("Enter your full name to continue.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setPublicJoinError("Enter a valid email address.");
-      return;
-    }
-
     setIsJoiningPublic(true);
     try {
       const res = await fetch(`/api/event/${eventId}/public-join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify(body),
       });
       const json = (await res.json()) as {
         success: boolean;
         message?: string;
-        data?: { token: string | null; onboarded?: boolean };
+        data?: {
+          token: string | null;
+          onboarded?: boolean;
+          name?: string;
+          email?: string;
+        };
       };
 
       if (json.success && json.data?.onboarded) {
@@ -363,8 +365,8 @@ export function OnboardingFlow({
         return;
       }
 
-      setFullName(name);
-      setCapturedEmail(email);
+      setFullName(json.data.name ?? body.name ?? "");
+      setCapturedEmail(json.data.email ?? body.email ?? "");
       setCurrentToken(json.data.token);
       setStep("phone");
     } catch {
@@ -373,6 +375,42 @@ export function OnboardingFlow({
       setIsJoiningPublic(false);
     }
   }
+
+  function handlePublicJoinSubmit() {
+    const name = publicJoin.fullName.trim();
+    const email = publicJoin.email.trim().toLowerCase();
+
+    if (name.length < 2) {
+      setPublicJoinError("Enter your full name to continue.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setPublicJoinError("Enter a valid email address.");
+      return;
+    }
+    void joinPublic({ name, email });
+  }
+
+  // Coming back from Google: carry on as the person who just signed in. Only
+  // when the return trip says so, so merely being signed in never joins anyone.
+  const returnedFromGoogle = useRef(false);
+  // joinPublic only reads state setters and the event id, which do not change,
+  // so this runs once on the way back from Google.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
+  useEffect(() => {
+    if (pathType !== "public" || token || returnedFromGoogle.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google") !== "1") return;
+    returnedFromGoogle.current = true;
+    params.delete("google");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
+    void joinPublic({ useSession: true });
+  }, [pathType, token]);
 
   async function handlePhoneNext() {
     const result = validateRegionalPhoneNumber(phoneInput, phoneCountry);
@@ -761,6 +799,7 @@ export function OnboardingFlow({
             subtitle={publicMeta.subtitle}
           />
           <PublicJoinGate
+            eventId={eventId}
             value={publicJoin}
             error={publicJoinError}
             isSubmitting={isJoiningPublic}
@@ -1165,12 +1204,14 @@ function PageHeader({
 }
 
 function PublicJoinGate({
+  eventId,
   value,
   error,
   isSubmitting,
   onChange,
   onSubmit,
 }: {
+  eventId: string;
   value: PublicJoinState;
   error: string | null;
   isSubmitting: boolean;
@@ -1224,6 +1265,16 @@ function PublicJoinGate({
           {isSubmitting && <Loader2 size={18} className="animate-spin" />}
           Continue
         </Button>
+        <p
+          className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+          aria-hidden="true"
+        >
+          or
+        </p>
+        <GoogleButton
+          next={`/event/${eventId}/join?google=1`}
+          className="inline-flex w-full items-center justify-center gap-3 rounded-sm border border-border bg-surface px-6 py-3 text-sm font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+        />
       </div>
     </section>
   );

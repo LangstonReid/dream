@@ -7,6 +7,8 @@
 - [ ] Supabase: staging project exists and `next` deploys against it. Production project has Point-in-Time Recovery on and a manual backup taken the day of the merge.
 - [ ] Resend: account created, `dream.inc` domain verified (SPF, DKIM, DMARC), API key in Vercel as `RESEND_API_KEY`, webhook created for `email.bounced`, `email.complained`, `email.delivered`, `email.failed` pointing at `https://dream.inc/api/email/resend-webhook`, its signing secret in `RESEND_WEBHOOK_SECRET`.
 - [ ] Gmail app password revoked; `SMTP_*` variables removed from Vercel.
+- [ ] Google sign-in: provider enabled in Supabase with a Google OAuth client for this environment; Site URL is the app's address; `https://<app address>/auth/callback` is in Supabase's allowed redirect URLs and in the Google client's authorized redirect URIs (Supabase's own callback). Until the Google app is published, only listed test users can sign in.
+- [ ] Migrations `20261027000001` then `20261027000002` applied before the code that ships Google sign-in is deployed. This is a hard gate: if the code goes first, the old signup trigger makes every Google sign-up an organizer.
 - [ ] Upstash Redis created, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel.
 - [ ] Stripe webhook endpoint `https://dream.inc/api/stripe/webhook` with `payment_intent.succeeded`, `setup_intent.succeeded`, `payment_intent.payment_failed`; secret in `STRIPE_WEBHOOK_SECRET`.
 - [ ] OpenAI: usage limit set on the key; key in `OPENAI_API_KEY`.

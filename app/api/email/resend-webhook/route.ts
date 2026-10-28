@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-
 import { emailEnv } from "@/lib/constants/env";
+import { escapeLikePattern } from "@/lib/sql-like";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -65,12 +65,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await admin
           .from("event_attendees")
           .update({ email_bounced_at: now })
-          .ilike("email", address)
+          .ilike("email", escapeLikePattern(address))
           .is("email_bounced_at", null);
         await admin
           .from("event_attendees")
           .update({ email_bounced_at: now })
-          .ilike("notification_email", address)
+          .ilike("notification_email", escapeLikePattern(address))
           .is("email_bounced_at", null);
       }
       await admin

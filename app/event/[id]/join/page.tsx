@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
+import { getAttendeeWords } from "@/lib/services/event-customization.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface PageProps {
@@ -43,6 +44,11 @@ export default async function PublicJoinPage({
     );
   }
 
+  const { words, tokens, minutes } = await getAttendeeWords(
+    eventId,
+    event.name,
+  );
+
   return (
     <WhitelabelScope
       accentColor={event.accent_color}
@@ -55,6 +61,9 @@ export default async function PublicJoinPage({
         logoUrl={event.logo_url}
         qualityCalibration={event.quality_calibration}
         onboardingHeadline={event.onboarding_headline}
+        words={words}
+        tokens={tokens}
+        minutes={minutes}
       />
     </WhitelabelScope>
   );

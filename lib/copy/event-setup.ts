@@ -10,7 +10,7 @@ export const eventSetup = {
   unsaved_marker: "Unsaved changes",
   preview_badge: "Preview",
   preview_badge_tooltip:
-    "Changes here are not applied to the event yet. Saving is not available.",
+    "Look and Words are saved to the event. The other sections are previews for now.",
   sections: {
     details: {
       title: "Event details",
@@ -52,6 +52,17 @@ export const eventSetup = {
   logo: {
     too_large: "That file is over 1MB. Choose a smaller PNG, SVG or JPG.",
     unreadable: "That file could not be read. Try another one.",
+    wrong_type: "Choose a PNG, SVG or JPG file.",
+    unsafe_svg:
+      "That SVG contains scripts or outside links. Export a plain one.",
+    upload_failed: "The logo could not be uploaded. Try again.",
+  },
+  save: {
+    failed: "Your changes were not saved. Try again.",
+    not_loaded:
+      "We could not load what you saved before, so saving now could overwrite it. Reload the page and try again.",
+    contrast_adjusted:
+      "Saved. Your primary color was too light to read, so we darkened it.",
   },
   token_fields: {
     footer_left: "Footer left",
@@ -82,7 +93,8 @@ export const eventSetup = {
     preview_note:
       "Preview only. Saving to the event is not available yet. Your edits stay on this device until it is.",
     save_unavailable: "Saving is not available yet.",
+    saving: "Saving",
     applies:
-      "Applies to attendees who open your invite after you save. Anyone already mid-onboarding finishes on the version they started.",
+      "Look and Words apply to attendees who open your invite after you save. Details, Questions, Categories and Matching are previews for now.",
   },
 } as const;

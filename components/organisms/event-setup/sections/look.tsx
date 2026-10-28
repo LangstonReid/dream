@@ -116,6 +116,10 @@ export function LookSection({
   }, []);
 
   async function onLogo(file: File) {
+    if (!["image/png", "image/svg+xml", "image/jpeg"].includes(file.type)) {
+      setLogoError(copy.logo.wrong_type);
+      return;
+    }
     if (file.size > 1024 * 1024) {
       setLogoError(copy.logo.too_large);
       return;

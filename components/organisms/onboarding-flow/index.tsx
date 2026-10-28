@@ -37,6 +37,11 @@ import {
   type PhoneValue,
   validateRegionalPhoneNumber,
 } from "@/lib/onboarding/phone";
+import {
+  COMPLETION_DREAM_LINE,
+  completionStrings,
+} from "@/lib/onboarding/strings";
+import type { SetupWords } from "@/lib/organizer/setup-defaults";
 import { createClient } from "@/lib/supabase/client";
 import type { DbQualityCalibration } from "@/types/database";
 import { fetchPolished } from "./polish-review-modal";
@@ -80,6 +85,11 @@ interface OnboardingFlowProps {
   attendeeEmail?: string;
   qualityCalibration?: DbQualityCalibration | null;
   onboardingHeadline?: string | null;
+  /** The organizer's published wording. Omitted means the shipped copy. */
+  words?: SetupWords;
+  tokens?: Record<string, string>;
+  /** The time promised on the welcome page. Omitted means the shipped four. */
+  minutes?: number;
 }
 
 interface CompleteResponse {
@@ -251,18 +261,32 @@ export function OnboardingFlow({
   attendeeEmail = "",
   qualityCalibration,
   onboardingHeadline,
+  words,
+  tokens,
+  minutes,
 }: OnboardingFlowProps) {
   const router = useRouter();
-  // Invited guests see the "You're invited" page first. Public joiners start
-  // at the gate that creates their row.
-  const initialStep: FlowStep =
-    pathType === "public" && !token ? "publicGate" : "welcome";
-  const [step, setStep] = useState<FlowStep>(initialStep);
+  // Everyone starts on the "You're invited" page, so the organizer's welcome
+  // wording is what the shared join link shows too. Public joiners go from it
+  // to the gate that creates their row.
+  const [step, setStep] = useState<FlowStep>("welcome");
   const [publicJoin, setPublicJoin] = useState<PublicJoinState>({
     fullName: attendeeName,
     email: attendeeEmail,
   });
   const [fullName, setFullName] = useState(attendeeName);
+  // Only what the organizer wrote. Blank means the shipped screen, unchanged.
+  const customCompletion = useMemo(() => {
+    const strings = completionStrings({
+      firstName: fullName.trim().split(/\s+/)[0] || "there",
+      words,
+      tokens,
+    });
+    return {
+      headline: words?.completion.headline?.trim() ? strings.headline : null,
+      body: words?.completion.body?.trim() ? strings.body : null,
+    };
+  }, [words, tokens, fullName]);
   const [capturedEmail, setCapturedEmail] = useState(attendeeEmail);
   const [aboutYou, setAboutYou] = useState<AboutYou>(EMPTY_ABOUT_YOU);
   const [currentToken, setCurrentToken] = useState<string | null>(
@@ -402,6 +426,7 @@ export function OnboardingFlow({
     const params = new URLSearchParams(window.location.search);
     if (params.get("google") !== "1") return;
     returnedFromGoogle.current = true;
+    setStep("publicGate");
     params.delete("google");
     const query = params.toString();
     window.history.replaceState(
@@ -777,7 +802,15 @@ export function OnboardingFlow({
     return (
       <OnboardingShell logoUrl={logoUrl} eventName={eventName}>
         <div className="mx-auto max-w-[1300px] px-5 py-6 sm:px-8">
-          <WelcomeStep eventName={eventName} onJoin={() => setStep("phone")} />
+          <WelcomeStep
+            eventName={eventName}
+            words={words}
+            tokens={tokens}
+            minutes={minutes}
+            onJoin={() =>
+              setStep(pathType === "public" && !token ? "publicGate" : "phone")
+            }
+          />
         </div>
       </OnboardingShell>
     );
@@ -841,6 +874,7 @@ export function OnboardingFlow({
             eventName={eventName}
             dreamCount={completionSummary.dreamCount}
             giveCount={completionSummary.giveCount}
+            custom={customCompletion}
           />
         )}
       </>
@@ -1014,6 +1048,7 @@ export function OnboardingFlow({
           eventName={eventName}
           dreamCount={completionSummary.dreamCount}
           giveCount={completionSummary.giveCount}
+          custom={customCompletion}
         />
       )}
     </OnboardingShell>
@@ -2444,10 +2479,13 @@ function CompletionPopover({
   eventName,
   dreamCount,
   giveCount,
+  custom,
 }: {
   eventName: string;
   dreamCount: number;
   giveCount: number;
+  /** The organizer's own completion wording, when they wrote any. */
+  custom: { headline: string | null; body: string | null };
 }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/35 px-5 backdrop-blur-sm">
@@ -2459,7 +2497,7 @@ function CompletionPopover({
           Profile complete
         </p>
         <h2 className="text-4xl font-bold leading-tight text-foreground">
-          You&apos;re all set!
+          {custom.headline ?? "You're all set!"}
         </h2>
         <p className="mt-3 text-base font-semibold text-foreground">
           {eventName}
@@ -2473,8 +2511,13 @@ function CompletionPopover({
             {giveCount} {giveCount === 1 ? "Give" : "Gives"}
           </span>
         </div>
+        {custom.body && (
+          <p className="mt-6 text-[15px] leading-[1.6] text-foreground">
+            {custom.body}
+          </p>
+        )}
         <p className="mt-6 text-[13px] leading-[1.6] text-muted-foreground">
-          Everything you wrote is saved to your Dream account.
+          {COMPLETION_DREAM_LINE}
         </p>
         <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 size={16} className="animate-spin text-primary" />

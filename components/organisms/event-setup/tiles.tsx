@@ -79,9 +79,9 @@ function summaryFor(section: SetupSection, setup: EventSetup): string[] {
     }
     case "categories":
       return [
-        `${setup.categories.showing.length} chips to pick from`,
+        `${setup.categories.showing.length} Dream and ${setup.categories.giveShowing.length} Give chips`,
         setup.categories.freeWrite.enabled ? "Own words allowed" : "Chips only",
-        `${setup.categories.showing.filter((c) => c.labelOverride).length} renamed`,
+        `${[...setup.categories.showing, ...setup.categories.giveShowing].filter((c) => c.labelOverride).length} renamed`,
       ];
     case "matching":
       return [

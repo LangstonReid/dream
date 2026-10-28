@@ -10,7 +10,9 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { requireOrganizer } from "@/lib/auth";
+import { eventSetup as copy } from "@/lib/copy/event-setup";
 import {
+  describeRefusal,
   publishCustomizationSchema,
   readablePrimary,
 } from "@/lib/organizer/customization-schema";
@@ -20,12 +22,16 @@ import {
   publishCustomization,
   removeReplacedLogo,
 } from "@/lib/services/event-customization.service";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
+
+const refuse = (message: string, status: number) =>
+  NextResponse.json({ data: null, success: false, message }, { status });
 
 export async function GET(
   _request: NextRequest,
@@ -56,10 +62,34 @@ export async function PUT(
       {
         data: null,
         success: false,
-        message: parsed.error.issues[0]?.message ?? "Invalid customization.",
+        message: parsed.error.issues[0]
+          ? describeRefusal(parsed.error.issues[0])
+          : "Invalid customization.",
       },
       { status: 400 },
     );
+  }
+
+  // The same capacity rules the event update route applies: never below the
+  // people already in, and never lowered once set.
+  const capacity = parsed.data.details.capacity;
+  if (capacity !== null) {
+    const { count } = await createAdminClient()
+      .from("event_attendees")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", id);
+    const joined = count ?? 0;
+    if (capacity < joined)
+      return refuse(
+        copy.details.capacity_below_attendees.replace("{n}", String(joined)),
+        422,
+      );
+    const current = auth.event.attendeeCap;
+    if (current !== null && capacity < current)
+      return refuse(
+        copy.details.capacity_decrease.replace("{n}", String(current)),
+        422,
+      );
   }
 
   const { primary, adjusted } = readablePrimary(parsed.data.look.primary);

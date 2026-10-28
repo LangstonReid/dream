@@ -65,7 +65,7 @@ async function uploadLogo(
   }
 }
 
-/** Publishes Look and Words. The other sections are not stored yet. */
+/** Publishes every section of the editor. */
 export async function publishSetup(
   eventId: string,
   setup: EventSetup,
@@ -84,6 +84,10 @@ export async function publishSetup(
       body: JSON.stringify({
         look: { ...setup.look, logoUrl },
         words: setup.words,
+        categories: setup.categories,
+        details: setup.details,
+        questions: setup.questions,
+        matching: setup.matching,
       }),
     });
     const json = (await res.json()) as Envelope<{

@@ -47,6 +47,15 @@ export interface SetupDetails {
   locale: "en";
 }
 
+/**
+ * The details that have no column on the event. The rest (name, description,
+ * host name, location, capacity) are saved to the event itself.
+ */
+export type DetailsExtras = Pick<
+  SetupDetails,
+  "subname" | "type" | "isVirtual" | "timezone" | "replyLink"
+>;
+
 export interface SetupLook {
   primary: string;
   secondary: string;
@@ -96,7 +105,10 @@ export interface ShowingCategory {
 }
 
 export interface SetupCategories {
+  /** The Dream chips, in the order attendees see them. */
   showing: ShowingCategory[];
+  /** The Give chips. Same keys and structure as the Dream side, kept apart so each can differ. */
+  giveShowing: ShowingCategory[];
   freeWrite: { enabled: boolean; placeholder: string | null };
 }
 
@@ -244,6 +256,19 @@ const DEFAULT_SHOWING: CategoryKey[] = [
   "life",
 ];
 
+const defaultShowing = (): ShowingCategory[] =>
+  DEFAULT_SHOWING.map((key) => ({
+    key,
+    labelOverride: null,
+    meaningOverride: null,
+  }));
+
+/** Which list of the categories slice holds each side's chips. */
+export const SHOWING_FIELD = {
+  dream: "showing",
+  give: "giveShowing",
+} as const;
+
 export function defaultSetup(seed: {
   name: string;
   slug: string;
@@ -306,11 +331,8 @@ export function defaultSetup(seed: {
       customFields: [],
     },
     categories: {
-      showing: DEFAULT_SHOWING.map((key) => ({
-        key,
-        labelOverride: null,
-        meaningOverride: null,
-      })),
+      showing: defaultShowing(),
+      giveShowing: defaultShowing(),
       freeWrite: { enabled: true, placeholder: null },
     },
     matching: {

@@ -27,6 +27,7 @@ import {
   attendeeChipLabel,
   type EventSetup,
   resolveRoles,
+  SHOWING_FIELD,
   TYPEFACE_PAIRS,
   timeEstimate,
   tokenValues,
@@ -166,7 +167,7 @@ function EntryScreen({
   side: "dream" | "give";
   target: PreviewTarget;
 }): React.ReactElement {
-  const chips = setup.categories.showing.map((entry) => ({
+  const chips = setup.categories[SHOWING_FIELD[side]].map((entry) => ({
     key: entry.key,
     label: attendeeChipLabel(entry.key, side, entry.labelOverride),
     meaning: entry.meaningOverride?.trim() || null,

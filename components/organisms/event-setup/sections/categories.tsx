@@ -15,13 +15,15 @@
 import { GripVertical, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 
-import type { CategoryKey } from "@/lib/onboarding/types";
+import { eventSetup as copy } from "@/lib/copy/event-setup";
+import type { CategoryKey, Side } from "@/lib/onboarding/types";
 import {
   attendeeChipLabel,
   availableCategories,
   COPY_DEFAULTS,
   MAX_SHOWING,
   MIN_SHOWING,
+  SHOWING_FIELD,
   type ShowingCategory,
 } from "@/lib/organizer/setup-defaults";
 import { categoryLabel } from "@/lib/organizer/vocabulary";
@@ -29,6 +31,7 @@ import {
   Field,
   Group,
   inputClass,
+  Segmented,
   SoonRow,
   TextField,
   Toggle,
@@ -41,8 +44,13 @@ export function CategoriesSection({
   onFocusField,
 }: SectionProps): React.ReactElement {
   const cats = draft.categories;
-  const showing = cats.showing;
+  // Dreams and Gives are two lists of the same shape. Everything below works
+  // on whichever one is chosen, so the Give side behaves exactly like Dreams.
+  const [side, setSide] = useState<Side>("dream");
+  const field = SHOWING_FIELD[side];
+  const showing = cats[field];
   const available = availableCategories(showing);
+  const previewScreen = side === "dream" ? "dreams" : "gives";
 
   const [dragging, setDragging] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -50,6 +58,14 @@ export function CategoriesSection({
 
   const set = <K extends keyof typeof cats>(key: K, value: (typeof cats)[K]) =>
     patch({ categories: { ...cats, [key]: value } });
+
+  function copyFromDreams() {
+    set(
+      "giveShowing",
+      cats.showing.map((entry) => ({ ...entry })),
+    );
+    onFocusField("gives", "chips");
+  }
 
   /** A rejected drop shakes the count rather than throwing an error. */
   const bounce = () => {
@@ -59,11 +75,11 @@ export function CategoriesSection({
 
   function addCategory(key: string) {
     if (showing.length >= MAX_SHOWING) return bounce();
-    set("showing", [
+    set(field, [
       ...showing,
       { key: key as CategoryKey, labelOverride: null, meaningOverride: null },
     ]);
-    onFocusField("dreams", "chips");
+    onFocusField(previewScreen, "chips");
   }
 
   function removeCategory(key: string) {
@@ -72,7 +88,7 @@ export function CategoriesSection({
       "showing",
       showing.filter((c) => c.key !== key),
     );
-    onFocusField("dreams", "chips");
+    onFocusField(previewScreen, "chips");
   }
 
   function move(key: string, delta: number) {
@@ -82,8 +98,8 @@ export function CategoriesSection({
     const reordered = [...showing];
     const [row] = reordered.splice(index, 1);
     reordered.splice(next, 0, row);
-    set("showing", reordered);
-    onFocusField("dreams", "chips");
+    set(field, reordered);
+    onFocusField(previewScreen, "chips");
   }
 
   function dropOn(key: string) {
@@ -94,7 +110,7 @@ export function CategoriesSection({
     const reordered = [...showing];
     const [row] = reordered.splice(from, 1);
     reordered.splice(to, 0, row);
-    set("showing", reordered);
+    set(field, reordered);
   }
 
   const patchShowing = (key: string, next: Partial<ShowingCategory>) =>
@@ -108,6 +124,33 @@ export function CategoriesSection({
 
   return (
     <Group label="Categories">
+      <Segmented
+        label={copy.categories.side_label}
+        value={side}
+        onChange={(value) => {
+          setSide(value as Side);
+          setRenaming(null);
+          onFocusField(value === "dream" ? "dreams" : "gives", "chips");
+        }}
+        options={[
+          { id: "dream", label: copy.categories.dreams },
+          { id: "give", label: copy.categories.gives },
+        ]}
+      />
+      {side === "give" && (
+        <div>
+          <button
+            type="button"
+            onClick={copyFromDreams}
+            className="text-[12px] font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {copy.categories.copy_from_dreams}
+          </button>
+          <p className="mt-0.5 text-[11px] text-text-faint">
+            {copy.categories.copy_from_dreams_helper}
+          </p>
+        </div>
+      )}
       <Field
         label="What attendees can pick from"
         helper="Drag the handle to reorder, or use the arrows. The names underneath are ours; the top line is what attendees tap."
@@ -132,7 +175,7 @@ export function CategoriesSection({
               {showing.map((entry, i) => {
                 const label = attendeeChipLabel(
                   entry.key,
-                  "dream",
+                  side,
                   entry.labelOverride,
                 );
                 return (
@@ -225,7 +268,7 @@ export function CategoriesSection({
                           <input
                             aria-label="Chip label"
                             value={entry.labelOverride ?? ""}
-                            placeholder={attendeeChipLabel(entry.key, "dream")}
+                            placeholder={attendeeChipLabel(entry.key, side)}
                             maxLength={18}
                             onChange={(e) =>
                               patchShowing(entry.key, {
@@ -308,7 +351,7 @@ export function CategoriesSection({
                       <Plus size={11} className="shrink-0" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">
-                          {attendeeChipLabel(option.value, "dream")}
+                          {attendeeChipLabel(option.value, side)}
                         </span>
                         <span className="block truncate text-[10px] text-text-faint">
                           {option.label}
@@ -331,7 +374,7 @@ export function CategoriesSection({
       <Toggle
         label="Let attendees write their own"
         checked={cats.freeWrite.enabled}
-        onFocus={() => onFocusField("dreams", "chips")}
+        onFocus={() => onFocusField(previewScreen, "chips")}
         onChange={(enabled) => set("freeWrite", { ...cats.freeWrite, enabled })}
         helper="The free line under the chip grid, for anything that does not fit."
       />

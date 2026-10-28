@@ -7,8 +7,9 @@
  * because the header, the welcome page and the footer all read from them.
  */
 
-import { Check, Copy, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { useState } from "react";
+import { eventSetup as copy } from "@/lib/copy/event-setup";
 import {
   EVENT_TYPES,
   type EventType,
@@ -25,22 +26,13 @@ import {
 } from "../controls";
 import type { SectionProps } from "./types";
 
-/** Slugs already taken. In this build the check is local and instant. */
-const TAKEN_SLUGS = ["dream", "app", "admin", "login", "winter-summit"];
-
 export function DetailsSection({
   draft,
   patch,
   onFocusField,
 }: SectionProps): React.ReactElement {
   const d = draft.details;
-  const [slugState, setSlugState] = useState<"idle" | "ok" | "taken">("idle");
-
-  // The check runs as they type so a taken slug never survives to Save.
-  useEffect(() => {
-    if (!d.slug) return setSlugState("idle");
-    setSlugState(TAKEN_SLUGS.includes(d.slug) ? "taken" : "ok");
-  }, [d.slug]);
+  const [copied, setCopied] = useState(false);
 
   const set = <K extends keyof typeof d>(key: K, value: (typeof d)[K]) =>
     patch({ details: { ...d, [key]: value } });
@@ -152,7 +144,7 @@ export function DetailsSection({
         <Field label="Capacity" helper="Optional.">
           <input
             type="number"
-            min={0}
+            min={1}
             value={d.capacity ?? ""}
             onChange={(e) =>
               set("capacity", e.target.value ? Number(e.target.value) : null)
@@ -182,54 +174,30 @@ export function DetailsSection({
       </Group>
 
       <Group label="Links">
-        <Field
-          label="Portal URL"
-          helper="Lowercase letters and hyphens."
-          onReset={null}
-        >
+        <Field label="Join link" helper={copy.details.portal_url_helper}>
           <div className="flex items-center gap-1.5">
-            <span className="shrink-0 text-[12px] text-text-faint">
-              dream.app/e/
-            </span>
-            <div className="relative flex-1">
-              <input
-                value={d.slug}
-                onChange={(e) =>
-                  set(
-                    "slug",
-                    e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
-                  )
-                }
-                className={`${inputClass} pr-8`}
-              />
-              {slugState !== "idle" && (
-                <span className="absolute right-2 top-1/2 -translate-y-1/2">
-                  {slugState === "ok" ? (
-                    <Check size={14} className="text-success-fg" />
-                  ) : (
-                    <X size={14} className="text-danger-fg" />
-                  )}
-                </span>
-              )}
-            </div>
+            <input
+              readOnly
+              aria-label="Join link"
+              value={`${typeof window === "undefined" ? "" : window.location.origin}/event/${d.slug}/join`}
+              onFocus={(e) => e.currentTarget.select()}
+              className={`${inputClass} font-mono text-[12px]`}
+            />
             <button
               type="button"
-              aria-label="Copy portal URL"
-              onClick={() =>
-                navigator.clipboard.writeText(
+              aria-label={copy.details.copy_link}
+              onClick={() => {
+                void navigator.clipboard.writeText(
                   `${window.location.origin}/event/${d.slug}/join`,
-                )
-              }
+                );
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
               className="shrink-0 rounded-sm border border-border p-2 text-muted-foreground transition-colors hover:text-foreground"
             >
-              <Copy size={13} />
+              {copied ? <Check size={13} /> : <Copy size={13} />}
             </button>
           </div>
-          {slugState === "taken" && (
-            <p className="mt-1 text-[12px] text-danger-fg">
-              That address is taken. Try another.
-            </p>
-          )}
         </Field>
 
         <TextField

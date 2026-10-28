@@ -493,31 +493,43 @@ export type Database = {
       };
       event_customization: {
         Row: {
+          categories: Json;
           created_at: string;
+          details: Json;
           event_id: string;
           look: Json;
+          matching: Json;
           published_at: string;
           published_by: string | null;
+          questions: Json;
           updated_at: string;
           version: number;
           words: Json;
         };
         Insert: {
+          categories?: Json;
           created_at?: string;
+          details?: Json;
           event_id: string;
           look?: Json;
+          matching?: Json;
           published_at?: string;
           published_by?: string | null;
+          questions?: Json;
           updated_at?: string;
           version?: number;
           words?: Json;
         };
         Update: {
+          categories?: Json;
           created_at?: string;
+          details?: Json;
           event_id?: string;
           look?: Json;
+          matching?: Json;
           published_at?: string;
           published_by?: string | null;
+          questions?: Json;
           updated_at?: string;
           version?: number;
           words?: Json;
@@ -1706,8 +1718,12 @@ export type Database = {
       };
       publish_event_customization: {
         Args: {
+          p_categories: Json;
+          p_details: Json;
           p_event_id: string;
           p_look: Json;
+          p_matching: Json;
+          p_questions: Json;
           p_user_id: string;
           p_words: Json;
         };

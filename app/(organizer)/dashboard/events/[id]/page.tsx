@@ -381,7 +381,12 @@ function OverviewPage(): React.ReactElement {
             if (loadFailed.current)
               return { ok: false, message: setupCopy.save.not_loaded };
             const result = await publishSetup(id, next);
-            if (result.ok) setSetup(result.setup);
+            if (result.ok) {
+              setSetup(result.setup);
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.events.detail(id),
+              });
+            }
             return result;
           }}
         />

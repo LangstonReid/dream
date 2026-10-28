@@ -26,13 +26,19 @@ export async function getPublishedCustomization(
 ): Promise<PublishedCustomization | null> {
   const { data } = await createAdminClient()
     .from("event_customization")
-    .select("look, words, version, published_at")
+    .select(
+      "look, words, categories, details, questions, matching, version, published_at",
+    )
     .eq("event_id", eventId)
     .maybeSingle();
   if (!data) return null;
   return {
     look: data.look as PublishedCustomization["look"],
     words: data.words as PublishedCustomization["words"],
+    categories: data.categories as PublishedCustomization["categories"],
+    details: data.details as PublishedCustomization["details"],
+    questions: data.questions as PublishedCustomization["questions"],
+    matching: data.matching as PublishedCustomization["matching"],
     version: data.version,
     publishedAt: data.published_at,
   };
@@ -50,6 +56,10 @@ export async function publishCustomization(
       p_event_id: eventId,
       p_look: input.look as unknown as Json,
       p_words: input.words as unknown as Json,
+      p_categories: input.categories as unknown as Json,
+      p_details: input.details as unknown as Json,
+      p_questions: input.questions as unknown as Json,
+      p_matching: input.matching as unknown as Json,
       p_user_id: userId,
     },
   );
@@ -94,9 +104,25 @@ export async function getAttendeeWords(
   tokens: Record<string, string>;
   minutes: number;
 }> {
+  const admin = createAdminClient();
+  const [published, { data: event }] = await Promise.all([
+    getPublishedCustomization(eventId),
+    admin
+      .from("events")
+      .select("host_name, location, description, attendee_cap")
+      .eq("id", eventId)
+      .maybeSingle(),
+  ]);
   const setup = applyCustomization(
-    defaultSetup({ name: eventName, slug: eventId }),
-    await getPublishedCustomization(eventId),
+    defaultSetup({
+      name: eventName,
+      slug: eventId,
+      hostName: event?.host_name,
+      location: event?.location,
+      description: event?.description,
+      capacity: event?.attendee_cap,
+    }),
+    published,
   );
   return {
     words: setup.words,

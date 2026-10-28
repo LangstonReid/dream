@@ -89,6 +89,34 @@ function countChanges(a: EventSetup, b: EventSetup): number {
   return changed;
 }
 
+/**
+ * A draft saved before a field existed has no value for it, and a shallow merge
+ * would let that gap replace the default. Every slice is merged field by field,
+ * so a field added later falls back to its default.
+ */
+function restoreDraft(
+  base: EventSetup,
+  stored: Partial<EventSetup>,
+): EventSetup {
+  const merged: Record<string, unknown> = { ...base, ...stored };
+  for (const [key, value] of Object.entries(base)) {
+    if (typeof value !== "object" || value === null) continue;
+    merged[key] = {
+      ...value,
+      ...(stored as Record<string, object | undefined>)[key],
+    };
+  }
+  const draft = merged as unknown as EventSetup;
+  return {
+    ...draft,
+    // Drafts from before every event asked for a Give may still hold zero.
+    questions: {
+      ...draft.questions,
+      givesRequested: Math.max(1, draft.questions.givesRequested),
+    },
+  };
+}
+
 export function EventSetupModal({
   open,
   eventId,
@@ -148,9 +176,7 @@ export function EventSetupModal({
     const base = savedRef.current;
     try {
       const stored = window.localStorage.getItem(draftKey(eventId));
-      setDraft(
-        stored ? { ...base, ...(JSON.parse(stored) as EventSetup) } : base,
-      );
+      setDraft(stored ? restoreDraft(base, JSON.parse(stored)) : base);
     } catch {
       setDraft(base);
     }

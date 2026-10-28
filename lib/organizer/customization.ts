@@ -4,11 +4,19 @@
  * a field the organizer never set looks like.
  */
 
-import type { EventSetup } from "./setup-defaults";
+import type { DetailsExtras, EventSetup } from "./setup-defaults";
 
 export interface PublishedCustomization {
   look: Partial<EventSetup["look"]>;
   words: Partial<EventSetup["words"]>;
+  /** Absent on rows published before questions were stored. */
+  questions?: Partial<EventSetup["questions"]>;
+  /** Absent on rows published before matching was stored. */
+  matching?: Partial<EventSetup["matching"]>;
+  /** Absent on rows published before details were stored. */
+  details?: Partial<DetailsExtras>;
+  /** Absent on rows published before categories were stored. */
+  categories?: Partial<EventSetup["categories"]>;
   version: number;
   publishedAt: string;
 }
@@ -26,7 +34,27 @@ export function applyCustomization(
   if (!published) return base;
   return {
     ...base,
+    details: { ...base.details, ...published.details },
+    questions: {
+      ...base.questions,
+      ...published.questions,
+      fields: { ...base.questions.fields, ...published.questions?.fields },
+      optionalBlock: {
+        ...base.questions.optionalBlock,
+        ...published.questions?.optionalBlock,
+      },
+      steps: { ...base.questions.steps, ...published.questions?.steps },
+    },
+    matching: { ...base.matching, ...published.matching },
     look: { ...base.look, ...published.look },
+    categories: {
+      ...base.categories,
+      ...published.categories,
+      freeWrite: {
+        ...base.categories.freeWrite,
+        ...published.categories?.freeWrite,
+      },
+    },
     words: {
       welcome: {
         ...base.words.welcome,

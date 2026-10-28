@@ -10,7 +10,7 @@ export const eventSetup = {
   unsaved_marker: "Unsaved changes",
   preview_badge: "Preview",
   preview_badge_tooltip:
-    "Look and Words are saved to the event. The other sections are previews for now.",
+    "Every section is saved to the event. Categories, Questions and Matching will take effect as the new onboarding and matching go live.",
   sections: {
     details: {
       title: "Event details",
@@ -35,13 +35,21 @@ export const eventSetup = {
     categories: {
       title: "Categories",
       description:
-        "The menu your attendees pick from when they write a dream or a give.",
+        "The menu your attendees pick from when they write a dream or a give. Dreams and Gives each have their own list.",
     },
     matching: {
       title: "Matching",
       description:
         "How the matcher behaves for this room. Attendees feel these choices, they do not see them.",
     },
+  },
+  categories: {
+    side_label: "Choose which list to edit",
+    dreams: "Dreams",
+    gives: "Gives",
+    copy_from_dreams: "Copy from Dreams",
+    copy_from_dreams_helper:
+      "Replaces the Give list with the Dream list, using the Give wording.",
   },
   demographics: {
     label: "Demographics",
@@ -56,6 +64,16 @@ export const eventSetup = {
     unsafe_svg:
       "That SVG contains scripts or outside links. Export a plain one.",
     upload_failed: "The logo could not be uploaded. Try again.",
+  },
+  details: {
+    capacity_below_attendees:
+      "Capacity cannot be lower than the {n} attendees already in this event.",
+    capacity_decrease:
+      "Capacity cannot be lowered. It is {n} now. Raise it or clear it.",
+    portal_url_helper:
+      "Made when you created the event. Anyone with this link can join while the event is open.",
+    copy_link: "Copy join link",
+    link_copied: "Copied",
   },
   save: {
     failed: "Your changes were not saved. Try again.",
@@ -95,6 +113,6 @@ export const eventSetup = {
     save_unavailable: "Saving is not available yet.",
     saving: "Saving",
     applies:
-      "Look and Words apply to attendees who open your invite after you save. Details, Questions, Categories and Matching are previews for now.",
+      "Look and Words apply to attendees who open your invite after you save. Details are saved to the event. Categories, Questions and Matching are saved too and will take effect as the new onboarding and matching go live.",
   },
 } as const;

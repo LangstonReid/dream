@@ -10,8 +10,16 @@
 import { z } from "zod";
 
 import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
+import { safeHref } from "@/lib/safe-href";
 import { checkColor } from "./color";
-import { TYPEFACE_PAIRS, unknownTokens } from "./setup-defaults";
+import {
+  EVENT_TYPES,
+  MAX_SHOWING,
+  MIN_SHOWING,
+  TYPEFACE_PAIRS,
+  unknownTokens,
+} from "./setup-defaults";
+import { ORGANIZER_CATEGORIES } from "./vocabulary";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const hexColour = z.string().regex(HEX, "Use a six digit hex colour.");
@@ -118,9 +126,173 @@ export const wordsSchema = z.object({
   }),
 });
 
+const CATEGORY_KEYS = ORGANIZER_CATEGORIES.map((c) => c.value) as [
+  string,
+  ...string[],
+];
+
+/** A blank override means "use the shipped label", stored as null. */
+const override = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .transform((value) => (value ? value : null));
+
+/**
+ * One side's chips. Keys are the platform's own, each at most once, and the
+ * count stays inside what the editor allows. Hiding a category only drops it
+ * from this list: Dreams and Gives already written under it are untouched.
+ */
+const showingSchema = z
+  .array(
+    z.object({
+      key: z.enum(CATEGORY_KEYS),
+      labelOverride: override(18),
+      meaningOverride: override(120),
+    }),
+  )
+  .min(MIN_SHOWING)
+  .max(MAX_SHOWING)
+  .refine((rows) => new Set(rows.map((r) => r.key)).size === rows.length, {
+    message: "Each category can only appear once.",
+  });
+
+export const categoriesSchema = z.object({
+  showing: showingSchema,
+  giveShowing: showingSchema,
+  freeWrite: z.object({
+    enabled: z.boolean(),
+    placeholder: override(120),
+  }),
+});
+
+const isTimezone = (value: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** A reply link is a mailto address or a web link, nothing that runs script. */
+const isReplyLink = (value: string): boolean =>
+  /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(value) ||
+  (/^https:\/\//i.test(value) && safeHref(value) !== null);
+
+/**
+ * The Details tab. Name, description, host name, location and capacity are
+ * written to the event; the rest is kept with the customization. The capacity
+ * rules that depend on current attendees are checked in the route.
+ */
+export const detailsSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  subname: override(60),
+  timezone: z.string().max(64).refine(isTimezone, "Choose a valid timezone."),
+  type: z.enum(EVENT_TYPES.map((t) => t.value) as [string, ...string[]]),
+  isVirtual: z.boolean(),
+  location: override(120),
+  capacity: z.number().int().min(1).max(100000).nullable(),
+  description: override(200),
+  hostName: override(80),
+  replyLink: override(200).refine(
+    (value) => value === null || isReplyLink(value),
+    "Use a mailto address or a link that starts with https.",
+  ),
+});
+
+/** What an organizer calls each field, for the message when one is refused. */
+const FIELD_LABELS: Record<string, string> = {
+  "details.name": "Event name",
+  "details.subname": "Sub-name",
+  "details.capacity": "Capacity",
+  "details.description": "Short description",
+  "details.hostName": "Host name",
+  "details.location": "Location",
+  "details.replyLink": "Reply link",
+  "categories.showing": "The Dream list",
+  "categories.giveShowing": "The Give list",
+  "look.logoUrl": "Logo",
+  "questions.dreamsRequested": "Dreams requested",
+  "questions.givesRequested": "Gives requested",
+  "matching.maxPerAttendee": "Maximum matches per attendee",
+};
+
+interface RefusedField {
+  code: string;
+  message: string;
+  path: PropertyKey[];
+  origin?: string;
+  minimum?: number | bigint;
+  maximum?: number | bigint;
+}
+
+/**
+ * A sentence an organizer can act on. Messages we wrote ourselves pass
+ * through; the generic length and size ones are replaced, because "Too small:
+ * expected number to be >=1" means nothing to the person who typed it.
+ */
+export function describeRefusal(issue: RefusedField): string {
+  const tooSmall = issue.code === "too_small";
+  if (!tooSmall && issue.code !== "too_big") return issue.message;
+
+  const path = issue.path.filter((part) => typeof part === "string");
+  const label = FIELD_LABELS[path.slice(0, 2).join(".")] ?? "One of the fields";
+  const limit = Number(tooSmall ? issue.minimum : issue.maximum);
+
+  if (issue.origin === "array")
+    return `${label} needs ${tooSmall ? "at least" : "no more than"} ${limit} categories.`;
+  if (issue.origin === "string")
+    return tooSmall
+      ? `${label} cannot be empty.`
+      : `${label} can be up to ${limit} characters.`;
+  return `${label} must be ${tooSmall ? "at least" : "at most"} ${limit}.`;
+}
+
+const fieldMode = z.enum(["required", "optional", "hidden"]);
+
+/**
+ * The Questions tab as the editor holds it. Stored for now; the onboarding
+ * will read it. Every event asks for at least one Dream and one Give, because
+ * a ready attendee needs both (FR-MAT-1).
+ */
+export const questionsSchema = z.object({
+  dreamsRequested: z.number().int().min(1).max(3),
+  givesRequested: z.number().int().min(1).max(3),
+  fields: z.object({ phone: fieldMode, personalLink: fieldMode }),
+  phoneRegions: z
+    .array(z.string().regex(/^[A-Z]{2}$/))
+    .max(250)
+    .refine((codes) => new Set(codes).size === codes.length, {
+      message: "Each phone region can only appear once.",
+    }),
+  optionalBlock: z.object({
+    linkedin: z.boolean(),
+    country: z.boolean(),
+    instagram: z.boolean(),
+  }),
+  steps: z.object({ warmup: z.boolean(), socialProof: z.boolean() }),
+  customFields: z.array(z.never()).max(0),
+});
+
+/** The Matching tab. Stored for now; the matching run will read it. */
+export const matchingSchema = z.object({
+  strictness: z.enum(["relaxed", "balanced", "strict"]),
+  maxPerAttendee: z.number().int().min(1).max(10),
+  timing: z.enum(["before", "during", "after"]),
+  autoNotify: z.boolean(),
+  allowDecline: z.boolean(),
+});
+
 export const publishCustomizationSchema = z.object({
   look: lookSchema,
   words: wordsSchema,
+  categories: categoriesSchema,
+  details: detailsSchema,
+  questions: questionsSchema,
+  matching: matchingSchema,
 });
 
 export type PublishCustomizationInput = z.infer<

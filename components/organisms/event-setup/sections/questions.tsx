@@ -133,18 +133,12 @@ export function QuestionsSection({
         <Stepper
           label="Gives requested"
           value={q.givesRequested}
-          min={0}
+          min={1}
           max={3}
           onChange={(value) => set("givesRequested", value)}
           onFocus={() => onFocusField("gives", null)}
-          helper="Zero turns the Gives step off entirely."
+          helper="We ask for this many. One is enough to join."
         />
-        {q.givesRequested === 0 && (
-          <p className="rounded-sm border border-warning-bd bg-warning-bg px-2.5 py-2 text-[12px] leading-snug text-warning-fg">
-            Matching needs a give from someone. An ask-only room gets matches
-            only where another attendee has already offered something.
-          </p>
-        )}
       </Group>
 
       <Group label="Identity fields">

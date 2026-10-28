@@ -491,6 +491,47 @@ export type Database = {
           },
         ];
       };
+      event_customization: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          look: Json;
+          published_at: string;
+          published_by: string | null;
+          updated_at: string;
+          version: number;
+          words: Json;
+        };
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          look?: Json;
+          published_at?: string;
+          published_by?: string | null;
+          updated_at?: string;
+          version?: number;
+          words?: Json;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          look?: Json;
+          published_at?: string;
+          published_by?: string | null;
+          updated_at?: string;
+          version?: number;
+          words?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_customization_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       events: {
         Row: {
           accent_color: string | null;
@@ -1662,6 +1703,15 @@ export type Database = {
       pgp_key_id: {
         Args: { "": string };
         Returns: string;
+      };
+      publish_event_customization: {
+        Args: {
+          p_event_id: string;
+          p_look: Json;
+          p_user_id: string;
+          p_words: Json;
+        };
+        Returns: number;
       };
       record_ai_spend: {
         Args: {

@@ -1,6 +1,8 @@
 "use client";
 
 import { DreamHarp } from "@/components/dream/dream-harp";
+import { welcomeStrings } from "@/lib/onboarding/strings";
+import type { SetupWords } from "@/lib/organizer/setup-defaults";
 
 /**
  * The "You're invited" page. Copy left, the Dream Harp right. White-labeled
@@ -12,11 +14,19 @@ export function WelcomeStep({
   eventName,
   organizerName,
   onJoin,
+  words,
+  tokens,
+  minutes,
 }: {
   eventName: string;
   organizerName?: string | null;
   onJoin: () => void;
+  /** The organizer's published wording. Omitted means the shipped copy. */
+  words?: SetupWords;
+  tokens?: Record<string, string>;
+  minutes?: number;
 }): React.ReactElement {
+  const copy = welcomeStrings({ eventName, words, tokens, minutes });
   return (
     <div className="grid items-center gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6">
       <section className="max-w-[460px]">
@@ -24,18 +34,21 @@ export function WelcomeStep({
           Invitation
         </p>
         <h1 className="mt-4 text-[clamp(40px,5vw,68px)] font-bold leading-[1] tracking-[-0.01em] text-heading">
-          You&rsquo;re{" "}
-          <em className="font-normal italic text-primary">invited</em>.
+          {copy.headlineLead}
+          <em
+            className={`font-normal text-primary ${copy.headlineItalic ? "italic" : "not-italic"}`}
+          >
+            {copy.headlineEmphasis}
+          </em>
+          {copy.headlineTail}
         </h1>
         <p className="mt-7 text-[18px] leading-[1.5] text-text-dim">
-          Everyone at{" "}
-          <b className="font-semibold text-foreground">{eventName}</b> is
-          sharing what they&rsquo;re after this year, and what they can offer
-          someone else.{" "}
+          {copy.ledeOneBefore}
           <b className="font-semibold text-foreground">
-            Tell us your biggest dreams, and we&rsquo;ll find the guests who can
-            help.
+            {copy.ledeOneEventName}
           </b>
+          {copy.ledeOneAfter}{" "}
+          <b className="font-semibold text-foreground">{copy.ledeTwo}</b>
         </p>
         <div className="mt-8 flex items-center gap-6">
           <button
@@ -43,10 +56,10 @@ export function WelcomeStep({
             onClick={onJoin}
             className="rounded-md bg-primary px-8 py-4 text-[17px] font-semibold text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary"
           >
-            Join <span aria-hidden="true">→</span>
+            {copy.cta} <span aria-hidden="true">→</span>
           </button>
           <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            About 4 minutes
+            {copy.ctaMeta}
           </span>
         </div>
         <p className="mt-9 max-w-[380px] text-[13px] leading-[1.6] text-muted-foreground">

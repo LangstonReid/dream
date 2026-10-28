@@ -7,8 +7,9 @@
  * numbers sit beside it, then the Event setup tiles, then the activity log
  * beside the organizer's own dashboard appearance.
  *
- * The Event setup tiles and the appearance panel are interface only for now:
- * the setup is held in this page's state and is not saved anywhere yet.
+ * The Event setup editor saves Look and Words to the event. Its other sections
+ * and the appearance panel are interface only for now: they are held in this
+ * page's state and are not saved anywhere yet.
  */
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
@@ -33,6 +34,7 @@ import { OrganizerEventHeader } from "@/components/organisms/organizer-event-hea
 import { ActivityCard } from "@/components/organisms/overview/activity-card";
 import { ControlsCard } from "@/components/organisms/overview/controls-card";
 import { SuggestionsCard } from "@/components/organisms/overview/suggestions-card";
+import { eventSetup as setupCopy } from "@/lib/copy/event-setup";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
@@ -44,6 +46,11 @@ import {
   useEventsByOrganizer,
 } from "@/lib/hooks/use-events";
 import { AppearanceProvider } from "@/lib/organizer/appearance";
+import { applyCustomization } from "@/lib/organizer/customization";
+import {
+  loadPublished,
+  publishSetup,
+} from "@/lib/organizer/customization-client";
 import {
   defaultSetup,
   type EventSetup,
@@ -91,6 +98,9 @@ function OverviewPage(): React.ReactElement {
   const [setup, setSetup] = useState<EventSetup | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupSection, setSetupSection] = useState<SetupSection>("details");
+  // True when the saved customization could not be read. Saving then would
+  // publish the defaults over it, so the editor refuses until a reload.
+  const loadFailed = useRef(false);
 
   // The celebration is for a first published event, not every visit.
   const isFirstActiveEvent =
@@ -121,22 +131,34 @@ function OverviewPage(): React.ReactElement {
     };
   }, [loadSuggestions]);
 
-  // Seed the setup tiles from the event once it arrives. Nothing persists the
-  // setup yet, so it lives in this page until the settings are wired.
+  // Seed the setup from the event, then lay the published Look and Words over
+  // it. The other sections are not stored yet, so they live in this page.
   useEffect(() => {
     if (!event || setup) return;
-    setSetup(
-      defaultSetup({
-        name: event.name,
-        slug: event.id,
-        primary: event.accentColor,
-        logoUrl: event.logoUrl,
-        location: event.location,
-        capacity: event.attendeeCap,
-        description: event.description,
-        hostName: event.hostName,
-      }),
-    );
+    let cancelled = false;
+    const base = defaultSetup({
+      name: event.name,
+      slug: event.id,
+      primary: event.accentColor,
+      logoUrl: event.logoUrl,
+      location: event.location,
+      capacity: event.attendeeCap,
+      description: event.description,
+      hostName: event.hostName,
+    });
+    void loadPublished(event.id).then((result) => {
+      if (cancelled) return;
+      loadFailed.current = result.status === "failed";
+      setSetup(
+        applyCustomization(
+          base,
+          result.status === "loaded" ? result.published : null,
+        ),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [event, setup]);
 
   // Stripe sends the organizer back here with ?payment=success.
@@ -355,6 +377,13 @@ function OverviewPage(): React.ReactElement {
           initialSection={setupSection}
           suggestionScores={suggestions.map((s) => s.helpfulnessScore)}
           onClose={() => setSetupOpen(false)}
+          onSave={async (next) => {
+            if (loadFailed.current)
+              return { ok: false, message: setupCopy.save.not_loaded };
+            const result = await publishSetup(id, next);
+            if (result.ok) setSetup(result.setup);
+            return result;
+          }}
         />
       )}
 

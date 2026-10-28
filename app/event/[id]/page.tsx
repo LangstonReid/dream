@@ -10,6 +10,7 @@ import {
   findAttendeeRow,
   resolvePageToken,
 } from "@/lib/auth/attendee";
+import { getAttendeeWords } from "@/lib/services/event-customization.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
@@ -109,6 +110,11 @@ export default async function EventJoinPage({
     );
   }
 
+  const { words, tokens, minutes } = await getAttendeeWords(
+    eventId,
+    event.name,
+  );
+
   return (
     <WhitelabelScope accentColor={event.accent_color}>
       <AttendeeActivityTracker
@@ -127,6 +133,9 @@ export default async function EventJoinPage({
         logoUrl={event.logo_url}
         qualityCalibration={event.quality_calibration}
         onboardingHeadline={event.onboarding_headline}
+        words={words}
+        tokens={tokens}
+        minutes={minutes}
       />
     </WhitelabelScope>
   );

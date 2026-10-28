@@ -21,6 +21,7 @@ import { Tooltip } from "@/components/atoms/tooltip";
 import { fill } from "@/lib/copy/account";
 import { eventSetup as copy } from "@/lib/copy/event-setup";
 import { trackOrg } from "@/lib/organizer/analytics";
+import type { SaveResult } from "@/lib/organizer/customization-client";
 import {
   defaultSetup,
   type EventSetup,
@@ -107,7 +108,7 @@ export function EventSetupModal({
    * Absent while nothing persists the setup. The modal then stays a preview:
    * no Save button that reports success, no draft cleared, no saved event.
    */
-  onSave?: (next: EventSetup) => void;
+  onSave?: (next: EventSetup) => Promise<SaveResult>;
   suggestionScores: number[];
 }): React.ReactElement | null {
   const [section, setSection] = useState<SetupSection>(initialSection);
@@ -118,6 +119,11 @@ export function EventSetupModal({
   const [replayKey, setReplayKey] = useState(0);
   const [confirm, setConfirm] = useState<"close" | "reset" | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{
+    kind: "error" | "notice";
+    text: string;
+  } | null>(null);
   const targetTimer = useRef<number | null>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
 
@@ -138,6 +144,7 @@ export function EventSetupModal({
     if (!open) return;
     setSection(initialSection);
     setScreen(SECTION_SCREEN[initialSection]);
+    setSaveMessage(null);
     const base = savedRef.current;
     try {
       const stored = window.localStorage.getItem(draftKey(eventId));
@@ -229,9 +236,9 @@ export function EventSetupModal({
     setConfirm(null);
   }
 
-  function save() {
+  async function save(): Promise<boolean> {
     // Nothing to save to: leave the draft and the analytics stream alone.
-    if (!onSave) return;
+    if (!onSave || saving) return false;
     // A typo in a token would silently vanish from the attendee's screen, so
     // it is caught here and named.
     const strings = [
@@ -240,19 +247,32 @@ export function EventSetupModal({
       draft.words.completion.body,
     ].filter(Boolean) as string[];
     const bad = strings.flatMap(unknownTokens);
-    if (bad.length > 0) return;
+    if (bad.length > 0) return false;
 
-    onSave({ ...draft, version: draft.version });
+    setSaving(true);
+    setSaveMessage(null);
+    const result = await onSave({ ...draft, version: draft.version });
+    setSaving(false);
+
+    if (!result.ok) {
+      // The draft stays as it was, so a failed save costs the organizer nothing.
+      setSaveMessage({ kind: "error", text: result.message });
+      return false;
+    }
+
+    setDraft(result.setup);
+    if (result.notice) setSaveMessage({ kind: "notice", text: result.notice });
     try {
       window.localStorage.removeItem(draftKey(eventId));
     } catch {}
     trackOrg("setup.saved", {
       event_id: eventId,
       changed_fields: changes,
-      had_contrast_warning: false,
+      had_contrast_warning: result.notice !== null,
     });
     setSavedFlash(true);
     setTimeout(() => setSavedFlash(false), 2000);
+    return true;
   }
 
   const tokenErrors = useMemo(() => {
@@ -280,10 +300,16 @@ export function EventSetupModal({
     <Button
       variant="primary"
       size="sm"
-      disabled={!canSave || (!dirty && !savedFlash) || tokenErrors.length > 0}
-      onClick={save}
+      disabled={
+        !canSave || saving || (!dirty && !savedFlash) || tokenErrors.length > 0
+      }
+      onClick={() => void save()}
     >
-      {savedFlash ? copy.footer.saved : copy.footer.save}
+      {saving
+        ? copy.footer.saving
+        : savedFlash
+          ? copy.footer.saved
+          : copy.footer.save}
     </Button>
   );
 
@@ -475,11 +501,11 @@ export function EventSetupModal({
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={tokenErrors.length > 0}
-                    onClick={() => {
-                      save();
+                    disabled={tokenErrors.length > 0 || saving}
+                    onClick={async () => {
+                      const ok = await save();
                       setConfirm(null);
-                      onClose();
+                      if (ok) onClose();
                     }}
                   >
                     {copy.confirm.save_close}
@@ -489,6 +515,14 @@ export function EventSetupModal({
             </div>
           ) : (
             <>
+              {saveMessage && (
+                <p
+                  role={saveMessage.kind === "error" ? "alert" : "status"}
+                  className={`mb-2 text-[12px] ${saveMessage.kind === "error" ? "text-danger-fg" : "text-muted-foreground"}`}
+                >
+                  {saveMessage.text}
+                </p>
+              )}
               {tokenErrors.length > 0 && (
                 <p className="mb-2 text-[12px] text-danger-fg">
                   {fill(copy.token_error, { field: tokenErrors[0] })}

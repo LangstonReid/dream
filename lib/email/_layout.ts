@@ -44,7 +44,7 @@ function header(opts: ShellOptions): string {
   return `
     <tr>
       <td style="padding:28px 24px 12px;">
-        <img src="${opts.logoUrl}" alt="" height="40" style="display:block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
+        <img src="${escapeHtml(opts.logoUrl)}" alt="" height="40" style="display:block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
       </td>
     </tr>`;
 }
@@ -112,7 +112,7 @@ export function ctaButton(
   return `
     <table cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0;">
       <tr>
-        <td style="border-radius:6px;background:${accentColor};">
+        <td style="border-radius:6px;background:${escapeHtml(accentColor)};">
           <a href="${href}"
              style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:6px;">
             ${label}

@@ -1,0 +1,106 @@
+/**
+ * Reads and publishes an event's customization (SRS 3.4).
+ *
+ * Both calls use the admin client: attendee pages have no session to read
+ * with, and publishing has to write the customization row and the event's
+ * accent colour and logo together. Callers verify the organizer first.
+ */
+
+import {
+  applyCustomization,
+  type PublishedCustomization,
+} from "@/lib/organizer/customization";
+import type { PublishCustomizationInput } from "@/lib/organizer/customization-schema";
+import {
+  defaultSetup,
+  type SetupWords,
+  timeEstimate,
+  tokenValues,
+} from "@/lib/organizer/setup-defaults";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.gen";
+
+/** The published customization, or null when the event uses the Dream defaults. */
+export async function getPublishedCustomization(
+  eventId: string,
+): Promise<PublishedCustomization | null> {
+  const { data } = await createAdminClient()
+    .from("event_customization")
+    .select("look, words, version, published_at")
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    look: data.look as PublishedCustomization["look"],
+    words: data.words as PublishedCustomization["words"],
+    version: data.version,
+    publishedAt: data.published_at,
+  };
+}
+
+/** Publishes one version and returns its number. */
+export async function publishCustomization(
+  eventId: string,
+  userId: string,
+  input: PublishCustomizationInput,
+): Promise<{ version: number | null; error: string | null }> {
+  const { data, error } = await createAdminClient().rpc(
+    "publish_event_customization",
+    {
+      p_event_id: eventId,
+      p_look: input.look as unknown as Json,
+      p_words: input.words as unknown as Json,
+      p_user_id: userId,
+    },
+  );
+  if (error) return { version: null, error: error.message };
+  return { version: data, error: null };
+}
+
+const LOGO_BUCKET = "cover-images";
+const PUBLIC_PREFIX = `/storage/v1/object/public/${LOGO_BUCKET}/`;
+
+/**
+ * Deletes the logo a save replaced, so the public bucket does not keep every
+ * logo an organizer ever tried. Only files this event's logo route wrote are
+ * touched, and a failure is ignored: a leftover file is harmless.
+ */
+export async function removeReplacedLogo(
+  eventId: string,
+  previousUrl: string | null | undefined,
+  nextUrl: string | null,
+): Promise<void> {
+  if (!previousUrl || previousUrl === nextUrl) return;
+  try {
+    const { pathname } = new URL(previousUrl);
+    if (!pathname.startsWith(PUBLIC_PREFIX)) return;
+    const path = pathname.slice(PUBLIC_PREFIX.length);
+    if (!path.startsWith(`events/${eventId}/logo-`)) return;
+    await createAdminClient().storage.from(LOGO_BUCKET).remove([path]);
+  } catch {
+    // Best effort.
+  }
+}
+
+/**
+ * The published wording for an attendee page, in full. Fields the organizer
+ * never set are the Dream defaults, so the page can use it without checking.
+ */
+export async function getAttendeeWords(
+  eventId: string,
+  eventName: string,
+): Promise<{
+  words: SetupWords;
+  tokens: Record<string, string>;
+  minutes: number;
+}> {
+  const setup = applyCustomization(
+    defaultSetup({ name: eventName, slug: eventId }),
+    await getPublishedCustomization(eventId),
+  );
+  return {
+    words: setup.words,
+    tokens: tokenValues(setup),
+    minutes: timeEstimate(setup.questions),
+  };
+}

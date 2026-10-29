@@ -34,6 +34,7 @@ export function Success({
   embedded = false,
   ctaOverride,
   busy = false,
+  hideCta = false,
 }: {
   firstName: string;
   onContinue: () => void;
@@ -47,6 +48,8 @@ export function Success({
   /** Replaces the organizer's label when the next step differs (public join). */
   ctaOverride?: string;
   busy?: boolean;
+  /** The organizer chose no destination, so there is nothing to continue to. */
+  hideCta?: boolean;
 }) {
   const copy = completionStrings({ firstName, words, tokens });
 
@@ -62,6 +65,9 @@ export function Success({
       )}
 
       <div
+        // Remounts on replay and on a style change, so the rise and the quiet
+        // pulse run again instead of having played once and finished.
+        key={`${celebration}-${replayKey}`}
         className={
           embedded
             ? "mx-auto max-w-[560px] px-5 py-6 text-center"
@@ -70,15 +76,19 @@ export function Success({
       >
         <span
           className={[
-            "ob-rise ob-rise-1 mx-auto mb-6 flex items-center justify-center rounded-full bg-primary/10 text-primary",
+            "ob-rise ob-rise-1 relative mx-auto mb-6 flex items-center justify-center rounded-full bg-primary/10 text-primary",
             embedded ? "h-12 w-12 text-[20px]" : "h-14 w-14 text-[24px]",
-            // Quiet is the whole celebration on this variant: one soft pulse
-            // behind the check rather than a canvas full of paper.
-            celebration === "quiet"
-              ? "motion-safe:animate-[ob-pulse_1.4s_ease-out_1]"
-              : "",
           ].join(" ")}
         >
+          {/* Quiet is the whole celebration on this variant: one soft ring
+              behind the check rather than a canvas full of paper. It is its
+              own element because the rise already owns this one's animation. */}
+          {celebration === "quiet" && (
+            <span
+              aria-hidden="true"
+              className="ob-pulse-ring absolute inset-0 rounded-full"
+            />
+          )}
           ✓
         </span>
 
@@ -108,19 +118,21 @@ export function Success({
           {COMPLETION_DREAM_LINE}
         </p>
 
-        <button
-          type="button"
-          onClick={onContinue}
-          disabled={busy}
-          className={[
-            "ob-rise ob-rise-4 inline-flex items-center justify-center rounded-sm bg-primary font-bold text-primary-foreground transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-            embedded
-              ? "min-h-10 px-5 text-[13px]"
-              : "min-h-12 px-8 text-[16px]",
-          ].join(" ")}
-        >
-          {ctaOverride ?? copy.cta}
-        </button>
+        {!hideCta && (
+          <button
+            type="button"
+            onClick={onContinue}
+            disabled={busy}
+            className={[
+              "ob-rise ob-rise-4 inline-flex items-center justify-center rounded-sm bg-primary font-bold text-primary-foreground transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+              embedded
+                ? "min-h-10 px-5 text-[13px]"
+                : "min-h-12 px-8 text-[16px]",
+            ].join(" ")}
+          >
+            {ctaOverride ?? copy.cta}
+          </button>
+        )}
       </div>
     </>
   );

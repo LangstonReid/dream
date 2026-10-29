@@ -102,6 +102,8 @@ export async function loadHome(person: Person): Promise<HomeData> {
       "id, event_id, name, created_at, onboarding_completed, onboarding_completed_at",
     )
     .eq("person_id", person.id)
+    // A typed address nobody has proved is not part of this person's account.
+    .eq("email_verified", true)
     .order("created_at", { ascending: false });
   const attendees = attendeeRows ?? [];
   const attendeeIds = attendees.map((a) => a.id);
@@ -156,6 +158,12 @@ export async function loadHome(person: Person): Promise<HomeData> {
       .from("attendee_activity")
       .select("id, kind, event_id, other_first_name, created_at")
       .eq("person_id", person.id)
+      // Activity about events that are not on this account stays out of it.
+      .or(
+        eventIds.length > 0
+          ? `event_id.is.null,event_id.in.(${eventIds.join(",")})`
+          : "event_id.is.null",
+      )
       .order("created_at", { ascending: false })
       .limit(40),
     admin

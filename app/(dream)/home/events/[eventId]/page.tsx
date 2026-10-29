@@ -30,6 +30,7 @@ export default async function HomeEventPage({
     .select("*")
     .eq("event_id", eventId)
     .eq("person_id", auth.person.id)
+    .eq("email_verified", true)
     .maybeSingle<DbAttendee>();
   if (!attendee) notFound();
   if (!attendee.onboarding_completed) redirect(`/event/${eventId}`);

@@ -35,6 +35,8 @@ interface PublicJoinResult {
   existing: boolean;
   /** True if that attendee has already finished onboarding. */
   onboarded: boolean;
+  /** True if the address was invited, so only the invite link opens it. */
+  invited?: boolean;
 }
 
 const TOKEN_EXPIRY_MS = 12 * 60 * 60 * 1000;
@@ -159,10 +161,15 @@ export async function POST(
   // straight through with the existing token.
   const { data: existing } = await admin
     .from("event_attendees")
-    .select("id, token, onboarding_completed")
+    .select("id, token, onboarding_completed, email_verified")
     .eq("event_id", eventId)
     .ilike("email", escapeLikePattern(email))
-    .maybeSingle<Pick<DbAttendee, "id" | "token" | "onboarding_completed">>();
+    .maybeSingle<
+      Pick<
+        DbAttendee,
+        "id" | "token" | "onboarding_completed" | "email_verified"
+      >
+    >();
 
   if (existing) {
     if (existing.onboarding_completed) {
@@ -175,6 +182,23 @@ export async function POST(
           attendeeId: null,
           existing: true,
           onboarded: true,
+        },
+        success: true,
+      });
+    }
+    // An address the organizer invited is already proven: whoever opens the
+    // invite is that person. Typing it on the shared link proves nothing, so it
+    // must not hand out that row's token, which would let the typist finish as
+    // the invited person. Only the invite link, or Google for that address,
+    // opens it.
+    if (existing.email_verified && !emailVerified) {
+      return NextResponse.json({
+        data: {
+          token: null,
+          attendeeId: null,
+          existing: true,
+          onboarded: false,
+          invited: true,
         },
         success: true,
       });

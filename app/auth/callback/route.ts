@@ -1,11 +1,15 @@
 import { cookies } from "next/headers";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
 import { isVerifiedGoogleUser, resolveGoogleAccount } from "@/lib/auth/google";
 import { destinationFor, safeNextPath } from "@/lib/auth/person";
 import { requestOrigin } from "@/lib/auth/request-origin";
 import { sendOrganizerWelcomeEmail } from "@/lib/email/send-organizer-welcome";
 import { dashboardPathForRole, USER_ROLES } from "@/lib/home-route";
+import {
+  activateVerifiedAttendees,
+  markEmailVerified,
+} from "@/lib/services/attendee-verification.service";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +59,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (!isVerifiedGoogleUser(data.user)) {
       await supabase.auth.signOut();
       return NextResponse.redirect(`${origin}/sign-in?error=google_unverified`);
+    }
+    // Google has vouched for this address, so anything finished under it
+    // while pending now counts.
+    if (data.user.email) {
+      const admin = createAdminClient();
+      const verified = await markEmailVerified(admin, data.user.email);
+      if (verified.length > 0) {
+        after(() => activateVerifiedAttendees(admin, verified));
+      }
     }
     let account: Awaited<ReturnType<typeof resolveGoogleAccount>>;
     try {

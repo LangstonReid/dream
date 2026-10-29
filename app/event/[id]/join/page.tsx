@@ -1,35 +1,33 @@
 import Link from "next/link";
 
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
-import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
-import { getAttendeeWords } from "@/lib/services/event-customization.service";
+import { Onboarding } from "@/components/organisms/onboarding";
+import { typefaceFor } from "@/lib/organizer/setup-defaults";
+import { getAttendeeSetup } from "@/lib/services/event-customization.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ google?: string }>;
 }
 
 export default async function PublicJoinPage({
   params,
+  searchParams,
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId } = await params;
+  const { google } = await searchParams;
 
   const supabase = createAdminClient();
   const { data: event } = await supabase
     .from("events")
-    .select(
-      "name, status, logo_url, accent_color, quality_calibration, onboarding_headline",
-    )
+    .select("name, status, logo_url, accent_color")
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
-      quality_calibration:
-        | import("@/types/database").DbQualityCalibration
-        | null;
-      onboarding_headline: string | null;
     }>();
 
   if (!event) {
@@ -44,26 +42,23 @@ export default async function PublicJoinPage({
     );
   }
 
-  const { words, tokens, minutes } = await getAttendeeWords(
-    eventId,
-    event.name,
-  );
+  const setup = await getAttendeeSetup(eventId, event);
 
   return (
     <WhitelabelScope
       accentColor={event.accent_color}
+      secondaryColor={setup.look.secondary}
+      typeface={typefaceFor(setup.look.typefacePair)}
+      theme={setup.look.theme}
       className="min-h-screen bg-background"
     >
-      <OnboardingFlow
-        pathType="public"
+      <Onboarding
         eventId={eventId}
         eventName={event.name}
         logoUrl={event.logo_url}
-        qualityCalibration={event.quality_calibration}
-        onboardingHeadline={event.onboarding_headline}
-        words={words}
-        tokens={tokens}
-        minutes={minutes}
+        replyLink={setup.details.replyLink}
+        setup={setup}
+        googleReturn={google === "1"}
       />
     </WhitelabelScope>
   );

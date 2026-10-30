@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/atoms/avatar";
+import { matchNote } from "@/lib/copy/matches";
 import type { ApiResponse } from "@/types";
 import {
   ACTIVITY_ACTIONS,
@@ -57,6 +58,30 @@ function WhySentence({
   }
   if (!sentence) return null;
   return <p className="text-sm text-foreground/80 leading-snug">{sentence}</p>;
+}
+
+/** The note both people read about a match, and one thing to talk about (FR-MAT-8). */
+function MatchNote({
+  explanation,
+  talkingPoint,
+  className = "",
+}: {
+  explanation?: string | null;
+  talkingPoint?: string | null;
+  className?: string;
+}): React.ReactElement | null {
+  if (!explanation) return null;
+  return (
+    <div className={`space-y-1 ${className}`}>
+      <p className="text-sm leading-relaxed text-foreground">{explanation}</p>
+      {talkingPoint ? (
+        <p className="text-sm leading-relaxed text-foreground/80">
+          <span className="font-semibold">{matchNote.talkAbout}:</span>{" "}
+          {talkingPoint}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function MatchReasonBlocks({
@@ -116,6 +141,10 @@ function MatchReasonBlocks({
                 </p>
               </div>
             )}
+            <MatchNote
+              explanation={match.explanation}
+              talkingPoint={match.talkingPoint}
+            />
           </div>
         );
       })}
@@ -145,6 +174,8 @@ interface AttendeeMatchCardItem {
   createdAt: string;
   giveText: string | null;
   dreamText: string | null;
+  explanation?: string | null;
+  talkingPoint?: string | null;
 }
 
 async function respondToMatch({
@@ -278,8 +309,11 @@ export function AttendeeMatchCard({
 
   // Fetch the one-sentence match reason. We kick this off regardless of
   // status so the sentence is ready the moment the card displays it.
+  const storedNote = matches.find((match) => Boolean(match.explanation));
+  const hasStoredNote = storedNote !== undefined;
   useEffect(() => {
-    if (!primaryMatchId) {
+    // A match with its stored note (FR-MAT-8) needs no on-demand sentence.
+    if (!primaryMatchId || hasStoredNote) {
       setWhyLoading(false);
       return;
     }
@@ -303,7 +337,7 @@ export function AttendeeMatchCard({
     return () => {
       cancelled = true;
     };
-  }, [eventId, primaryMatchId]);
+  }, [eventId, primaryMatchId, hasStoredNote]);
 
   function copyEmail() {
     navigator.clipboard.writeText(otherEmail).then(() => {
@@ -540,6 +574,12 @@ export function AttendeeMatchCard({
           </span>{" "}
           for <span className="font-bold text-foreground">{shortTopic}</span>
         </p>
+
+        <MatchNote
+          explanation={storedNote?.explanation}
+          talkingPoint={storedNote?.talkingPoint}
+          className="relative mb-5"
+        />
 
         <div className="relative z-20 mt-5 flex flex-wrap items-center gap-2 pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto">
           {shouldShowResponseActions ? (

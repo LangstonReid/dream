@@ -99,11 +99,11 @@ One person, one email, one account, across events and roles (`people`). The orga
 
 1. When an attendee finishes onboarding, their dreams and gives are embedded right away (`lib/ai-matching/embed.ts`, after the response).
 2. The organizer presses "Start matching". That request does up to 45 seconds of work inline; the every-minute cron (`/api/cron/ai-matching`) recovers stuck runs and finishes the rest.
-3. Retrieval is one SQL call, `retrieve_matching_candidates`, against an HNSW index: the top five gives per dream, re-ranked by tag overlap and category, minus pairs already suggested or matched.
+3. Retrieval is one SQL call, `retrieve_matching_candidates`, against an HNSW index: the top eight gives per dream, re-ranked by tag overlap and category, minus pairs already suggested or matched.
 4. Scoring claims five-pair batches with `FOR UPDATE SKIP LOCKED`, four at a time. Every score lands in `matching_scores` keyed by text hash, model and prompt version, so a pair is never paid for twice.
 5. Organizers accept or skip suggestions. Accepted suggestions become matches. Each attendee accepts on their side; when both have, contact details unlock and messaging opens.
 
-Every model call records its cost in `ai_usage_log` and `events.ai_spend_cents`. A run stops with a clear message at `ai_budget_cents` (default 2,000 cents, fixed).
+Every model call records its cost in `ai_usage_log` and `events.ai_spend_cents`. A run stops with a clear message when its own spend (`matching_runs.spend_cents`) reaches `ai_budget_cents` (default 2,000 cents per run, fixed). `events.ai_spend_cents` stays as the event's lifetime total.
 
 ## Email
 

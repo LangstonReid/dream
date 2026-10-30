@@ -28,6 +28,10 @@ export interface AISuggestion {
   attendeeBOccupation: string;
   confidence: number;
   reasoning: string;
+  /** Pulled in from the next band down so a person reaches 3 (FR-MAT-7). */
+  addedToReachMinimum: boolean;
+  isMutual: boolean;
+  band: string | null;
 }
 
 export async function GET(
@@ -137,6 +141,9 @@ export async function GET(
         attendeeBOccupation: receiverProfile?.occupation ?? "",
         confidence: suggestion.helpfulnessScore,
         reasoning: explanation,
+        addedToReachMinimum: suggestion.addedToReachMinimum,
+        isMutual: suggestion.isMutual,
+        band: suggestion.band,
       },
     ];
   });

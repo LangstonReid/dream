@@ -17,6 +17,8 @@ export const home = {
     default: "Your dreams, your gives, and the people who can help.",
   },
   events: {
+    /** The only date an event shows: when it was created (FR-EVT-3). */
+    created: "Created {date}",
     label: "Your events",
     latest: "Latest",
     next: "Your next event will appear here.",
@@ -24,11 +26,12 @@ export const home = {
     none_body:
       "Organizers invite you. When they do, your dreams and gives come with you.",
   },
+  // An event shows no start, end or countdown (FR-EVT-4). Its status says only
+  // whether it is open, matching, or closed.
   status: {
-    upcoming: "Upcoming",
-    live: "Live",
+    open: "Open",
     matching: "Matching",
-    wrapped: "Wrapped",
+    closed: "Closed",
   },
   waiting: {
     label: "Waiting on you",

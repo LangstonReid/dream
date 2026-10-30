@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { formatEventDate } from "@/components/dream/event-stub";
+import { formatCreatedDate } from "@/components/dream/event-stub";
 import { HomeShell } from "@/components/dream/home-shell";
 import { AttendeeDashboardTabs } from "@/components/organisms/attendee-dashboard-tabs/attendee-dashboard-tabs";
 import { requirePerson, resolveRoles } from "@/lib/auth/person";
+import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
 import { loadAttendeeDashboard } from "@/lib/services/attendee-dashboard.service";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,7 +41,7 @@ export default async function HomeEventPage({
     resolveRoles(auth.userId, auth.person.email),
   ]);
   const { event, profile } = data;
-  const date = formatEventDate(event?.event_date ?? null);
+  const created = formatCreatedDate(event?.created_at ?? null);
   const firstName =
     auth.person.display_name?.split(/\s+/)[0] ??
     data.displayName.split(/\s+/)[0] ??
@@ -69,7 +70,9 @@ export default async function HomeEventPage({
               />
             ) : null}
             <span>{event?.host_name ?? "Your host"}</span>
-            {date ? <span>· {date}</span> : null}
+            {created ? (
+              <span>· {fill(home.events.created, { date: created })}</span>
+            ) : null}
             {event?.location ? <span>· {event.location}</span> : null}
           </p>
         </div>
@@ -82,7 +85,7 @@ export default async function HomeEventPage({
           eventName={event?.name ?? "Your event"}
           eventCategory={event?.category ?? null}
           eventDescription={event?.description ?? null}
-          eventDate={event?.event_date ?? null}
+          eventCreatedAt={event?.created_at ?? null}
           eventLocation={event?.location ?? null}
           eventHostName={event?.host_name ?? null}
           eventAttendeeCap={event?.attendee_cap ?? null}

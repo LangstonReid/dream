@@ -63,6 +63,25 @@ export function useEventStats(id: string | undefined) {
   });
 }
 
+/** People still under 3 matches after the latest run (FR-MAT-4). */
+export function useNeedsManualMatch(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.needsManualMatch(id!),
+    queryFn: () => eventsApi.getNeedsManualMatch(id!),
+    enabled: !!id,
+  });
+}
+
+/** Ready attendees and runs left, for the matching start button. */
+export function useMatchingReadiness(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.matchingReadiness(id!),
+    queryFn: () => eventsApi.getMatchingReadiness(id!),
+    enabled: !!id,
+    refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
 export function useEventDemographics(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.events.demographics(id!),

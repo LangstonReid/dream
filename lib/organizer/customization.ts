@@ -4,6 +4,7 @@
  * a field the organizer never set looks like.
  */
 
+import { clampMaxMatches } from "@/lib/ai-matching/match-limits";
 import type { DetailsExtras, EventSetup } from "./setup-defaults";
 
 export interface PublishedCustomization {
@@ -45,7 +46,14 @@ export function applyCustomization(
       },
       steps: { ...base.questions.steps, ...published.questions?.steps },
     },
-    matching: { ...base.matching, ...published.matching },
+    matching: {
+      ...base.matching,
+      ...published.matching,
+      // Saved before the limit was 3 to 7: show it as the matcher will use it.
+      maxPerAttendee: clampMaxMatches(
+        published.matching?.maxPerAttendee ?? base.matching.maxPerAttendee,
+      ),
+    },
     look: { ...base.look, ...published.look },
     categories: {
       ...base.categories,

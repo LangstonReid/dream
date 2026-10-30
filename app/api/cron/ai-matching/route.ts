@@ -38,7 +38,13 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   const { data, error } = await admin
     .from("matching_runs")
     .select("*")
-    .in("status", ["queued", "embedding", "retrieving", "scoring"])
+    .in("status", [
+      "queued",
+      "embedding",
+      "retrieving",
+      "scoring",
+      "explaining",
+    ])
     .order("updated_at", { ascending: true })
     .limit(5)
     .returns<DbMatchingRun[]>();

@@ -9,6 +9,10 @@
  */
 
 import {
+  MAX_MATCHES_PER_PERSON,
+  MIN_MATCHES_PER_PERSON,
+} from "@/lib/ai-matching/match-limits";
+import {
   type MatchTiming,
   STRICTNESS_SCORE,
   type Strictness,
@@ -40,8 +44,12 @@ export function MatchingSection({
               label: "Relaxed",
               note: "More suggestions, some loose fits.",
             },
-            { id: "balanced", label: "Balanced", note: "Our default." },
-            { id: "strict", label: "Strict", note: "Fewer, stronger fits." },
+            { id: "balanced", label: "Balanced", note: "A middle path." },
+            {
+              id: "strict",
+              label: "Strict",
+              note: "Fewer, stronger fits. Our default.",
+            },
           ]}
         />
         <p className="rounded-sm border-l-2 border-primary bg-primary-tint px-2.5 py-1.5 text-[12px] leading-snug text-heading">
@@ -55,10 +63,10 @@ export function MatchingSection({
         <Stepper
           label="Maximum matches per attendee"
           value={m.maxPerAttendee}
-          min={1}
-          max={10}
+          min={MIN_MATCHES_PER_PERSON}
+          max={MAX_MATCHES_PER_PERSON}
           onChange={(value) => set("maxPerAttendee", value)}
-          helper="Keeps any one person from being overloaded."
+          helper="Keeps any one person from being overloaded. Everyone is brought up to 3 where possible."
         />
       </Group>
 

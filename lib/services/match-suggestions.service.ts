@@ -123,7 +123,11 @@ export const matchSuggestionsService = {
       .eq("event_id", eventId)
       .eq("pair_state", "pending")
       .eq("verification_status", "passed")
-      .gte("helpfulness_score", threshold)
+      // Balanced pairs are shown by the flag (FR-MAT-4, FR-MAT-7). Pairs from
+      // before balancing have no flag and are shown by score, as they were.
+      .or(
+        `shown.eq.true,and(shown.is.null,helpfulness_score.gte.${Math.trunc(threshold)})`,
+      )
       .order("helpfulness_score", { ascending: false })
       .order("created_at", { ascending: true })
       .returns<DbMatchSuggestion[]>();

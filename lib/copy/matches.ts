@@ -1,6 +1,11 @@
 /** copy-ok
  * Matches page strings. Source: the client's design, matches table filter.
  */
+/** The line before the conversation starter on an attendee's match (FR-MAT-8). */
+export const matchNote = {
+  talkAbout: "Something to talk about",
+} as const;
+
 export const matchFilters = {
   trigger: "Filter",
   status: {

@@ -18,14 +18,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
+import type { NeedsManualMatch } from "@/app/api/events/[id]/admin/needs-manual-match/route";
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
 import { Popover } from "@/components/atoms/popover";
 import { ManualMatchWorkflow } from "@/components/organisms/manual-match-workflow/manual-match-workflow";
 import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
+import {
+  MAX_COMPLETED_RUNS_PER_WINDOW,
+  type RunAllowance,
+} from "@/lib/ai-matching/run-allowance";
 import { fill } from "@/lib/copy/account";
 import { matchFilters, matchRows } from "@/lib/copy/matches";
+import {
+  matchingBalance,
+  matchingReadiness,
+  matchingRunStage,
+} from "@/lib/copy/matching";
 import {
   useAdminAttendees,
   useAdminMatchEmailStatuses,
@@ -33,6 +43,10 @@ import {
   useNotifyAdminMatch,
 } from "@/lib/hooks/use-admin";
 import { useAuth } from "@/lib/hooks/use-auth";
+import {
+  useMatchingReadiness,
+  useNeedsManualMatch,
+} from "@/lib/hooks/use-events";
 import { roleLabel } from "@/lib/organizer/vocabulary";
 import { queryKeys } from "@/lib/query-keys";
 import type { Attendee, Match, MatchingRun } from "@/types/entities";
@@ -220,6 +234,91 @@ export function MatchPanelView({
 
 // ─── Suggestions modal ─────────────────────────────────────────────────────
 
+/**
+ * Where the event stands against the matching gate: people ready out of the
+ * 20 needed, runs left in the rolling 7 days, and when the next run opens
+ * (FR-MAT-1, FR-MAT-2).
+ */
+function ReadinessNote({
+  readiness,
+  className = "",
+}: {
+  readiness: RunAllowance;
+  className?: string;
+}): React.ReactElement {
+  const lines = [
+    readiness.refusal === "not_enough_ready"
+      ? fill(matchingReadiness.progress, {
+          ready: readiness.readyCount,
+          required: readiness.requiredCount,
+        })
+      : null,
+    // What "ready" means, so the organizer knows who is holding them back.
+    readiness.refusal === "not_enough_ready"
+      ? fill(matchingReadiness.notEnoughReady, {
+          required: readiness.requiredCount,
+        })
+      : null,
+    fill(matchingReadiness.runsLeft, {
+      left: readiness.runsLeft,
+      total: MAX_COMPLETED_RUNS_PER_WINDOW,
+    }),
+    readiness.nextAvailableAt
+      ? fill(matchingReadiness.nextRun, {
+          when: new Date(readiness.nextAvailableAt).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
+        })
+      : null,
+  ].filter((line): line is string => line !== null);
+  return (
+    <div className={`space-y-0.5 text-xs text-muted-foreground ${className}`}>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+/** People still under 3 matches after the latest run (FR-MAT-4). */
+function NeedsManualMatchNote({
+  people,
+}: {
+  people: NeedsManualMatch[];
+}): React.ReactElement | null {
+  if (people.length === 0) return null;
+  return (
+    <details className="border border-border bg-surface px-4 py-3">
+      <summary className="cursor-pointer text-sm font-medium text-foreground">
+        {matchingBalance.needsManualTitle}
+        <span className="ml-2 text-xs font-normal text-muted-foreground">
+          {people.length === 1
+            ? matchingBalance.needsManualSummaryOne
+            : fill(matchingBalance.needsManualSummary, { n: people.length })}
+        </span>
+      </summary>
+      <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
+        {people.map((person) => (
+          <li
+            key={person.attendeeId}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="truncate text-foreground">{person.name}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {fill(matchingBalance.needsManualRow, {
+                count: person.matchCount,
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function GenerateTab({
   eventId,
   canSuggest,
@@ -250,10 +349,22 @@ function GenerateTab({
   const [acceptedDelta, setAcceptedDelta] = useState(0);
   const previousAcceptedCountRef = useRef(acceptedCount);
   const [activeRun, setActiveRun] = useState<MatchingRun | null>(null);
+  const readinessQuery = useMatchingReadiness(eventId);
+  const readiness = readinessQuery.data;
+  const needsManual = useNeedsManualMatch(eventId).data ?? [];
+  // The server enforces the gate. The button only mirrors it, and waits for
+  // the first answer rather than guessing.
+  const gateOpen = readiness ? readiness.canStart : false;
 
   const invalidateStats = useCallback(() => {
     queryClient.invalidateQueries({
       queryKey: queryKeys.events.stats(eventId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.events.matchingReadiness(eventId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.events.needsManualMatch(eventId),
     });
     if (user?.id) {
       queryClient.invalidateQueries({
@@ -558,7 +669,7 @@ function GenerateTab({
             variant="primary"
             size="md"
             onClick={findMatches}
-            disabled={!canSuggest || isWorking}
+            disabled={!canSuggest || !gateOpen || isWorking}
             className="flex items-center gap-2 rounded-sm px-5"
           >
             {isWorking ? (
@@ -572,6 +683,13 @@ function GenerateTab({
                 ? "Loading suggestions…"
                 : "Find Matches"}
           </Button>
+          {readiness ? (
+            <ReadinessNote readiness={readiness} className="mt-3" />
+          ) : readinessQuery.isError ? (
+            <p className="mt-3 text-xs text-destructive">
+              {matchingReadiness.loadFailed}
+            </p>
+          ) : null}
           {!canSuggest && (
             <p className="mt-3 text-xs italic text-muted-foreground">
               Invite at least two attendees with Dreams or Gives to generate
@@ -632,7 +750,7 @@ function GenerateTab({
             variant="primary"
             size="sm"
             onClick={findMatches}
-            disabled={!canSuggest || isWorking || isBulkWorking}
+            disabled={!canSuggest || !gateOpen || isWorking || isBulkWorking}
             className="rounded-sm bg-primary px-4 text-primary-foreground hover:opacity-90"
           >
             <RefreshCw
@@ -664,6 +782,17 @@ function GenerateTab({
         </div>
       </div>
 
+      {readiness && !readiness.canStart ? (
+        <ReadinessNote readiness={readiness} />
+      ) : null}
+      {!readiness && readinessQuery.isError ? (
+        <p className="text-xs text-destructive">
+          {matchingReadiness.loadFailed}
+        </p>
+      ) : null}
+
+      <NeedsManualMatchNote people={needsManual} />
+
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <AlertCircle size={15} className="shrink-0" />
@@ -681,19 +810,29 @@ function GenerateTab({
                   ? "Shortlisting exact pairs"
                   : activeRun.status === "scoring"
                     ? "Scoring helpfulness"
-                    : "Starting matching run"}
+                    : activeRun.status === "explaining"
+                      ? matchingRunStage.explaining
+                      : "Starting matching run"}
             </span>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {activeRun.processedCandidates}/{activeRun.totalCandidates}
-            </span>
+            {activeRun.status === "explaining" ? null : (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {activeRun.processedCandidates}/{activeRun.totalCandidates}
+              </span>
+            )}
           </div>
           <div className="mt-2 h-1.5 overflow-hidden bg-surface-3">
-            <div
-              className="h-full bg-primary transition-[width]"
-              style={{
-                width: `${activeRun.totalCandidates > 0 ? Math.round((activeRun.processedCandidates / activeRun.totalCandidates) * 100) : 4}%`,
-              }}
-            />
+            {activeRun.status === "explaining" ? (
+              // Scoring is done, so a count would read 100%. The notes have no
+              // total to count against: show that work is going on instead.
+              <div className="h-full w-full bg-primary/60 motion-safe:animate-pulse" />
+            ) : (
+              <div
+                className="h-full bg-primary transition-[width]"
+                style={{
+                  width: `${activeRun.totalCandidates > 0 ? Math.round((activeRun.processedCandidates / activeRun.totalCandidates) * 100) : 4}%`,
+                }}
+              />
+            )}
           </div>
         </div>
       )}
@@ -927,6 +1066,11 @@ function SuggestionCard({
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
           {LENS_LABELS[suggestion.triggeringLens]}
         </p>
+        {suggestion.addedToReachMinimum ? (
+          <p className="inline-flex rounded-full border border-warning-bd bg-warning-bg px-2.5 py-1 text-[11px] font-bold text-foreground">
+            {matchingBalance.addedToReach}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">

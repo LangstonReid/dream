@@ -17,7 +17,7 @@ export interface DbEventFull {
   category: string | null;
   cover_image_url: string | null;
   logo_url: string | null;
-  event_date: string | null;
+  created_at: string;
   location: string | null;
   host_name: string | null;
   accent_color: string | null;
@@ -65,7 +65,7 @@ export async function loadAttendeeDashboard(
     admin
       .from("events")
       .select(
-        "name, description, category, cover_image_url, logo_url, event_date, location, host_name, accent_color, attendee_cap",
+        "name, description, category, cover_image_url, logo_url, created_at, location, host_name, accent_color, attendee_cap",
       )
       .eq("id", eventId)
       .single<DbEventFull>(),
@@ -320,6 +320,8 @@ export async function loadAttendeeDashboard(
       giveText: prof.giveText,
       dreamText: prof.dreamText,
       whySentence: m.why_sentence,
+      explanation: m.attendee_explanation,
+      talkingPoint: m.attendee_talking_point,
       conversationId: conversation?.id ?? null,
       realtimeChannelKey: conversation?.realtime_channel_key ?? null,
       latestMessageBody: latestMessage?.body ?? null,

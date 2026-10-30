@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { after, type NextRequest, NextResponse } from "next/server";
 
 import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
+import { MIN_READY_ATTENDEES } from "@/lib/ai-matching/run-allowance";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
+import { fill } from "@/lib/copy/account";
+import { matchingReadiness } from "@/lib/copy/matching";
 import { matchingRunsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -42,11 +45,29 @@ export async function POST(
     );
   }
 
+  const admin = createAdminClient();
   const result = await matchingRunsService.createOrGetActiveRun(
     supabase,
+    admin,
     eventId,
     auth.user.id,
   );
+  if (result.refusal) {
+    // The server refuses even when the button was bypassed (FR-MAT-1, FR-MAT-2).
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message:
+          result.refusal === "not_enough_ready"
+            ? fill(matchingReadiness.notEnoughReady, {
+                required: MIN_READY_ATTENDEES,
+              })
+            : matchingReadiness.runLimitReached,
+      },
+      { status: 422 },
+    );
+  }
   if (result.error || !result.data) {
     return NextResponse.json(
       {
@@ -62,7 +83,7 @@ export async function POST(
   const runId = result.data.id;
   after(async () => {
     try {
-      await advanceMatchingRun(createAdminClient(), runId, undefined, {
+      await advanceMatchingRun(admin, runId, undefined, {
         timeBudgetMs: MATCHING_KICKOFF_BUDGET_MS,
       });
     } catch (error) {

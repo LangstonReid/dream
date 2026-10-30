@@ -7,6 +7,7 @@
  * organizer can always get back to the shipped copy by clearing a box.
  */
 
+import { MAX_MATCHES_PER_PERSON } from "@/lib/ai-matching/match-limits";
 import { TEMPLATE_CONFIG } from "@/lib/onboarding/templates";
 import type { CategoryKey } from "@/lib/onboarding/types";
 import { ORGANIZER_CATEGORIES } from "./vocabulary";
@@ -226,11 +227,16 @@ export const ROLE_PRESETS: Record<
   },
 };
 
-/** Score a suggestion must clear at each level, for the live readout. */
+/**
+ * Score a suggestion must clear at each level (FR-MAT-6): strictest 75 and
+ * above, middle 60, loosest 50. Publishing sets the event's surfacing
+ * threshold from this, in publish_event_customization. Keep the two in step;
+ * strictness.test.ts checks them.
+ */
 export const STRICTNESS_SCORE: Record<Strictness, number> = {
-  relaxed: 60,
-  balanced: 70,
-  strict: 80,
+  relaxed: 50,
+  balanced: 60,
+  strict: 75,
 };
 
 // ─── Defaults ──────────────────────────────────────────────────────────────────
@@ -350,8 +356,8 @@ export function defaultSetup(seed: {
       freeWrite: { enabled: true, placeholder: null },
     },
     matching: {
-      strictness: "balanced",
-      maxPerAttendee: 3,
+      strictness: "strict",
+      maxPerAttendee: MAX_MATCHES_PER_PERSON,
       timing: "before",
       autoNotify: true,
       allowDecline: true,

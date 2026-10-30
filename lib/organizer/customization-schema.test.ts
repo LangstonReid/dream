@@ -150,11 +150,11 @@ describe("questions and matching", () => {
     const input = valid();
     input.questions.dreamsRequested = 3;
     input.questions.givesRequested = 3;
-    input.matching.maxPerAttendee = 10;
+    input.matching.maxPerAttendee = 7;
     expect(publishCustomizationSchema.safeParse(input).success).toBe(true);
     input.questions.dreamsRequested = 1;
     input.questions.givesRequested = 1;
-    input.matching.maxPerAttendee = 1;
+    input.matching.maxPerAttendee = 3;
     expect(publishCustomizationSchema.safeParse(input).success).toBe(true);
   });
 
@@ -182,7 +182,10 @@ describe("questions and matching", () => {
         i.questions.phoneRegions = ["US", "US"];
       },
       (i) => {
-        i.matching.maxPerAttendee = 11;
+        i.matching.maxPerAttendee = 8;
+      },
+      (i) => {
+        i.matching.maxPerAttendee = 2;
       },
       (i) => {
         i.matching.strictness = "extreme" as never;

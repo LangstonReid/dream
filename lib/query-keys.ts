@@ -10,6 +10,10 @@ export const queryKeys = {
     detail: (id: string) => ["events", id] as const,
     stats: (id: string) => ["events", id, "stats"] as const,
     demographics: (id: string) => ["events", id, "demographics"] as const,
+    needsManualMatch: (id: string) =>
+      ["events", id, "needs-manual-match"] as const,
+    matchingReadiness: (id: string) =>
+      ["events", id, "matching-readiness"] as const,
     organizerStats: (organizerId: string) =>
       ["events", "organizer", organizerId, "stats"] as const,
     activity: (id: string, action: string) =>

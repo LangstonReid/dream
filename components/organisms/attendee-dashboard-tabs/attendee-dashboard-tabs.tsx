@@ -1,12 +1,12 @@
 "use client";
 
-import { format, parseISO } from "date-fns";
 import { Calendar, ChevronDown, MapPin, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AttendeePresenceRow } from "@/components/atoms/attendee-presence-row/attendee-presence-row";
 import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
+import { formatCreatedDate } from "@/components/dream/event-stub";
 import {
   AttendeeMatchesList,
   type AttendeeMatchView,
@@ -14,6 +14,8 @@ import {
 import { AttendeeMessagesPanel } from "@/components/organisms/attendee-messages-panel/attendee-messages-panel";
 import { AttendeeProfileCard } from "@/components/organisms/attendee-profile-card/attendee-profile-card";
 import { MyDreamsAndGives } from "@/components/organisms/my-dreams-gives/my-dreams-gives";
+import { fill } from "@/lib/copy/account";
+import { home } from "@/lib/copy/home";
 import { createClient } from "@/lib/supabase/client";
 
 interface DreamOrGive {
@@ -34,7 +36,8 @@ interface AttendeeDashboardTabsProps {
   eventName: string;
   eventCategory: string | null;
   eventDescription: string | null;
-  eventDate: string | null;
+  /** When the event was created: the only date it shows (FR-EVT-3). */
+  eventCreatedAt: string | null;
   eventLocation: string | null;
   eventHostName: string | null;
   eventAttendeeCap: number | null;
@@ -79,7 +82,7 @@ export function AttendeeDashboardTabs({
   eventName,
   eventCategory,
   eventDescription,
-  eventDate,
+  eventCreatedAt,
   eventLocation,
   eventHostName,
   eventAttendeeCap,
@@ -162,10 +165,12 @@ export function AttendeeDashboardTabs({
   }, [searchParams]);
 
   const eventMeta = [
-    eventDate
+    eventCreatedAt
       ? {
           icon: <Calendar size={13} />,
-          label: format(parseISO(eventDate), "PPP"),
+          label: fill(home.events.created, {
+            date: formatCreatedDate(eventCreatedAt) ?? "",
+          }),
         }
       : null,
     eventLocation ? { icon: <MapPin size={13} />, label: eventLocation } : null,

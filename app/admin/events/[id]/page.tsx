@@ -104,8 +104,8 @@ export default function AdminEventDetailPage(): React.ReactElement {
 
   async function saveSurfacingThreshold() {
     const value = Number(surfacingThreshold);
-    if (!Number.isInteger(value) || value < 51 || value > 100) {
-      toast.error("Enter a whole number from 51 to 100.");
+    if (!Number.isInteger(value) || value < 50 || value > 100) {
+      toast.error("Enter a whole number from 50 to 100.");
       return;
     }
     setSavingThreshold(true);
@@ -245,7 +245,7 @@ export default function AdminEventDetailPage(): React.ReactElement {
                   <input
                     id="ai-match-surfacing-threshold"
                     type="number"
-                    min={51}
+                    min={50}
                     max={100}
                     step={1}
                     value={surfacingThreshold}

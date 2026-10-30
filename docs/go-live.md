@@ -43,3 +43,5 @@
 ## E. Rollback
 
 Vercel: promote the previous production deployment (one click). Database: the migrations on `next` are additive except `20260918000006` (moves demographics into `attendee_demographics` and drops three columns) and `20260918000002` (drops a token policy); neither breaks the old code's reads. If a rollback is needed after those ran, the old deployment works without demographics until a forward fix.
+
+The matching migrations `20261030000001` to `20261030000007` are also additive, with two things to clean up on a rollback. `...05` adds the `explaining` run stage: the old cron does not finish a run in it, and the unique active-run index blocks a new run, so set any run still `explaining` to `completed` or `failed` first. `...07` drops the policy that let event managers insert runs and adds a guard trigger on `ai_budget_cents` and `ai_spend_cents`: the old code inserts runs with the organizer's session, so recreate that policy from `20260720000001` (or deploy the new code) before rolling back.

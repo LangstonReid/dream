@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { DbQualityCalibration } from "@/types/database";
@@ -26,14 +27,20 @@ export async function PUT(
 
   const { id: eventId } = await params;
 
-  // Verify the user owns this event
+  // Verify the user is an organizer of this event's organization
   const { data: event } = await supabase
     .from("events")
-    .select("organizer_id")
+    .select("organizer_id, organization_id")
     .eq("id", eventId)
     .single();
 
-  if (!event || event.organizer_id !== user.id) {
+  if (
+    !event ||
+    !(await isEventOrganizer(user.id, {
+      organizerId: event.organizer_id,
+      organizationId: event.organization_id,
+    }))
+  ) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found or not authorized" },
       { status: 404 },

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import {
   activityLogService,
   eventsService,
@@ -41,7 +42,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     const { data: profile } = await supabase
       .from("users_profiles")
       .select("user_role")

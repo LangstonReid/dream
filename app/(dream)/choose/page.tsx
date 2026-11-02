@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Wordmark } from "@/components/dream/primitives";
+import { getOrganizationId } from "@/lib/auth/event-access";
 import { getSessionUser, personForUser, resolveRoles } from "@/lib/auth/person";
 import { account, fill } from "@/lib/copy/account";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,11 +17,15 @@ export default async function ChoosePage(): Promise<React.ReactElement> {
 
   const admin = createAdminClient();
   const person = await personForUser(user.id, user.email);
+  const organizationId = await getOrganizationId(user.id);
   const [orgEvents, myEvents, myMatches] = await Promise.all([
     admin
       .from("events")
       .select("id", { count: "exact", head: true })
-      .eq("organizer_id", user.id),
+      .eq(
+        organizationId ? "organization_id" : "organizer_id",
+        organizationId ?? user.id,
+      ),
     admin
       .from("event_attendees")
       .select("id", { count: "exact", head: true })

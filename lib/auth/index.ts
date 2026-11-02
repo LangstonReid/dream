@@ -1,10 +1,9 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services/events.service";
 import { createClient } from "@/lib/supabase/server";
 import type { Event } from "@/types/entities";
-
 import { requirePerson } from "./person";
 
 /**
@@ -54,7 +53,7 @@ export async function requireOrganizer(
   ]);
   if (!eventResult.data) return deny(404, "Event not found");
   const isSuperAdmin = profileResult.data?.user_role === "super_admin";
-  if (eventResult.data.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, eventResult.data))) {
     return deny(403, "Forbidden");
   }
   return { ok: true, userId: user.id, event: eventResult.data, isSuperAdmin };

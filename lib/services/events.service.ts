@@ -48,10 +48,20 @@ export const eventsService = {
       event_attendees?: Array<{ count: number }>;
     };
 
-    const { data, error } = await supabase
-      .from("events")
-      .select("*, event_attendees(count)")
-      .eq("organizer_id", organizerId)
+    // An organizer sees their organization's events (SRS FR-ORG-2). If they
+    // have no membership row yet, fall back to the events they created.
+    const { data: membership } = await supabase
+      .from("organization_members")
+      .select("organization_id")
+      .eq("user_id", organizerId)
+      .maybeSingle<{ organization_id: string }>();
+
+    const base = supabase.from("events").select("*, event_attendees(count)");
+    const scoped = membership
+      ? base.eq("organization_id", membership.organization_id)
+      : base.eq("organizer_id", organizerId);
+
+    const { data, error } = await scoped
       .order("created_at", { ascending: false })
       .returns<RawEventWithCount[]>();
 

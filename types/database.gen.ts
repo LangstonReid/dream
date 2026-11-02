@@ -584,6 +584,7 @@ export type Database = {
           matching_mode: string;
           name: string;
           onboarding_headline: string | null;
+          organization_id: string;
           organizer_id: string;
           payment_completed: boolean;
           quality_calibration: Json | null;
@@ -623,6 +624,7 @@ export type Database = {
           matching_mode?: string;
           name: string;
           onboarding_headline?: string | null;
+          organization_id?: string;
           organizer_id: string;
           payment_completed?: boolean;
           quality_calibration?: Json | null;
@@ -662,6 +664,7 @@ export type Database = {
           matching_mode?: string;
           name?: string;
           onboarding_headline?: string | null;
+          organization_id?: string;
           organizer_id?: string;
           payment_completed?: boolean;
           quality_calibration?: Json | null;
@@ -1615,6 +1618,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      organization_members: {
+        Row: {
+          created_at: string;
+          organization_id: string;
+          role: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          organization_id: string;
+          role?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          organization_id?: string;
+          role?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       people: {
         Row: {
           auth_user_id: string | null;
@@ -1848,6 +1893,10 @@ export type Database = {
       };
       gen_salt: {
         Args: { "": string };
+        Returns: string;
+      };
+      ensure_organization_for_user: {
+        Args: { p_user_id: string };
         Returns: string;
       };
       get_my_tenant_id: {

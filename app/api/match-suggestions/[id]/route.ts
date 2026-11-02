@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService, matchSuggestionsService } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
@@ -68,12 +69,12 @@ export async function PATCH(
     );
   }
 
-  // Only the event organizer can approve/reject suggestions
+  // Only an organizer of the event's organization can approve or reject suggestions
   const { data: event } = await eventsService.getEvent(
     supabase,
     existing.eventId,
   );
-  if (!event || event.organizerId !== user.id) {
+  if (!event || !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },

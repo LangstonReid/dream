@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { stripe } from "@/lib/clients/stripe";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/types/database";
 
 export type ActivationCheck =
@@ -10,7 +12,9 @@ export type ActivationCheck =
 
 /**
  * The only way an event becomes active: a Stripe intent whose metadata names
- * this event, belongs to this organizer, and has succeeded. A 100% coupon
+ * this event, was created by an organizer of the event's organization, and has
+ * succeeded. Whoever pays and whoever activates can be different organizers in
+ * the same organization. A 100% coupon
  * produces a SetupIntent (card verified, nothing charged); anything else a
  * PaymentIntent. Both the client-triggered activate route and the webhook go
  * through here so neither can be tricked by a forged request.
@@ -18,7 +22,6 @@ export type ActivationCheck =
 export async function verifyIntentForEvent(
   intentId: string,
   eventId: string,
-  organizerId: string,
 ): Promise<ActivationCheck> {
   let intent: Stripe.PaymentIntent | Stripe.SetupIntent;
   let kind: "payment" | "setup";
@@ -42,8 +45,24 @@ export async function verifyIntentForEvent(
   if (intent.metadata?.eventId !== eventId) {
     return { ok: false, reason: "Intent does not belong to this event" };
   }
-  if (intent.metadata?.organizerId !== organizerId) {
-    return { ok: false, reason: "Intent does not belong to this organizer" };
+  const payerId = intent.metadata?.organizerId;
+  const { data: event } = await createAdminClient()
+    .from("events")
+    .select("organizer_id, organization_id")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (
+    !payerId ||
+    !event ||
+    !(await isEventOrganizer(payerId, {
+      organizerId: event.organizer_id,
+      organizationId: event.organization_id,
+    }))
+  ) {
+    return {
+      ok: false,
+      reason: "Intent does not belong to an organizer of this event",
+    };
   }
   if (kind === "setup" && intent.metadata?.discountPercent !== "100") {
     return { ok: false, reason: "Setup intent without a full discount" };

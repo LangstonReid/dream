@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { stripe } from "@/lib/clients/stripe";
 import { stripeEnv } from "@/lib/constants/env";
 import { activityLogService } from "@/lib/services";
@@ -61,12 +61,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const admin = createAdminClient();
     const { data: existing } = await admin
       .from("events")
-      .select("id, status, organizer_id")
+      .select("id, status, organizer_id, organization_id")
       .eq("id", eventId)
       .maybeSingle();
     if (!existing)
       return NextResponse.json({ received: true, ignored: "unknown event" });
-    if (existing.organizer_id !== organizerId) {
+    if (
+      !(await isEventOrganizer(organizerId, {
+        organizerId: existing.organizer_id,
+        organizationId: existing.organization_id,
+      }))
+    ) {
       console.error(`Webhook organizer mismatch for event ${eventId}`);
       return NextResponse.json({
         received: true,
@@ -77,7 +82,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ received: true, ignored: "already active" });
     }
 
-    const check = await verifyIntentForEvent(intent.id, eventId, organizerId);
+    const check = await verifyIntentForEvent(intent.id, eventId);
     if (!check.ok) {
       console.error(
         `Webhook refused activation for ${eventId}: ${check.reason}`,

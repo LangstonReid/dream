@@ -63,8 +63,11 @@ export interface User {
 
 export interface Event {
   id: string;
-  /** Nullable in the database today; the organizations work will make it required. */
+  /** Legacy tenant id. Equal to `organizationId` for every event; kept until
+   *  the code that still reads it moves over. */
   tenantId: string | null;
+  /** The organization that owns this event (SRS FR-ORG-1). */
+  organizationId: string;
   organizerId: string;
   name: string;
   description: string | null;
@@ -504,6 +507,7 @@ export const toUser = (db: DbUser): User => ({
 export const toEvent = (db: DbEvent): Event => ({
   id: db.id,
   tenantId: db.tenant_id,
+  organizationId: db.organization_id,
   organizerId: db.organizer_id,
   name: db.name,
   description: db.description,

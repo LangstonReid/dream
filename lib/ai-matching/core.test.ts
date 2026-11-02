@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  AI_MATCH_CALIBRATION,
   type CandidateRankingInput,
   rankCandidates,
   type ScoredCandidateOutput,
@@ -75,7 +76,9 @@ describe("rankCandidates", () => {
       candidate({ giveId: `g${i}`, cosineSimilarity: i / 12 }),
     );
     expect(rankCandidates(many, 3)).toHaveLength(3);
-    expect(rankCandidates(many)).toHaveLength(5);
+    expect(rankCandidates(many)).toHaveLength(
+      AI_MATCH_CALIBRATION.candidatesPerDream,
+    );
   });
 });
 

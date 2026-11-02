@@ -564,6 +564,7 @@ export type Database = {
           accent_color: string | null;
           ai_budget_cents: number;
           ai_match_surfacing_threshold: number;
+          ai_max_matches_per_person: number;
           ai_spend_cents: number;
           attendee_cap: number | null;
           category: string | null;
@@ -602,6 +603,7 @@ export type Database = {
           accent_color?: string | null;
           ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
+          ai_max_matches_per_person?: number;
           ai_spend_cents?: number;
           attendee_cap?: number | null;
           category?: string | null;
@@ -640,6 +642,7 @@ export type Database = {
           accent_color?: string | null;
           ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
+          ai_max_matches_per_person?: number;
           ai_spend_cents?: number;
           attendee_cap?: number | null;
           category?: string | null;
@@ -973,8 +976,10 @@ export type Database = {
       };
       match_suggestions: {
         Row: {
+          added_to_reach_minimum: boolean;
           attendee_a_id: string | null;
           attendee_b_id: string | null;
+          band: string | null;
           confidence: number | null;
           created_at: string;
           dream_description: string | null;
@@ -984,19 +989,27 @@ export type Database = {
           give_id: string | null;
           helpfulness_score: number | null;
           id: string;
+          is_mutual: boolean;
           one_line_explanation: string | null;
           pair_state: string;
           reasoning: string | null;
+          shown: boolean | null;
           status: string;
           triggering_lens: string | null;
           user_a_id: string | null;
           user_b_id: string | null;
           verification_reason: string | null;
           verification_status: string;
+          attendee_explanation: string | null;
+          attendee_talking_point: string | null;
+          explanation_attempts: number;
+          explanation_claimed_at: string | null;
         };
         Insert: {
+          added_to_reach_minimum?: boolean;
           attendee_a_id?: string | null;
           attendee_b_id?: string | null;
+          band?: string | null;
           confidence?: number | null;
           created_at?: string;
           dream_description?: string | null;
@@ -1006,19 +1019,27 @@ export type Database = {
           give_id?: string | null;
           helpfulness_score?: number | null;
           id?: string;
+          is_mutual?: boolean;
           one_line_explanation?: string | null;
           pair_state?: string;
           reasoning?: string | null;
+          shown?: boolean | null;
           status?: string;
           triggering_lens?: string | null;
           user_a_id?: string | null;
           user_b_id?: string | null;
           verification_reason?: string | null;
           verification_status?: string;
+          attendee_explanation?: string | null;
+          attendee_talking_point?: string | null;
+          explanation_attempts?: number;
+          explanation_claimed_at?: string | null;
         };
         Update: {
+          added_to_reach_minimum?: boolean;
           attendee_a_id?: string | null;
           attendee_b_id?: string | null;
+          band?: string | null;
           confidence?: number | null;
           created_at?: string;
           dream_description?: string | null;
@@ -1028,15 +1049,21 @@ export type Database = {
           give_id?: string | null;
           helpfulness_score?: number | null;
           id?: string;
+          is_mutual?: boolean;
           one_line_explanation?: string | null;
           pair_state?: string;
           reasoning?: string | null;
+          shown?: boolean | null;
           status?: string;
           triggering_lens?: string | null;
           user_a_id?: string | null;
           user_b_id?: string | null;
           verification_reason?: string | null;
           verification_status?: string;
+          attendee_explanation?: string | null;
+          attendee_talking_point?: string | null;
+          explanation_attempts?: number;
+          explanation_claimed_at?: string | null;
         };
         Relationships: [
           {
@@ -1107,6 +1134,8 @@ export type Database = {
           user_a_id: string | null;
           user_b_id: string | null;
           why_sentence: string | null;
+          attendee_explanation: string | null;
+          attendee_talking_point: string | null;
         };
         Insert: {
           accepted_by_a_at?: string | null;
@@ -1138,6 +1167,8 @@ export type Database = {
           user_a_id?: string | null;
           user_b_id?: string | null;
           why_sentence?: string | null;
+          attendee_explanation?: string | null;
+          attendee_talking_point?: string | null;
         };
         Update: {
           accepted_by_a_at?: string | null;
@@ -1169,6 +1200,8 @@ export type Database = {
           user_a_id?: string | null;
           user_b_id?: string | null;
           why_sentence?: string | null;
+          attendee_explanation?: string | null;
+          attendee_talking_point?: string | null;
         };
         Relationships: [
           {
@@ -1426,6 +1459,52 @@ export type Database = {
           },
         ];
       };
+      matching_run_needs_manual_match: {
+        Row: {
+          attendee_id: string;
+          created_at: string;
+          event_id: string;
+          match_count: number;
+          run_id: string;
+        };
+        Insert: {
+          attendee_id: string;
+          created_at?: string;
+          event_id: string;
+          match_count: number;
+          run_id: string;
+        };
+        Update: {
+          attendee_id?: string;
+          created_at?: string;
+          event_id?: string;
+          match_count?: number;
+          run_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "matching_run_needs_manual_match_attendee_id_fkey";
+            columns: ["attendee_id"];
+            isOneToOne: false;
+            referencedRelation: "event_attendees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matching_run_needs_manual_match_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matching_run_needs_manual_match_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "matching_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       matching_runs: {
         Row: {
           completed_at: string | null;
@@ -1440,6 +1519,7 @@ export type Database = {
           prompt_version: string;
           retry_count: number;
           scoring_model: string;
+          spend_cents: number;
           started_at: string | null;
           status: string;
           surfaced_candidates: number;
@@ -1459,6 +1539,7 @@ export type Database = {
           prompt_version: string;
           retry_count?: number;
           scoring_model: string;
+          spend_cents?: number;
           started_at?: string | null;
           status?: string;
           surfaced_candidates?: number;
@@ -1478,6 +1559,7 @@ export type Database = {
           prompt_version?: string;
           retry_count?: number;
           scoring_model?: string;
+          spend_cents?: number;
           started_at?: string | null;
           status?: string;
           surfaced_candidates?: number;
@@ -1650,6 +1732,15 @@ export type Database = {
         Args: { p_event_id: string; p_suggestion_id: string };
         Returns: string;
       };
+      apply_match_balance: {
+        Args: {
+          p_event_id: string;
+          p_needs: Json;
+          p_run_id: string;
+          p_suggestions: Json;
+        };
+        Returns: undefined;
+      };
       armor: {
         Args: { "": string };
         Returns: string;
@@ -1661,6 +1752,39 @@ export type Database = {
       can_manage_ai_event: {
         Args: { p_event_id: string };
         Returns: boolean;
+      };
+      claim_explanation_batch: {
+        Args: { p_event_id: string; p_limit?: number };
+        Returns: {
+          added_to_reach_minimum: boolean;
+          attendee_a_id: string | null;
+          attendee_b_id: string | null;
+          attendee_explanation: string | null;
+          attendee_talking_point: string | null;
+          band: string | null;
+          confidence: number | null;
+          created_at: string;
+          dream_description: string | null;
+          dream_id: string | null;
+          event_id: string;
+          explanation_attempts: number;
+          explanation_claimed_at: string | null;
+          give_description: string | null;
+          give_id: string | null;
+          helpfulness_score: number | null;
+          id: string;
+          is_mutual: boolean;
+          one_line_explanation: string | null;
+          pair_state: string;
+          reasoning: string | null;
+          shown: boolean | null;
+          status: string;
+          triggering_lens: string | null;
+          user_a_id: string | null;
+          user_b_id: string | null;
+          verification_reason: string | null;
+          verification_status: string;
+        }[];
       };
       claim_matching_candidates: {
         Args: { p_limit?: number; p_run_id: string };
@@ -1681,6 +1805,10 @@ export type Database = {
           state: string;
           updated_at: string;
         }[];
+      };
+      count_ready_attendees: {
+        Args: { p_event_id: string };
+        Returns: number;
       };
       create_manual_match_with_feedback: {
         Args: { p_dream_id: string; p_event_id: string; p_give_id: string };
@@ -1726,6 +1854,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };
+      list_ready_attendees: {
+        Args: { p_event_id: string };
+        Returns: { attendee_id: string }[];
+      };
       pgp_armor_headers: {
         Args: { "": string };
         Returns: Record<string, unknown>[];
@@ -1766,9 +1898,17 @@ export type Database = {
         Args: { p_stale_minutes?: number };
         Returns: number;
       };
+      release_explanation_claims: {
+        Args: { p_ids: string[]; p_refund: boolean };
+        Returns: undefined;
+      };
       retrieve_matching_candidates: {
         Args: { p_event_id: string; p_per_dream?: number; p_run_id: string };
         Returns: number;
+      };
+      save_attendee_explanations: {
+        Args: { p_items: Json };
+        Returns: undefined;
       };
       uuid_generate_v1: {
         Args: Record<PropertyKey, never>;

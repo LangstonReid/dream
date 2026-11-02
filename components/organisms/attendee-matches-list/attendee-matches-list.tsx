@@ -29,6 +29,9 @@ export interface AttendeeMatchView {
   giveText: string | null;
   dreamText: string | null;
   whySentence?: string | null;
+  /** The note both people read about this match, and what to talk about (FR-MAT-8). */
+  explanation?: string | null;
+  talkingPoint?: string | null;
   conversationId?: string | null;
   realtimeChannelKey?: string | null;
   latestMessageBody?: string | null;

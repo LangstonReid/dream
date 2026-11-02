@@ -8,6 +8,7 @@ import type {
   TriggeringLens,
 } from "@/types/database";
 import { type MatchingRun, toMatchingRun } from "@/types/entities";
+import { balanceEventMatches } from "./balancing";
 import {
   AI_MATCH_CALIBRATION,
   buildMatchingText,
@@ -20,6 +21,7 @@ import {
   validateScoredPairs,
 } from "./core";
 import { assertBudget, BudgetExceededError, recordUsage } from "./cost";
+import { advanceExplanations, countUnexplained } from "./explaining";
 import { withoutPending } from "./pending";
 import {
   buildScoringMessages,
@@ -268,7 +270,7 @@ async function advanceEmbeddings(
     return;
   }
 
-  await assertBudget(supabase, run.event_id);
+  await assertBudget(supabase, { eventId: run.event_id, runId: run.id });
   const batch = stale.slice(0, EMBEDDING_BATCH_SIZE);
   const response = await openai.embeddings.create({
     model: AI_MATCH_CALIBRATION.embeddingModel,
@@ -336,12 +338,27 @@ async function advanceRetrieval(
     .eq("run_id", run.id);
   const total = count ?? inserted;
 
+  // Nothing new to score (every pair was scored before): the run ends here, but
+  // the pairs still need balancing against the event's current strictness.
+  let nextStatus: "scoring" | "explaining" | "completed" = "scoring";
+  if (total === 0) {
+    await balanceEventMatches(supabase, {
+      eventId: run.event_id,
+      runId: run.id,
+    });
+    nextStatus =
+      (await countUnexplained(supabase, run.event_id)) > 0
+        ? "explaining"
+        : "completed";
+  }
+
   const update = await supabase
     .from("matching_runs")
     .update({
-      status: total > 0 ? "scoring" : "completed",
+      status: nextStatus,
       total_candidates: total,
-      completed_at: total > 0 ? null : new Date().toISOString(),
+      completed_at:
+        nextStatus === "completed" ? new Date().toISOString() : null,
       error_message: null,
     })
     .eq("id", run.id);
@@ -439,14 +456,41 @@ async function updateRunProgress(
       row.helpfulness_score >= threshold,
   ).length;
   const failed = failedCount > 0;
+  // Scoring is done: cap each person at 7, bring anyone under 3 up from the
+  // next band down, and list who still needs a manual match (FR-MAT-4).
+  let finalStatus: "failed" | "explaining" | "completed" = "failed";
+  if (!failed) {
+    await balanceEventMatches(supabase, {
+      eventId: run.event_id,
+      runId: run.id,
+    });
+    // The pairs to show are decided; each still needs its attendee note.
+    finalStatus =
+      (await countUnexplained(supabase, run.event_id)) > 0
+        ? "explaining"
+        : "completed";
+  } else {
+    // A batch failed, but the pairs scored before it are still listed for the
+    // organizer. Balance them too, or they would show with no cap and no manual
+    // match list. The run stays failed whatever happens here.
+    try {
+      await balanceEventMatches(supabase, {
+        eventId: run.event_id,
+        runId: run.id,
+      });
+    } catch (error) {
+      console.error(`Balancing a failed run ${run.id} did not finish:`, error);
+    }
+  }
   const update = await supabase
     .from("matching_runs")
     .update({
-      status: failed ? "failed" : "completed",
+      status: finalStatus,
       processed_candidates: terminal,
       persisted_candidates: suggestions.length,
       surfaced_candidates: surfaced,
-      completed_at: new Date().toISOString(),
+      completed_at:
+        finalStatus === "explaining" ? null : new Date().toISOString(),
       error_message: failed ? "One or more candidate batches failed." : null,
     })
     .eq("id", run.id);
@@ -703,7 +747,7 @@ async function advanceScoring(
         "Claimed candidates must share one Dream; apply the single-Dream claim migration",
       );
     }
-    await assertBudget(supabase, run.event_id);
+    await assertBudget(supabase, { eventId: run.event_id, runId: run.id });
     const completion = await openai.chat.completions.create({
       model: run.scoring_model,
       temperature: 0.1,
@@ -1008,6 +1052,8 @@ async function step(
       (r): r is PromiseRejectedResult => r.status === "rejected",
     );
     if (failure) throw failure.reason;
+  } else if (run.status === "explaining") {
+    await advanceExplanations(supabase, openai, run);
   }
 }
 

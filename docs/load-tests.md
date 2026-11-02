@@ -19,8 +19,8 @@ Target: 1,000 attendees in one event, onboarding in the same hour, one matching 
 ## What to watch
 
 - `complete` p95 under 2 seconds. It embeds the attendee's entries in `after()`, so the response should not wait on OpenAI.
-- Matching: `total_candidates` about 5 per dream; `seconds` for a first run on 1,000 attendees should be under 3,600. A second run on the same texts should be dominated by cache hits and finish in minutes.
-- `ai_spend_cents` stays under `ai_budget_cents` (2,000 by default). If a run stops with "Matching budget reached", the default needs raising for large events.
+- Matching: `total_candidates` about 8 per dream; `seconds` for a first run on 1,000 attendees should be under 3,600. A second run on the same texts should be dominated by cache hits and finish in minutes.
+- A run's `spend_cents` (on `matching_runs`) stays under `ai_budget_cents` (2,000 by default). The cap applies per run. If a run stops with "reached its spend limit", the default needs raising for large events. `ai_spend_cents` on the event stays as the lifetime total.
 - Supabase dashboard: connection count and slow queries during the onboarding burst.
 
 ## Results

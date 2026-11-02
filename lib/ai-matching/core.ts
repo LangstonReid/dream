@@ -16,6 +16,7 @@ export type MatchingRunStatus =
   | "embedding"
   | "retrieving"
   | "scoring"
+  | "explaining"
   | "completed"
   | "failed";
 
@@ -23,7 +24,8 @@ export const AI_MATCH_CALIBRATION = {
   storageFloor: 50,
   surfacingThreshold: 75,
   genericGiveCap: 59,
-  candidatesPerDream: 5,
+  /** FR-MAT-5: between 8 and 10. Start at 8 and keep it only if the measured cost fits NFR-4. */
+  candidatesPerDream: 8,
   scoringBatchSize: 5,
   maxRetries: 3,
   feedbackPositiveLimit: 6,

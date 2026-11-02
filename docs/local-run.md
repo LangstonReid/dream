@@ -71,7 +71,7 @@ Attendee side (the part that is new on `next`):
 
 Matching:
 
-8. Add a second attendee and finish their onboarding. In the organizer dashboard press "Start matching". Progress appears immediately; the every-minute cron finishes anything left (`curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/ai-matching` runs a tick by hand).
+8. Matching needs 20 ready attendees (onboarded, verified email, at least one Dream and one Give), so two is not enough. Add them with `node scripts/load/simulate-onboarding.mjs --base http://localhost:3000 --event <eventId> --count 20`, which uses `@example.com` addresses. In the organizer dashboard press "Start matching". Progress appears immediately; the every-minute cron finishes anything left (`curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/ai-matching` runs a tick by hand).
 9. Accept a suggestion as the organizer, then accept on both attendee Homes. Contact details unlock only after both accept.
 
 ## 6. Before you push

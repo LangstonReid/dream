@@ -1,4 +1,3 @@
-import { parseISO } from "date-fns";
 import type { Person } from "@/lib/auth/person";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -7,14 +6,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * person's event_attendees rows are the only bridge into event data.
  */
 
-export type EventStatus = "upcoming" | "live" | "matching" | "wrapped";
+export type EventStatus = "open" | "matching" | "closed";
 
 export interface HomeEvent {
   id: string;
   attendeeId: string;
   name: string;
   organizerName: string;
-  date: string | null;
+  /** When the event was created. The only date an event shows (FR-EVT-3). */
+  createdAt: string;
   location: string | null;
   logoUrl: string | null;
   description: string | null;
@@ -75,22 +75,16 @@ export interface HomeData {
   latestEvent: { id: string; name: string } | null;
 }
 
+/**
+ * Where an event stands, without dates (FR-EVT-4): closed once archived,
+ * matching while matches are recent, otherwise open.
+ */
 function statusFor(
-  eventDate: string | null,
-  endsAt: string | null,
+  eventStatus: string,
   recentMatchActivity: boolean,
 ): EventStatus {
-  const now = Date.now();
-  const end = endsAt ? new Date(endsAt).getTime() : null;
-  const day = eventDate ? parseISO(eventDate).getTime() : null;
-  const dayLength = 24 * 60 * 60 * 1000;
-  if (end !== null) {
-    if (end < now) return recentMatchActivity ? "matching" : "wrapped";
-  } else if (day !== null && day + dayLength < now) {
-    return recentMatchActivity ? "matching" : "wrapped";
-  }
-  if (day !== null && Math.abs(day - now) < dayLength) return "live";
-  return "upcoming";
+  if (eventStatus === "archived") return "closed";
+  return recentMatchActivity ? "matching" : "open";
 }
 
 export async function loadHome(person: Person): Promise<HomeData> {
@@ -122,7 +116,7 @@ export async function loadHome(person: Person): Promise<HomeData> {
       ? admin
           .from("events")
           .select(
-            "id, name, host_name, event_date, ends_at, location, logo_url, description, reply_to, organizer_id",
+            "id, name, host_name, status, created_at, location, logo_url, description, reply_to, organizer_id",
           )
           .in("id", eventIds)
       : Promise.resolve({ data: [] as never[] }),
@@ -182,8 +176,8 @@ export async function loadHome(person: Person): Promise<HomeData> {
     id: string;
     name: string;
     host_name: string | null;
-    event_date: string | null;
-    ends_at: string | null;
+    status: string;
+    created_at: string;
     location: string | null;
     logo_url: string | null;
     description: string | null;
@@ -372,18 +366,14 @@ export async function loadHome(person: Person): Promise<HomeData> {
         attendeeId: a.id,
         name: ev.name,
         organizerName: organizerName(ev.id),
-        date: ev.event_date,
+        createdAt: ev.created_at,
         location: ev.location,
         logoUrl: ev.logo_url,
         description: ev.description,
         replyTo: ev.reply_to,
         joinedAt: a.onboarding_completed_at ?? a.created_at,
         onboarded: a.onboarding_completed,
-        status: statusFor(
-          ev.event_date,
-          ev.ends_at,
-          recentMatchEvents.has(ev.id),
-        ),
+        status: statusFor(ev.status, recentMatchEvents.has(ev.id)),
         counts: {
           dreams: dreams.filter((d) => d.attendee_id === a.id).length,
           gives: gives.filter((g) => g.attendee_id === a.id).length,

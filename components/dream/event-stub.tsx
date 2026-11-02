@@ -1,26 +1,24 @@
-import { parseISO } from "date-fns";
 import Link from "next/link";
 
+import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
 import type { HomeEvent } from "@/lib/services/home.service";
 
 const STATUS_LABEL: Record<HomeEvent["status"], string> = {
-  upcoming: home.status.upcoming,
-  live: home.status.live,
+  open: home.status.open,
   matching: home.status.matching,
-  wrapped: home.status.wrapped,
+  closed: home.status.closed,
 };
 
-export function formatEventDate(date: string | null): string | null {
-  if (!date) return null;
-  // event_date is a date-only string; parse it as a local date so it does
-  // not shift a day back in US time zones.
-  const d = parseISO(date);
+/** The date an event was created, the only date it shows (FR-EVT-3). */
+export function formatCreatedDate(createdAt: string | null): string | null {
+  if (!createdAt) return null;
+  const d = new Date(createdAt);
   if (Number.isNaN(d.getTime())) return null;
   return d.toLocaleDateString("en-US", {
-    weekday: "short",
     month: "short",
     day: "numeric",
+    year: "numeric",
   });
 }
 
@@ -37,7 +35,7 @@ export function EventStub({
   latest?: boolean;
   settle?: boolean;
 }): React.ReactElement {
-  const date = formatEventDate(event.date);
+  const created = formatCreatedDate(event.createdAt);
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
       <span
@@ -61,8 +59,12 @@ export function EventStub({
             {event.organizerName}
           </p>
           <p className="truncate text-[13px] text-text-faint">
-            {[date, event.location].filter(Boolean).join(" · ") ||
-              "Date to come"}
+            {[
+              created ? fill(home.events.created, { date: created }) : null,
+              event.location,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="flex items-end justify-between gap-2">

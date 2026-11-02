@@ -73,7 +73,7 @@ export default async function AttendeeDashboardPage({
         eventName={event?.name ?? "Your Event"}
         eventCategory={event?.category ?? null}
         eventDescription={event?.description ?? null}
-        eventDate={event?.event_date ?? null}
+        eventCreatedAt={event?.created_at ?? null}
         eventLocation={event?.location ?? null}
         eventHostName={event?.host_name ?? null}
         eventAttendeeCap={event?.attendee_cap ?? null}

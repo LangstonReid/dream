@@ -8,6 +8,10 @@
  */
 
 import { z } from "zod";
+import {
+  MAX_MATCHES_PER_PERSON,
+  MIN_MATCHES_PER_PERSON,
+} from "@/lib/ai-matching/match-limits";
 
 import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
 import { safeHref } from "@/lib/safe-href";
@@ -254,8 +258,8 @@ export function describeRefusal(issue: RefusedField): string {
 const fieldMode = z.enum(["required", "optional", "hidden"]);
 
 /**
- * The Questions tab as the editor holds it. Stored for now; the onboarding
- * will read it. Every event asks for at least one Dream and one Give, because
+ * The Questions tab as the editor holds it. Stored for now: the onboarding
+ * does not read it yet. Every event asks for at least one Dream and one Give, because
  * a ready attendee needs both (FR-MAT-1).
  */
 export const questionsSchema = z.object({
@@ -277,10 +281,18 @@ export const questionsSchema = z.object({
   customFields: z.array(z.never()).max(0),
 });
 
-/** The Matching tab. Stored for now; the matching run will read it. */
+/**
+ * The Matching tab. Strictness and the limit per person are live: publishing
+ * sets the event's threshold and limit (see publish_event_customization). The
+ * rest is stored and not read yet.
+ */
 export const matchingSchema = z.object({
   strictness: z.enum(["relaxed", "balanced", "strict"]),
-  maxPerAttendee: z.number().int().min(1).max(10),
+  maxPerAttendee: z
+    .number()
+    .int()
+    .min(MIN_MATCHES_PER_PERSON)
+    .max(MAX_MATCHES_PER_PERSON),
   timing: z.enum(["before", "during", "after"]),
   autoNotify: z.boolean(),
   allowDecline: z.boolean(),

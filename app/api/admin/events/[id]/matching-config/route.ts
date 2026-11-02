@@ -40,14 +40,14 @@ export async function PATCH(
   const body = (await request.json()) as Partial<MatchingConfig>;
   if (
     !Number.isInteger(body.surfacingThreshold) ||
-    (body.surfacingThreshold ?? 0) < 51 ||
+    (body.surfacingThreshold ?? 0) < 50 ||
     (body.surfacingThreshold ?? 0) > 100
   ) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "surfacingThreshold must be an integer from 51 to 100.",
+        message: "surfacingThreshold must be an integer from 50 to 100.",
       },
       { status: 400 },
     );

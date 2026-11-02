@@ -189,6 +189,15 @@ export interface MatchSuggestion {
   pairState: PairState;
   verificationStatus: "not_required" | "passed" | "failed";
   verificationReason: string | null;
+  /** Score band: excellent, strong, workable or borderline. Set by balancing. */
+  band: string | null;
+  /** Both directions of the pair were scored: A's give meets B's dream and the reverse. */
+  isMutual: boolean;
+  /** Pulled in from the next band down so a person reaches 3 (FR-MAT-7). */
+  addedToReachMinimum: boolean;
+  /** The note both people read, and one thing to talk about (FR-MAT-8). */
+  attendeeExplanation: string | null;
+  attendeeTalkingPoint: string | null;
   createdAt: string;
 }
 
@@ -201,6 +210,8 @@ export interface MatchingRun {
   processedCandidates: number;
   persistedCandidates: number;
   surfacedCandidates: number;
+  /** Exact model spend of this run, in US cents. */
+  spendCents: number;
   retryCount: number;
   promptVersion: string;
   embeddingModel: string;
@@ -603,6 +614,11 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   pairState: db.pair_state ?? "pending",
   verificationStatus: db.verification_status ?? "not_required",
   verificationReason: db.verification_reason ?? null,
+  band: db.band ?? null,
+  isMutual: db.is_mutual ?? false,
+  addedToReachMinimum: db.added_to_reach_minimum ?? false,
+  attendeeExplanation: db.attendee_explanation ?? null,
+  attendeeTalkingPoint: db.attendee_talking_point ?? null,
   createdAt: db.created_at,
 });
 
@@ -615,6 +631,7 @@ export const toMatchingRun = (db: DbMatchingRun): MatchingRun => ({
   processedCandidates: db.processed_candidates,
   persistedCandidates: db.persisted_candidates,
   surfacedCandidates: db.surfaced_candidates,
+  spendCents: Number(db.spend_cents),
   retryCount: db.retry_count,
   promptVersion: db.prompt_version,
   embeddingModel: db.embedding_model,

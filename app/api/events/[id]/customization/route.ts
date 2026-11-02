@@ -7,9 +7,12 @@
  */
 
 import { cookies } from "next/headers";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
+import { balanceEventMatches } from "@/lib/ai-matching/balancing";
+import { writeMissingExplanations } from "@/lib/ai-matching/explaining";
 import { requireOrganizer } from "@/lib/auth";
+import { getOpenAI } from "@/lib/clients/openai";
 import { eventSetup as copy } from "@/lib/copy/event-setup";
 import {
   describeRefusal,
@@ -25,6 +28,8 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
+
+export const maxDuration = 60;
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -109,6 +114,30 @@ export async function PUT(
 
   await removeReplacedLogo(id, previous?.look.logoUrl, input.look.logoUrl);
 
+  // A new strictness or limit per person changes which pairs are shown, so
+  // balance them again. Failing here must not undo a save that already went
+  // through.
+  if (
+    previous?.matching?.strictness !== input.matching.strictness ||
+    previous?.matching?.maxPerAttendee !== input.matching.maxPerAttendee
+  ) {
+    const run = await rebalanceAfterStrictnessChange(id);
+    // Pairs that just became visible have no note yet. Write them after the
+    // response, so the save is not held up and a model error cannot undo it.
+    if (run) {
+      after(async () => {
+        try {
+          await writeMissingExplanations(createAdminClient(), getOpenAI(), run);
+        } catch (error) {
+          console.error(
+            `Writing notes after a settings change failed for ${id}:`,
+            error,
+          );
+        }
+      });
+    }
+  }
+
   await activityLogService.logActivity(createClient(cookies()), {
     eventId: id,
     userId: auth.userId,
@@ -120,4 +149,34 @@ export async function PUT(
     data: { version, primary, primaryAdjusted: adjusted },
     success: true,
   });
+}
+
+/**
+ * Re-balances an event's pairs after its strictness or limit per person changed
+ * (FR-MAT-6, FR-MAT-4). Returns the run it balanced against, or null when the
+ * event has no completed run or the pass failed.
+ */
+async function rebalanceAfterStrictnessChange(
+  eventId: string,
+): Promise<{ id: string; event_id: string } | null> {
+  try {
+    const admin = createAdminClient();
+    const latest = await admin
+      .from("matching_runs")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("status", "completed")
+      .order("completed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ id: string }>();
+    if (!latest.data) return null;
+    await balanceEventMatches(admin, { eventId, runId: latest.data.id });
+    return { id: latest.data.id, event_id: eventId };
+  } catch (error) {
+    console.error(
+      `Re-balancing after a settings change failed for ${eventId}:`,
+      error,
+    );
+    return null;
+  }
 }

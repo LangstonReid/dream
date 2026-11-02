@@ -31,6 +31,7 @@ export type MatchingRunStatus =
   | "embedding"
   | "retrieving"
   | "scoring"
+  | "explaining"
   | "completed"
   | "failed";
 

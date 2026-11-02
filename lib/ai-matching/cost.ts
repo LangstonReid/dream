@@ -1,15 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { costCents } from "@/lib/ai/models";
+import { matchingRunStopped } from "@/lib/copy/matching";
 
+/**
+ * A run reached its spend cap (FR-MAT-3). The message is what the organizer
+ * reads on the run, so it says plainly that the run stopped and did not use
+ * one of their runs.
+ */
 export class BudgetExceededError extends Error {
   constructor(
     public readonly spendCents: number,
     public readonly budgetCents: number,
   ) {
-    super(
-      `Matching budget reached for this event (${spendCents} of ${budgetCents} cents). Contact Dream to raise it.`,
-    );
+    super(matchingRunStopped.budget);
     this.name = "BudgetExceededError";
   }
 }
@@ -21,15 +25,17 @@ interface Usage {
 }
 
 /**
- * Record one model call against the event and return whether the event may
- * keep spending. Every OpenAI call in the matcher goes through here.
+ * Record one model call and return where spending stands. Every OpenAI call in
+ * the matcher goes through here. With a run id, `spendCents` is that run's
+ * spend and `overBudget` means the run reached its cap. Without one (an
+ * embedding written at onboarding), it is the event's lifetime spend.
  */
 export async function recordUsage(
   supabase: SupabaseClient,
   args: {
     eventId: string;
     runId: string | null;
-    purpose: "embedding" | "scoring" | "verification";
+    purpose: "embedding" | "scoring" | "verification" | "explanation";
     model: string;
     usage: Usage | undefined | null;
   },
@@ -52,18 +58,30 @@ export async function recordUsage(
   return { spendCents, budgetCents, overBudget: spendCents >= budgetCents };
 }
 
-/** Throws when the event has already reached its budget. */
+/**
+ * Throws when this run has already spent its budget. The cap is per run, so
+ * an earlier run on the same event never blocks a later one (FR-MAT-3).
+ */
 export async function assertBudget(
   supabase: SupabaseClient,
-  eventId: string,
+  args: { eventId: string; runId: string },
 ): Promise<void> {
-  const { data, error } = await supabase
-    .from("events")
-    .select("ai_spend_cents, ai_budget_cents")
-    .eq("id", eventId)
-    .single<{ ai_spend_cents: number; ai_budget_cents: number }>();
-  if (error) throw new Error(error.message);
-  if (data.ai_spend_cents >= data.ai_budget_cents) {
-    throw new BudgetExceededError(data.ai_spend_cents, data.ai_budget_cents);
+  const [run, event] = await Promise.all([
+    supabase
+      .from("matching_runs")
+      .select("spend_cents")
+      .eq("id", args.runId)
+      .single<{ spend_cents: number | string }>(),
+    supabase
+      .from("events")
+      .select("ai_budget_cents")
+      .eq("id", args.eventId)
+      .single<{ ai_budget_cents: number }>(),
+  ]);
+  if (run.error) throw new Error(run.error.message);
+  if (event.error) throw new Error(event.error.message);
+  const spend = Number(run.data.spend_cents);
+  if (spend >= event.data.ai_budget_cents) {
+    throw new BudgetExceededError(Math.ceil(spend), event.data.ai_budget_cents);
   }
 }

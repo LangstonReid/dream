@@ -26,6 +26,14 @@ export const home = {
     none_body:
       "Organizers invite you. When they do, your dreams and gives come with you.",
   },
+  /** The host's profile on the event page (SRS FR-PRO-1). */
+  host: {
+    label: "Hosted by",
+    organization: "Organization",
+    email: "Email",
+    phone: "Phone",
+    website: "Website",
+  },
   // An event shows no start, end or countdown (FR-EVT-4). Its status says only
   // whether it is open, matching, or closed.
   status: {

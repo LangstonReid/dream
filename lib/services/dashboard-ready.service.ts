@@ -10,6 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendDashboardEmail } from "@/lib/email/send-dashboard";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
 
 export async function sendDashboardReady(
@@ -42,19 +43,25 @@ export async function sendDashboardReady(
       reply_to: string | null;
     }>();
 
-  let organizerName = eventBranding?.host_name ?? "the team";
+  let organizerName = resolveHostName(eventBranding?.host_name) ?? "the team";
   let organizerEmail: string | null = null;
   if (eventBranding?.organizer_id) {
     const { data: organizerProfile } = await supabase
       .from("users_profiles")
-      .select("name, email")
+      .select("name, email, host_name")
       .eq("id", eventBranding.organizer_id)
-      .single<{ name: string | null; email: string }>();
+      .single<{
+        name: string | null;
+        email: string;
+        host_name: string | null;
+      }>();
     organizerName =
-      eventBranding.host_name ??
-      organizerProfile?.name ??
-      organizerProfile?.email ??
-      "the team";
+      resolveHostName(
+        eventBranding.host_name,
+        organizerProfile?.host_name,
+        organizerProfile?.name,
+        organizerProfile?.email,
+      ) ?? "the team";
     organizerEmail = organizerProfile?.email ?? null;
   }
 

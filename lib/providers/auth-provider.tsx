@@ -17,6 +17,8 @@ export interface UserProfile {
   email: string;
   name: string | null;
   photoUrl: string | null;
+  /** The organizer's default host name, used when an event sets none. */
+  hostName: string | null;
   tenantId: string | null;
   userRole: string;
 }
@@ -45,7 +47,7 @@ export function AuthProvider({
     async (userId: string, retries = 2) => {
       const { data } = await supabase
         .from("users_profiles")
-        .select("id, email, name, photo_url, tenant_id, user_role")
+        .select("id, email, name, photo_url, host_name, tenant_id, user_role")
         .eq("id", userId)
         .single();
 
@@ -55,6 +57,7 @@ export function AuthProvider({
           email: data.email,
           name: data.name ?? null,
           photoUrl: data.photo_url ?? null,
+          hostName: data.host_name ?? null,
           tenantId: data.tenant_id ?? null,
           userRole: data.user_role,
         });

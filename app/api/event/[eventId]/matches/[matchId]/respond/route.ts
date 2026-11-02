@@ -1,5 +1,6 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
+import { notifyMatchAccepted } from "@/lib/email/organizer-notifications";
 import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
 import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
 import { activityLogService, matchesService } from "@/lib/services";
@@ -181,6 +182,16 @@ export async function POST(
     kind: "accepted",
     otherAttendeeId,
   });
+  // Tell the event's organizers, if they asked to hear about it.
+  after(() =>
+    notifyMatchAccepted({
+      eventId,
+      matchId,
+      acceptedByAttendeeId: attendee.id,
+      otherAttendeeId,
+      bothAccepted,
+    }),
+  );
   if (bothAccepted) {
     await Promise.all([
       logPersonActivity(admin, {

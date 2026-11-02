@@ -24,6 +24,7 @@ import { EventPreview } from "@/components/organisms/event-preview/event-preview
 import { DEFAULT_EVENT_ACCENT_COLOR, EVENT_TYPES } from "@/lib/constants";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useCreateEvent } from "@/lib/hooks/use-events";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import type { Event } from "@/types/entities";
 
 // ─── Stripe Config ────────────────────────────────────────────────────────────
@@ -622,6 +623,8 @@ export function CreateEventModal({
     control,
     formState: { errors, isSubmitting },
     reset,
+    getValues,
+    setValue,
   } = useForm<FormData>({
     resolver: zodResolver(createEventSchema),
     defaultValues: {
@@ -637,6 +640,15 @@ export function CreateEventModal({
       onboardingHeadline: "",
     },
   });
+  // The host name starts as the organizer's own (SRS FR-PRO-1: the profile is
+  // the default), and stays theirs to change for this event. It is only filled
+  // in while the field is empty, so it never overwrites what they typed.
+  const defaultHostName = resolveHostName(profile?.hostName, profile?.name);
+  useEffect(() => {
+    if (isOpen && defaultHostName && !getValues("hostName")) {
+      setValue("hostName", defaultHostName);
+    }
+  }, [isOpen, defaultHostName, getValues, setValue]);
   const selectedCategory = useWatch({ control, name: "category" }) ?? "";
 
   const handleCoverImage = async (file: File) => {

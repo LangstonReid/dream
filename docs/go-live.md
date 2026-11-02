@@ -13,6 +13,7 @@
 - [ ] Stripe webhook endpoint `https://dream.inc/api/stripe/webhook` with `payment_intent.succeeded`, `setup_intent.succeeded`, `payment_intent.payment_failed`; secret in `STRIPE_WEBHOOK_SECRET`.
 - [ ] OpenAI: usage limit set on the key; key in `OPENAI_API_KEY`.
 - [ ] `CRON_SECRET` set (32+ random characters). Vercel Pro plan (the matching cron is every minute; Hobby crons run once a day).
+- [ ] Migrations `20261102000001` to `20261102000003` (organizations, member access, write guards), `20261103000001` (organizer profile), `20261104000001` and `20261104000002` (notifications, email log key) applied in order before the code that uses them. All additive. `20261102000001` redefines `handle_new_user()` and keeps the Google guard from `20261027000001`.
 - [ ] GitHub: token used for automation revoked and replaced; `main` protected (PR required, CI required, no force push). CI workflow pushed (needs the `workflow` scope, or push it from a laptop).
 - [ ] Sentry (optional): DSN in `SENTRY_DSN` once the SDK is added.
 
@@ -30,6 +31,9 @@
 - [ ] An organizer invites an attendee whose email is already an organizer: they get one auth user, see `/choose`, and can switch both ways.
 - [ ] An old `?token=` link from a pre-`next` email opens, sets the cookie, signs the person in, and redirects to `/home/events/<id>`.
 - [ ] Unsubscribe link in a match email works once; a second click says already done. Gmail shows its own unsubscribe control (List-Unsubscribe headers).
+- [ ] The Vercel Crons tab lists `/api/cron/organizer-digest` (daily 15:00 UTC) and `/api/cron/organizer-weekly` (Mondays 15:00 UTC). Call each once with `Authorization: Bearer <CRON_SECRET>`: JSON with `success: true`; a second call sends nothing; without the header it returns 401.
+- [ ] Organizer emails (an attendee finishes onboarding, a match is accepted, daily digest, weekly summary) arrive once per organizer who has them on. "Stop these emails" turns all four off and the account page's Notifications section can turn them back on.
+- [ ] Organizer account page (`/dashboard/account`): profile saves and shows on the attendee event page, password change, signed-in devices, plan and billing.
 - [ ] `/api/health` returns 200 with every integration `true`.
 - [ ] `pnpm check` and `pnpm build` green on the merge commit.
 

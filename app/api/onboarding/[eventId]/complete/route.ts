@@ -12,6 +12,7 @@ import {
   mintImmediateSession,
   sendAccountLink,
 } from "@/lib/auth/person";
+import { notifyOnboardingComplete } from "@/lib/email/organizer-notifications";
 import { parseComplete } from "@/lib/onboarding/complete-schema";
 import { activityLogService } from "@/lib/services";
 import { sendDashboardReady } from "@/lib/services/dashboard-ready.service";
@@ -342,6 +343,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         console.error("Embedding at onboarding failed:", err);
       }
     });
+
+    // Tell the event's organizers, if they asked to hear about it. Only a
+    // verified attendee counts, so a pending one is announced when verified.
+    after(() => notifyOnboardingComplete(eventId, attendee.id));
   }
 
   // ── 11. The Dream account ──────────────────────────────────────────────────

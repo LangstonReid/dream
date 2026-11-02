@@ -11,6 +11,7 @@ import {
 import { getPerson } from "@/lib/auth/person";
 import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
 import { loadAttendeeDashboard } from "@/lib/services/attendee-dashboard.service";
+import { loadHostCard } from "@/lib/services/host-card.service";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -52,7 +53,10 @@ export default async function AttendeeDashboardPage({
     redirect(`/event/${eventId}`);
   }
 
-  const data = await loadAttendeeDashboard(eventId, attendee);
+  const [data, host] = await Promise.all([
+    loadAttendeeDashboard(eventId, attendee),
+    loadHostCard(eventId),
+  ]);
   const { event, profile } = data;
   const accentColor = event?.accent_color ?? DEFAULT_EVENT_ACCENT_COLOR;
 
@@ -75,7 +79,7 @@ export default async function AttendeeDashboardPage({
         eventDescription={event?.description ?? null}
         eventCreatedAt={event?.created_at ?? null}
         eventLocation={event?.location ?? null}
-        eventHostName={event?.host_name ?? null}
+        eventHostName={host?.displayName ?? null}
         eventAttendeeCap={event?.attendee_cap ?? null}
         displayName={data.displayName}
         attendeeEmail={attendee.email}

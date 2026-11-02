@@ -20,6 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedAttendeeSources } from "@/lib/ai-matching/embed";
 import { ATTENDEE_COOKIE_MAX_AGE_S } from "@/lib/auth/attendee";
 import { ensureAuthUser, logActivity } from "@/lib/auth/person";
+import { notifyOnboardingComplete } from "@/lib/email/organizer-notifications";
 import { sendDashboardReady } from "@/lib/services/dashboard-ready.service";
 import { escapeLikePattern } from "@/lib/sql-like";
 
@@ -110,6 +111,8 @@ async function activateOne(
     sessionToken,
   });
   await embedAttendeeSources(supabase, row.event_id, row.id);
+  // The organizers hear about them now, not when they typed the address.
+  await notifyOnboardingComplete(row.event_id, row.id);
 }
 
 /**

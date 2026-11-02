@@ -27,6 +27,7 @@ export const emailLogService = {
         attendee_id: input.attendeeId ?? null,
         event_id: input.eventId ?? null,
         match_id: input.matchId ?? null,
+        dedupe_key: input.dedupeKey ?? null,
         email_type: input.emailType,
         sent_at: new Date().toISOString(),
         status: input.status,

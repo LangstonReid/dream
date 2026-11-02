@@ -106,14 +106,17 @@ export async function resolveRoles(
   const [profile, person] = await Promise.all([
     admin
       .from("users_profiles")
-      .select("user_role")
+      .select("user_role, is_deleted")
       .eq("id", userId)
-      .maybeSingle<{ user_role: string }>(),
+      .maybeSingle<{ user_role: string; is_deleted: boolean | null }>(),
     personForUser(userId, email),
   ]);
   const role = profile.data?.user_role ?? null;
   return {
-    organizer: role !== null && dashboardPathForRole(role) === "/dashboard",
+    organizer:
+      role !== null &&
+      !profile.data?.is_deleted &&
+      dashboardPathForRole(role) === "/dashboard",
     superAdmin: role === "super_admin",
     attendee: person !== null,
   };

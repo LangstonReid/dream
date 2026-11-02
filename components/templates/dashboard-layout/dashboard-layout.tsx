@@ -16,6 +16,7 @@ interface DashboardLayoutProps {
  */
 const SELF_HEADED = [
   /^\/dashboard$/,
+  /^\/dashboard\/account$/,
   /^\/dashboard\/events\/[^/]+(\/(analytics|members|matches|dreams|gives))?$/,
 ];
 

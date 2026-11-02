@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { formatCreatedDate } from "@/components/dream/event-stub";
 import { HomeShell } from "@/components/dream/home-shell";
 import { AttendeeDashboardTabs } from "@/components/organisms/attendee-dashboard-tabs/attendee-dashboard-tabs";
+import { HostCard } from "@/components/organisms/host-card/host-card";
 import { requirePerson, resolveRoles } from "@/lib/auth/person";
 import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
 import { loadAttendeeDashboard } from "@/lib/services/attendee-dashboard.service";
+import { loadHostCard } from "@/lib/services/host-card.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
 
@@ -36,9 +38,10 @@ export default async function HomeEventPage({
   if (!attendee) notFound();
   if (!attendee.onboarding_completed) redirect(`/event/${eventId}`);
 
-  const [data, roles] = await Promise.all([
+  const [data, roles, host] = await Promise.all([
     loadAttendeeDashboard(eventId, attendee),
     resolveRoles(auth.userId, auth.person.email),
+    loadHostCard(eventId),
   ]);
   const { event, profile } = data;
   const created = formatCreatedDate(event?.created_at ?? null);
@@ -69,7 +72,7 @@ export default async function HomeEventPage({
                 className="h-6 w-6 rounded-sm object-contain"
               />
             ) : null}
-            <span>{event?.host_name ?? "Your host"}</span>
+            <span>{host?.displayName ?? "Your host"}</span>
             {created ? (
               <span>· {fill(home.events.created, { date: created })}</span>
             ) : null}
@@ -77,6 +80,7 @@ export default async function HomeEventPage({
           </p>
         </div>
       </div>
+      {host ? <HostCard host={host} /> : null}
       <div className="[&_.bg-background]:bg-transparent">
         <AttendeeDashboardTabs
           eventId={eventId}
@@ -87,7 +91,7 @@ export default async function HomeEventPage({
           eventDescription={event?.description ?? null}
           eventCreatedAt={event?.created_at ?? null}
           eventLocation={event?.location ?? null}
-          eventHostName={event?.host_name ?? null}
+          eventHostName={host?.displayName ?? null}
           eventAttendeeCap={event?.attendee_cap ?? null}
           displayName={data.displayName}
           attendeeEmail={attendee.email}

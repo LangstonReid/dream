@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageNotificationEmail } from "@/lib/email/send-message-notification";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import type {
   DbAttendee,
   DbMatch,
@@ -9,7 +10,6 @@ import type {
   DbMatchMessageEmailNotification,
   DbMatchMessageRead,
 } from "@/types/database";
-
 import { emailLogService } from "./email-log.service";
 import { shouldSendMessageNotification } from "./message-notification-policy";
 
@@ -103,11 +103,12 @@ export async function sendUnreadMessageNotification({
           .single<AttendeeForNotification>(),
         admin
           .from("events")
-          .select("name, host_name, logo_url, accent_color")
+          .select("name, host_name, organizer_id, logo_url, accent_color")
           .eq("id", eventId)
           .single<{
             name: string;
             host_name: string | null;
+            organizer_id: string;
             logo_url: string | null;
             accent_color: string | null;
           }>(),
@@ -130,6 +131,13 @@ export async function sendUnreadMessageNotification({
     const event = eventRes.data;
     if (!sender || !recipient || !event) return;
 
+    // The host the attendee knows: the event's own, else the organizer's.
+    const { data: hostProfile } = await admin
+      .from("users_profiles")
+      .select("host_name, name")
+      .eq("id", event.organizer_id)
+      .maybeSingle();
+
     const shouldSend = shouldSendMessageNotification({
       matchStatus: match.status,
       senderAttendeeId,
@@ -150,7 +158,11 @@ export async function sendUnreadMessageNotification({
       matchId: match.id,
       token: recipient.token,
       unsubscribeToken: recipient.unsubscribe_token,
-      organizerName: event.host_name,
+      organizerName: resolveHostName(
+        event.host_name,
+        hostProfile?.host_name,
+        hostProfile?.name,
+      ),
       organizerLogoUrl: event.logo_url,
       organizerAccentColor: event.accent_color,
     });

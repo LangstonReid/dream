@@ -93,9 +93,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (user && needsRoleCheck) {
     const { data: profile } = await supabase
       .from("users_profiles")
-      .select("user_role")
+      .select("user_role, is_deleted")
       .eq("id", user.id)
-      .single<{ user_role: string }>();
+      .single<{ user_role: string; is_deleted: boolean | null }>();
+
+    // A closed account has no access, even with a session that is still live.
+    if (profile?.is_deleted) {
+      return NextResponse.redirect(signInUrl(request, null));
+    }
 
     const isSuperAdmin = profile?.user_role === "super_admin";
 

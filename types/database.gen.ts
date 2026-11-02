@@ -364,6 +364,7 @@ export type Database = {
       email_log: {
         Row: {
           attendee_id: string | null;
+          dedupe_key: string | null;
           email_type: string;
           error: string | null;
           event_id: string | null;
@@ -376,6 +377,7 @@ export type Database = {
         };
         Insert: {
           attendee_id?: string | null;
+          dedupe_key?: string | null;
           email_type: string;
           error?: string | null;
           event_id?: string | null;
@@ -388,6 +390,7 @@ export type Database = {
         };
         Update: {
           attendee_id?: string | null;
+          dedupe_key?: string | null;
           email_type?: string;
           error?: string | null;
           event_id?: string | null;
@@ -1722,13 +1725,19 @@ export type Database = {
       };
       users_profiles: {
         Row: {
+          bio: string | null;
+          contact_email: string | null;
+          contact_phone: string | null;
           created_at: string;
           deleted_at: string | null;
           email: string;
+          host_name: string | null;
           id: string;
           is_active: boolean;
           is_deleted: boolean;
           name: string | null;
+          notification_prefs: Json;
+          notification_unsubscribe_token: string;
           occupation: string | null;
           personal_link: string | null;
           photo_url: string | null;
@@ -1737,13 +1746,19 @@ export type Database = {
           user_role: string;
         };
         Insert: {
+          bio?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           email: string;
+          host_name?: string | null;
           id: string;
           is_active?: boolean;
           is_deleted?: boolean;
           name?: string | null;
+          notification_prefs?: Json;
+          notification_unsubscribe_token?: string;
           occupation?: string | null;
           personal_link?: string | null;
           photo_url?: string | null;
@@ -1752,13 +1767,19 @@ export type Database = {
           user_role?: string;
         };
         Update: {
+          bio?: string | null;
+          contact_email?: string | null;
+          contact_phone?: string | null;
           created_at?: string;
           deleted_at?: string | null;
           email?: string;
+          host_name?: string | null;
           id?: string;
           is_active?: boolean;
           is_deleted?: boolean;
           name?: string | null;
+          notification_prefs?: Json;
+          notification_unsubscribe_token?: string;
           occupation?: string | null;
           personal_link?: string | null;
           photo_url?: string | null;
@@ -1894,6 +1915,20 @@ export type Database = {
       gen_salt: {
         Args: { "": string };
         Returns: string;
+      };
+      my_sessions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          created_at: string;
+          last_active: string;
+          user_agent: string | null;
+          is_current: boolean;
+        }[];
+      };
+      revoke_my_session: {
+        Args: { p_session_id: string };
+        Returns: boolean;
       };
       ensure_organization_for_user: {
         Args: { p_user_id: string };

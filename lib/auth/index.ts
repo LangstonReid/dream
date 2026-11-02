@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEventOrganizer } from "@/lib/auth/event-access";
+import { dashboardPathForRole } from "@/lib/home-route";
 import { eventsService } from "@/lib/services/events.service";
 import { createClient } from "@/lib/supabase/server";
 import type { Event } from "@/types/entities";
+import { getOrganizationId } from "./event-access";
 import { requirePerson } from "./person";
 
 /**
@@ -57,6 +59,47 @@ export async function requireOrganizer(
     return deny(403, "Forbidden");
   }
   return { ok: true, userId: user.id, event: eventResult.data, isSuperAdmin };
+}
+
+export type OrganizerAccountAuth =
+  | {
+      ok: true;
+      userId: string;
+      email: string;
+      organizationId: string | null;
+    }
+  | Denied;
+
+/**
+ * A signed-in organizer acting on their own account: profile, password,
+ * devices, billing. Not tied to one event. Attendee-only logins and deleted
+ * accounts are refused.
+ */
+export async function requireOrganizerAccount(): Promise<OrganizerAccountAuth> {
+  const supabase = createClient(cookies());
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return deny(401, "Unauthorized");
+
+  const { data: profile } = await supabase
+    .from("users_profiles")
+    .select("user_role, is_deleted")
+    .eq("id", user.id)
+    .maybeSingle<{ user_role: string; is_deleted: boolean | null }>();
+  if (
+    !profile ||
+    profile.is_deleted ||
+    dashboardPathForRole(profile.user_role) === null
+  ) {
+    return deny(403, "Forbidden");
+  }
+  return {
+    ok: true,
+    userId: user.id,
+    email: user.email ?? "",
+    organizationId: await getOrganizationId(user.id),
+  };
 }
 
 export type SuperAdminAuth = { ok: true; userId: string } | Denied;

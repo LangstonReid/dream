@@ -1,4 +1,5 @@
 import type { Person } from "@/lib/auth/person";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -190,15 +191,24 @@ export async function loadHome(person: Person): Promise<HomeData> {
   const { data: organizers } = organizerIds.length
     ? await admin
         .from("users_profiles")
-        .select("id, name, email")
+        .select("id, name, email, host_name")
         .in("id", organizerIds)
-    : { data: [] as Array<{ id: string; name: string | null; email: string }> };
+    : {
+        data: [] as Array<{
+          id: string;
+          name: string | null;
+          email: string;
+          host_name: string | null;
+        }>,
+      };
   const organizerName = (eventId: string): string => {
     const ev = eventById.get(eventId);
     if (!ev) return "Your host";
-    if (ev.host_name) return ev.host_name;
     const org = (organizers ?? []).find((o) => o.id === ev.organizer_id);
-    return org?.name ?? org?.email ?? "Your host";
+    return (
+      resolveHostName(ev.host_name, org?.host_name, org?.name, org?.email) ??
+      "Your host"
+    );
   };
 
   const matches = (matchesRes.data ?? []) as Array<{

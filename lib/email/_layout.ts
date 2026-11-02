@@ -18,6 +18,14 @@ export interface ShellOptions {
    * reminders, follow-ups, chat). Absent on sign-in and invite emails.
    */
   unsubscribeUrl?: string;
+  /**
+   * Why the reader is getting this. Defaults to the attendee wording; an email
+   * to an organizer says its own.
+   */
+  footerNote?: string;
+  /** Where the reader chooses which emails they get. Shown before the opt-out. */
+  manageUrl?: string;
+  manageLabel?: string;
 }
 
 const FONT_STACK = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
@@ -51,11 +59,17 @@ function header(opts: ShellOptions): string {
 
 function footer(opts: ShellOptions): string {
   if (!opts.unsubscribeUrl) return "";
+  const note = opts.footerNote
+    ? escapeHtml(opts.footerNote)
+    : "You are getting this because you joined an event on Dream.";
+  const manage = opts.manageUrl
+    ? `<a href="${escapeHtml(opts.manageUrl)}" style="color:#857876;text-decoration:underline;">${escapeHtml(opts.manageLabel ?? "Manage emails")}</a> or `
+    : "";
   return `
     <tr>
       <td style="padding:0 24px 32px;font-size:12px;line-height:1.6;color:#857876;">
-        You are getting this because you joined an event on Dream.
-        <a href="${opts.unsubscribeUrl}" style="color:#857876;text-decoration:underline;">Stop these emails</a>.
+        ${note}
+        ${manage}<a href="${opts.unsubscribeUrl}" style="color:#857876;text-decoration:underline;">Stop these emails</a>.
       </td>
     </tr>`;
 }

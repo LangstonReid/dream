@@ -2,12 +2,11 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEventOrganizer } from "@/lib/auth/event-access";
 import { stripe } from "@/lib/clients/stripe";
+import { EVENT_PRICE_CENTS } from "@/lib/constants/billing";
 import { eventsService } from "@/lib/services";
 import { resolveCoupon } from "@/lib/services/coupons.service";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
-
-const FLAT_RATE_CENTS = 50000; // $500 flat, see V1 pricing spec.
 
 interface CreatePaymentIntentBody {
   eventId: string;
@@ -113,7 +112,7 @@ export async function POST(
   }
 
   // Partial or no discount → create a PaymentIntent with the discounted amount
-  const amount = Math.round(FLAT_RATE_CENTS * (1 - safeDiscount / 100));
+  const amount = Math.round(EVENT_PRICE_CENTS * (1 - safeDiscount / 100));
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount,

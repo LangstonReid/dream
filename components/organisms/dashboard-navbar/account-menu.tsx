@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, MoreHorizontal } from "lucide-react";
+import { LogOut, MoreHorizontal, UserRound } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/atoms/avatar";
@@ -80,6 +81,14 @@ export function AccountMenu({
               Organizer
             </p>
           </div>
+          <Link
+            href="/dashboard/account"
+            onClick={() => setMenuOpen(false)}
+            className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-primary/5 hover:text-primary"
+          >
+            <UserRound size={15} />
+            Account
+          </Link>
           <button
             type="button"
             onClick={() => {

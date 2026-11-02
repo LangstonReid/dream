@@ -388,6 +388,8 @@ export interface LogEmailInput {
   attendeeId?: string;
   eventId?: string;
   matchId?: string;
+  /** What an organizer email is about, unique per recipient and type. */
+  dedupeKey?: string;
   emailType: string;
   status: string;
   /** Provider message id, when the send reached the provider. */
@@ -422,7 +424,11 @@ export type EmailType =
   | "account_setpassword"
   | "account_reset"
   | "account_noaccount"
-  | "account_welcome";
+  | "account_welcome"
+  | "organizer_onboarding_complete"
+  | "organizer_match_accepted"
+  | "organizer_digest"
+  | "organizer_weekly";
 
 /**
  * email_log statuses that mean "this email went out". The Resend webhook

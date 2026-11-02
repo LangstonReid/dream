@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -80,7 +80,7 @@ export async function GET(
     .single<{ user_role: string }>();
   const isSuperAdmin = profile?.user_role === "super_admin";
 
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },

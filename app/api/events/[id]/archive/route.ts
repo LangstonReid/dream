@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { activityLogService, eventsService } from "@/lib/services";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +61,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },

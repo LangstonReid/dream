@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -46,7 +46,7 @@ export async function GET(
     );
   }
   let isSuperAdmin = false;
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     // Allow super_admin to access any event's attendees
     const { data: profile } = await supabase
       .from("users_profiles")

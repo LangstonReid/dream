@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { activityLogService, eventsService } from "@/lib/services";
 import {
   activateEventFromIntent,
@@ -58,14 +58,14 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
 
-  const check = await verifyIntentForEvent(intentId, id, user.id);
+  const check = await verifyIntentForEvent(intentId, id);
   if (!check.ok) {
     return NextResponse.json(
       {

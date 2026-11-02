@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { activityLogService, eventsService } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
@@ -70,7 +71,7 @@ export async function PATCH(
       { status: 404 },
     );
   }
-  if (existing.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, existing))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -161,7 +162,7 @@ export async function DELETE(
       { status: 404 },
     );
   }
-  if (existing.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, existing))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },

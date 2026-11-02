@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services/events.service";
 import type { Event } from "@/types/entities";
 
@@ -28,7 +28,7 @@ export async function authorizeMatchingManager(
     return { ok: false, status: 404, message: "Event not found" };
   }
   const isSuperAdmin = profileResult.data?.user_role === "super_admin";
-  if (eventResult.data.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, eventResult.data))) {
     return { ok: false, status: 403, message: "Forbidden" };
   }
   return { ok: true, user, event: eventResult.data, isSuperAdmin };

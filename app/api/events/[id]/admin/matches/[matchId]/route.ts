@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { sendMatchDeletedEmail } from "@/lib/email/send-match-deleted";
 import {
   activityLogService,
@@ -47,7 +48,7 @@ async function authorizeOrganizerOrSuperAdmin(
   }
 
   const isSuperAdmin = profileResult.data?.user_role === "super_admin";
-  if (event.organizerId !== userId && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(userId, event))) {
     return { ok: false, error: "Forbidden", status: 403 };
   }
 

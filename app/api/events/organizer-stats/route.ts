@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { getOrganizationId } from "@/lib/auth/event-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
@@ -58,10 +59,14 @@ export async function GET(
 
   const admin = createAdminClient();
 
+  const organizationId = await getOrganizationId(organizerId);
   const { data: eventRows, error: eventsError } = await admin
     .from("events")
     .select("id")
-    .eq("organizer_id", organizerId)
+    .eq(
+      organizationId ? "organization_id" : "organizer_id",
+      organizationId ?? organizerId,
+    )
     .returns<{ id: string }[]>();
 
   if (eventsError) {

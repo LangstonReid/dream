@@ -1,8 +1,13 @@
 import { cookies } from "next/headers";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
 import { destinationFor, safeNextPath } from "@/lib/auth/person";
 import { requestOrigin } from "@/lib/auth/request-origin";
+import {
+  activateVerifiedAttendees,
+  markEmailVerified,
+} from "@/lib/services/attendee-verification.service";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -30,6 +35,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   });
   if (error || !data.user) {
     return NextResponse.redirect(`${origin}/sign-in/expired`);
+  }
+
+  // A link that reached this inbox proves the address, so anything a guest
+  // finished under it while pending now counts.
+  if (data.user.email) {
+    const admin = createAdminClient();
+    const verified = await markEmailVerified(admin, data.user.email);
+    if (verified.length > 0) {
+      after(() => activateVerifiedAttendees(admin, verified));
+    }
   }
 
   if (type === "recovery") {

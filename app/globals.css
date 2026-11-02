@@ -14,6 +14,15 @@
   --dream-haze: #d9cfe6;
   --star: #ffffff;
 
+  /* The red cord that ties a dream to its match on the onboarding preview. */
+  --rope: #b8504a;
+  --rope-dark: #8f3a35;
+  --rope-light: #e08b83;
+
+  /* The organizer's second colour. An event's attendee pages override it;
+     everywhere else it is the accent. */
+  --event-secondary: var(--accent);
+
   --bg: #fcf8f3;
   --bg-glow-1: rgba(54, 60, 131, 0.05);
   --bg-glow-2: rgba(212, 153, 67, 0.045);
@@ -1152,6 +1161,175 @@ html[data-theme-reveal]::view-transition-new(root) {
   .theme-icon-sun,
   .theme-icon-moon,
   .theme-icon-device {
+    animation: none;
+  }
+}
+
+/* The organizer's type pair on an event's attendee pages.
+   The setup editor sets --event-font-display and --event-font-body on the
+   whitelabel scope. Headings and the heading utilities name the loaded display
+   face directly, so the pair has to be applied here; overriding --font-heading
+   would change nothing. Without a pair these resolve to the same faces as
+   before. */
+#whitelabel-scope
+  :is(h1, h2, h3, h4, h5, h6, th, .font-heading, .font-display) {
+  font-family: var(--event-font-display, var(--font-antic-didone)), serif;
+}
+
+#whitelabel-scope :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* ── Onboarding motion (from the client's design) ───────────────────────────
+   Every block below is held still under prefers-reduced-motion. */
+
+/* Success screen: each element rises on the same beat as the confetti. */
+@keyframes ob-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-rise {
+  animation: ob-rise 620ms cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+.ob-rise-1 {
+  animation-delay: 0ms;
+}
+.ob-rise-2 {
+  animation-delay: 140ms;
+}
+.ob-rise-3 {
+  animation-delay: 280ms;
+}
+.ob-rise-4 {
+  animation-delay: 420ms;
+}
+
+/* The quiet celebration: one soft ring outward from the check, then nothing. */
+@keyframes ob-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 18px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+.ob-pulse-ring {
+  animation: ob-pulse 1.4s ease-out 500ms 1 both;
+}
+
+/* Invite welcome: one fade and rise on first paint. */
+@keyframes ob-welcome {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-welcome {
+  animation: ob-welcome 380ms cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+/* The fork row and the category picker slide in. */
+@keyframes ob-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-fork,
+.ob-picker {
+  animation: ob-slide 150ms ease-out both;
+}
+
+/* A rejected drop on the category board: a nudge, never an error state. */
+@keyframes ob-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+/* A wrong password nudges once, 4px, and is done. */
+@keyframes acc-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+.acc-shake {
+  animation: acc-shake 240ms ease-in-out 1;
+}
+
+/* Where you live: the suggested country pops in, the pin drops onto the
+   read-back when a place is set or changes. */
+@keyframes loc-suggest {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.loc-suggest {
+  animation: loc-suggest 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes loc-pin {
+  0% {
+    translate: 0 -8px;
+    opacity: 0;
+  }
+  60% {
+    translate: 0 1px;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.loc-pin {
+  animation: loc-pin 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-rise,
+  .ob-pulse-ring,
+  .ob-welcome,
+  .ob-fork,
+  .ob-picker,
+  .acc-shake,
+  .loc-suggest,
+  .loc-pin {
     animation: none;
   }
 }

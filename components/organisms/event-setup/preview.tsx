@@ -19,8 +19,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { StepHeader } from "@/components/organisms/onboarding/fields";
+import {
+  EventIdentity,
+  StepBar,
+} from "@/components/organisms/onboarding/header";
 import { Success } from "@/components/organisms/onboarding/success";
 import { Welcome } from "@/components/organisms/onboarding/welcome";
+import { onboarding as onboardingCopy } from "@/lib/copy/onboarding";
+import { flowSteps } from "@/lib/onboarding/event-config";
 import { TRUST_LINE_SHORT } from "@/lib/onboarding/strings";
 import {
   activeSteps,
@@ -337,6 +343,26 @@ export function SetupPreview({
   }, []);
 
   const steps = activeSteps(setup.questions);
+  // Where the real flow's progress strip would be on this screen.
+  const flow = flowSteps(setup.questions);
+  const flowStep = (
+    {
+      details: "identity",
+      dreams: "dreams",
+      gives: "gives",
+      review: "review",
+    } as const
+  )[screen as "details" | "dreams" | "gives" | "review"];
+  const progress =
+    screen === "welcome"
+      ? { step: 1, total: flow.length, label: onboardingCopy.flow.invitation }
+      : screen === "done"
+        ? { step: flow.length, total: flow.length, label: undefined }
+        : {
+            step: Math.max(1, flow.indexOf(flowStep) + 1),
+            total: flow.length,
+            label: undefined,
+          };
   const givesOff = setup.questions.givesRequested === 0;
   /** Welcome and Done are whole pages; the rest are cards inside one. */
   const ownsLayout =
@@ -405,7 +431,7 @@ export function SetupPreview({
             "relative shrink-0 overflow-hidden border-border bg-background shadow-lg",
             desktop
               ? "origin-top rounded-lg border"
-              : "h-[600px] w-[320px] rounded-[28px] border-[6px]",
+              : "h-full max-h-[600px] w-[320px] rounded-[28px] border-[6px]",
           ].join(" ")}
           style={
             desktop
@@ -418,35 +444,37 @@ export function SetupPreview({
               : { fontFamily: pair.body }
           }
         >
-          <WhitelabelScope accentColor={setup.look.primary} className="h-full">
+          <WhitelabelScope
+            accentColor={setup.look.primary}
+            secondaryColor={setup.look.secondary}
+            typeface={{ display: pair.display, body: pair.body }}
+            className="h-full"
+          >
             <div
               className={setup.look.theme === "dark" ? "dark h-full" : "h-full"}
             >
               <div
                 ref={scrollRef}
                 className="h-full overflow-y-auto bg-background"
-                style={
-                  {
-                    "--font-heading-override": pair.display,
-                  } as React.CSSProperties
-                }
               >
-                {/* The header the attendee sees: the event's logo, never ours. */}
-                <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-                  {setup.look.logoUrl ? (
-                    // biome-ignore lint/performance/noImgElement: a data URL from an unsaved upload
-                    <img
-                      src={setup.look.logoUrl}
-                      alt=""
-                      className="h-5 w-auto object-contain"
+                {/* The same header the attendee gets: whose room it is, and where
+                    they are in the steps. */}
+                <div className="border-b border-border bg-surface/95">
+                  <div className="px-4 py-2.5">
+                    <EventIdentity
+                      compact
+                      eventName={setup.details.name}
+                      subname={setup.details.subname}
+                      logoUrl={setup.look.logoUrl}
                     />
-                  ) : (
-                    <span
-                      className="truncate text-[12px] font-bold text-heading"
-                      style={{ fontFamily: pair.display }}
-                    >
-                      {setup.details.name}
-                    </span>
+                  </div>
+                  {!showMatchCard && (
+                    <StepBar
+                      compact
+                      step={progress.step}
+                      totalSteps={progress.total}
+                      barLabel={progress.label}
+                    />
                   )}
                 </div>
 

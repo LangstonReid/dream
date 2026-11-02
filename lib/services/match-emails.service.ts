@@ -70,10 +70,41 @@ interface OrchestrateResult {
 }
 
 /**
- * Suppression check. Lifecycle emails respect the attendee's opt-out;
- * every email respects a hard bounce. Sign-in and invite emails are never
- * blocked by opt-out because the attendee asked for them.
+ * Emails whose job is to prove an address or let its owner back in. They are
+ * the one thing an unverified attendee is sent, so they are never held back
+ * for being unverified.
  */
+const ADDRESS_PROOF_EMAIL_TYPES: ReadonlySet<EmailType> = new Set<EmailType>([
+  "account_signin",
+  "account_setpassword",
+  "account_reset",
+  "account_noaccount",
+  "account_welcome",
+]);
+
+interface SuppressionFlags {
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
+  email_verified: boolean;
+}
+
+/**
+ * Lifecycle emails respect the attendee's opt-out; every email respects a
+ * hard bounce. Sign-in and invite emails are never blocked by opt-out because
+ * the attendee asked for them. A typed address nobody has proved is not ours
+ * to write to, except with the link that lets them prove it.
+ */
+export function isSuppressedFor(
+  flags: SuppressionFlags,
+  emailType: EmailType,
+): boolean {
+  if (flags.email_bounced_at) return true;
+  if (!flags.email_verified && !ADDRESS_PROOF_EMAIL_TYPES.has(emailType)) {
+    return true;
+  }
+  return LIFECYCLE_EMAIL_TYPES.has(emailType) && !!flags.email_opt_out_at;
+}
+
 async function isSuppressed(
   supabase: SupabaseClient,
   attendeeId: string,
@@ -81,15 +112,11 @@ async function isSuppressed(
 ): Promise<boolean> {
   const { data } = await supabase
     .from("event_attendees")
-    .select("email_opt_out_at, email_bounced_at")
+    .select("email_opt_out_at, email_bounced_at, email_verified")
     .eq("id", attendeeId)
-    .maybeSingle<{
-      email_opt_out_at: string | null;
-      email_bounced_at: string | null;
-    }>();
+    .maybeSingle<SuppressionFlags>();
   if (!data) return false;
-  if (data.email_bounced_at) return true;
-  return LIFECYCLE_EMAIL_TYPES.has(emailType) && !!data.email_opt_out_at;
+  return isSuppressedFor(data, emailType);
 }
 
 /**

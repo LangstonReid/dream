@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import {
   ATTENDEE_COOKIE_MAX_AGE_S,
   attendeeCookieOptions,
@@ -8,6 +8,10 @@ import {
 } from "@/lib/auth/attendee";
 import { ensureAuthUser, mintImmediateSession } from "@/lib/auth/person";
 import { supabaseEnv } from "@/lib/constants/env";
+import {
+  activateVerifiedAttendees,
+  markEmailVerified,
+} from "@/lib/services/attendee-verification.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -43,7 +47,7 @@ export async function GET(
     const admin = createAdminClient();
     const { data } = await admin
       .from("event_attendees")
-      .select("id, login_token_expires_at")
+      .select("id, email, login_token_expires_at")
       .eq("event_id", eventId)
       .eq("login_token", login)
       .maybeSingle();
@@ -67,6 +71,16 @@ export async function GET(
           login_token_expires_at: null,
         })
         .eq("id", data.id);
+
+      // This link was emailed to the address, so opening it proves the
+      // address. The token was replaced just above, so the one a pending
+      // typist's browser holds no longer works.
+      const verified = await markEmailVerified(admin, data.email);
+      if (verified.length > 0) {
+        after(() =>
+          activateVerifiedAttendees(admin, verified, { rotateToken: false }),
+        );
+      }
     }
   } else {
     const result = await findAttendeeByToken(eventId, token);
@@ -90,15 +104,19 @@ export async function GET(
     const admin = createAdminClient();
     const { data: row } = await admin
       .from("event_attendees")
-      .select("email, name, onboarding_completed")
+      .select("email, name, onboarding_completed, email_verified")
       .eq("event_id", eventId)
       .eq("token", sessionToken)
       .maybeSingle<{
         email: string;
         name: string;
         onboarding_completed: boolean;
+        email_verified: boolean;
       }>();
-    if (row?.onboarding_completed) {
+    // Only an address that has been proven may become a Dream session. A token
+    // alone does not prove it: a guest who typed someone else's address holds a
+    // working token for that row, and must not be signed in as that person.
+    if (row?.onboarding_completed && row.email_verified) {
       const person = await ensureAuthUser(row.email, row.name);
       const tokenHash = await mintImmediateSession(person.email);
       const {

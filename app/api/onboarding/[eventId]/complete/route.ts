@@ -1,4 +1,5 @@
 import { after, type NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { embedAttendeeSources } from "@/lib/ai-matching/embed";
 import {
   ATTENDEE_COOKIE_MAX_AGE_S,
@@ -11,9 +12,9 @@ import {
   mintImmediateSession,
   sendAccountLink,
 } from "@/lib/auth/person";
-import { sendDashboardEmail } from "@/lib/email/send-dashboard";
+import { parseComplete } from "@/lib/onboarding/complete-schema";
 import { activityLogService } from "@/lib/services";
-import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { sendDashboardReady } from "@/lib/services/dashboard-ready.service";
 import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee, DbAttendeeProfile } from "@/types/database";
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const dreamsRaw = formData.get("dreams") as string | null;
   const givesRaw = formData.get("gives") as string | null;
   const photo = formData.get("photo") as File | null;
-  const notificationEmail =
+  const notificationRaw =
     (formData.get("notificationEmail") as string | null)?.trim() || null;
   const demographicsRaw = formData.get("demographics") as string | null;
   let demographicsData: { race?: string; age?: string; location?: string } = {};
@@ -62,23 +63,36 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     );
   }
 
-  let profile: {
-    fullName: string;
-    occupation?: string | null;
-    personalLink?: string | null;
-    oneLiner?: string | null;
-    phone?: string | null;
-    existingPhotoUrl?: string | null;
-  };
-  let dreams: { description: string; category: string; tags: string[] }[];
-  let gives: { description: string; category: string; tags: string[] }[];
+  let rawFields: { profile: unknown; dreams: unknown; gives: unknown };
   try {
-    profile = JSON.parse(profileRaw);
-    dreams = JSON.parse(dreamsRaw);
-    gives = JSON.parse(givesRaw);
+    rawFields = {
+      profile: JSON.parse(profileRaw),
+      dreams: JSON.parse(dreamsRaw),
+      gives: JSON.parse(givesRaw),
+    };
   } catch {
     return NextResponse.json(
       { success: false, message: "Malformed JSON fields." },
+      { status: 400 },
+    );
+  }
+  const parsed = parseComplete(rawFields);
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { success: false, message: parsed.message },
+      { status: 400 },
+    );
+  }
+  const { profile, dreams, gives } = parsed.data;
+
+  // Where notifications go when it is not the invited address. It is used as
+  // a recipient, so it has to be a real address.
+  const notificationEmail = notificationRaw
+    ? z.string().email().max(254).safeParse(notificationRaw).data?.toLowerCase()
+    : null;
+  if (notificationRaw && !notificationEmail) {
+    return NextResponse.json(
+      { success: false, message: "That email does not look right." },
       { status: 400 },
     );
   }
@@ -165,8 +179,8 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
 
   // ── 4. Insert attendee_profiles ────────────────────────────────────────────
-  const oneLiner = profile.oneLiner?.trim() ?? "";
-  const phone = profile.phone?.trim().slice(0, 40) ?? "";
+  const oneLiner = profile.oneLiner ?? "";
+  const phone = profile.phone ?? "";
   const { error: profileError } = await supabase
     .from("attendee_profiles")
     .insert({
@@ -175,9 +189,13 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       full_name: profile.fullName,
       occupation: profile.occupation ?? "",
       photo_url: photoUrl,
-      personal_link: profile.personalLink || null,
-      one_liner: oneLiner.slice(0, 160) || null,
+      personal_link: profile.personalLink,
+      one_liner: oneLiner || null,
       phone: phone || null,
+      linkedin: profile.linkedin,
+      instagram: profile.instagram,
+      city: profile.city,
+      country: profile.country,
     })
     .select()
     .single<DbAttendeeProfile>();
@@ -215,8 +233,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       tenant_id: attendee.tenant_id,
       user_id: null,
       description: d.description,
-      category: d.category || null,
+      category: d.category,
       tags: d.tags,
+      details: d.details,
     }));
     const { error: dreamsError } = await supabase
       .from("dreams")
@@ -237,8 +256,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       tenant_id: attendee.tenant_id,
       user_id: null,
       description: g.description,
-      category: g.category || null,
+      category: g.category,
       tags: g.tags,
+      details: g.details,
     }));
     const { error: givesError } = await supabase.from("gives").insert(giveRows);
     if (givesError) {
@@ -295,66 +315,34 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     },
   });
 
-  // ── 10. Send + log dashboard email through the orchestrator ────────────────
-  const { data: eventBranding } = await supabase
-    .from("events")
-    .select(
-      "name, logo_url, accent_color, organizer_id, host_name, sender_name, reply_to",
-    )
-    .eq("id", eventId)
-    .single<{
-      name: string;
-      logo_url: string | null;
-      accent_color: string | null;
-      organizer_id: string;
-      host_name: string | null;
-      sender_name: string | null;
-      reply_to: string | null;
-    }>();
+  // ── 10. Emails and matching, only once the address is proven ───────────────
+  // A guest who typed their own address on the shared link is pending: their
+  // entries are saved but inert. No dashboard email (its link carries the
+  // session token this browser holds), no embeddings (so matching cannot pick
+  // them up), and nothing tied to an account until the emailed link is opened.
+  // Verification does all of it then; see attendee-verification.service.
+  const verified = attendee.email_verified;
+  if (verified) {
+    await sendDashboardReady(supabase, {
+      attendeeId: attendee.id,
+      eventId,
+      email: attendee.email,
+      name: attendee.name,
+      fullName: profile.fullName,
+      notificationEmail: notificationEmail ?? null,
+      sessionToken,
+    });
 
-  let organizerName = eventBranding?.host_name ?? "the team";
-  let organizerEmail: string | null = null;
-  if (eventBranding?.organizer_id) {
-    const { data: organizerProfile } = await supabase
-      .from("users_profiles")
-      .select("name, email")
-      .eq("id", eventBranding.organizer_id)
-      .single<{ name: string | null; email: string }>();
-    organizerName =
-      eventBranding.host_name ??
-      organizerProfile?.name ??
-      organizerProfile?.email ??
-      "the team";
-    organizerEmail = organizerProfile?.email ?? null;
+    // Embeddings are computed at save time so matching runs start from
+    // retrieval. The attendee does not wait on this.
+    after(async () => {
+      try {
+        await embedAttendeeSources(supabase, eventId, attendee.id);
+      } catch (err) {
+        console.error("Embedding at onboarding failed:", err);
+      }
+    });
   }
-
-  await orchestrateEmailSend(supabase, {
-    attendeeId: attendee.id,
-    emailType: "dashboard_ready",
-    send: () =>
-      sendDashboardEmail({
-        to: notificationEmail ?? attendee.email,
-        firstName: profile.fullName.split(/\s+/)[0] ?? attendee.name,
-        eventName: eventBranding?.name ?? "your event",
-        eventId,
-        token: sessionToken,
-        organizerName,
-        senderName: eventBranding?.sender_name ?? organizerName,
-        replyTo: eventBranding?.reply_to ?? organizerEmail,
-        organizerLogoUrl: eventBranding?.logo_url ?? null,
-        organizerAccentColor: eventBranding?.accent_color ?? null,
-      }),
-  });
-
-  // Embeddings are computed at save time so matching runs start from
-  // retrieval. The attendee does not wait on this.
-  after(async () => {
-    try {
-      await embedAttendeeSources(supabase, eventId, attendee.id);
-    } catch (err) {
-      console.error("Embedding at onboarding failed:", err);
-    }
-  });
 
   // ── 11. The Dream account ──────────────────────────────────────────────────
   // Finishing onboarding is what creates (or attaches to) the person's Dream
@@ -365,28 +353,30 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   let tokenHash: string | null = null;
   let accountEmail = attendee.email.toLowerCase();
   try {
-    const person = await ensureAuthUser(accountEmail, profile.fullName);
-    accountEmail = person.email;
-    await supabase
-      .from("people")
-      .update({
-        last_event_id: eventId,
-        first_event_id: person.first_event_id ?? eventId,
-        display_name: person.display_name ?? profile.fullName,
-        phone: person.phone ?? (phone || null),
-      })
-      .eq("id", person.id);
-    if (!attendee.person_id) {
+    if (verified) {
+      const person = await ensureAuthUser(accountEmail, profile.fullName);
+      accountEmail = person.email;
       await supabase
-        .from("event_attendees")
-        .update({ person_id: person.id })
-        .eq("id", attendee.id);
-    }
-    await logActivity(person.id, eventId, "joined");
-    if (attendee.email_verified) {
+        .from("people")
+        .update({
+          last_event_id: eventId,
+          first_event_id: person.first_event_id ?? eventId,
+          display_name: person.display_name ?? profile.fullName,
+          phone: person.phone ?? (phone || null),
+        })
+        .eq("id", person.id);
+      if (!attendee.person_id) {
+        await supabase
+          .from("event_attendees")
+          .update({ person_id: person.id })
+          .eq("id", attendee.id);
+      }
+      await logActivity(person.id, eventId, "joined");
       tokenHash = await mintImmediateSession(person.email);
     } else {
-      await sendAccountLink(person.email, "signin", `/home?from=${eventId}`);
+      // Only the link, which goes to the inbox that owns the address. Nothing
+      // about the person's account is touched until it is opened.
+      await sendAccountLink(accountEmail, "signin", `/home?from=${eventId}`);
     }
   } catch (err) {
     // The event side is complete. Account creation failing must not undo it;

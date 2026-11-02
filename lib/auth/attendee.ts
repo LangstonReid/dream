@@ -110,6 +110,8 @@ export async function findAttendeeBySession(
     .select("*")
     .eq("event_id", eventId)
     .eq("person_id", person.id)
+    // A row made with an address nobody has proved is not this person's.
+    .eq("email_verified", true)
     .maybeSingle();
   if (!data) return { ok: false, status: 401, message: "Unauthorized" };
   return { ok: true, attendee: data as DbAttendee };

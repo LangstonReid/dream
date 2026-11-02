@@ -132,7 +132,7 @@ export async function destinationFor(
   const person = roles.attendee ? await personForUser(userId, email) : null;
   const safeNext = safeNextPath(options.next);
 
-  if (options.requirePassword && person && !person.password_set_at) {
+  if (options.requirePassword && person && !(await personHasPassword(person))) {
     const params = new URLSearchParams();
     if (safeNext) params.set("next", safeNext);
     return `/set-password${params.size ? `?${params}` : ""}`;
@@ -283,7 +283,7 @@ export async function sendAccountLink(
   const emailPurpose: AccountLinkPurpose =
     purpose === "reset"
       ? "reset"
-      : withAuth && !withAuth.password_set_at
+      : withAuth && !(await personHasPassword(withAuth))
         ? "setpassword"
         : "signin";
 
@@ -338,6 +338,42 @@ export async function sendAccountLink(
   }
 }
 
+/**
+ * An organizer registers with an email and a password, and that password is
+ * kept by the login, not by the `people` row. Becoming an attendee later (an
+ * invite, or joining their own event) adds a `people` row with no
+ * `password_set_at`, so reading that column alone would call them passwordless
+ * and send them through "set your password" again. An organizer is a login
+ * that has a profile row and an email identity: attendee logins carry no
+ * profile, and a Google-only login has no email identity.
+ */
+async function hasOrganizerPassword(email: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const found = await admin.rpc("auth_user_id_for_email", {
+    p_email: email.trim().toLowerCase(),
+  });
+  const userId = found.data as string | null;
+  if (!userId) return false;
+  const profile = await admin
+    .from("users_profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle<{ id: string }>();
+  if (!profile.data) return false;
+  const { data } = await admin.auth.admin.getUserById(userId);
+  return (data?.user?.identities ?? []).some(
+    (identity) => identity.provider === "email",
+  );
+}
+
+/** Whether this person can sign in with a password, whichever way it was set. */
+export async function personHasPassword(
+  person: Pick<Person, "email" | "password_set_at">,
+): Promise<boolean> {
+  if (person.password_set_at) return true;
+  return hasOrganizerPassword(person.email);
+}
+
 /** Does this email have a Dream account with a password? */
 export async function passwordModeFor(
   email: string,
@@ -349,13 +385,8 @@ export async function passwordModeFor(
     .eq("email", email.trim().toLowerCase())
     .maybeSingle<{ password_set_at: string | null }>();
   if (data?.password_set_at) return "password";
-  // Organizers always have a password.
-  if (!data) {
-    const organizer = await admin.rpc("auth_user_id_for_email", {
-      p_email: email.trim().toLowerCase(),
-    });
-    if (organizer.data) return "password";
-  }
+  // Organizers always have a password, with or without an attendee row.
+  if (await hasOrganizerPassword(email)) return "password";
   return "link";
 }
 

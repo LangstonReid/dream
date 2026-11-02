@@ -11,12 +11,7 @@ import {
   type PublishedCustomization,
 } from "@/lib/organizer/customization";
 import type { PublishCustomizationInput } from "@/lib/organizer/customization-schema";
-import {
-  defaultSetup,
-  type SetupWords,
-  timeEstimate,
-  tokenValues,
-} from "@/lib/organizer/setup-defaults";
+import { defaultSetup, type EventSetup } from "@/lib/organizer/setup-defaults";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database.gen";
 
@@ -93,19 +88,20 @@ export async function removeReplacedLogo(
 }
 
 /**
- * The published wording for an attendee page, in full. Fields the organizer
- * never set are the Dream defaults, so the page can use it without checking.
+ * An event's setup as an attendee sees it: the Dream defaults with whatever
+ * the organizer published laid over them, so the page never has to check for a
+ * field the organizer left alone.
  */
-export async function getAttendeeWords(
+export async function getAttendeeSetup(
   eventId: string,
-  eventName: string,
-): Promise<{
-  words: SetupWords;
-  tokens: Record<string, string>;
-  minutes: number;
-}> {
+  event: {
+    name: string;
+    accent_color?: string | null;
+    logo_url?: string | null;
+  },
+): Promise<EventSetup> {
   const admin = createAdminClient();
-  const [published, { data: event }] = await Promise.all([
+  const [published, { data: row }] = await Promise.all([
     getPublishedCustomization(eventId),
     admin
       .from("events")
@@ -113,20 +109,17 @@ export async function getAttendeeWords(
       .eq("id", eventId)
       .maybeSingle(),
   ]);
-  const setup = applyCustomization(
+  return applyCustomization(
     defaultSetup({
-      name: eventName,
+      name: event.name,
       slug: eventId,
-      hostName: event?.host_name,
-      location: event?.location,
-      description: event?.description,
-      capacity: event?.attendee_cap,
+      primary: event.accent_color,
+      logoUrl: event.logo_url,
+      hostName: row?.host_name,
+      location: row?.location,
+      description: row?.description,
+      capacity: row?.attendee_cap,
     }),
     published,
   );
-  return {
-    words: setup.words,
-    tokens: tokenValues(setup),
-    minutes: timeEstimate(setup.questions),
-  };
 }

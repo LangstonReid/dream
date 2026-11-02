@@ -135,33 +135,42 @@ export type SetupSection = keyof Omit<EventSetup, "version">;
 // ─── Curated choices ───────────────────────────────────────────────────────────
 
 /**
- * Typeface pairs. A curated list, never a free upload: the display face and the
- * body face have to sit together, and the brand guidelines already made that
- * call for the default.
+ * Typeface pairs.
+ *
+ * Taken as they are from the client's design (the setup editor in mockdream).
+ * Nothing here was invented by us: the five pairs and their labels are the
+ * client's list, and the two named faces are the ones the app already loads.
+ * The stacks reference the font tokens set in `app/layout.tsx`
+ * (`--font-antic-didone`, `--font-open-sans`) instead of naming a font, so a
+ * change to the loaded fonts reaches every pair. A curated list, never a free
+ * upload: the display face and the body face have to sit together.
+ *
+ * Which pair is the brand default is an open question for the client, because
+ * CLAUDE.md names a different one (Bodoni Moda and Instrument Sans).
  */
 export const TYPEFACE_PAIRS = [
   {
     id: "brand-default",
     label: "Antic Didone and Open Sans",
-    display: "var(--font-heading), Georgia, serif",
-    body: "var(--font-body), system-ui, sans-serif",
+    display: "var(--font-antic-didone), Georgia, serif",
+    body: "var(--font-open-sans), system-ui, sans-serif",
   },
   {
     id: "serif-classic",
     label: "Georgia and Open Sans",
     display: "Georgia, 'Times New Roman', serif",
-    body: "var(--font-body), system-ui, sans-serif",
+    body: "var(--font-open-sans), system-ui, sans-serif",
   },
   {
     id: "modern-sans",
     label: "Open Sans throughout",
-    display: "var(--font-body), system-ui, sans-serif",
-    body: "var(--font-body), system-ui, sans-serif",
+    display: "var(--font-open-sans), system-ui, sans-serif",
+    body: "var(--font-open-sans), system-ui, sans-serif",
   },
   {
     id: "editorial",
     label: "Antic Didone and Georgia",
-    display: "var(--font-heading), Georgia, serif",
+    display: "var(--font-antic-didone), Georgia, serif",
     body: "Georgia, 'Times New Roman', serif",
   },
   {
@@ -171,6 +180,11 @@ export const TYPEFACE_PAIRS = [
     body: "system-ui, -apple-system, sans-serif",
   },
 ] as const;
+
+/** The pair an event chose, or the first when the saved id is unknown. */
+export function typefaceFor(id: string): (typeof TYPEFACE_PAIRS)[number] {
+  return TYPEFACE_PAIRS.find((pair) => pair.id === id) ?? TYPEFACE_PAIRS[0];
+}
 
 /** The noun each event type uses for its people. */
 export const TYPE_NOUN: Record<EventType, string> = {

@@ -24,12 +24,14 @@ export default async function ChoosePage(): Promise<React.ReactElement> {
     admin
       .from("event_attendees")
       .select("id", { count: "exact", head: true })
-      .eq("person_id", person?.id ?? ""),
+      .eq("person_id", person?.id ?? "")
+      .eq("email_verified", true),
     person
       ? admin
           .from("event_attendees")
           .select("id")
           .eq("person_id", person.id)
+          .eq("email_verified", true)
           .then(async ({ data }) => {
             const ids = (data ?? []).map((r) => r.id);
             if (!ids.length) return { count: 0 };

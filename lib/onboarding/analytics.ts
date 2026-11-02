@@ -1,12 +1,11 @@
 /**
  * Onboarding analytics.
  *
- * Events are named `surface.action` to match the rest of the onboarding
- * instrumentation. They post to the attendee-activity endpoint, which in this
- * build is answered by the mock API: nothing is stored, but the call shape is
- * the real one, so swapping in a live collector is a one-line change here.
- *
- * Fire-and-forget by design. Analytics must never block or break a screen.
+ * Events are named `surface.action`. There is no collector for them yet: the
+ * attendee-activity endpoint only accepts the four actions its feed shows and
+ * answers the rest with a 400, so sending these would only add failing
+ * requests to every screen. The call sites and names are kept so a collector
+ * can be wired in by changing `track` alone.
  */
 
 export type OnboardingEvent =
@@ -34,17 +33,9 @@ export type OnboardingEvent =
   | "onboarding.done_when_confirmed";
 
 export function track(
-  event: OnboardingEvent,
-  eventId: string,
-  payload: Record<string, unknown> = {},
+  _event: OnboardingEvent,
+  _eventId: string,
+  _payload: Record<string, unknown> = {},
 ): void {
-  if (typeof window === "undefined") return;
-  void fetch(`/api/event/${eventId}/attendee-activity`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: event, metadata: payload }),
-    keepalive: true,
-  }).catch(() => {
-    // Losing an analytics ping is never worth surfacing to the attendee.
-  });
+  // Intentionally empty. See the note above.
 }

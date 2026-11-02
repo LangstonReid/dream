@@ -20,6 +20,7 @@ import {
   validateScoredPairs,
 } from "./core";
 import { assertBudget, BudgetExceededError, recordUsage } from "./cost";
+import { withoutPending } from "./pending";
 import {
   buildScoringMessages,
   buildVerificationMessages,
@@ -99,33 +100,44 @@ async function loadContext(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<LoadedContext> {
-  const [eventResult, dreamsResult, givesResult, profilesResult] =
-    await Promise.all([
-      supabase
-        .from("events")
-        .select(
-          "id, category, location, ai_match_surfacing_threshold, demographics_in_matching",
-        )
-        .eq("id", eventId)
-        .single<EventContext>(),
-      supabase
-        .from("dreams")
-        .select("id, attendee_id, description, category, tags")
-        .eq("event_id", eventId)
-        .not("attendee_id", "is", null)
-        .returns<DreamRow[]>(),
-      supabase
-        .from("gives")
-        .select("id, attendee_id, description, category, tags")
-        .eq("event_id", eventId)
-        .not("attendee_id", "is", null)
-        .returns<GiveRow[]>(),
-      supabase
-        .from("attendee_profiles")
-        .select("attendee_id, occupation, one_liner")
-        .eq("event_id", eventId)
-        .returns<Omit<ProfileContext, "location">[]>(),
-    ]);
+  const [
+    eventResult,
+    dreamsResult,
+    givesResult,
+    profilesResult,
+    pendingResult,
+  ] = await Promise.all([
+    supabase
+      .from("events")
+      .select(
+        "id, category, location, ai_match_surfacing_threshold, demographics_in_matching",
+      )
+      .eq("id", eventId)
+      .single<EventContext>(),
+    supabase
+      .from("dreams")
+      .select("id, attendee_id, description, category, tags")
+      .eq("event_id", eventId)
+      .not("attendee_id", "is", null)
+      .returns<DreamRow[]>(),
+    supabase
+      .from("gives")
+      .select("id, attendee_id, description, category, tags")
+      .eq("event_id", eventId)
+      .not("attendee_id", "is", null)
+      .returns<GiveRow[]>(),
+    supabase
+      .from("attendee_profiles")
+      .select("attendee_id, occupation, one_liner")
+      .eq("event_id", eventId)
+      .returns<Omit<ProfileContext, "location">[]>(),
+    supabase
+      .from("event_attendees")
+      .select("id")
+      .eq("event_id", eventId)
+      .eq("email_verified", false)
+      .returns<{ id: string }[]>(),
+  ]);
 
   if (eventResult.error || !eventResult.data) {
     throw new Error(eventResult.error?.message ?? "Event not found");
@@ -133,6 +145,8 @@ async function loadContext(
   if (dreamsResult.error) throw new Error(dreamsResult.error.message);
   if (givesResult.error) throw new Error(givesResult.error.message);
   if (profilesResult.error) throw new Error(profilesResult.error.message);
+  if (pendingResult.error) throw new Error(pendingResult.error.message);
+  const pendingIds = new Set((pendingResult.data ?? []).map((row) => row.id));
 
   // Demographics feed the matcher only when the event has opted in. Off by
   // default and not exposed in the UI; see 20260918000006.
@@ -148,8 +162,8 @@ async function loadContext(
 
   return {
     event: eventResult.data,
-    dreams: dreamsResult.data ?? [],
-    gives: givesResult.data ?? [],
+    dreams: withoutPending(dreamsResult.data ?? [], pendingIds),
+    gives: withoutPending(givesResult.data ?? [], pendingIds),
     profiles: new Map(
       (profilesResult.data ?? []).map((profile) => [
         profile.attendee_id,

@@ -200,10 +200,14 @@ export type Database = {
       attendee_profiles: {
         Row: {
           attendee_id: string;
+          city: string | null;
+          country: string | null;
           created_at: string;
           event_id: string;
           full_name: string;
           id: string;
+          instagram: string | null;
+          linkedin: string | null;
           occupation: string;
           one_liner: string | null;
           personal_link: string | null;
@@ -212,10 +216,14 @@ export type Database = {
         };
         Insert: {
           attendee_id: string;
+          city?: string | null;
+          country?: string | null;
           created_at?: string;
           event_id: string;
           full_name: string;
           id?: string;
+          instagram?: string | null;
+          linkedin?: string | null;
           occupation: string;
           one_liner?: string | null;
           personal_link?: string | null;
@@ -224,10 +232,14 @@ export type Database = {
         };
         Update: {
           attendee_id?: string;
+          city?: string | null;
+          country?: string | null;
           created_at?: string;
           event_id?: string;
           full_name?: string;
           id?: string;
+          instagram?: string | null;
+          linkedin?: string | null;
           occupation?: string;
           one_liner?: string | null;
           personal_link?: string | null;
@@ -282,6 +294,7 @@ export type Database = {
           copied_from_id: string | null;
           created_at: string;
           description: string;
+          details: Json;
           event_id: string | null;
           id: string;
           person_id: string | null;
@@ -295,6 +308,7 @@ export type Database = {
           copied_from_id?: string | null;
           created_at?: string;
           description: string;
+          details?: Json;
           event_id?: string | null;
           id?: string;
           person_id?: string | null;
@@ -308,6 +322,7 @@ export type Database = {
           copied_from_id?: string | null;
           created_at?: string;
           description?: string;
+          details?: Json;
           event_id?: string | null;
           id?: string;
           person_id?: string | null;
@@ -668,6 +683,7 @@ export type Database = {
           copied_from_id: string | null;
           created_at: string;
           description: string;
+          details: Json;
           event_id: string | null;
           id: string;
           person_id: string | null;
@@ -681,6 +697,7 @@ export type Database = {
           copied_from_id?: string | null;
           created_at?: string;
           description: string;
+          details?: Json;
           event_id?: string | null;
           id?: string;
           person_id?: string | null;
@@ -694,6 +711,7 @@ export type Database = {
           copied_from_id?: string | null;
           created_at?: string;
           description?: string;
+          details?: Json;
           event_id?: string | null;
           id?: string;
           person_id?: string | null;

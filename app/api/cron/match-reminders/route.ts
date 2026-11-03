@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/auth";
+import { runAsBulk } from "@/lib/email/_transport";
 import { sendMatchReminderPair } from "@/lib/email/match-reminder-orchestrator";
 import {
   orchestrateMatchEmail,
@@ -118,5 +119,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   });
 }
 
-export const GET = handler;
-export const POST = handler;
+// Reminders go out in one run, so they are paced like any other bulk send.
+// At 2 a second a few hundred take minutes, so the run gets the long limit.
+export const maxDuration = 300;
+
+export const GET = (request: NextRequest) => runAsBulk(() => handler(request));
+export const POST = (request: NextRequest) => runAsBulk(() => handler(request));

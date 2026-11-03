@@ -16,7 +16,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import { Avatar } from "@/components/atoms/avatar";
 import { Tooltip } from "@/components/atoms/tooltip";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useDreamsByEvent } from "@/lib/hooks/use-dreams";
 import { useEvent, useEventStats } from "@/lib/hooks/use-events";
@@ -315,13 +314,6 @@ export default function AnalyticsPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-background">
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        status={event.status}
-        activeTab="analytics"
-      />
-
       <main className="mx-auto max-w-[1440px] space-y-3 p-4 sm:p-6 lg:p-8">
         <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
           <Tile

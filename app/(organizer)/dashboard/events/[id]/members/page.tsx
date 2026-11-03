@@ -37,7 +37,6 @@ import {
   TablePagination,
 } from "@/components/molecules/table-pagination";
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { AttendeeDrawer } from "@/components/organisms/overview/attendee-drawer";
 import {
   useAddAttendee,
@@ -294,13 +293,6 @@ function AttendeesPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-background">
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        status={event.status}
-        activeTab="attendees"
-      />
-
       <main className="mx-auto max-w-[1440px] space-y-4 p-4 sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[22px] font-bold text-heading">

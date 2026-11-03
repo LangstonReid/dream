@@ -3,7 +3,10 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { requireOrganizerAccount } from "@/lib/auth";
-import { validatePassword } from "@/lib/auth/password";
+import {
+  describePasswordRejection,
+  validatePassword,
+} from "@/lib/auth/password";
 import { passwordChangeSchema } from "@/lib/organizer/profile-schema";
 import { limitRequest } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -54,6 +57,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const supabase = createClient(cookies());
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return fail(500, "Could not save that password. Try again.");
+  if (error) {
+    const rejection = describePasswordRejection(error);
+    if (rejection.unexpected) console.error("Password change failed:", error);
+    return fail(rejection.status, rejection.message);
+  }
   return NextResponse.json({ success: true });
 }

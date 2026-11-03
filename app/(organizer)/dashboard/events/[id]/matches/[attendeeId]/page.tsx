@@ -256,7 +256,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                   title={d.description}
                 >
                   {d.description.length > 55
-                    ? d.description.slice(0, 55) + "…"
+                    ? `${d.description.slice(0, 55)}…`
                     : d.description}
                 </span>
               ))}
@@ -280,7 +280,7 @@ export default function AttendeeMatchDetailPage(): React.ReactElement {
                   title={g.description}
                 >
                   {g.description.length > 55
-                    ? g.description.slice(0, 55) + "…"
+                    ? `${g.description.slice(0, 55)}…`
                     : g.description}
                 </span>
               ))}

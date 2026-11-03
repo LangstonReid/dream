@@ -1,3 +1,5 @@
+import { passwordRefused } from "@/lib/copy/password";
+
 /**
  * Password rules for Dream accounts. Ten characters or more, not on the
  * common list, not the email's local part. No character-class rules; length
@@ -61,4 +63,44 @@ export function generatePassword(): string {
   const words = new Set<string>();
   while (words.size < 3) words.add(pick());
   return [...words].join("-");
+}
+
+export interface PasswordRejection {
+  status: number;
+  message: string;
+  /** True when it is not the person's doing, so the caller should log it. */
+  unexpected: boolean;
+}
+
+/**
+ * Turns an auth provider error from a password change into a status and a
+ * message the person can act on, instead of one generic failure.
+ */
+export function describePasswordRejection(error: {
+  code?: string;
+  status?: number;
+  reasons?: string[];
+}): PasswordRejection {
+  const reasons = error.reasons ?? [];
+  if (error.code === "weak_password") {
+    const message = reasons.includes("pwned")
+      ? passwordRefused.leaked
+      : reasons.includes("length")
+        ? passwordRefused.short
+        : reasons.includes("characters")
+          ? passwordRefused.characters
+          : passwordRefused.weak;
+    return { status: 400, message, unexpected: false };
+  }
+  if (error.code === "same_password") {
+    return { status: 400, message: passwordRefused.same, unexpected: false };
+  }
+  if (error.code === "reauthentication_needed") {
+    return {
+      status: 403,
+      message: passwordRefused.signInAgain,
+      unexpected: false,
+    };
+  }
+  return { status: 500, message: passwordRefused.generic, unexpected: true };
 }

@@ -414,7 +414,11 @@ export function AttendeeMessagesPanel({
         `/api/event/${eventId}/matches/${matchId}/messages`,
       );
       const json = (await response.json()) as ApiResponse<MatchMessagesResult>;
-      if (!json.success || !json.data) return null;
+      // Throw so the panel shows "Unable to load this conversation" instead of
+      // an empty thread that looks like nobody has written yet.
+      if (!json.success || !json.data) {
+        throw new Error(json.message ?? "Unable to load messages.");
+      }
       return json.data;
     },
     [eventId],
@@ -831,7 +835,10 @@ export function AttendeeMessagesPanel({
   }, [totalUnreadCount, onUnreadCountChange]);
 
   return (
-    <main className="grid flex-1 overflow-hidden border-t border-border lg:grid-cols-[427px_minmax(0,1fr)]">
+    <main
+      data-messages-open
+      className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden border-t border-border lg:grid-cols-[427px_minmax(0,1fr)]"
+    >
       <aside
         className={[
           "flex min-h-0 flex-1 flex-col border-r border-border bg-background p-4",

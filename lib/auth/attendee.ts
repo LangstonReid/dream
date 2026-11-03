@@ -76,7 +76,10 @@ export async function findAttendeeByToken(
     .eq("token", token)
     .maybeSingle();
 
-  if (!data) return { ok: false, status: 401, message: "Unauthorized" };
+  // A token that matches no row is usually a leftover cookie from an attendee
+  // row that was since removed or whose token was rotated. A signed-in person
+  // is still themselves, so fall back to their account before refusing.
+  if (!data) return findAttendeeBySession(eventId);
 
   if (data.token_expires_at && new Date(data.token_expires_at) < new Date()) {
     return {

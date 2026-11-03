@@ -95,6 +95,14 @@ export function OrganizerEventHeader({
   backHref?: string;
 }): React.ReactElement {
   const [menuOpen, setMenuOpen] = useState(false);
+  // The tab the organizer just clicked. It is highlighted straight away, while
+  // the next screen is still on its way, and cleared once the page has changed.
+  const [pendingTab, setPendingTab] = useState<EventHeaderTab | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new active tab means the navigation finished, so the pending one is done
+  useEffect(() => {
+    setPendingTab(null);
+  }, [activeTab]);
+  const shownTab = pendingTab ?? activeTab;
   const [truncated, setTruncated] = useState(false);
   // A state ref: flipping `truncated` swaps the Tooltip wrapper for a bare
   // span, which remounts this element and must re-attach the observer.
@@ -158,11 +166,12 @@ export function OrganizerEventHeader({
           className="hidden shrink-0 items-center gap-1 lg:flex"
         >
           {TABS.map((tab) => {
-            const isActive = tab.id === activeTab;
+            const isActive = tab.id === shownTab;
             const Icon = tab.icon;
             const link = (
               <Link
                 href={tab.href(eventId)}
+                onClick={() => setPendingTab(tab.id)}
                 aria-current={isActive ? "page" : undefined}
                 aria-label={tab.label}
                 className={[
@@ -210,13 +219,16 @@ export function OrganizerEventHeader({
           className="grid border-t border-border bg-surface lg:hidden"
         >
           {TABS.map((tab) => {
-            const isActive = tab.id === activeTab;
+            const isActive = tab.id === shownTab;
             const Icon = tab.icon;
             return (
               <Link
                 key={tab.id}
                 href={tab.href(eventId)}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  setPendingTab(tab.id);
+                  setMenuOpen(false);
+                }}
                 aria-current={isActive ? "page" : undefined}
                 className={[
                   "flex items-center gap-2.5 border-b border-border px-5 py-3 text-sm font-semibold last:border-0",

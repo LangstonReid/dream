@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-
+import { emailSendLimits } from "@/lib/copy/email";
+import type { SendResult } from "@/lib/email/_transport";
+import { reserveDailySlot } from "@/lib/email/bulk-cap";
+import { CAP_REACHED_CODE } from "@/lib/email/daily-cap";
 import {
   type EmailType,
   LIFECYCLE_EMAIL_TYPES,
@@ -25,12 +28,6 @@ export const REMINDER_WINDOW_DAYS = Number(
 );
 export const REMINDER_WINDOW_MS = REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-interface SendResult {
-  success: boolean;
-  error?: string;
-  messageId?: string;
-}
-
 interface OrchestrateOptions {
   /**
    * Either userId (organizer / super_admin / cron) OR attendeeId (token-authed
@@ -44,6 +41,10 @@ interface OrchestrateOptions {
    * emails, those have no match context and are intentionally re-sendable.
    */
   matchId?: string;
+  /** Event the email is about. Recorded on the log row (FR-EML-4). */
+  eventId?: string;
+  /** Recipient address. Recorded on the log row (FR-EML-4). */
+  to?: string;
   emailType: EmailType;
   /**
    * Explicit resend flows enforce their own rate limit and must be allowed to
@@ -274,6 +275,29 @@ export async function orchestrateEmailSend(
     };
   }
 
+  // Bulk sends stop at the daily cap and say so in the log, so a send that did
+  // not go out is never silent. Single sends (sign-in, replies) are not held.
+  if (!(await reserveDailySlot())) {
+    await emailLogService.logEmail(supabase, {
+      userId: opts.userId,
+      attendeeId: opts.attendeeId,
+      matchId: opts.matchId,
+      eventId: opts.eventId,
+      toEmail: opts.to,
+      emailType: opts.emailType,
+      status: "failed",
+      error: emailSendLimits.capReached,
+      errorCode: CAP_REACHED_CODE,
+      attempts: 0,
+    });
+    return {
+      attempted: false,
+      success: false,
+      error: emailSendLimits.capReached,
+      skippedDuplicate: false,
+    };
+  }
+
   let result: SendResult;
   try {
     result = await opts.send();
@@ -288,10 +312,14 @@ export async function orchestrateEmailSend(
     userId: opts.userId,
     attendeeId: opts.attendeeId,
     matchId: opts.matchId,
+    eventId: opts.eventId,
+    toEmail: opts.to,
     emailType: opts.emailType,
     status: result.success ? "sent" : "failed",
     providerMessageId: result.messageId ?? null,
     error: result.success ? null : (result.error ?? null),
+    errorCode: result.success ? null : (result.errorCode ?? "send_failed"),
+    attempts: result.attempts ?? null,
   });
   const finalResult = combineEmailSendResult(result, logResult.error);
 

@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import { MatchPanelView } from "@/components/organisms/match-panel-view/match-panel-view";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { matchSnapshot as copy } from "@/lib/copy/matches";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useMatchesByEvent } from "@/lib/hooks/use-matches";
@@ -104,13 +103,6 @@ export default function MatchPanelPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen w-full min-w-0 bg-background pb-12">
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        status={event.status}
-        activeTab="matches"
-      />
-
       <main className="mx-auto w-full max-w-[1320px] px-5 py-6 sm:px-8">
         <section
           id="matches"

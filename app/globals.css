@@ -502,7 +502,9 @@
     background-image:
       radial-gradient(720px 480px at 88% -8%, var(--bg-glow-1), transparent 60%),
       radial-gradient(640px 460px at 4% 4%, var(--bg-glow-2), transparent 62%);
-    overflow-x: hidden;
+    /* clip, not hidden: hidden turns body into a scroll container, which
+       stops every position: sticky header on the site from sticking. */
+    overflow-x: clip;
     position: relative;
   }
 

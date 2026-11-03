@@ -1,7 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-
 import { combineDescriptions, phraseForEmail } from "@/lib/ai/email-phrasing";
 import { requireCronSecret } from "@/lib/auth";
+import { emailSendLimits } from "@/lib/copy/email";
+import { runAsBulk } from "@/lib/email/_transport";
+import { reserveDailySlot } from "@/lib/email/bulk-cap";
+import { CAP_REACHED_CODE } from "@/lib/email/daily-cap";
 import { sendReachOutReminderEmail } from "@/lib/email/send-reach-out-reminder";
 import { emailLogService } from "@/lib/services/email-log.service";
 import { hasSuccessfulSendForAttendee } from "@/lib/services/match-emails.service";
@@ -202,6 +205,22 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       ownRaw = combineDescriptions(rows ?? []);
     }
 
+    // Stop at the daily cap before spending anything on this one, and say so
+    // in the log.
+    if (!(await reserveDailySlot())) {
+      await emailLogService.logEmail(admin, {
+        attendeeId,
+        matchId: match.id,
+        emailType: "post_event_followup_reach_out_reminder",
+        status: "failed",
+        error: emailSendLimits.capReached,
+        errorCode: CAP_REACHED_CODE,
+        attempts: 0,
+      });
+      failed++;
+      continue;
+    }
+
     const phrased = await phraseForEmail({
       raw: ownRaw,
       context: isDreamer ? "followup_dream_label" : "followup_give_label",
@@ -248,6 +267,10 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       matchId: match.id,
       emailType: "post_event_followup_reach_out_reminder",
       status: result.success ? "sent" : "failed",
+      providerMessageId: result.messageId ?? null,
+      error: result.success ? null : (result.error ?? null),
+      errorCode: result.success ? null : (result.errorCode ?? "send_failed"),
+      attempts: result.attempts ?? null,
     });
 
     if (result.success) sent++;
@@ -266,5 +289,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   });
 }
 
-export const GET = handler;
-export const POST = handler;
+// Reminders go out in one run, so they are paced like any other bulk send.
+// At 2 a second a few hundred take minutes, so the run gets the long limit.
+export const maxDuration = 300;
+
+export const GET = (request: NextRequest) => runAsBulk(() => handler(request));
+export const POST = (request: NextRequest) => runAsBulk(() => handler(request));

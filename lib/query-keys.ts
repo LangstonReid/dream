@@ -19,6 +19,7 @@ export const queryKeys = {
     activity: (id: string, action: string) =>
       ["events", id, "activity", action] as const,
     organizerActivity: ["events", "organizer-activity"] as const,
+    aiSuggestions: (id: string) => ["events", id, "ai-suggestions"] as const,
   },
   dreams: {
     all: ["dreams"] as const,

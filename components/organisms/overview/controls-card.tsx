@@ -8,12 +8,13 @@
  * the Event Recap card and the Operations card. This is the only copy now.
  */
 
-import { Archive, Check, Copy, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Copy, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { relativeTime } from "@/lib/organizer/activity";
 import { trackOrg } from "@/lib/organizer/analytics";
 
@@ -60,11 +61,11 @@ export function ControlsCard({
   updatedAt,
   onEdit,
   onRefresh,
-  onArchive,
+  onCloseEvent,
   onDelete,
-  isArchiving,
+  isClosing,
   isDeleting,
-  canArchive = true,
+  canClose = true,
 }: {
   eventId: string;
   eventName: string;
@@ -73,15 +74,15 @@ export function ControlsCard({
   updatedAt: string;
   onEdit: () => void;
   onRefresh: () => void;
-  onArchive: () => void;
+  onCloseEvent: () => void;
   onDelete: () => void;
-  isArchiving?: boolean;
+  isClosing?: boolean;
   isDeleting?: boolean;
-  /** Only an active event can be archived. */
-  canArchive?: boolean;
+  /** Only an active event can be closed. */
+  canClose?: boolean;
 }): React.ReactElement {
   const [copied, setCopied] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [typed, setTyped] = useState("");
 
@@ -114,13 +115,13 @@ export function ControlsCard({
       onClick: onEdit,
       tone: "" as const,
     },
-    ...(canArchive
+    ...(canClose
       ? [
           {
-            key: "archive",
-            label: "Archive",
-            icon: Archive,
-            onClick: () => setArchiveOpen(true),
+            key: "close",
+            label: eventClosed.action,
+            icon: Lock,
+            onClick: () => setCloseOpen(true),
             tone: "" as const,
           },
         ]
@@ -179,33 +180,34 @@ export function ControlsCard({
       </footer>
 
       <Modal
-        isOpen={archiveOpen}
-        onClose={() => setArchiveOpen(false)}
-        title="Archive this event?"
+        isOpen={closeOpen}
+        onClose={() => setCloseOpen(false)}
+        title={eventClosed.dialog.title}
       >
         <div className="px-6 py-5">
           <p className="text-[14px] leading-relaxed text-foreground">
-            The event becomes read-only and no new matches or registrations are
-            accepted. Existing attendees can still see their matches.
+            {eventClosed.dialog.body}
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setArchiveOpen(false)}
+              onClick={() => setCloseOpen(false)}
             >
-              Cancel
+              {eventClosed.dialog.cancel}
             </Button>
             <Button
               variant="primary"
               size="sm"
-              disabled={isArchiving}
+              disabled={isClosing}
               onClick={() => {
-                onArchive();
-                setArchiveOpen(false);
+                onCloseEvent();
+                setCloseOpen(false);
               }}
             >
-              {isArchiving ? "Archiving..." : "Archive event"}
+              {isClosing
+                ? eventClosed.dialog.closing
+                : eventClosed.dialog.confirm}
             </Button>
           </div>
         </div>

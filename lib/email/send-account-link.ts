@@ -19,7 +19,6 @@ interface SendAccountLinkArgs {
   url: string;
   /** Latest event the person joined, for the recognition line. */
   eventName?: string | null;
-  eventDate?: string | null;
 }
 
 const COPY: Record<
@@ -70,7 +69,7 @@ export async function sendAccountLinkEmail(
     args.eventName && args.purpose !== "noaccount"
       ? `<p style="margin:24px 0 0;font-size:13px;color:#857876;">You joined ${escapeHtml(
           args.eventName,
-        )}${args.eventDate ? ` on ${escapeHtml(args.eventDate)}` : ""}.</p>`
+        )}.</p>`
       : "";
 
   const body = `

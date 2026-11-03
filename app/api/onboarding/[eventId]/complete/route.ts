@@ -132,7 +132,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   if (eventRow?.status === "archived") {
     return NextResponse.json(
-      { success: false, message: MATCH_STATE_MESSAGES.archiveBlocked },
+      { success: false, message: MATCH_STATE_MESSAGES.closedBlocked },
       { status: 422 },
     );
   }

@@ -37,7 +37,7 @@ export const matchingRunsService = {
     eventId: string,
     now: Date = new Date(),
   ): Promise<ServiceResult<RunAllowance>> {
-    const [ready, runs] = await Promise.all([
+    const [ready, runs, event] = await Promise.all([
       admin.rpc("count_ready_attendees", { p_event_id: eventId }),
       admin
         .from("matching_runs")
@@ -46,8 +46,14 @@ export const matchingRunsService = {
         .eq("status", "completed")
         .gt("completed_at", runWindowStart(now).toISOString())
         .returns<Array<{ completed_at: string | null }>>(),
+      admin
+        .from("events")
+        .select("status")
+        .eq("id", eventId)
+        .maybeSingle<{ status: string }>(),
     ]);
     if (ready.error) return { data: null, error: ready.error.message };
+    if (event.error) return { data: null, error: event.error.message };
     if (runs.error) return { data: null, error: runs.error.message };
     return {
       data: evaluateRunAllowance({
@@ -56,6 +62,7 @@ export const matchingRunsService = {
           row.completed_at ? [row.completed_at] : [],
         ),
         now,
+        eventClosed: event.data?.status === "archived",
       }),
       error: null,
     };

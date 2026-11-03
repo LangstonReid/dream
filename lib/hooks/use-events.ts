@@ -168,10 +168,10 @@ export function useActivateEvent() {
   });
 }
 
-export function useArchiveEvent() {
+export function useCloseEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => eventsApi.archiveEvent(id),
+    mutationFn: (id: string) => eventsApi.closeEvent(id),
     onSuccess: ({ event }) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.events.detail(event.id),

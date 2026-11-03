@@ -86,11 +86,11 @@ export interface Event {
    *  show Dream branding regardless of this value. */
   logoUrl: string | null;
   accentColor: string | null;
-  eventDate: string | null;
+  /** When the organizer closed the event, or null while it is open. */
+  closedAt: string | null;
   location: string | null;
   paymentCompleted: boolean;
   attendeeCount: number;
-  matchDeliveryTiming: MatchDeliveryTiming;
   /** Data-collection-only preference captured at event creation (spec G1).
    *  Never affects attendee UI, matching, or email triggers. */
   matchTimingPreference: MatchTimingPreference | null;
@@ -284,9 +284,7 @@ export interface CreateEventInput {
   coverImageUrl?: string;
   logoUrl?: string;
   accentColor?: string;
-  eventDate?: string;
   location?: string;
-  matchDeliveryTiming?: MatchDeliveryTiming;
   matchTimingPreference?: MatchTimingPreference;
   onboardingHeadline?: string | null;
 }
@@ -302,9 +300,7 @@ export interface UpdateEventInput {
   coverImageUrl?: string;
   logoUrl?: string | null;
   accentColor?: string;
-  eventDate?: string;
   location?: string;
-  matchDeliveryTiming?: MatchDeliveryTiming;
   matchingMode?: MatchingMode;
   onboardingHeadline?: string | null;
 }
@@ -461,7 +457,9 @@ export const ACTIVITY_ACTIONS = {
   EVENT_CREATED: "event.created",
   EVENT_UPDATED: "event.updated",
   EVENT_ACTIVATED: "event.activated",
+  /** Older log rows use EVENT_ARCHIVED. New closes write EVENT_CLOSED. */
   EVENT_ARCHIVED: "event.archived",
+  EVENT_CLOSED: "event.closed",
   EVENT_DELETED: "event.deleted",
   ATTENDEE_INVITED: "attendee.invited",
   ATTENDEES_BULK_INVITED: "attendees.bulk_invited",
@@ -527,11 +525,10 @@ export const toEvent = (db: DbEvent): Event => ({
   coverImageUrl: db.cover_image_url ?? null,
   logoUrl: db.logo_url ?? null,
   accentColor: db.accent_color ?? null,
-  eventDate: db.event_date ?? null,
+  closedAt: db.closed_at ?? null,
   location: db.location ?? null,
   paymentCompleted: db.payment_completed ?? false,
   attendeeCount: 0,
-  matchDeliveryTiming: db.match_delivery_timing ?? "before_during",
   matchTimingPreference: db.match_timing_preference ?? null,
   suggestedGives: db.suggested_gives ?? null,
   suggestedDreams: db.suggested_dreams ?? null,

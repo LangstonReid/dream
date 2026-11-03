@@ -29,7 +29,6 @@ export type CelebrationStyle = "full" | "quiet" | "none";
 export type ThemeChoice = "light" | "dark" | "system";
 export type RolePreset = "dream" | "offering" | "connector" | "custom";
 export type Strictness = "relaxed" | "balanced" | "strict";
-export type MatchTiming = "before" | "during" | "after";
 export type DestinationKind = "dashboard" | "event" | "calendar" | "none";
 
 export interface SetupDetails {
@@ -116,7 +115,6 @@ export interface SetupCategories {
 export interface SetupMatching {
   strictness: Strictness;
   maxPerAttendee: number;
-  timing: MatchTiming;
   autoNotify: boolean;
   allowDecline: boolean;
 }
@@ -358,7 +356,6 @@ export function defaultSetup(seed: {
     matching: {
       strictness: "strict",
       maxPerAttendee: MAX_MATCHES_PER_PERSON,
-      timing: "before",
       autoNotify: true,
       allowDecline: true,
     },

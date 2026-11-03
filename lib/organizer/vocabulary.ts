@@ -7,6 +7,7 @@
  * looks at one.
  */
 
+import { eventClosed } from "@/lib/copy/event-closed";
 import { TEMPLATE_CONFIG } from "@/lib/onboarding/templates";
 import type { CategoryKey } from "@/lib/onboarding/types";
 import type { EventStatus } from "@/types/entities";
@@ -61,8 +62,8 @@ export const STATUS_META: Record<
     className: "bg-primary text-primary-foreground border-transparent",
   },
   archived: {
-    label: "Archived",
-    hint: "Read only. The invite link is closed.",
+    label: eventClosed.status.label,
+    hint: eventClosed.status.hint,
     className: "bg-surface-2 text-text-faint border-border",
   },
 };

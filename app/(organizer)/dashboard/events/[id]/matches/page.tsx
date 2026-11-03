@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
 import { RefreshCw } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -103,16 +102,11 @@ export default function MatchPanelPage(): React.ReactElement {
 
   if (isError || !event) notFound();
 
-  const eventDateLabel = event.eventDate
-    ? format(parseISO(event.eventDate), "MMMM d, yyyy")
-    : "Date not set";
-
   return (
     <div className="min-h-screen w-full min-w-0 bg-background pb-12">
       <OrganizerEventHeader
         eventId={id}
         eventName={event.name}
-        eventDateLabel={eventDateLabel}
         status={event.status}
         activeTab="matches"
       />

@@ -5,6 +5,7 @@ import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
 import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
 import type { RunAllowance } from "@/lib/ai-matching/run-allowance";
+import { eventClosed } from "@/lib/copy/event-closed";
 import type { ApiResponse } from "@/types";
 import type {
   CreateEventInput,
@@ -85,13 +86,16 @@ export const eventsApi = {
   getOrganizerActivity: () =>
     apiFetch<OrganizerActivityItem[]>(`/api/events/activity`),
 
-  archiveEvent: async (id: string) => {
-    const res = await fetch(`/api/events/${id}/archive`, { method: "POST" });
+  closeEvent: async (id: string) => {
+    const res = await fetch(`/api/events/${id}/close`, { method: "POST" });
     const json = (await res.json()) as ApiResponse<Event>;
     if (!json.success || !json.data) {
-      throw new Error(json.message ?? "Failed to archive event.");
+      throw new Error(json.message ?? eventClosed.toast.failed);
     }
-    return { event: json.data, message: json.message ?? "Event archived." };
+    return {
+      event: json.data,
+      message: json.message ?? eventClosed.toast.closed,
+    };
   },
 
   createPaymentIntent: (eventId: string) =>

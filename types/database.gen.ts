@@ -565,6 +565,7 @@ export type Database = {
       events: {
         Row: {
           accent_color: string | null;
+          closed_at: string | null;
           ai_budget_cents: number;
           ai_match_surfacing_threshold: number;
           ai_max_matches_per_person: number;
@@ -605,6 +606,7 @@ export type Database = {
         };
         Insert: {
           accent_color?: string | null;
+          closed_at?: string | null;
           ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
           ai_max_matches_per_person?: number;
@@ -645,6 +647,7 @@ export type Database = {
         };
         Update: {
           accent_color?: string | null;
+          closed_at?: string | null;
           ai_budget_cents?: number;
           ai_match_surfacing_threshold?: number;
           ai_max_matches_per_person?: number;

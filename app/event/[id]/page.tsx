@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { ClosedEventScreen } from "@/components/organisms/closed-event-screen/closed-event-screen";
 import { Onboarding } from "@/components/organisms/onboarding";
 import {
   attendeeCookieName,
@@ -100,6 +101,10 @@ export default async function EventJoinPage({
       logo_url: string | null;
       accent_color: string | null;
     }>();
+
+  if (event?.status === "archived") {
+    return <ClosedEventScreen eventName={event.name} />;
+  }
 
   if (event?.status !== "active") {
     return (

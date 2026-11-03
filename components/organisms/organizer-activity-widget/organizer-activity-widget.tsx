@@ -24,7 +24,8 @@ const ACTION_LABELS: Record<string, string> = {
   "event.created": "Event created",
   "event.updated": "Event updated",
   "event.activated": "Event activated",
-  "event.archived": "Event archived",
+  "event.archived": "Event closed",
+  "event.closed": "Event closed",
   "event.deleted": "Event deleted",
 };
 

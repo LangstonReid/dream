@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
-
 import { getOpenAI } from "@/lib/clients/openai";
+import { eventClosed } from "@/lib/copy/event-closed";
 import type {
   DbMatchingFeedbackLog,
   DbMatchingRun,
@@ -1057,6 +1057,29 @@ async function step(
   }
 }
 
+/** True when the run's event is closed and the run was stopped. */
+async function stopRunIfEventClosed(
+  supabase: SupabaseClient,
+  run: DbMatchingRun,
+): Promise<boolean> {
+  const { data: event } = await supabase
+    .from("events")
+    .select("status")
+    .eq("id", run.event_id)
+    .maybeSingle<{ status: string }>();
+  if (event?.status !== "archived") return false;
+  const update = await supabase
+    .from("matching_runs")
+    .update({
+      status: "failed",
+      error_message: eventClosed.runStopped,
+      completed_at: new Date().toISOString(),
+    })
+    .eq("id", run.id);
+  if (update.error) throw new Error(update.error.message);
+  return true;
+}
+
 export async function advanceMatchingRun(
   supabase: SupabaseClient,
   runId: string,
@@ -1067,6 +1090,10 @@ export async function advanceMatchingRun(
   let run = await loadRun(supabase, runId);
 
   while (!["completed", "failed"].includes(run.status)) {
+    // Closing an event turns matching off (FR-EVT-6). A run that was already
+    // going stops here and is recorded as failed, so it never counts toward
+    // the two completed runs in a week (FR-MAT-2).
+    if (await stopRunIfEventClosed(supabase, run)) break;
     try {
       await step(supabase, openai, run);
     } catch (error) {

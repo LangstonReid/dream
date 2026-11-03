@@ -89,7 +89,6 @@ function summaryFor(section: SetupSection, setup: EventSetup): string[] {
         setup.matching.autoNotify
           ? "Attendees told when you accept"
           : "You send the introductions",
-        `Matches go out ${setup.matching.timing} the event`,
       ];
   }
 }

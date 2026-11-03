@@ -90,12 +90,6 @@ export function OrganizerEventHeader({
 }: {
   eventId: string;
   eventName: string;
-  /**
-   * Accepted so the other event pages keep compiling. Not shown: events no
-   * longer carry a date an organizer sees. Callers drop it with the date
-   * removal change.
-   */
-  eventDateLabel?: string;
   status: EventStatus;
   activeTab: EventHeaderTab;
   backHref?: string;

@@ -51,8 +51,6 @@ const createEventSchema = z.object({
     .max(1000, { message: "Description cannot exceed 1000 characters." }),
   category: z.string().min(1, { message: "Please select an event type." }),
   accentColor: z.string(),
-  eventDate: z.string().optional(),
-  matchDeliveryTiming: z.enum(["before_during", "after"]),
   location: z
     .string()
     .min(1, { message: "Required." })
@@ -468,41 +466,6 @@ function StripeForm({
   );
 }
 
-// ─── Radio-style timing picker ───────────────────────────────────────────────
-
-interface TimingOptionProps {
-  value: "before_during" | "after";
-  title: string;
-  subtitle: string;
-  register: ReturnType<ReturnType<typeof useForm<FormData>>["register"]>;
-}
-
-function TimingOption({
-  value,
-  title,
-  subtitle,
-  register,
-}: TimingOptionProps): React.ReactElement {
-  return (
-    <label className="relative flex cursor-pointer items-start gap-3 rounded-md border border-border bg-surface px-4 py-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.02] has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.05]">
-      <input
-        type="radio"
-        value={value}
-        {...register}
-        className="mt-1 accent-primary"
-      />
-      <div className="min-w-0">
-        <p className="text-sm font-bold leading-tight text-foreground">
-          {title}
-        </p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          {subtitle}
-        </p>
-      </div>
-    </label>
-  );
-}
-
 // ─── Isolated field subscribers ───────────────────────────────────────────────
 //
 // These subscribe to specific form fields via `useWatch` so only *they* re-render
@@ -575,7 +538,6 @@ const LivePreview = memo(function LivePreview({
       hostName={values.hostName ?? ""}
       description={values.description ?? ""}
       category={values.category ?? ""}
-      eventDate={values.eventDate ?? ""}
       location={values.location ?? ""}
       attendeeCap={values.attendeeCap ?? ""}
       accentColor={values.accentColor ?? DEFAULT_EVENT_ACCENT_COLOR}
@@ -633,10 +595,8 @@ export function CreateEventModal({
       description: "",
       category: "",
       accentColor: DEFAULT_EVENT_ACCENT_COLOR,
-      eventDate: "",
       location: "",
       attendeeCap: "",
-      matchDeliveryTiming: "before_during",
       onboardingHeadline: "",
     },
   });
@@ -730,10 +690,8 @@ export function CreateEventModal({
         coverImageUrl: coverImageUrl || undefined,
         logoUrl: logoUrl || undefined,
         accentColor: data.accentColor,
-        eventDate: data.eventDate || undefined,
         location: data.location,
         attendeeCap: Number(data.attendeeCap),
-        matchDeliveryTiming: data.matchDeliveryTiming,
         onboardingHeadline: data.onboardingHeadline || undefined,
       });
       setCreatedEvent(event);
@@ -816,19 +774,6 @@ export function CreateEventModal({
                 />
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <FormCard tone="warm">
-                    <FieldLabel htmlFor="create-event-date">
-                      Event date
-                    </FieldLabel>
-                    <input
-                      id="create-event-date"
-                      type="date"
-                      className={inputClass}
-                      {...register("eventDate")}
-                    />
-                    <FieldError message={errors.eventDate?.message} />
-                  </FormCard>
-
                   <FormCard>
                     <FieldLabel htmlFor="create-event-capacity">
                       Capacity
@@ -1075,30 +1020,6 @@ export function CreateEventModal({
                         message={errors.onboardingHeadline?.message}
                       />
                     </div>
-
-                    <fieldset>
-                      <FieldGroupLabel muted>
-                        When should matches be delivered?
-                      </FieldGroupLabel>
-                      <p className="mb-3 text-xs leading-5 text-muted-foreground">
-                        Controls when approved matches start hitting attendee
-                        inboxes. You can change this later.
-                      </p>
-                      <div className="grid grid-cols-1 gap-2">
-                        <TimingOption
-                          value="before_during"
-                          title="Before / During"
-                          subtitle="Send emails as soon as I approve matches."
-                          register={register("matchDeliveryTiming")}
-                        />
-                        <TimingOption
-                          value="after"
-                          title="After the event"
-                          subtitle="Hold notifications until the event date passes."
-                          register={register("matchDeliveryTiming")}
-                        />
-                      </div>
-                    </fieldset>
                   </div>
                 </FormCard>
               </div>

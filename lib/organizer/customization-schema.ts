@@ -293,7 +293,6 @@ export const matchingSchema = z.object({
     .int()
     .min(MIN_MATCHES_PER_PERSON)
     .max(MAX_MATCHES_PER_PERSON),
-  timing: z.enum(["before", "during", "after"]),
   autoNotify: z.boolean(),
   allowDecline: z.boolean(),
 });

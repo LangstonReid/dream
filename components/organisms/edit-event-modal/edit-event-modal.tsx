@@ -41,7 +41,6 @@ const editEventSchema = z.object({
     .max(1000, { message: "Maximum 1000 characters." }),
   category: z.string().min(1, { message: "Please select an event type." }),
   accentColor: z.string(),
-  eventDate: z.string().optional(),
   location: z
     .string()
     .min(1, { message: "Required." })
@@ -56,7 +55,6 @@ const editEventSchema = z.object({
         Number(v) >= 1,
       { message: "Must be a positive whole number." },
     ),
-  matchDeliveryTiming: z.enum(["before_during", "after"]),
   matchingMode: z.enum(["ongoing", "pre_event"]),
   onboardingHeadline: z
     .string()
@@ -114,10 +112,8 @@ export function EditEventModal({
       description: event.description ?? "",
       category: event.category ?? "",
       accentColor: event.accentColor ?? DEFAULT_EVENT_ACCENT_COLOR,
-      eventDate: event.eventDate ?? "",
       location: event.location ?? "",
       attendeeCap: event.attendeeCap?.toString() ?? "",
-      matchDeliveryTiming: event.matchDeliveryTiming ?? "before_during",
       matchingMode: event.matchingMode ?? "pre_event",
       onboardingHeadline: event.onboardingHeadline ?? "",
     },
@@ -216,10 +212,8 @@ export function EditEventModal({
           // (vs. undefined which would leave it untouched).
           logoUrl: logoUrl ? logoUrl : null,
           accentColor: data.accentColor,
-          eventDate: data.eventDate || undefined,
           location: data.location,
           attendeeCap: Number(data.attendeeCap),
-          matchDeliveryTiming: data.matchDeliveryTiming,
           matchingMode: data.matchingMode,
           onboardingHeadline: data.onboardingHeadline?.trim() || null,
         },
@@ -293,60 +287,13 @@ export function EditEventModal({
             {...register("attendeeCap")}
           />
 
-          {/* Row 4: Event Date | Location */}
-          <FormField
-            label="Event Date (optional)"
-            type="date"
-            error={errors.eventDate?.message}
-            {...register("eventDate")}
-          />
+          {/* Row 4: Location */}
           <FormField
             label="Location"
             placeholder="SF, Pier 39, or Virtual"
             error={errors.location?.message}
             {...register("location")}
           />
-
-          {/* Row 4.5: Match delivery timing */}
-          <div className="mb-5 sm:col-span-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-              When should matches be delivered?
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
-                <input
-                  type="radio"
-                  value="before_during"
-                  {...register("matchDeliveryTiming")}
-                  className="mt-0.5 accent-primary"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground leading-tight">
-                    Before / During
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                    Send emails as soon as you approve matches.
-                  </p>
-                </div>
-              </label>
-              <label className="relative flex items-start gap-3 px-3.5 py-3 rounded-xl border border-border cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors has-[:checked]:border-primary/70 has-[:checked]:bg-primary/[0.04]">
-                <input
-                  type="radio"
-                  value="after"
-                  {...register("matchDeliveryTiming")}
-                  className="mt-0.5 accent-primary"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground leading-tight">
-                    After the event
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                    Hold all notifications until the event date passes.
-                  </p>
-                </div>
-              </label>
-            </div>
-          </div>
 
           {/* Row 4.6: Onboarding headline */}
           <div className="sm:col-span-2">

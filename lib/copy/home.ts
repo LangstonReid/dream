@@ -2,6 +2,8 @@
  * Home strings. Source: dream-attendee-account-brief.md, Section 7.4.
  */
 export const home = {
+  /** Read out while a Home screen is loading. */
+  loading: { label: "Loading" },
   handoff: {
     line: "Your dreams now have a home.",
     body: "Everything you wrote for {event} is here. Sign in from dream.inc any time with {email}.",

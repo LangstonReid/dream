@@ -27,7 +27,6 @@ import {
   PAGE_SIZES,
   TablePagination,
 } from "@/components/molecules/table-pagination";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { WordMap } from "@/components/organisms/word-map";
 import { fill } from "@/lib/copy/account";
 import { entries as copy } from "@/lib/copy/entries";
@@ -228,13 +227,6 @@ function EntriesPageInner({ kind }: { kind: EntryKind }): React.ReactElement {
 
   return (
     <div className="min-h-screen bg-background">
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        status={event.status}
-        activeTab={kind === "dream" ? "dreams" : "gives"}
-      />
-
       <main className="mx-auto max-w-[1440px] space-y-2.5 p-4 sm:p-6 lg:px-8 lg:py-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface px-5 py-2.5">
           <div>

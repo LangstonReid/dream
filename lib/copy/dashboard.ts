@@ -2,6 +2,8 @@
  * Organizer dashboard strings: the events list. Sentence case, no em dashes.
  */
 export const eventsIndex = {
+  /** Read out while an event screen is loading. */
+  loading: "Loading",
   title: "Your events",
   newEvent: "New event",
   welcome: {

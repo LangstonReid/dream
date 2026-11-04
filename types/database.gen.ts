@@ -363,42 +363,51 @@ export type Database = {
       };
       email_log: {
         Row: {
+          attempts: number | null;
           attendee_id: string | null;
           dedupe_key: string | null;
           email_type: string;
           error: string | null;
+          error_code: string | null;
           event_id: string | null;
           id: string;
           match_id: string | null;
           provider_message_id: string | null;
           sent_at: string;
           status: string;
+          to_email: string | null;
           user_id: string | null;
         };
         Insert: {
+          attempts?: number | null;
           attendee_id?: string | null;
           dedupe_key?: string | null;
           email_type: string;
           error?: string | null;
+          error_code?: string | null;
           event_id?: string | null;
           id?: string;
           match_id?: string | null;
           provider_message_id?: string | null;
           sent_at?: string;
           status: string;
+          to_email?: string | null;
           user_id?: string | null;
         };
         Update: {
+          attempts?: number | null;
           attendee_id?: string | null;
           dedupe_key?: string | null;
           email_type?: string;
           error?: string | null;
+          error_code?: string | null;
           event_id?: string | null;
           id?: string;
           match_id?: string | null;
           provider_message_id?: string | null;
           sent_at?: string;
           status?: string;
+          to_email?: string | null;
           user_id?: string | null;
         };
         Relationships: [

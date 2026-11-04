@@ -46,10 +46,9 @@ export async function validateUnlockedMatchMessageAccess({
   matchId,
   token,
 }: AccessArgs): Promise<MatchMessageAccessResult> {
-  if (!token) {
-    return { ok: false, status: 400, message: "Missing token." };
-  }
-
+  // No token is fine: a signed-in person is found through their account
+  // (findAttendeeRow falls back to the session). Only a request with neither
+  // is refused, below.
   const found = await findAttendeeRow(eventId, token);
   const attendee = found.data?.onboarding_completed ? found.data : null;
 

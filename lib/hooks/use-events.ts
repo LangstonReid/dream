@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-
+import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import {
   type EventActivityItem,
   type EventStats,
@@ -117,6 +117,26 @@ export function useOrganizerActivity(enabled: boolean = true) {
     queryFn: () => eventsApi.getOrganizerActivity(),
     enabled,
     refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
+/**
+ * Match suggestions waiting on the organizer. Cached, so coming back to the
+ * Overview shows them at once and refreshes in the background.
+ */
+export function useAiSuggestions(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.aiSuggestions(id!),
+    queryFn: async (): Promise<AISuggestion[]> => {
+      const res = await fetch(`/api/events/${id}/admin/ai-suggestions`);
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: AISuggestion[];
+      };
+      return json.success ? (json.data ?? []) : [];
+    },
+    enabled: !!id,
+    staleTime: 30 * 1000,
   });
 }
 

@@ -30,7 +30,6 @@ import { StatusPill } from "@/components/atoms/status-pill/status-pill";
 import { ThemeToggle } from "@/components/atoms/theme-toggle/theme-toggle";
 import { CreateEventModal } from "@/components/organisms/create-event-modal/create-event-modal";
 import { AccountMenu } from "@/components/organisms/dashboard-navbar/account-menu";
-import { OrganizerActivityWidget } from "@/components/organisms/organizer-activity-widget/organizer-activity-widget";
 import { eventsIndex as copy } from "@/lib/copy/dashboard";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
@@ -287,12 +286,6 @@ function EventsIndex(): React.ReactElement {
                 </article>
               );
             })}
-          </div>
-        )}
-
-        {!isLoading && !isError && events.length > 0 && (
-          <div className="pt-6">
-            <OrganizerActivityWidget />
           </div>
         )}
       </main>

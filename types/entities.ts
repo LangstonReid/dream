@@ -392,6 +392,12 @@ export interface LogEmailInput {
   providerMessageId?: string | null;
   /** Failure reason, when the send failed. */
   error?: string | null;
+  /** Address the message was sent to. */
+  toEmail?: string | null;
+  /** Tries made, including the first. */
+  attempts?: number | null;
+  /** Short failure reason, for example `rate_limited`. */
+  errorCode?: string | null;
 }
 
 /**

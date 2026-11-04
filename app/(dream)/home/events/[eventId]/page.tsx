@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { formatCreatedDate } from "@/components/dream/event-stub";
@@ -52,61 +53,84 @@ export default async function HomeEventPage({
 
   return (
     <HomeShell firstName={firstName} isOrganizer={roles.organizer}>
-      <div className="mb-6 flex flex-col gap-3 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <Link
-            href="/home"
-            className="dream-label no-underline hover:text-foreground"
-          >
-            ← {home.nav.home}
-          </Link>
-          <h1 className="font-display mt-2 truncate text-[36px] leading-[1.05] tracking-[-0.01em] text-foreground sm:text-[44px]">
-            {event?.name ?? "Event"}
-          </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[14px] text-text-dim">
-            {event?.logo_url ? (
-              // biome-ignore lint/performance/noImgElement: organizer logo, small mark only
-              <img
-                src={event.logo_url}
-                alt=""
-                className="h-6 w-6 rounded-sm object-contain"
-              />
-            ) : null}
-            <span>{host?.displayName ?? "Your host"}</span>
-            {created ? (
-              <span>· {fill(home.events.created, { date: created })}</span>
-            ) : null}
-            {event?.location ? <span>· {event.location}</span> : null}
-          </p>
+      {/* While the Messages tab is open the page is exactly one window tall
+          (the viewport minus the top bar and the page padding) and only the
+          conversation list and the thread scroll, like a messaging app.
+          Nothing is hidden: the panel marks itself with data-messages-open. */}
+      <div className="flex flex-col [&:has([data-messages-open])]:h-[calc(100dvh-10.25rem)] [&:has([data-messages-open])]:min-h-[34rem] [&:has([data-messages-open])]:overflow-hidden md:[&:has([data-messages-open])]:h-[calc(100dvh-7.75rem)]">
+        <div className="mb-6 flex shrink-0 flex-col gap-3 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0">
+            <Link
+              href="/home"
+              className="dream-label no-underline hover:text-foreground"
+            >
+              ← {home.nav.home}
+            </Link>
+            <h1 className="font-display mt-2 truncate text-[36px] leading-[1.05] tracking-[-0.01em] text-foreground sm:text-[44px]">
+              {event?.name ?? "Event"}
+            </h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[14px] text-text-dim">
+              {event?.logo_url ? (
+                // biome-ignore lint/performance/noImgElement: organizer logo, small mark only
+                <img
+                  src={event.logo_url}
+                  alt=""
+                  className="h-6 w-6 rounded-sm object-contain"
+                />
+              ) : null}
+              <span>{host?.displayName ?? "Your host"}</span>
+              {created ? (
+                <span>· {fill(home.events.created, { date: created })}</span>
+              ) : null}
+              {event?.location ? <span>· {event.location}</span> : null}
+            </p>
+          </div>
         </div>
-      </div>
-      {host ? <HostCard host={host} /> : null}
-      <div className="[&_.bg-background]:bg-transparent">
-        <AttendeeDashboardTabs
-          eventId={eventId}
-          token=""
-          attendeeId={attendee.id}
-          eventName={event?.name ?? "Your event"}
-          eventCategory={event?.category ?? null}
-          eventDescription={event?.description ?? null}
-          eventCreatedAt={event?.created_at ?? null}
-          eventLocation={event?.location ?? null}
-          eventHostName={host?.displayName ?? null}
-          eventAttendeeCap={event?.attendee_cap ?? null}
-          displayName={data.displayName}
-          attendeeEmail={attendee.email}
-          occupation={profile?.occupation ?? null}
-          personalLink={profile?.personal_link ?? null}
-          photoUrl={profile?.photo_url ?? null}
-          oneLiner={profile?.one_liner ?? null}
-          phone={profile?.phone ?? null}
-          accentColor="#5B3BE8"
-          dreams={data.dreams}
-          gives={data.gives}
-          matches={data.matchViews}
-          presenceList={data.presenceList}
-          totalPeerCount={data.totalPeerCount}
-        />
+        {host ? (
+          // Closed by default so the page opens on the matches and messages.
+          <details className="group shrink-0">
+            <summary className="mb-6 flex cursor-pointer list-none items-center justify-between gap-4 border border-border bg-surface px-5 py-3 group-open:mb-2 [&::-webkit-details-marker]:hidden">
+              <span className="text-[14px] text-text-dim">
+                {home.host.label}{" "}
+                <span className="font-medium text-foreground">
+                  {host.displayName}
+                </span>
+              </span>
+              <ChevronDown
+                size={18}
+                className="shrink-0 text-text-dim transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <HostCard host={host} />
+          </details>
+        ) : null}
+        <div className="flex min-h-0 flex-1 flex-col [&_.bg-background]:bg-transparent">
+          <AttendeeDashboardTabs
+            eventId={eventId}
+            token=""
+            attendeeId={attendee.id}
+            eventName={event?.name ?? "Your event"}
+            eventCategory={event?.category ?? null}
+            eventDescription={event?.description ?? null}
+            eventCreatedAt={event?.created_at ?? null}
+            eventLocation={event?.location ?? null}
+            eventHostName={host?.displayName ?? null}
+            eventAttendeeCap={event?.attendee_cap ?? null}
+            displayName={data.displayName}
+            attendeeEmail={attendee.email}
+            occupation={profile?.occupation ?? null}
+            personalLink={profile?.personal_link ?? null}
+            photoUrl={profile?.photo_url ?? null}
+            oneLiner={profile?.one_liner ?? null}
+            phone={profile?.phone ?? null}
+            accentColor="#5B3BE8"
+            dreams={data.dreams}
+            gives={data.gives}
+            matches={data.matchViews}
+            presenceList={data.presenceList}
+            totalPeerCount={data.totalPeerCount}
+          />
+        </div>
       </div>
     </HomeShell>
   );

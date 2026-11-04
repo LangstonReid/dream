@@ -30,7 +30,6 @@ import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-eve
 import { EventSetupModal } from "@/components/organisms/event-setup/modal";
 import { EventSetupTiles } from "@/components/organisms/event-setup/tiles";
 import { OrganizerAppearanceControls } from "@/components/organisms/organizer-appearance-controls";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
 import { ActivityCard } from "@/components/organisms/overview/activity-card";
 import { ControlsCard } from "@/components/organisms/overview/controls-card";
 import { SuggestionsCard } from "@/components/organisms/overview/suggestions-card";
@@ -39,6 +38,7 @@ import { eventSetup as setupCopy } from "@/lib/copy/event-setup";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
+  useAiSuggestions,
   useCloseEvent,
   useDeleteEvent,
   useEvent,
@@ -93,8 +93,6 @@ function OverviewPage(): React.ReactElement {
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
   const { mutate: closeEvent, isPending: isClosing } = useCloseEvent();
 
-  const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [setup, setSetup] = useState<EventSetup | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
@@ -108,29 +106,12 @@ function OverviewPage(): React.ReactElement {
     organizerEvents.filter((e) => e.status === "active").length === 1 &&
     event?.status === "active";
 
+  const suggestionsQuery = useAiSuggestions(id);
+  const suggestions = suggestionsQuery.data ?? [];
+  const loadingSuggestions = suggestionsQuery.isLoading;
   const loadSuggestions = useCallback(async (): Promise<void> => {
-    try {
-      const res = await fetch(`/api/events/${id}/admin/ai-suggestions`);
-      const json = (await res.json()) as {
-        success: boolean;
-        data?: AISuggestion[];
-      };
-      setSuggestions(json.success ? (json.data ?? []) : []);
-    } catch {
-      setSuggestions([]);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoadingSuggestions(true);
-    void loadSuggestions().finally(() => {
-      if (!cancelled) setLoadingSuggestions(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadSuggestions]);
+    await suggestionsQuery.refetch();
+  }, [suggestionsQuery.refetch]);
 
   // Seed the setup from the event, then lay the published Look and Words over
   // it. The other sections are not stored yet, so they live in this page.
@@ -213,13 +194,19 @@ function OverviewPage(): React.ReactElement {
 
   async function acceptSuggestion(suggestion: AISuggestion): Promise<void> {
     await postSuggestionDecision(id, "accept", suggestion.id);
-    setSuggestions((current) => current.filter((s) => s.id !== suggestion.id));
+    queryClient.setQueryData<AISuggestion[]>(
+      queryKeys.events.aiSuggestions(id),
+      (current) => (current ?? []).filter((s) => s.id !== suggestion.id),
+    );
     refreshAfterDecision();
   }
 
   async function skipSuggestion(suggestion: AISuggestion): Promise<void> {
     await postSuggestionDecision(id, "deny", suggestion.id);
-    setSuggestions((current) => current.filter((s) => s.id !== suggestion.id));
+    queryClient.setQueryData<AISuggestion[]>(
+      queryKeys.events.aiSuggestions(id),
+      (current) => (current ?? []).filter((s) => s.id !== suggestion.id),
+    );
     refreshAfterDecision();
   }
 
@@ -253,13 +240,6 @@ function OverviewPage(): React.ReactElement {
         subtitle="Invite your attendees and let the matching engine do the work."
         alsoStrip={["payment"]}
         enabled={isFirstActiveEvent}
-      />
-
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        status={event.status}
-        activeTab="overview"
       />
 
       <main className="mx-auto max-w-[1440px] space-y-4 p-4 sm:p-6 lg:p-8">

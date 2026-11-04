@@ -1,13 +1,78 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { Resend } from "resend";
 
 import { emailEnv } from "@/lib/constants/env";
+import { createThrottle, retryDecision } from "./throttle";
 
 export interface SendResult {
   success: boolean;
   error?: string;
   /** Provider message id, when the provider returned one. */
   messageId?: string;
+  /** Tries made, including the first. Logged per message (FR-EML-4). */
+  attempts?: number;
+  /** Short machine-readable failure reason, for example `rate_limited`. */
+  errorCode?: string;
 }
+
+/**
+ * Sends made inside `runAsBulk` are paced to stay under the provider's rate
+ * limit (FR-EML-2). Sign-in, password and other single sends are never in a
+ * bulk run, so they are not held behind a queue of invites.
+ */
+interface BulkStore {
+  wait: () => Promise<void>;
+  /** Per-run scratch space, for example the daily cap counter. */
+  state: Map<string, unknown>;
+}
+
+/**
+ * Kept on globalThis so every copy of this module sees the same context.
+ * Next can load a module once per bundle layer and again after a hot reload,
+ * and a context created in one copy would be invisible to `sendEmail` in
+ * another, which silently turns pacing off.
+ */
+const shared = globalThis as typeof globalThis & {
+  __dreamBulkContext?: AsyncLocalStorage<BulkStore>;
+  __dreamBulkThrottle?: ReturnType<typeof createThrottle>;
+};
+if (!shared.__dreamBulkContext) {
+  shared.__dreamBulkContext = new AsyncLocalStorage<BulkStore>();
+}
+const bulkContext: AsyncLocalStorage<BulkStore> = shared.__dreamBulkContext;
+
+/** Sends per second. Resend's default is 2; lower it with EMAIL_SENDS_PER_SECOND. */
+function sendsPerSecond(): number {
+  const n = Number(process.env.EMAIL_SENDS_PER_SECOND);
+  return Number.isFinite(n) && n > 0 ? n : 2;
+}
+
+export function runAsBulk<T>(fn: () => Promise<T>): Promise<T> {
+  if (!shared.__dreamBulkThrottle) {
+    shared.__dreamBulkThrottle = createThrottle({
+      perSecond: sendsPerSecond(),
+    });
+  }
+  const throttle = shared.__dreamBulkThrottle;
+  return bulkContext.run({ wait: throttle.wait, state: new Map() }, fn);
+}
+
+/** Scratch space for the current bulk run, or undefined outside one. */
+export function bulkRunState(): Map<string, unknown> | undefined {
+  return bulkContext.getStore()?.state;
+}
+
+function errorCodeFor(statusCode: number | null | undefined): string {
+  if (statusCode === 429) return "rate_limited";
+  if (typeof statusCode === "number" && statusCode >= 500)
+    return "provider_error";
+  if (typeof statusCode === "number") return "rejected";
+  return "send_failed";
+}
+
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 export interface SendEmailOptions {
   to: string;
@@ -115,27 +180,55 @@ export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
     return { success: true, messageId: `dry-run-${Date.now()}` };
   }
 
-  try {
-    const { data, error } = await getResend().emails.send({
-      from: opts.from ?? dreamSender(),
-      to: opts.to,
-      subject: opts.subject,
-      html: opts.html,
-      replyTo: opts.replyTo,
-      headers: Object.keys(headers).length ? headers : undefined,
-      tags: opts.tags
-        ? Object.entries(opts.tags).map(([name, value]) => ({
-            name,
-            value: value.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256),
-          }))
-        : undefined,
-    });
-    if (error) return { success: false, error: error.message };
-    return { success: true, messageId: data?.id };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Email send failed",
-    };
+  const payload = {
+    from: opts.from ?? dreamSender(),
+    to: opts.to,
+    subject: opts.subject,
+    html: opts.html,
+    replyTo: opts.replyTo,
+    headers: Object.keys(headers).length ? headers : undefined,
+    tags: opts.tags
+      ? Object.entries(opts.tags).map(([name, value]) => ({
+          name,
+          value: value.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256),
+        }))
+      : undefined,
+  };
+
+  const bulk = bulkContext.getStore();
+  // One key for every try of this message. If the provider took the email but
+  // the answer was lost, the retry is recognised and not sent a second time.
+  const idempotencyKey = crypto.randomUUID();
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    // Every try, including a retry, takes its own place in the pacing.
+    if (bulk) await bulk.wait();
+
+    let statusCode: number | null | undefined;
+    let message: string;
+    try {
+      const { data, error } = await getResend().emails.send(payload, {
+        idempotencyKey,
+      });
+      if (!error)
+        return { success: true, messageId: data?.id, attempts: attempt };
+      statusCode = error.statusCode;
+      message = error.message;
+    } catch (err) {
+      statusCode = undefined;
+      message = err instanceof Error ? err.message : "Email send failed";
+    }
+
+    const next = retryDecision({ attempt, statusCode });
+    if (!next.retry) {
+      return {
+        success: false,
+        error: message,
+        errorCode: errorCodeFor(statusCode),
+        attempts: attempt,
+      };
+    }
+    await pause(next.delayMs);
   }
 }

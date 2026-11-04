@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { validatePassword } from "@/lib/auth/password";
+import {
+  describePasswordRejection,
+  validatePassword,
+} from "@/lib/auth/password";
 import { destinationFor, logActivity, personForUser } from "@/lib/auth/person";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -50,9 +53,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     password: parsed.data.password,
   });
   if (error) {
+    const rejection = describePasswordRejection(error);
+    // Only the unexpected ones are worth a log line. A weak or reused
+    // password is the person's to fix.
+    if (rejection.unexpected) console.error("Password change failed:", error);
     return NextResponse.json(
-      { success: false, message: "Could not save that password. Try again." },
-      { status: 500 },
+      { success: false, message: rejection.message },
+      { status: rejection.status },
     );
   }
 

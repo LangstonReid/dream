@@ -180,6 +180,65 @@
   font-weight: 600;
 }
 
+/* In a dark scope the raw paper and ink names follow the dark tokens, so
+   anything drawn straight from them (the event stub, the envelope, the
+   timeline dots) matches the page instead of staying light on dark. */
+.dream .dark {
+  --paper: var(--bg);
+  --paper-2: var(--surface-2);
+  --line: var(--border);
+  --mute: var(--text-faint);
+  --ink: var(--text);
+  --ink-2: var(--text-dim);
+}
+
+/* ── Organizer dashboard appearance ───────────────────────────────────────
+   The organizer's accent and density choices land on <html> as
+   data-org-accent and data-org-density (lib/organizer/appearance.tsx) and are
+   removed when they leave the dashboard. Each accent has a light and a dark
+   value, picked so the white text on a primary button stays readable. */
+:root {
+  --oa-indigo: #363c83;
+  --oa-purple: #5454a5;
+  --oa-teal: #0b7a6d;
+  --oa-clay: #a94840;
+}
+.dark {
+  --oa-indigo: #6e74d6;
+  --oa-purple: #7468c8;
+  --oa-teal: #1f8f82;
+  --oa-clay: #c4645b;
+}
+html[data-org-accent="purple"] {
+  --org-accent-now: var(--oa-purple);
+}
+html[data-org-accent="teal"] {
+  --org-accent-now: var(--oa-teal);
+}
+html[data-org-accent="clay"] {
+  --org-accent-now: var(--oa-clay);
+}
+html[data-org-accent="purple"],
+html[data-org-accent="teal"],
+html[data-org-accent="clay"] {
+  --primary: var(--org-accent-now);
+  --primary-ink: #ffffff;
+  --primary-tint: color-mix(in srgb, var(--org-accent-now) 11%, transparent);
+  --primary-tint-bd: color-mix(in srgb, var(--org-accent-now) 40%, transparent);
+}
+
+/* Compact tightens the rows of every dashboard table. Phones keep their
+   stacked cards, so this only applies from md up. */
+@media (min-width: 768px) {
+  html[data-org-density="compact"] main table :is(td, th) {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  html[data-org-density="compact"] main table tbody tr:not([style]) {
+    line-height: 1.25;
+  }
+}
+
 /* Event stub: a ticket with a perforated left edge, made with a mask. */
 .dream .dream-stub {
   position: relative;

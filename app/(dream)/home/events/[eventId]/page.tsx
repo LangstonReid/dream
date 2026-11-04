@@ -57,8 +57,8 @@ export default async function HomeEventPage({
           (the viewport minus the top bar and the page padding) and only the
           conversation list and the thread scroll, like a messaging app.
           Nothing is hidden: the panel marks itself with data-messages-open. */}
-      <div className="flex flex-col [&:has([data-messages-open])]:h-[calc(100dvh-10.25rem)] [&:has([data-messages-open])]:min-h-[34rem] [&:has([data-messages-open])]:overflow-hidden md:[&:has([data-messages-open])]:h-[calc(100dvh-7.75rem)]">
-        <div className="mb-6 flex shrink-0 flex-col gap-3 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="group/page flex flex-col [&:has([data-messages-open])]:h-[calc(100dvh-8.5rem)] [&:has([data-messages-open])]:min-h-[20rem] [&:has([data-messages-open])]:overflow-hidden md:[&:has([data-messages-open])]:h-[calc(100dvh-7.75rem)] md:[&:has([data-messages-open])]:min-h-[34rem]">
+        <div className="mb-6 flex shrink-0 flex-col gap-3 border-b border-border pb-6 group-has-[[data-messages-open]]/page:max-md:hidden md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <Link
               href="/home"
@@ -88,7 +88,7 @@ export default async function HomeEventPage({
         </div>
         {host ? (
           // Closed by default so the page opens on the matches and messages.
-          <details className="group shrink-0">
+          <details className="group shrink-0 group-has-[[data-messages-open]]/page:max-md:hidden">
             <summary className="mb-6 flex cursor-pointer list-none items-center justify-between gap-4 border border-border bg-surface px-5 py-3 group-open:mb-2 [&::-webkit-details-marker]:hidden">
               <span className="text-[14px] text-text-dim">
                 {home.host.label}{" "}

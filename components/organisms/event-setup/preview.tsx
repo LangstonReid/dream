@@ -25,6 +25,7 @@ import {
 } from "@/components/organisms/onboarding/header";
 import { Success } from "@/components/organisms/onboarding/success";
 import { Welcome } from "@/components/organisms/onboarding/welcome";
+import { eventSetup as copy } from "@/lib/copy/event-setup";
 import { onboarding as onboardingCopy } from "@/lib/copy/onboarding";
 import { flowSteps } from "@/lib/onboarding/event-config";
 import { TRUST_LINE_SHORT } from "@/lib/onboarding/strings";
@@ -67,6 +68,7 @@ export type PreviewTarget =
   | "cta"
   | "footer"
   | "chips"
+  | "suggestions"
   | "identity"
   | "optional"
   | "completion"
@@ -183,6 +185,10 @@ function EntryScreen({
     side === "dream"
       ? setup.questions.dreamsRequested
       : setup.questions.givesRequested;
+  // A row still being typed has no words yet and is not shown.
+  const suggestedGives = setup.questions.suggestedGives.filter(
+    (give) => give.text.trim().length > 0,
+  );
 
   return (
     <div>
@@ -199,6 +205,34 @@ function EntryScreen({
       >
         {side === "dream" ? "Dream" : "Give"} 1 of {Math.max(asked, 1)}
       </p>
+
+      {side === "give" && suggestedGives.length > 0 && (
+        <div
+          className={`mb-3 rounded-md border border-primary-tint-bd bg-primary-tint p-2.5 ${outlineClass(target === "suggestions")}`}
+        >
+          <p
+            className="text-[10px] font-bold uppercase tracking-[0.12em]"
+            style={{ color: setup.look.secondary }}
+          >
+            {setup.details.hostName?.trim()
+              ? copy.suggested_gives.preview_host.replace(
+                  "{host}",
+                  setup.details.hostName.trim(),
+                )
+              : copy.suggested_gives.preview_host_fallback}
+          </p>
+          <ul className="mt-1.5 space-y-1.5">
+            {suggestedGives.map((give) => (
+              <li
+                key={`${give.category}-${give.text}`}
+                className="rounded-sm border border-border bg-surface px-2 py-1.5 text-[12px] leading-snug text-foreground"
+              >
+                {give.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* The chip grid, reflowing as the organizer drags the category board. */}
       <div

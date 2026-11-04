@@ -6,10 +6,11 @@ import { useCallback, useState } from "react";
 
 import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
+import { matchHref } from "@/lib/home-links";
 import type { HomeData } from "@/lib/services/home.service";
-
 import { EventStub, NextEventStub } from "./event-stub";
 import { Handoff } from "./handoff";
+import { useHomeBase } from "./home-base";
 import { SectionLabel } from "./primitives";
 
 function greeting(firstName: string): string {
@@ -56,6 +57,7 @@ export function HomeView({
   email: string;
 }): React.ReactElement {
   const router = useRouter();
+  const { base, demo } = useHomeBase();
   const [handoff, setHandoff] = useState(showHandoff && !!fromEvent);
   const finishHandoff = useCallback(() => {
     setHandoff(false);
@@ -129,7 +131,7 @@ export function HomeView({
               right={
                 data.waiting.length > 4 ? (
                   <Link
-                    href="/home/matches"
+                    href={`${base}/matches`}
                     className="text-[13px] font-medium text-primary no-underline hover:underline"
                   >
                     {home.waiting.all} →
@@ -151,7 +153,7 @@ export function HomeView({
                 {data.waiting.slice(0, 4).map((m) => (
                   <li key={m.id}>
                     <Link
-                      href={`/home/events/${m.eventId}?tab=matches&match=${m.id}`}
+                      href={matchHref(base, demo, m)}
                       className="flex items-center gap-4 border border-border bg-surface p-4 no-underline transition-colors hover:bg-hover"
                     >
                       <Avatar name={m.otherName} url={m.otherPhotoUrl} />
@@ -186,7 +188,7 @@ export function HomeView({
             <SectionLabel
               right={
                 <Link
-                  href="/home/dreams"
+                  href={`${base}/dreams`}
                   className="text-[13px] font-medium text-primary no-underline hover:underline"
                 >
                   {home.entries.view_all} →
@@ -231,7 +233,7 @@ export function HomeView({
           <SectionLabel
             right={
               <Link
-                href="/home/dreams"
+                href={`${base}/dreams`}
                 className="text-[13px] font-medium text-primary no-underline hover:underline"
               >
                 {home.entries.view_all} →

@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 
 export const inputClass =
-  "w-full rounded-sm border border-border bg-background px-3.5 py-3 text-[15px] text-foreground transition placeholder:text-text-faint focus:border-primary focus:outline-none";
+  "w-full rounded-sm border border-border bg-background px-3.5 py-3 text-base text-foreground transition placeholder:text-text-faint sm:text-[15px] focus:border-primary focus:outline-none";
 
 export const inputErrorClass = "border-danger-fg focus:border-danger-fg";
 

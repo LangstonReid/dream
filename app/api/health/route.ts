@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { emailProvider } from "@/lib/email/_transport";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +32,12 @@ export async function GET(): Promise<NextResponse> {
     status: database === "ok" ? "ok" : "degraded",
     database,
     detail,
+    emailProvider: emailProvider(),
     integrations: {
       openai: Boolean(process.env.OPENAI_API_KEY),
       stripe: Boolean(process.env.STRIPE_SECRET_KEY),
       resend: Boolean(process.env.RESEND_API_KEY),
+      smtp: Boolean(process.env.SMTP_USER && process.env.SMTP_PASSWORD),
       upstash: Boolean(process.env.UPSTASH_REDIS_REST_URL),
       cronSecret: Boolean(process.env.CRON_SECRET),
     },

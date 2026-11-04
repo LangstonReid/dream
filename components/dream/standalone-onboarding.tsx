@@ -94,7 +94,7 @@ export function StandaloneOnboarding({
             className="flex flex-col gap-2 border border-border bg-surface p-3"
           >
             <textarea
-              className="min-h-[72px] w-full resize-y bg-transparent text-[15px] leading-[1.5] text-foreground outline-none placeholder:text-text-faint"
+              className="min-h-[72px] w-full resize-y bg-transparent text-base leading-[1.5] sm:text-[15px] text-foreground outline-none placeholder:text-text-faint"
               placeholder={
                 step === "dreams"
                   ? "e.g. an intro to two angels who back consumer health"

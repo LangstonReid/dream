@@ -120,13 +120,17 @@ function EventsIndex(): React.ReactElement {
           <span className="shrink-0 text-primary">
             <Sparkles size={22} strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <h1 className="flex-1 text-[15px] font-bold text-heading">
+          <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold text-heading">
             {copy.title}
           </h1>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button
+            size="sm"
+            aria-label={copy.newEvent}
+            onClick={() => setCreateOpen(true)}
+          >
             <span className="inline-flex items-center gap-1.5">
               <Plus size={14} aria-hidden="true" />
-              {copy.newEvent}
+              <span className="hidden sm:inline">{copy.newEvent}</span>
             </span>
           </Button>
           <ThemeToggle />

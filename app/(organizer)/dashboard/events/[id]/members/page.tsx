@@ -276,7 +276,7 @@ function AttendeesPage(): React.ReactElement {
     return (
       <div className="min-h-screen bg-background">
         <div className="h-16 border-b border-border bg-surface" />
-        <div className="mx-auto max-w-[1440px] p-8">
+        <div className="mx-auto max-w-[1440px] p-4 sm:p-8">
           <div className="h-[520px] rounded-lg border border-border bg-surface motion-safe:animate-pulse" />
         </div>
       </div>
@@ -336,7 +336,7 @@ function AttendeesPage(): React.ReactElement {
             }}
             className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-4"
           >
-            <label className="min-w-[260px] flex-1">
+            <label className="min-w-0 flex-1 basis-full sm:min-w-[260px] sm:basis-0">
               <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
                 Email addresses
               </span>
@@ -363,7 +363,7 @@ function AttendeesPage(): React.ReactElement {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-sm border border-border bg-surface-2 p-0.5">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-sm border border-border bg-surface-2 p-0.5">
             {filters.map((filter) => (
               <button
                 key={filter.id}
@@ -373,7 +373,7 @@ function AttendeesPage(): React.ReactElement {
                 }
                 aria-pressed={status === filter.id}
                 className={[
-                  "rounded-[3px] px-3 py-1.5 text-[12px] font-semibold transition-colors",
+                  "shrink-0 whitespace-nowrap rounded-[3px] px-3 py-1.5 text-[12px] font-semibold transition-colors",
                   status === filter.id
                     ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -384,7 +384,7 @@ function AttendeesPage(): React.ReactElement {
             ))}
           </div>
 
-          <label className="relative min-w-[240px]">
+          <label className="relative w-full min-w-0 sm:w-auto sm:min-w-[240px]">
             <Search
               size={15}
               aria-hidden="true"
@@ -401,8 +401,8 @@ function AttendeesPage(): React.ReactElement {
         </div>
 
         <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 z-10 bg-surface-2">
+          <table className="w-full border-collapse max-md:block">
+            <thead className="sticky top-0 z-10 bg-surface-2 max-md:hidden">
               <tr className="text-left text-[11px] font-bold uppercase tracking-[0.08em] text-text-faint">
                 <th className="px-4 py-2.5">Attendee</th>
                 <th className="px-3 py-2.5">Joined</th>
@@ -411,18 +411,21 @@ function AttendeesPage(): React.ReactElement {
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border max-md:block">
               {attendeesLoading ? (
                 [0, 1, 2, 3, 4].map((row) => (
-                  <tr key={row}>
-                    <td colSpan={5} className="px-4 py-3">
+                  <tr key={row} className="max-md:block">
+                    <td colSpan={5} className="px-4 py-3 max-md:block">
                       <div className="h-5 rounded bg-surface-3 motion-safe:animate-pulse" />
                     </td>
                   </tr>
                 ))
               ) : attendeesError ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
+                <tr className="max-md:block">
+                  <td
+                    colSpan={5}
+                    className="px-4 py-10 text-center max-md:block"
+                  >
                     <p className="text-[13px] text-muted-foreground">
                       Could not load attendees.
                     </p>
@@ -437,8 +440,11 @@ function AttendeesPage(): React.ReactElement {
                   </td>
                 </tr>
               ) : paged.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
+                <tr className="max-md:block">
+                  <td
+                    colSpan={5}
+                    className="px-4 py-10 text-center max-md:block"
+                  >
                     <p className="text-[13px] text-muted-foreground">
                       {filtering
                         ? "No attendees match this filter."
@@ -473,9 +479,9 @@ function AttendeesPage(): React.ReactElement {
                       onClick={() => setParam({ manage: attendee.id })}
                       // Pointer convenience only. The Manage button in the
                       // actions column is the keyboard and screen reader path.
-                      className="cursor-pointer transition-colors hover:bg-hover"
+                      className="cursor-pointer transition-colors hover:bg-hover max-md:flex max-md:!h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-3"
                     >
-                      <td className="px-4 py-1.5">
+                      <td className="px-4 py-1.5 max-md:basis-full max-md:p-0">
                         <div className="flex items-center gap-2.5">
                           <Avatar
                             name={attendee.name}
@@ -494,7 +500,7 @@ function AttendeesPage(): React.ReactElement {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-1.5 text-[12px] text-muted-foreground">
+                      <td className="px-3 py-1.5 text-[12px] text-muted-foreground max-md:p-0">
                         {attendee.onboardingCompletedAt
                           ? format(
                               parseISO(attendee.onboardingCompletedAt),
@@ -502,19 +508,20 @@ function AttendeesPage(): React.ReactElement {
                             )
                           : `Invited ${format(parseISO(attendee.invitedAt), "MMM d")}`}
                       </td>
-                      <td className="px-3 py-1.5">
+                      <td className="px-3 py-1.5 max-md:p-0">
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
                         >
                           {meta.label}
                         </span>
                       </td>
-                      <td className="px-3 py-1.5 text-right text-[13px] tabular-nums text-muted-foreground">
+                      <td className="px-3 py-1.5 text-right text-[13px] tabular-nums text-muted-foreground max-md:p-0">
+                        <span className="md:hidden">Matches: </span>
                         {row.matchCount}
                       </td>
                       {/* Keeps a button press from also opening the drawer. */}
                       <td
-                        className="px-4 py-1.5"
+                        className="px-4 py-1.5 max-md:ml-auto max-md:p-0"
                         onClick={(e) => e.stopPropagation()}
                         onKeyDown={(e) => e.stopPropagation()}
                       >

@@ -151,7 +151,9 @@ export function AttendeeMessagesPanel({
   );
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortMode>("recent");
-  const [mobileShowChat, setMobileShowChat] = useState(false);
+  // Arriving from a link to one conversation (the Messages page) opens that
+  // chat straight away on a phone, rather than the list with it highlighted.
+  const [mobileShowChat, setMobileShowChat] = useState(Boolean(initialMatchId));
   const [messages, setMessages] = useState<MatchMessageDto[]>([]);
   const [viewerAttendeeId, setViewerAttendeeId] = useState<string | null>(null);
   const [channelKey, setChannelKey] = useState<string | null>(null);
@@ -225,7 +227,10 @@ export function AttendeeMessagesPanel({
   }, [conversations, selectedMatchId]);
 
   useEffect(() => {
-    if (initialMatchId) setSelectedMatchId(initialMatchId);
+    if (initialMatchId) {
+      setSelectedMatchId(initialMatchId);
+      setMobileShowChat(true);
+    }
   }, [initialMatchId]);
 
   const visibleConversations = useMemo(() => {
@@ -861,7 +866,7 @@ export function AttendeeMessagesPanel({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search by name or topic"
-            className="h-12 w-full rounded-sm border border-border bg-surface pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/60"
+            className="h-12 w-full rounded-sm border border-border bg-surface pl-11 pr-4 text-base text-foreground sm:text-sm shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/60"
           />
         </div>
         <button
@@ -1058,8 +1063,8 @@ function ConversationPane({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-border bg-surface">
-        <div className="px-5 py-4">
-          <div className="flex items-center justify-between gap-4">
+        <div className="px-4 py-3 sm:px-5 sm:py-4">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -1093,7 +1098,7 @@ function ConversationPane({
           </div>
         </div>
 
-        <div className="border-t border-border px-5">
+        <div className="border-t border-border px-4 sm:px-5">
           <div className="py-3">
             <button
               type="button"
@@ -1123,7 +1128,7 @@ function ConversationPane({
             </button>
 
             {detailsOpen && (
-              <div className="ml-[52px] mt-3 max-w-[860px]">
+              <div className="mt-3 max-w-[860px] sm:ml-[52px]">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {detailReason}
                 </p>
@@ -1159,7 +1164,7 @@ function ConversationPane({
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6">
         <div className="space-y-4">
           {loading ? (
             <MessageSkeleton />
@@ -1202,12 +1207,12 @@ function ConversationPane({
         </div>
       </div>
 
-      <footer className="shrink-0 border-t border-border bg-surface px-5 py-4">
+      <footer className="shrink-0 border-t border-border bg-surface px-3 py-3 sm:px-5 sm:py-4">
         <div>
           {error && (
             <p className="mb-2 text-sm font-medium text-danger-fg">{error}</p>
           )}
-          <div className="flex items-end gap-3 rounded-lg border border-border bg-surface p-2 shadow-sm focus-within:border-primary/60">
+          <div className="flex items-end gap-2 rounded-lg border border-border bg-surface p-2 shadow-sm focus-within:border-primary/60 sm:gap-3">
             <textarea
               value={draft}
               onChange={(event) => onDraftChange(event.target.value)}
@@ -1220,7 +1225,7 @@ function ConversationPane({
               rows={1}
               maxLength={MAX_MESSAGE_LENGTH}
               placeholder={`Message ${conversation.otherName}`}
-              className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              className="max-h-36 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base text-foreground sm:text-sm outline-none placeholder:text-muted-foreground"
             />
             <button
               type="button"
@@ -1280,7 +1285,7 @@ function MessageBubble({
       )}
       <div
         className={[
-          "flex max-w-[min(72%,640px)] flex-col",
+          "flex max-w-[min(85%,640px)] flex-col sm:max-w-[min(72%,640px)]",
           isMine ? "items-end" : "items-start",
         ].join(" ")}
       >
@@ -1331,7 +1336,7 @@ function DreamIntroMessage({
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Users size={15} />
       </div>
-      <div className="flex max-w-[min(72%,640px)] flex-col items-start">
+      <div className="flex max-w-[min(85%,640px)] flex-col items-start sm:max-w-[min(72%,640px)]">
         <div className="rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-foreground shadow-sm">
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary/5 px-2.5 py-1 text-[11px] font-bold text-primary">
             <Users size={13} />

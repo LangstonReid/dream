@@ -11,6 +11,7 @@
 import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { eventSetup as copy } from "@/lib/copy/event-setup";
+import { useDemoMode } from "@/lib/organizer/demo-context";
 import {
   type EventSetup,
   resolveRoles,
@@ -106,6 +107,7 @@ export function EventSetupTiles({
   justSaved: number;
 }): React.ReactElement {
   const [flash, setFlash] = useState(false);
+  const demo = useDemoMode();
 
   useEffect(() => {
     if (justSaved === 0) return;
@@ -119,7 +121,7 @@ export function EventSetupTiles({
   return (
     <section className="rounded-lg border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <h2 className="text-[15px] font-bold text-heading">Event setup</h2>
           <span
             title={copy.preview_badge_tooltip}
@@ -137,18 +139,20 @@ export function EventSetupTiles({
             />
           </span>
         </div>
-        <a
-          href={portalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
-        >
-          <ExternalLink size={13} />
-          Preview as attendee
-        </a>
+        {demo ? null : (
+          <a
+            href={portalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[12px] font-semibold text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+          >
+            <ExternalLink size={13} />
+            Preview as attendee
+          </a>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((item) => {
           const done = sectionComplete(item.id, setup);
           const todo = sectionTodo(item.id, setup);
@@ -158,7 +162,7 @@ export function EventSetupTiles({
               key={item.id}
               type="button"
               onClick={() => onOpen(item.id)}
-              className="group relative flex min-h-[92px] flex-col rounded-sm border border-border p-4 text-left transition-all hover:-translate-y-px hover:border-primary hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-accent,var(--primary))] motion-reduce:hover:translate-y-0"
+              className="group relative flex min-h-[92px] min-w-0 flex-col overflow-hidden rounded-sm border border-border p-4 text-left transition-all hover:-translate-y-px hover:border-primary hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--org-accent,var(--primary))] motion-reduce:hover:translate-y-0"
             >
               <span className="flex items-start justify-between gap-2">
                 <span className="text-[13px] font-medium text-foreground">
@@ -181,9 +185,12 @@ export function EventSetupTiles({
                 )}
               </span>
 
-              <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12px] leading-snug text-muted-foreground">
+              <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] leading-snug text-muted-foreground">
                 {values.map((value, i) => (
-                  <span key={value} className="flex items-center gap-1.5">
+                  <span
+                    key={value}
+                    className="flex min-w-0 max-w-full items-center gap-1.5"
+                  >
                     {i > 0 && <span className="text-text-faint">&middot;</span>}
                     {item.id === "look" && i === 0 ? (
                       <span className="flex items-center gap-1">

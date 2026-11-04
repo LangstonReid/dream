@@ -166,3 +166,53 @@ describe("buildOnboardingConfig", () => {
     expect(config.chips.give.length).toBeGreaterThan(0);
   });
 });
+
+describe("buildOnboardingConfig suggested gives", () => {
+  const give = {
+    text: "Review your pitch deck",
+    category: "feedback" as const,
+  };
+
+  it("passes the organizer's list through", () => {
+    const base = setup();
+    const config = buildOnboardingConfig({
+      ...base,
+      questions: { ...base.questions, suggestedGives: [give] },
+    });
+    expect(config.suggestedGives).toEqual([give]);
+  });
+
+  it("has none by default", () => {
+    expect(buildOnboardingConfig(setup()).suggestedGives).toEqual([]);
+  });
+
+  it("is empty for a draft saved before the list existed", () => {
+    const base = setup();
+    const { suggestedGives: _gone, ...older } = base.questions;
+    const config = buildOnboardingConfig({
+      ...base,
+      questions: older as typeof base.questions,
+    });
+    expect(config.suggestedGives).toEqual([]);
+  });
+
+  it("drops repeats and blank rows, so every card is distinct", () => {
+    const base = setup();
+    const config = buildOnboardingConfig({
+      ...base,
+      questions: {
+        ...base.questions,
+        suggestedGives: [
+          give,
+          { ...give, text: "  Review your pitch deck  " },
+          { text: "   ", category: "feedback" as const },
+          { text: "A spare desk", category: "help" as const },
+        ],
+      },
+    });
+    expect(config.suggestedGives.map((g) => g.text)).toEqual([
+      "Review your pitch deck",
+      "A spare desk",
+    ]);
+  });
+});

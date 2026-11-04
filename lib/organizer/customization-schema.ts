@@ -23,6 +23,11 @@ import {
   TYPEFACE_PAIRS,
   unknownTokens,
 } from "./setup-defaults";
+import {
+  MAX_SUGGESTED_GIVES,
+  SUGGESTED_GIVE_MAX_LENGTH,
+  SUGGESTED_GIVE_MIN_LENGTH,
+} from "./suggested-gives";
 import { ORGANIZER_CATEGORIES } from "./vocabulary";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -221,6 +226,7 @@ const FIELD_LABELS: Record<string, string> = {
   "look.logoUrl": "Logo",
   "questions.dreamsRequested": "Dreams requested",
   "questions.givesRequested": "Gives requested",
+  "questions.suggestedGives": "Suggested gives",
   "matching.maxPerAttendee": "Maximum matches per attendee",
 };
 
@@ -257,14 +263,35 @@ export function describeRefusal(issue: RefusedField): string {
 
 const fieldMode = z.enum(["required", "optional", "hidden"]);
 
+/** One example offer. The category is one the platform already knows. */
+const suggestedGiveSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(SUGGESTED_GIVE_MIN_LENGTH)
+    .max(SUGGESTED_GIVE_MAX_LENGTH),
+  category: z.enum(CATEGORY_KEYS),
+});
+
 /**
- * The Questions tab as the editor holds it. Stored for now: the onboarding
- * does not read it yet. Every event asks for at least one Dream and one Give, because
- * a ready attendee needs both (FR-MAT-1).
+ * The Questions tab as the editor holds it. Every event asks for at least one
+ * Dream and one Give, because a ready attendee needs both (FR-MAT-1).
  */
 export const questionsSchema = z.object({
   dreamsRequested: z.number().int().min(1).max(3),
   givesRequested: z.number().int().min(1).max(3),
+  // Drafts saved before this existed have no list: that means none.
+  // A row the organizer added and left blank is dropped, not refused.
+  suggestedGives: z.preprocess(
+    (rows) =>
+      Array.isArray(rows)
+        ? rows.filter(
+            (row) =>
+              typeof row?.text !== "string" || row.text.trim().length > 0,
+          )
+        : rows,
+    z.array(suggestedGiveSchema).max(MAX_SUGGESTED_GIVES).default([]),
+  ),
   fields: z.object({ phone: fieldMode, personalLink: fieldMode }),
   phoneRegions: z
     .array(z.string().regex(/^[A-Z]{2}$/))

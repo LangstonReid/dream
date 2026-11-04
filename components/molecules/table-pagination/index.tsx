@@ -33,7 +33,7 @@ export function TablePagination({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2">
-      <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <label className="relative flex items-center gap-2 text-[13px] text-muted-foreground">
         <span className="sr-only">Rows per page</span>
         <select
           value={pageSize}

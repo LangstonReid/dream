@@ -8,22 +8,49 @@
  * onboarding the organizer's "Onboarding theme" setting no longer applies.
  * The theme is light, dark, or the device's, chosen from Home and remembered
  * on this device.
+ *
+ * One choice for the whole product. Light and dark live under `next-themes`'
+ * own `theme` key, which the organizer dashboard and the sign-in pages read
+ * too, so switching anywhere carries everywhere. "Device" is a marker kept
+ * beside it, and wins only while it is set. With nothing stored the answer is
+ * light, as it is everywhere else.
  */
 
+import { useTheme } from "next-themes";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 export type ThemePref = "device" | "light" | "dark";
 
-const THEME_KEY = "dream.theme";
+/** The shared light or dark choice, the key `next-themes` reads and writes. */
+const THEME_KEY = "theme";
+/** Set to "device" while the person follows their device. Older builds stored
+ *  "light" or "dark" here, which is still honoured when `theme` is empty. */
+const DEVICE_KEY = "dream.theme";
 const THEME_EVENT = "dream-theme";
 
 function readPref(): ThemePref {
   try {
-    const v = localStorage.getItem(THEME_KEY);
-    return v === "light" || v === "dark" ? v : "device";
+    const marker = localStorage.getItem(DEVICE_KEY);
+    if (marker === "device") return "device";
+    const shared = localStorage.getItem(THEME_KEY);
+    if (shared === "light" || shared === "dark") return shared;
+    if (marker === "light" || marker === "dark") return marker;
+    return "light";
   } catch {
-    return "device";
+    return "light";
   }
+}
+
+/** Called by the organizer's own toggle: an explicit pick ends "device". */
+export function leaveDevicePref(): void {
+  try {
+    if (localStorage.getItem(DEVICE_KEY) === "device") {
+      localStorage.removeItem(DEVICE_KEY);
+    }
+  } catch {
+    // Nothing stored to clear.
+  }
+  window.dispatchEvent(new Event(THEME_EVENT));
 }
 
 function subscribe(cb: () => void) {
@@ -52,15 +79,21 @@ export function useThemePref(): [ThemePref, (next: ThemePref) => void] {
     readPref,
     () => "device",
   );
-  const set = useCallback((next: ThemePref) => {
-    try {
-      if (next === "device") localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // Not remembered; this page still switches.
-    }
-    window.dispatchEvent(new Event(THEME_EVENT));
-  }, []);
+  const { setTheme } = useTheme();
+  const set = useCallback(
+    (next: ThemePref) => {
+      try {
+        if (next === "device") localStorage.setItem(DEVICE_KEY, "device");
+        else localStorage.removeItem(DEVICE_KEY);
+      } catch {
+        // Not remembered; this page still switches.
+      }
+      // Keeps the page-wide theme, and so the dashboard and sign-in, in step.
+      setTheme(next === "device" ? resolve("device") : next);
+      window.dispatchEvent(new Event(THEME_EVENT));
+    },
+    [setTheme],
+  );
   return [pref, set];
 }
 
@@ -71,7 +104,7 @@ let hydrated = false;
  * Runs as the scope is parsed, before first paint, so a remembered theme
  * never flashes the other one first.
  */
-const PRE_PAINT = `(function(){try{var s=document.currentScript.parentElement;var p=localStorage.getItem("${THEME_KEY}");var d=p==="dark"||(p!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);s.classList.add(d?"dark":"theme-light");}catch(e){}})();`;
+const PRE_PAINT = `(function(){try{var s=document.currentScript.parentElement;var m=localStorage.getItem("${DEVICE_KEY}");var t=localStorage.getItem("${THEME_KEY}");var d=m==="device"?matchMedia("(prefers-color-scheme: dark)").matches:t==="dark"||(t!=="light"&&m==="dark");s.classList.add(d?"dark":"theme-light");}catch(e){}})();`;
 
 export function DreamScope({
   className = "",

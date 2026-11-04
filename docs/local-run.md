@@ -25,7 +25,7 @@ Fill in `.env.local`:
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`, `SUPABASE_SECRET_KEY` | everything | the app refuses to boot, on purpose |
 | `NEXT_PUBLIC_APP_URL` | links in emails, sign-in links | set to `http://localhost:3000` |
 | `OPENAI_API_KEY` | matching, phrasing, suggestions | those features fail with a clear message; onboarding still completes |
-| `RESEND_API_KEY` | sending email | emails are printed to the terminal as `[email:dry-run]` lines, including the sign-in links, which is the easiest way to test the account flow |
+| `RESEND_API_KEY` (or `SMTP_USER` and `SMTP_PASSWORD` with `EMAIL_PROVIDER=smtp`) | sending email | emails are printed to the terminal as `[email:dry-run]` lines, including the sign-in links, which is the easiest way to test the account flow |
 | `STRIPE_*` | organizer payments | activation fails; use coupon `DREAMFREE` on staging instead |
 | `CRON_SECRET` | scheduled routes | crons run unauthenticated in development only |
 | `UPSTASH_*` | rate limits | in-memory limits per process |

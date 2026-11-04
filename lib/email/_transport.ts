@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { Resend } from "resend";
 
 import { emailEnv } from "@/lib/constants/env";
+import { getSmtp, smtpFailure } from "./_smtp";
 import { createThrottle, retryDecision } from "./throttle";
 
 export interface SendResult {
@@ -42,7 +43,7 @@ if (!shared.__dreamBulkContext) {
 }
 const bulkContext: AsyncLocalStorage<BulkStore> = shared.__dreamBulkContext;
 
-/** Sends per second. Resend's default is 2; lower it with EMAIL_SENDS_PER_SECOND. */
+/** Sends per second. Default 2 (Resend's limit); change it with EMAIL_SENDS_PER_SECOND. */
 function sendsPerSecond(): number {
   const n = Number(process.env.EMAIL_SENDS_PER_SECOND);
   return Number.isFinite(n) && n > 0 ? n : 2;
@@ -71,6 +72,9 @@ function errorCodeFor(statusCode: number | null | undefined): string {
   return "send_failed";
 }
 
+/** Set on the bulk run once the provider's daily limit is hit. */
+const PROVIDER_LIMIT_KEY = "providerDailyLimit";
+
 const pause = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -89,7 +93,7 @@ export interface SendEmailOptions {
   /**
    * The link the message exists to deliver (invite, sign-in, password).
    * Never sent to the provider; it is printed in the dry-run log so a local
-   * run without a Resend key can still be walked end to end.
+   * run without email credentials can still be walked end to end.
    */
   primaryUrl?: string;
   /**
@@ -98,9 +102,30 @@ export interface SendEmailOptions {
    * Gmail and Apple Mail show their own unsubscribe control.
    */
   unsubscribeUrl?: string;
-  /** Free-form tags for Resend's dashboard and webhook payloads. */
+  /** Free-form tags for Resend's dashboard and webhook payloads. Ignored over SMTP. */
   tags?: Record<string, string>;
 }
+
+/** Where mail goes out: Resend by default, or an SMTP mailbox when EMAIL_PROVIDER is "smtp". */
+export function emailProvider(): "resend" | "smtp" {
+  return process.env.EMAIL_PROVIDER === "smtp" ? "smtp" : "resend";
+}
+
+function providerConfigured(): boolean {
+  return emailProvider() === "smtp"
+    ? Boolean(process.env.SMTP_USER && process.env.SMTP_PASSWORD)
+    : Boolean(process.env.RESEND_API_KEY);
+}
+
+type Delivery =
+  | { ok: true; messageId?: string }
+  | {
+      ok: false;
+      statusCode?: number | null;
+      message: string;
+      errorCode?: string;
+      retryable: boolean;
+    };
 
 let client: Resend | undefined;
 
@@ -154,13 +179,13 @@ export function sanitizeDisplayName(name: string): string {
 export const EMAIL_FROM = dreamSender();
 
 /**
- * Send one email through Resend. This is the only place the app talks to an
- * email provider.
+ * Send one email through the configured provider. This is the only place the
+ * app talks to an email provider.
  *
  * Returns rather than throws, so callers log the outcome to `email_log`
- * without a try/catch each. In development without a Resend key, the message
- * is written to the server log instead of being sent, which keeps local
- * onboarding runnable end to end.
+ * without a try/catch each. In development without email credentials, the
+ * message is written to the server log instead of being sent, which keeps
+ * local onboarding runnable end to end.
  */
 export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
   const headers: Record<string, string> = {};
@@ -169,7 +194,7 @@ export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
   }
 
-  if (!process.env.RESEND_API_KEY && process.env.NODE_ENV !== "production") {
+  if (!providerConfigured() && process.env.NODE_ENV !== "production") {
     console.log(
       `[email:dry-run] to=${opts.to} subject="${opts.subject}" from="${
         opts.from ?? dreamSender()
@@ -180,52 +205,99 @@ export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
     return { success: true, messageId: `dry-run-${Date.now()}` };
   }
 
-  const payload = {
-    from: opts.from ?? dreamSender(),
-    to: opts.to,
-    subject: opts.subject,
-    html: opts.html,
-    replyTo: opts.replyTo,
-    headers: Object.keys(headers).length ? headers : undefined,
-    tags: opts.tags
-      ? Object.entries(opts.tags).map(([name, value]) => ({
-          name,
-          value: value.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256),
-        }))
-      : undefined,
+  const from = opts.from ?? dreamSender();
+
+  const deliverResend = async (idempotencyKey: string): Promise<Delivery> => {
+    try {
+      const { data, error } = await getResend().emails.send(
+        {
+          from,
+          to: opts.to,
+          subject: opts.subject,
+          html: opts.html,
+          replyTo: opts.replyTo,
+          headers: Object.keys(headers).length ? headers : undefined,
+          tags: opts.tags
+            ? Object.entries(opts.tags).map(([name, value]) => ({
+                name,
+                value: value.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256),
+              }))
+            : undefined,
+        },
+        { idempotencyKey },
+      );
+      if (!error) return { ok: true, messageId: data?.id };
+      return {
+        ok: false,
+        statusCode: error.statusCode,
+        message: error.message,
+        retryable: true,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : "Email send failed",
+        retryable: true,
+      };
+    }
+  };
+
+  const deliverSmtp = async (): Promise<Delivery> => {
+    try {
+      const info = await getSmtp().sendMail({
+        from,
+        to: opts.to,
+        subject: opts.subject,
+        html: opts.html,
+        replyTo: opts.replyTo,
+        headers,
+      });
+      return { ok: true, messageId: info.messageId };
+    } catch (err) {
+      return { ok: false, ...smtpFailure(err) };
+    }
   };
 
   const bulk = bulkContext.getStore();
-  // One key for every try of this message. If the provider took the email but
-  // the answer was lost, the retry is recognised and not sent a second time.
+  // One key for every try of this message. If Resend took the email but the
+  // answer was lost, the retry is recognised and not sent a second time. SMTP
+  // has no equivalent, so `smtpFailure` refuses to retry when that could
+  // send twice.
   const idempotencyKey = crypto.randomUUID();
   let attempt = 0;
   for (;;) {
+    // Once the provider says the day's limit is reached, the rest of this bulk
+    // run cannot go out. Say so for each message at once, instead of trying
+    // each one and failing it the same way.
+    if (bulk?.state.get(PROVIDER_LIMIT_KEY)) {
+      return {
+        success: false,
+        error: "The mail provider's daily sending limit was reached.",
+        errorCode: "provider_daily_limit",
+        attempts: attempt,
+      };
+    }
     attempt += 1;
     // Every try, including a retry, takes its own place in the pacing.
     if (bulk) await bulk.wait();
 
-    let statusCode: number | null | undefined;
-    let message: string;
-    try {
-      const { data, error } = await getResend().emails.send(payload, {
-        idempotencyKey,
-      });
-      if (!error)
-        return { success: true, messageId: data?.id, attempts: attempt };
-      statusCode = error.statusCode;
-      message = error.message;
-    } catch (err) {
-      statusCode = undefined;
-      message = err instanceof Error ? err.message : "Email send failed";
-    }
+    const result =
+      emailProvider() === "smtp"
+        ? await deliverSmtp()
+        : await deliverResend(idempotencyKey);
+    if (result.ok)
+      return { success: true, messageId: result.messageId, attempts: attempt };
 
-    const next = retryDecision({ attempt, statusCode });
+    const next = result.retryable
+      ? retryDecision({ attempt, statusCode: result.statusCode })
+      : { retry: false, delayMs: 0 };
     if (!next.retry) {
+      if (result.errorCode === "provider_daily_limit" && bulk)
+        bulk.state.set(PROVIDER_LIMIT_KEY, true);
       return {
         success: false,
-        error: message,
-        errorCode: errorCodeFor(statusCode),
+        error: result.message,
+        errorCode: result.errorCode ?? errorCodeFor(result.statusCode),
         attempts: attempt,
       };
     }

@@ -2,7 +2,9 @@ import Link from "next/link";
 
 import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
+import { eventHref } from "@/lib/home-links";
 import type { HomeEvent } from "@/lib/services/home.service";
+import { useHomeBase } from "./home-base";
 
 const STATUS_LABEL: Record<HomeEvent["status"], string> = {
   open: home.status.open,
@@ -35,6 +37,7 @@ export function EventStub({
   latest?: boolean;
   settle?: boolean;
 }): React.ReactElement {
+  const { base, demo } = useHomeBase();
   const created = formatCreatedDate(event.createdAt);
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
@@ -45,7 +48,7 @@ export function EventStub({
         {home.events.latest}
       </span>
       <Link
-        href={`/home/events/${event.id}`}
+        href={eventHref(base, demo, event.id)}
         className={[
           "dream-stub flex h-[128px] w-[220px] flex-col justify-between p-3 pl-5 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           settle ? "dream-settle" : "",

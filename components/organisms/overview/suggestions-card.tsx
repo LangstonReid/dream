@@ -363,8 +363,8 @@ export function SuggestionsCard({
             </Button>
           </div>
         ) : (
-          <table className="w-full table-fixed border-collapse">
-            <colgroup>
+          <table className="w-full table-fixed border-collapse max-md:block">
+            <colgroup className="max-md:hidden">
               <col style={{ width: "34%" }} />
               <col style={{ width: "4%" }} />
               <col style={{ width: "34%" }} />
@@ -380,7 +380,7 @@ export function SuggestionsCard({
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border max-md:block">
               {shown.map((suggestion) => (
                 <tr
                   key={suggestion.id}
@@ -395,30 +395,30 @@ export function SuggestionsCard({
                       skip(suggestion, "keyboard");
                     }
                   }}
-                  className="group transition-colors hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                  className="group transition-colors hover:bg-hover focus:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset max-md:flex max-md:flex-col max-md:gap-2 max-md:px-4 max-md:py-3"
                 >
-                  <td className="px-5 py-2">
+                  <td className="px-5 py-2 max-md:p-0">
                     <PersonCell
                       name={suggestion.attendeeBName}
                       text={suggestion.attendeeBDream}
                       side="catcher"
                     />
                   </td>
-                  <td className="px-0 text-center">
+                  <td className="px-0 text-center max-md:hidden">
                     <ArrowLeftRight
                       size={14}
                       className="mx-auto text-text-faint"
                       aria-label="matched with"
                     />
                   </td>
-                  <td className="px-2 py-2">
+                  <td className="px-2 py-2 max-md:p-0">
                     <PersonCell
                       name={suggestion.attendeeAName}
                       text={suggestion.attendeeAGive}
                       side="maker"
                     />
                   </td>
-                  <td className="px-2 py-2 text-center">
+                  <td className="px-2 py-2 text-center max-md:p-0 max-md:text-left">
                     <Tooltip
                       label={
                         <>
@@ -432,8 +432,8 @@ export function SuggestionsCard({
                       <ScorePill score={suggestion.helpfulnessScore} />
                     </Tooltip>
                   </td>
-                  <td className="px-5 py-2">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="px-5 py-2 max-md:p-0">
+                    <div className="flex items-center justify-end gap-1.5 max-md:justify-start">
                       <Button
                         variant="primary"
                         size="sm"
@@ -454,8 +454,11 @@ export function SuggestionsCard({
                 </tr>
               ))}
               {!expanded && visible.length > 5 && (
-                <tr>
-                  <td colSpan={5} className="px-5 py-2">
+                <tr className="max-md:block">
+                  <td
+                    colSpan={5}
+                    className="px-5 py-2 max-md:block max-md:px-4"
+                  >
                     <button
                       type="button"
                       onClick={() => setExpanded(true)}

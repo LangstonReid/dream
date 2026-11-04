@@ -24,12 +24,16 @@ import { trackOrg } from "./analytics";
 
 export type Density = "comfortable" | "compact";
 
-/** Four swatches, all existing brand tokens. */
+/**
+ * Four swatches. The colours themselves live in app/globals.css as
+ * `--oa-<id>` (one value per theme, each checked against white button text),
+ * and `html[data-org-accent]` swaps the dashboard's primary tokens to match.
+ */
 export const ACCENTS = [
-  { id: "primary", label: "Indigo", token: "var(--primary)" },
-  { id: "purple", label: "Royal purple", token: "var(--brand-purple)" },
-  { id: "teal", label: "Teal", token: "var(--success-fg)" },
-  { id: "clay", label: "Clay", token: "var(--danger-fg)" },
+  { id: "indigo", label: "Indigo", token: "var(--oa-indigo, #363c83)" },
+  { id: "purple", label: "Royal purple", token: "var(--oa-purple, #5454a5)" },
+  { id: "teal", label: "Teal", token: "var(--oa-teal, #0b7a6d)" },
+  { id: "clay", label: "Clay", token: "var(--oa-clay, #a94840)" },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]["id"];
@@ -45,14 +49,29 @@ interface Appearance {
 }
 
 const DEFAULTS = {
-  accent: "primary" as AccentId,
+  accent: "indigo" as AccentId,
   density: "comfortable" as Density,
 };
 const STORAGE_KEY = "dream.organizer.appearance";
 
 const AppearanceContext = createContext<Appearance | null>(null);
 
+/**
+ * One provider for the whole dashboard. Pages still wrap themselves in it, so
+ * a nested one simply defers to the one above rather than keeping a second
+ * copy of the choice.
+ */
 export function AppearanceProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
+  const parent = useContext(AppearanceContext);
+  if (parent) return <>{children}</>;
+  return <AppearanceRoot>{children}</AppearanceRoot>;
+}
+
+function AppearanceRoot({
   children,
 }: {
   children: React.ReactNode;
@@ -67,19 +86,19 @@ export function AppearanceProvider({
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as Partial<typeof DEFAULTS>;
-      if (saved.accent) setAccentState(saved.accent);
+      const known = ACCENTS.find((a) => a.id === saved.accent);
+      if (known) setAccentState(known.id);
       if (saved.density) setDensityState(saved.density);
     } catch {
       // A private window or blocked storage just means defaults.
     }
   }, []);
 
+  // Both choices are attributes on <html>, which app/globals.css turns into
+  // colour and spacing. On the root so portalled drawers and toasts follow.
   useEffect(() => {
     const root = document.documentElement;
-    const swatch = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0];
-    // Scoped to the dashboard shell, which reads --org-accent. Setting it on
-    // the root keeps portalled drawers and toasts in step.
-    root.style.setProperty("--org-accent", swatch.token);
+    root.dataset.orgAccent = accent;
     root.dataset.orgDensity = density;
     try {
       window.localStorage.setItem(
@@ -88,6 +107,16 @@ export function AppearanceProvider({
       );
     } catch {}
   }, [accent, density]);
+
+  // This is the organizer's own dashboard look. Leaving the dashboard hands
+  // the page back to its normal brand colours.
+  useEffect(() => {
+    return () => {
+      const root = document.documentElement;
+      delete root.dataset.orgAccent;
+      delete root.dataset.orgDensity;
+    };
+  }, []);
 
   const setAccent = useCallback((next: AccentId) => {
     setAccentState(next);

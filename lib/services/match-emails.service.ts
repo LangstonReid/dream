@@ -3,6 +3,7 @@ import { emailSendLimits } from "@/lib/copy/email";
 import type { SendResult } from "@/lib/email/_transport";
 import { reserveDailySlot } from "@/lib/email/bulk-cap";
 import { CAP_REACHED_CODE } from "@/lib/email/daily-cap";
+import { markAddressBounced } from "@/lib/email/suppress-address";
 import {
   type EmailType,
   LIFECYCLE_EMAIL_TYPES,
@@ -322,6 +323,16 @@ export async function orchestrateEmailSend(
     attempts: result.attempts ?? null,
   });
   const finalResult = combineEmailSendResult(result, logResult.error);
+
+  // Over SMTP there is no bounce webhook. A server that refuses the address
+  // outright is our only signal, so it counts as a hard bounce.
+  if (result.errorCode === "address_rejected" && opts.to) {
+    try {
+      await markAddressBounced(supabase, opts.to);
+    } catch (err) {
+      console.error("Could not record a refused address:", err);
+    }
+  }
 
   return {
     attempted: true,

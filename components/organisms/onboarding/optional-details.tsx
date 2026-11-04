@@ -56,7 +56,7 @@ export function WhereYouLive({
               identity.phoneCountry,
             )?.country ?? identity.phoneCountry
           }
-          inputClassName={`${inputClass} mt-1 py-2 text-[14px]`}
+          inputClassName={`${inputClass} mt-1 py-2 sm:text-[14px]`}
           labelClassName="text-[11px] font-bold uppercase tracking-wide text-text-faint"
         />
       </div>
@@ -107,7 +107,7 @@ export function OptionalDetails({
               value={identity.linkedin}
               onChange={(e) => onChange({ linkedin: e.target.value })}
               placeholder="linkedin.com/in/you"
-              className={`${inputClass} mt-1 py-2 text-[14px] ${
+              className={`${inputClass} mt-1 py-2 sm:text-[14px] ${
                 linkedinError ? inputErrorClass : ""
               }`}
             />
@@ -125,7 +125,7 @@ export function OptionalDetails({
                 onChange({ instagram: normalizeHandle(e.target.value) })
               }
               placeholder="yourhandle"
-              className={`${inputClass} mt-1 py-2 text-[14px]`}
+              className={`${inputClass} mt-1 py-2 sm:text-[14px]`}
             />
           </label>
         )}

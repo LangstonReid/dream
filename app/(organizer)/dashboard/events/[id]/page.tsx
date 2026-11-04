@@ -57,6 +57,7 @@ import {
   type EventSetup,
   type SetupSection,
 } from "@/lib/organizer/setup-defaults";
+import { suggestedGivesFromEvent } from "@/lib/organizer/suggested-gives";
 import { queryKeys } from "@/lib/query-keys";
 
 async function postSuggestionDecision(
@@ -127,6 +128,7 @@ function OverviewPage(): React.ReactElement {
       capacity: event.attendeeCap,
       description: event.description,
       hostName: event.hostName,
+      suggestedGives: suggestedGivesFromEvent(event.suggestedGives),
     });
     void loadPublished(event.id).then((result) => {
       if (cancelled) return;

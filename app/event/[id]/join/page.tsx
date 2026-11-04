@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { ClosedEventScreen } from "@/components/organisms/closed-event-screen/closed-event-screen";
 import { Onboarding } from "@/components/organisms/onboarding";
 import { typefaceFor } from "@/lib/organizer/setup-defaults";
 import { getAttendeeSetup } from "@/lib/services/event-customization.service";
@@ -34,6 +35,10 @@ export default async function PublicJoinPage({
     return (
       <ErrorScreen message="This event link is invalid or no longer available." />
     );
+  }
+
+  if (event.status === "archived") {
+    return <ClosedEventScreen eventName={event.name} />;
   }
 
   if (event.status !== "active") {

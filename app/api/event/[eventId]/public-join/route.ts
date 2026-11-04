@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { withAttendeeCookie } from "@/lib/auth/attendee";
 import { googleDisplayName, isVerifiedGoogleUser } from "@/lib/auth/google";
 import { getSessionUser } from "@/lib/auth/person";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { limitRequest } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
 import { escapeLikePattern } from "@/lib/sql-like";
@@ -52,7 +53,7 @@ function normalizeEmail(email: string): string {
  *
  * Security notes
  *  - Uses the admin client so RLS is bypassed, but only for events whose
- *    status is 'active'. Draft/archived events are rejected.
+ *    status is 'active'. Draft and closed events are rejected.
  *  - If an attendee with that email already exists for the event, we rotate
  *    their token instead of inserting a duplicate row.
  */
@@ -150,7 +151,10 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: "This event is not currently accepting registrations.",
+        message:
+          event.status === "archived"
+            ? eventClosed.api.joinRefused
+            : "This event is not currently accepting registrations.",
       },
       { status: 422 },
     );

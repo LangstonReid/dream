@@ -34,11 +34,12 @@ import { OrganizerEventHeader } from "@/components/organisms/organizer-event-hea
 import { ActivityCard } from "@/components/organisms/overview/activity-card";
 import { ControlsCard } from "@/components/organisms/overview/controls-card";
 import { SuggestionsCard } from "@/components/organisms/overview/suggestions-card";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { eventSetup as setupCopy } from "@/lib/copy/event-setup";
 import { useAttendees } from "@/lib/hooks/use-attendees";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
-  useArchiveEvent,
+  useCloseEvent,
   useDeleteEvent,
   useEvent,
   useEventActivity,
@@ -90,7 +91,7 @@ function OverviewPage(): React.ReactElement {
   const { data: stats } = useEventStats(id);
   const { data: activity = [], dataUpdatedAt } = useEventActivity(id);
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
-  const { mutate: archiveEvent, isPending: isArchiving } = useArchiveEvent();
+  const { mutate: closeEvent, isPending: isClosing } = useCloseEvent();
 
   const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
@@ -294,20 +295,20 @@ function OverviewPage(): React.ReactElement {
             inviteUrl={inviteUrl}
             health={health}
             updatedAt={new Date(dataUpdatedAt || Date.now()).toISOString()}
-            canArchive={event.status === "active"}
+            canClose={event.status === "active"}
             onEdit={() => setEditOpen(true)}
             onRefresh={() => {
               refreshCounts();
               toast.success("Counts refreshed.");
             }}
-            onArchive={() =>
-              archiveEvent(id, {
+            onCloseEvent={() =>
+              closeEvent(id, {
                 onSuccess: ({ message }) => toast.success(message),
                 onError: (err) =>
                   toast.error(
                     err instanceof Error
                       ? err.message
-                      : "Could not archive this event.",
+                      : eventClosed.toast.failed,
                   ),
               })
             }
@@ -317,7 +318,7 @@ function OverviewPage(): React.ReactElement {
                 onError: () => toast.error("Could not delete this event."),
               })
             }
-            isArchiving={isArchiving}
+            isClosing={isClosing}
             isDeleting={isDeleting}
           />
         </div>

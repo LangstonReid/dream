@@ -10,7 +10,6 @@
 
 import { format, parseISO } from "date-fns";
 import {
-  Archive,
   Link2,
   MoreHorizontal,
   Pencil,
@@ -35,7 +34,6 @@ import { OrganizerActivityWidget } from "@/components/organisms/organizer-activi
 import { eventsIndex as copy } from "@/lib/copy/dashboard";
 import { useAuth } from "@/lib/hooks/use-auth";
 import {
-  useArchiveEvent,
   useDeleteEvent,
   useEventsByOrganizer,
   useOrganizerEventStats,
@@ -71,7 +69,6 @@ function EventsIndex(): React.ReactElement {
     isError,
   } = useEventsByOrganizer(user?.id);
   const { data: statsMap } = useOrganizerEventStats(user?.id);
-  const { mutate: archiveEvent } = useArchiveEvent();
   const { mutate: deleteEvent, isPending: isDeleting } = useDeleteEvent();
 
   const [filter, setFilter] = useState<Filter>("all");
@@ -235,21 +232,6 @@ function EventsIndex(): React.ReactElement {
                               void copyShareLink(event.id);
                             }}
                           />
-                          {view !== "archived" && (
-                            <MenuItem
-                              icon={Archive}
-                              label={copy.menu.archive}
-                              onSelect={() => {
-                                close();
-                                archiveEvent(event.id, {
-                                  onSuccess: () =>
-                                    toast.success(copy.toast.archived),
-                                  onError: () =>
-                                    toast.error(copy.toast.archiveFailed),
-                                });
-                              }}
-                            />
-                          )}
                           <MenuItem
                             icon={Trash2}
                             label={copy.menu.delete}

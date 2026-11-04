@@ -136,7 +136,6 @@ describe("what Save stores", () => {
     input.matching = {
       strictness: "strict",
       maxPerAttendee: 5,
-      timing: "after",
       autoNotify: false,
       allowDecline: false,
     };
@@ -189,9 +188,6 @@ describe("questions and matching", () => {
       },
       (i) => {
         i.matching.strictness = "extreme" as never;
-      },
-      (i) => {
-        i.matching.timing = "yesterday" as never;
       },
     ];
     for (const change of cases) {

@@ -64,7 +64,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: MATCH_STATE_MESSAGES.archiveBlocked,
+        message: MATCH_STATE_MESSAGES.closedBlocked,
       },
       { status: 422 },
     );

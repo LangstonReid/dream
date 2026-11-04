@@ -30,6 +30,7 @@ import {
   type RunAllowance,
 } from "@/lib/ai-matching/run-allowance";
 import { fill } from "@/lib/copy/account";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { matchFilters, matchRows } from "@/lib/copy/matches";
 import {
   matchingBalance,
@@ -246,6 +247,13 @@ function ReadinessNote({
   readiness: RunAllowance;
   className?: string;
 }): React.ReactElement {
+  if (readiness.refusal === "event_closed") {
+    return (
+      <p className={`text-xs text-muted-foreground ${className}`}>
+        {eventClosed.api.matchingRefused}
+      </p>
+    );
+  }
   const lines = [
     readiness.refusal === "not_enough_ready"
       ? fill(matchingReadiness.progress, {

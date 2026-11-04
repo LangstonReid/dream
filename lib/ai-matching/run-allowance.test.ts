@@ -124,3 +124,36 @@ describe("evaluateRunAllowance: 2 completed runs per rolling 7 days", () => {
     expect(a).toEqual(b);
   });
 });
+
+describe("evaluateRunAllowance: a closed event", () => {
+  test("a closed event cannot start a run, however many are ready", () => {
+    const result = evaluateRunAllowance({
+      readyCount: 300,
+      completedAt: [],
+      now: NOW,
+      eventClosed: true,
+    });
+    expect(result.canStart).toBe(false);
+    expect(result.refusal).toBe("event_closed");
+  });
+
+  test("closing is reported before the ready gate and the run limit", () => {
+    const result = evaluateRunAllowance({
+      readyCount: 3,
+      completedAt: [daysAgo(1), daysAgo(2)],
+      now: NOW,
+      eventClosed: true,
+    });
+    expect(result.refusal).toBe("event_closed");
+  });
+
+  test("an open event is unaffected", () => {
+    const result = evaluateRunAllowance({
+      readyCount: 20,
+      completedAt: [],
+      now: NOW,
+      eventClosed: false,
+    });
+    expect(result.canStart).toBe(true);
+  });
+});

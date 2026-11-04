@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { isEventOrganizer } from "@/lib/auth/event-access";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { activityLogService, eventsService } from "@/lib/services";
-import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS, type Event } from "@/types/entities";
@@ -12,18 +12,19 @@ interface RouteParams {
 }
 
 /**
- * Archive an event, flips status to `archived`. Authoritatively rejects the
- * call when the event is not currently active (you cannot archive a draft, you
- * cannot archive something that is already archived). Both the event organizer
- * and any super_admin may archive.
+ * Close an event (FR-EVT-6). Stores status `archived` and stamps `closed_at`.
+ * Rejects the call when the event is not currently active (a draft cannot be
+ * closed, and a closed event is already closed). Both the event organizer and
+ * any super_admin may close. Matches, messages and profiles are not touched
+ * (FR-EVT-8).
  *
- * Once archived, the write-blocker checks in:
+ * Once closed, the write-blocker checks in:
  *   - POST /api/events/[id]/attendees
  *   - POST /api/events/[id]/attendees/bulk
  *   - POST /api/events/[id]/admin/matches
  *   - POST /api/events/[id]/admin/ai-suggestions/accept
  *   - POST /api/onboarding/[eventId]/complete
- * will refuse new writes against the event with the standard archive error.
+ * will refuse new writes against the event with the standard closed message.
  */
 export async function POST(
   _request: NextRequest,
@@ -68,8 +69,8 @@ export async function POST(
     );
   }
 
-  // Only active events can be archived. Draft events should be deleted, and
-  // archived events are already where we want them.
+  // Only active events can be closed. Draft events should be deleted, and
+  // closed events are already where we want them.
   if (event.status !== "active") {
     return NextResponse.json(
       {
@@ -77,23 +78,20 @@ export async function POST(
         success: false,
         message:
           event.status === "archived"
-            ? "Event is already archived."
-            : "Only active events can be archived.",
+            ? eventClosed.api.alreadyClosed
+            : eventClosed.api.onlyActive,
       },
       { status: 400 },
     );
   }
 
-  const { data: archived, error } = await eventsService.archiveEvent(
-    supabase,
-    id,
-  );
-  if (error || !archived) {
+  const { data: closed, error } = await eventsService.closeEvent(supabase, id);
+  if (error || !closed) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: error ?? "Failed to archive event.",
+        message: error ?? eventClosed.toast.failed,
       },
       { status: 500 },
     );
@@ -102,13 +100,13 @@ export async function POST(
   await activityLogService.logActivity(supabase, {
     eventId: id,
     userId: user.id,
-    action: ACTIVITY_ACTIONS.EVENT_ARCHIVED,
-    metadata: { eventName: archived.name },
+    action: ACTIVITY_ACTIONS.EVENT_CLOSED,
+    metadata: { eventName: closed.name },
   });
 
   return NextResponse.json({
-    data: archived,
+    data: closed,
     success: true,
-    message: MATCH_STATE_MESSAGES.eventArchived,
+    message: eventClosed.api.closed,
   });
 }

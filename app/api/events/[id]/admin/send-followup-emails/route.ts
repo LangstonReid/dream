@@ -22,9 +22,8 @@ interface FollowupResult {
 }
 
 /**
- * Manual trigger to flush post-event follow-ups for an event. The 48h cron
- * (`/api/cron/post-event-followups`) does this automatically, this endpoint
- * exists for organizers who want to send earlier or retry. Per-recipient
+ * Manual trigger to send follow-ups for an event. Nothing sends them by date
+ * any more (FR-EVT-5), so this is the only way they go out. Per-recipient
  * dedup means re-running is safe and won't double-send.
  */
 export async function POST(

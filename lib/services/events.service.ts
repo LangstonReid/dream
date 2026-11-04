@@ -95,9 +95,7 @@ export const eventsService = {
         cover_image_url: input.coverImageUrl ?? null,
         logo_url: input.logoUrl ?? null,
         accent_color: input.accentColor ?? null,
-        event_date: input.eventDate ?? null,
         location: input.location ?? null,
-        match_delivery_timing: input.matchDeliveryTiming ?? "before_during",
         match_timing_preference: input.matchTimingPreference ?? null,
         onboarding_headline: input.onboardingHeadline ?? null,
       })
@@ -138,11 +136,7 @@ export const eventsService = {
         ...(input.accentColor !== undefined && {
           accent_color: input.accentColor,
         }),
-        ...(input.eventDate !== undefined && { event_date: input.eventDate }),
         ...(input.location !== undefined && { location: input.location }),
-        ...(input.matchDeliveryTiming !== undefined && {
-          match_delivery_timing: input.matchDeliveryTiming,
-        }),
         ...(input.matchingMode !== undefined && {
           matching_mode: input.matchingMode,
         }),
@@ -182,13 +176,13 @@ export const eventsService = {
     return { data: toEvent(data), error: null };
   },
 
-  async archiveEvent(
+  async closeEvent(
     supabase: SupabaseClient,
     id: string,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
       .from("events")
-      .update({ status: "archived" })
+      .update({ status: "archived", closed_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single<DbEvent>();

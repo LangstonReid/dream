@@ -13,7 +13,6 @@ import {
   MIN_MATCHES_PER_PERSON,
 } from "@/lib/ai-matching/match-limits";
 import {
-  type MatchTiming,
   STRICTNESS_SCORE,
   type Strictness,
 } from "@/lib/organizer/setup-defaults";
@@ -67,31 +66,6 @@ export function MatchingSection({
           max={MAX_MATCHES_PER_PERSON}
           onChange={(value) => set("maxPerAttendee", value)}
           helper="Keeps any one person from being overloaded. Everyone is brought up to 3 where possible."
-        />
-      </Group>
-
-      <Group label="Timing">
-        <Segmented
-          label="When matches go out"
-          value={m.timing}
-          onChange={(value) => set("timing", value as MatchTiming)}
-          options={[
-            {
-              id: "before",
-              label: "Before",
-              note: "Attendees arrive already knowing who to find.",
-            },
-            {
-              id: "during",
-              label: "During",
-              note: "Matches land while everyone is in the room.",
-            },
-            {
-              id: "after",
-              label: "After",
-              note: "The follow-up carries the introductions.",
-            },
-          ]}
         />
       </Group>
 

@@ -119,7 +119,8 @@ const ACTIONS: Record<string, { category: ActivityCategory; phrase: string }> =
       category: "sessions",
       phrase: "activated the event",
     },
-    [A.EVENT_ARCHIVED]: { category: "sessions", phrase: "archived the event" },
+    [A.EVENT_ARCHIVED]: { category: "sessions", phrase: "closed the event" },
+    [A.EVENT_CLOSED]: { category: "sessions", phrase: "closed the event" },
     [A.EVENT_DELETED]: { category: "sessions", phrase: "deleted the event" },
   };
 

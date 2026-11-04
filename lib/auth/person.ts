@@ -1,4 +1,3 @@
-import { parseISO } from "date-fns";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
@@ -291,20 +290,13 @@ export async function sendAccountLink(
         : "signin";
 
   let eventName: string | null = null;
-  let eventDate: string | null = null;
   if (withAuth?.last_event_id) {
     const { data: event } = await admin
       .from("events")
-      .select("name, event_date")
+      .select("name")
       .eq("id", withAuth.last_event_id)
-      .maybeSingle<{ name: string; event_date: string | null }>();
+      .maybeSingle<{ name: string }>();
     eventName = event?.name ?? null;
-    eventDate = event?.event_date
-      ? parseISO(event.event_date).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-        })
-      : null;
   }
 
   const emailType =
@@ -333,7 +325,6 @@ export async function sendAccountLink(
           purpose: emailPurpose,
           url,
           eventName,
-          eventDate,
         }),
     });
   } else {

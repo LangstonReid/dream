@@ -5,6 +5,7 @@ import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
 import { MIN_READY_ATTENDEES } from "@/lib/ai-matching/run-allowance";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
 import { fill } from "@/lib/copy/account";
+import { eventClosed } from "@/lib/copy/event-closed";
 import { matchingReadiness } from "@/lib/copy/matching";
 import { matchingRunsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +40,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: "Archived events cannot start matching runs.",
+        message: eventClosed.api.matchingRefused,
       },
       { status: 422 },
     );
@@ -59,11 +60,13 @@ export async function POST(
         data: null,
         success: false,
         message:
-          result.refusal === "not_enough_ready"
-            ? fill(matchingReadiness.notEnoughReady, {
-                required: MIN_READY_ATTENDEES,
-              })
-            : matchingReadiness.runLimitReached,
+          result.refusal === "event_closed"
+            ? eventClosed.api.matchingRefused
+            : result.refusal === "not_enough_ready"
+              ? fill(matchingReadiness.notEnoughReady, {
+                  required: MIN_READY_ATTENDEES,
+                })
+              : matchingReadiness.runLimitReached,
       },
       { status: 422 },
     );

@@ -17,7 +17,10 @@ export const RUN_WINDOW_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RUN_WINDOW_MS = RUN_WINDOW_DAYS * DAY_MS;
 
-export type RunRefusal = "not_enough_ready" | "run_limit_reached";
+export type RunRefusal =
+  | "event_closed"
+  | "not_enough_ready"
+  | "run_limit_reached";
 
 export interface RunAllowance {
   readyCount: number;
@@ -41,6 +44,8 @@ export function evaluateRunAllowance(input: {
   /** `completed_at` of the event's completed runs. Any age, any order. */
   completedAt: readonly string[];
   now: Date;
+  /** A closed event never matches, whatever its counts say (FR-EVT-6). */
+  eventClosed?: boolean;
 }): RunAllowance {
   const cutoff = runWindowStart(input.now).getTime();
   const inWindow = input.completedAt
@@ -59,8 +64,9 @@ export function evaluateRunAllowance(input: {
       ? new Date(blocking + RUN_WINDOW_MS).toISOString()
       : null;
 
-  const refusal: RunRefusal | null =
-    input.readyCount < MIN_READY_ATTENDEES
+  const refusal: RunRefusal | null = input.eventClosed
+    ? "event_closed"
+    : input.readyCount < MIN_READY_ATTENDEES
       ? "not_enough_ready"
       : runsLeft === 0
         ? "run_limit_reached"

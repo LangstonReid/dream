@@ -16,21 +16,17 @@
  * event. Never "user", never "platform".
  */
 
+import { demoEnabled } from "@/lib/demo/mode";
+
 export const ROUTES = {
-  /**
-   * The client's design points "Start a pilot" at a pilot request page. This
-   * build has none, so it goes to organizer sign-up until the client decides.
-   */
-  start: "/register",
-  /** Organizer sign-up. */
-  register: "/register",
+  /** The pilot request page. */
+  start: "/start",
   /** One sign-in for every role; routing happens after. */
   signIn: "/sign-in",
   signInOrganizer: "/sign-in?as=organizer",
   signInAttendee: "/sign-in?as=attendee",
   /** Attendee self-sign-up without an invite. */
   join: "/join",
-  /** No privacy page in this build yet; the link is the client's. */
   privacy: "/privacy",
 } as const;
 
@@ -56,11 +52,6 @@ export const HERO = {
     organizer: "Organizer?",
     attendee: "Attendee?",
     link: "Sign in here.",
-    /** Added to the client's design: the two sign-up paths. */
-    newHere: "New here?",
-    newOrganizerLink: "Create an organizer account",
-    newAttendeeLink: "create an attendee account.",
-    or: "or",
   },
 } as const;
 
@@ -179,8 +170,6 @@ export const DOORS = {
     ],
     primary: { label: "Organizer sign in", href: ROUTES.signInOrganizer },
     secondary: { label: "Start a pilot", href: ROUTES.start },
-    /** Added to the client's design: organizer sign-up. */
-    signUp: { label: "Create organizer account", href: ROUTES.register },
   },
   attendee: {
     id: "attendees",
@@ -197,13 +186,38 @@ export const DOORS = {
 } as const;
 
 /**
- * "Try demo" in the client's design signs in as a sample organizer or
- * attendee. This build has no demo accounts, so the buttons render disabled
- * until the client decides whether to keep them.
+ * "Try demo" opens a read-only tour on sample data: the attendee card shows a
+ * fixed sample Home, and the organizer card shows the real dashboard answering
+ * from sample data (see `lib/demo/mode.ts`). It stays off until
+ * NEXT_PUBLIC_DEMO_ENABLED is "true", so the live site can switch it on only
+ * when the client agrees.
  */
 export const DEMO = {
   label: "Try demo",
-  enabled: false,
+  enabled: demoEnabled(),
+  attendeeHref: "/demo/attendee",
+} as const;
+
+/**
+ * The pilot request page. The form itself is not built: the page points
+ * people at the team's address, so nothing on the landing page ends in a 404.
+ */
+export const START = {
+  heading: "Let's run one.",
+  body: "Tell us about your program and we will set the first cohort up with you in a week.",
+  cta: "Email us",
+  mailSubject: "Pilot",
+  signIn: "Already running Dream? Sign in.",
+} as const;
+
+/**
+ * Placeholder until the client supplies the policy. The text of the policy is
+ * theirs to write, so it is not invented here.
+ */
+export const PRIVACY = {
+  title: "Privacy",
+  before: "Our privacy policy is on its way. Until it is published, write to",
+  after: "with any question about how Dream handles your information.",
 } as const;
 
 export const FOOTER = {

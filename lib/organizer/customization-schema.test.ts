@@ -127,6 +127,7 @@ describe("what Save stores", () => {
     input.questions = {
       dreamsRequested: 2,
       givesRequested: 1,
+      suggestedGives: [],
       fields: { phone: "required", personalLink: "hidden" },
       phoneRegions: ["US", "PK"],
       optionalBlock: { linkedin: false, country: true, instagram: false },
@@ -370,6 +371,66 @@ describe("readablePrimary", () => {
     const result = readablePrimary("#ffe066");
     expect(result.adjusted).toBe(true);
     expect(result.primary).not.toBe("#ffe066");
+  });
+});
+
+describe("suggested gives", () => {
+  const give = { text: "Review your pitch deck", category: "feedback" };
+
+  it("accepts up to three and trims the text", () => {
+    const input = valid();
+    (input.questions as { suggestedGives: unknown }).suggestedGives = [
+      { ...give, text: "  Review your pitch deck  " },
+      { text: "A spare desk for a day", category: "space_tools" },
+      { text: "Intro to two seed investors", category: "intro" },
+    ];
+    const parsed = publishCustomizationSchema.parse(input);
+    expect(parsed.questions.suggestedGives).toHaveLength(3);
+    expect(parsed.questions.suggestedGives[0].text).toBe(
+      "Review your pitch deck",
+    );
+  });
+
+  it("refuses a fourth", () => {
+    const input = valid();
+    (input.questions as { suggestedGives: unknown }).suggestedGives = [
+      give,
+      give,
+      give,
+      give,
+    ];
+    expect(publishCustomizationSchema.safeParse(input).success).toBe(false);
+  });
+
+  it("refuses text that is too short or too long, and an unknown category", () => {
+    for (const bad of [
+      { ...give, text: "ab" },
+      { ...give, text: "x".repeat(141) },
+      { ...give, category: "not_a_category" },
+    ]) {
+      const input = valid();
+      (input.questions as { suggestedGives: unknown }).suggestedGives = [bad];
+      expect(publishCustomizationSchema.safeParse(input).success).toBe(false);
+    }
+  });
+
+  it("drops a row left blank instead of refusing the save", () => {
+    const input = valid();
+    (input.questions as { suggestedGives: unknown }).suggestedGives = [
+      give,
+      { text: "   ", category: "help" },
+    ];
+    const parsed = publishCustomizationSchema.parse(input);
+    expect(parsed.questions.suggestedGives).toEqual([give]);
+  });
+
+  it("treats a draft saved without the list as having none", () => {
+    const input = valid();
+    // biome-ignore lint/performance/noDelete: simulating an older stored draft
+    delete (input.questions as { suggestedGives?: unknown }).suggestedGives;
+    expect(
+      publishCustomizationSchema.parse(input).questions.suggestedGives,
+    ).toEqual([]);
   });
 });
 

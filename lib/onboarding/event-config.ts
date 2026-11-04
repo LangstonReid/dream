@@ -14,6 +14,7 @@ import {
   SHOWING_FIELD,
   type ShowingCategory,
 } from "@/lib/organizer/setup-defaults";
+import type { SuggestedGive } from "@/lib/organizer/suggested-gives";
 import { type ChipDef, chipsFor } from "./chip-tree";
 import type { CategoryKey, Side } from "./types";
 
@@ -26,6 +27,8 @@ export interface OnboardingConfig {
   /** The chips each side shows, already filtered, ordered and relabelled. */
   chips: Record<Side, ChipDef[]>;
   freeWrite: { enabled: boolean; placeholder: string | null };
+  /** Example offers the organizer wrote, shown above Give 1. Empty when none. */
+  suggestedGives: SuggestedGive[];
   phone: FieldMode;
   personalLink: FieldMode;
   /** ISO region codes offered in the phone selector. Never empty. */
@@ -103,6 +106,23 @@ export function flowSteps(questions: SetupQuestions): FlowStep[] {
   return steps;
 }
 
+/**
+ * The organizer's suggestions as attendees see them: blank rows and repeats
+ * dropped, so each card is distinct and has a stable key.
+ */
+function usableSuggestedGives(questions: SetupQuestions): SuggestedGive[] {
+  const seen = new Set<string>();
+  const out: SuggestedGive[] = [];
+  for (const give of questions.suggestedGives ?? []) {
+    const text = give.text.trim();
+    const key = `${give.category}:${text.toLowerCase()}`;
+    if (text === "" || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...give, text });
+  }
+  return out;
+}
+
 export function buildOnboardingConfig(setup: {
   questions: SetupQuestions;
   categories: SetupCategories;
@@ -118,6 +138,10 @@ export function buildOnboardingConfig(setup: {
       give: chipsForEvent("give", categories[SHOWING_FIELD.give]),
     },
     freeWrite: categories.freeWrite,
+    // A draft saved before the list existed has none, and an event that asks
+    // for no Gives has nowhere to show them.
+    suggestedGives:
+      questions.givesRequested > 0 ? usableSuggestedGives(questions) : [],
     phone: questions.fields.phone,
     personalLink: questions.fields.personalLink,
     // An event that clears every region would leave no way to enter a number.

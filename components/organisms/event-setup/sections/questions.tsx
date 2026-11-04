@@ -25,6 +25,7 @@ import {
   Stepper,
   Toggle,
 } from "../controls";
+import { SuggestedGivesEditor } from "./suggested-gives";
 import type { SectionProps } from "./types";
 
 /** Every step the flow can contain, in order, so removals read as gaps closing. */
@@ -140,6 +141,12 @@ export function QuestionsSection({
           helper="We ask for this many. One is enough to join."
         />
       </Group>
+
+      <SuggestedGivesEditor
+        draft={draft}
+        patch={patch}
+        onFocus={() => onFocusField("gives", "suggestions")}
+      />
 
       <Group label="Identity fields">
         <Locked

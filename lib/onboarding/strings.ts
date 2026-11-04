@@ -109,6 +109,16 @@ export const LOCATION = {
   readBack: (place: string) => `Shown as ${place}`,
 } as const;
 
+/** Example offers the organizer wrote, shown above Give 1. */
+export const HOST_GIVES = {
+  label: (host: string | null): string =>
+    host ? `Ideas from ${host}` : "Ideas from your host",
+  lede: "Tap one to start with it. You can change every word.",
+  use: "Use this",
+  hide: "Hide",
+  listLabel: "Offers your host suggested",
+} as const;
+
 export const COMPLETION_DREAM_LINE =
   "Everything you wrote is saved to your Dream account.";
 

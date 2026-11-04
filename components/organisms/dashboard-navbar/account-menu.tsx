@@ -1,11 +1,18 @@
 "use client";
 
-import { LogOut, MoreHorizontal, UserRound } from "lucide-react";
+import {
+  ArrowLeftRight,
+  LogOut,
+  MoreHorizontal,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/atoms/avatar";
+import { home } from "@/lib/copy/home";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useIsAttendee } from "@/lib/organizer/roles-context";
 
 /**
  * The signed-in organizer's avatar and name, opening a menu with their details
@@ -18,6 +25,7 @@ export function AccountMenu({
   compact?: boolean;
 }): React.ReactElement {
   const { user, profile, signOut } = useAuth();
+  const isAttendee = useIsAttendee();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const displayName = profile?.name ?? user?.email ?? "Organizer";
@@ -89,6 +97,16 @@ export function AccountMenu({
             <UserRound size={15} />
             Account
           </Link>
+          {isAttendee && (
+            <Link
+              href="/home"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-foreground transition-colors hover:bg-primary/5 hover:text-primary"
+            >
+              <ArrowLeftRight size={15} />
+              {home.menu.switch_home}
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => {

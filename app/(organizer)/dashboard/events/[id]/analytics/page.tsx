@@ -297,7 +297,7 @@ export default function AnalyticsPage(): React.ReactElement {
     return (
       <div className="min-h-screen bg-background">
         <div className="h-16 border-b border-border bg-surface" />
-        <div className="mx-auto max-w-[1440px] p-8">
+        <div className="mx-auto max-w-[1440px] p-4 sm:p-8">
           <div className="h-[560px] rounded-lg border border-border bg-surface motion-safe:animate-pulse" />
         </div>
       </div>

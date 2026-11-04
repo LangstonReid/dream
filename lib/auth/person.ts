@@ -146,6 +146,23 @@ export async function destinationFor(
   return "/home";
 }
 
+/**
+ * Where a signed-in person should be sent instead of a page meant for people
+ * who are not signed in (the landing page, sign-in, join). Null when nobody is
+ * signed in, or when the session has no organizer, attendee or admin role:
+ * those stay on the page so a closed account cannot bounce between it and
+ * Home.
+ */
+export async function signedInDestination(
+  next?: string | null,
+): Promise<string | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const roles = await resolveRoles(user.id, user.email);
+  if (!roles.organizer && !roles.attendee && !roles.superAdmin) return null;
+  return destinationFor(user.id, user.email, { next });
+}
+
 /** Same-origin relative paths only. */
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next) return null;

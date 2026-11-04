@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { Landing } from "@/components/landing/landing";
-import { dashboardPathForRole } from "@/lib/home-route";
-import { isSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
-import { createClient } from "@/lib/supabase/server";
+import { signedInDestination } from "@/lib/auth/person";
 
 export const metadata: Metadata = {
   title: "Dream",
@@ -14,40 +11,15 @@ export const metadata: Metadata = {
 };
 
 /**
- * The public page. Signed-in organizers and super admins go straight to
- * their dashboard; everyone else sees the landing page.
+ * The public page. Anyone signed in goes straight to their own place (an
+ * organizer's dashboard, an attendee's Home, or the choice between them);
+ * everyone else sees the landing page.
  */
 export default async function Home(): Promise<React.ReactElement> {
-  const cookieStore = cookies();
-  const hasAuthCookie = (await cookieStore)
-    .getAll()
-    .some((cookie) => isSupabaseAuthCookie(cookie.name));
-
-  if (hasAuthCookie) {
-    const supabase = createClient(cookieStore);
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      const { data: profile, error: profileError } = await supabase
-        .from("users_profiles")
-        .select("user_role")
-        .eq("id", user.id)
-        .maybeSingle<{ user_role: string | null }>();
-
-      if (profileError) {
-        console.error("Unable to resolve homepage redirect role", {
-          userId: user.id,
-          error: profileError.message,
-        });
-      } else {
-        const dashboardPath = dashboardPathForRole(profile?.user_role);
-
-        if (dashboardPath) redirect(dashboardPath);
-      }
-    }
-  }
+  // Anyone signed in is sent to where they belong; the landing page is for
+  // people who are not.
+  const destination = await signedInDestination();
+  if (destination) redirect(destination);
 
   return <Landing />;
 }

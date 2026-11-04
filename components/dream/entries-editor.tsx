@@ -6,8 +6,9 @@ import { useState } from "react";
 
 import { fill } from "@/lib/copy/account";
 import { home } from "@/lib/copy/home";
+import { eventHref } from "@/lib/home-links";
 import type { HomeEntry } from "@/lib/services/home.service";
-
+import { useHomeBase } from "./home-base";
 import { DreamButton, SectionLabel } from "./primitives";
 
 interface Group {
@@ -26,6 +27,7 @@ export function EntriesEditor({
   groups: Group[];
 }): React.ReactElement {
   const router = useRouter();
+  const { base, demo } = useHomeBase();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,12 +81,12 @@ export function EntriesEditor({
             right={
               g.eventId ? (
                 <Link
-                  href={`/home/events/${g.eventId}`}
+                  href={eventHref(base, demo, g.eventId)}
                   className="text-[13px] font-medium text-primary no-underline hover:underline"
                 >
                   {home.event.open_room} →
                 </Link>
-              ) : (
+              ) : demo ? null : (
                 <Link
                   href="/join/onboarding"
                   className="text-[13px] font-medium text-primary no-underline hover:underline"
@@ -160,17 +162,19 @@ export function EntriesEditor({
                       <p className="text-[15px] leading-[1.5] text-foreground">
                         {e.description}
                       </p>
-                      <button
-                        type="button"
-                        className="self-start text-[13px] font-medium text-primary hover:underline"
-                        onClick={() => {
-                          setEditing(e.id);
-                          setDraft(e.description);
-                          setError(null);
-                        }}
-                      >
-                        Edit
-                      </button>
+                      {demo ? null : (
+                        <button
+                          type="button"
+                          className="self-start text-[13px] font-medium text-primary hover:underline"
+                          onClick={() => {
+                            setEditing(e.id);
+                            setDraft(e.description);
+                            setError(null);
+                          }}
+                        >
+                          Edit
+                        </button>
+                      )}
                     </>
                   )}
                 </li>

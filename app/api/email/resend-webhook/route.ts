@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { emailEnv } from "@/lib/constants/env";
-import { escapeLikePattern } from "@/lib/sql-like";
+import { markAddressBounced } from "@/lib/email/suppress-address";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -59,19 +59,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         bounce.type.toLowerCase() === "permanent";
       if (!permanent) break;
 
-      const addresses = event.data.to.map((a) => a.toLowerCase());
-      const now = new Date().toISOString();
-      for (const address of addresses) {
-        await admin
-          .from("event_attendees")
-          .update({ email_bounced_at: now })
-          .ilike("email", escapeLikePattern(address))
-          .is("email_bounced_at", null);
-        await admin
-          .from("event_attendees")
-          .update({ email_bounced_at: now })
-          .ilike("notification_email", escapeLikePattern(address))
-          .is("email_bounced_at", null);
+      for (const address of event.data.to) {
+        await markAddressBounced(admin, address);
       }
       await admin
         .from("email_log")

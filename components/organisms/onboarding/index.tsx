@@ -59,6 +59,7 @@ import { OnboardingProvider } from "./config";
 import { StepFooter } from "./fields";
 import { FreeLineModal } from "./free-line-modal";
 import { GiveSuggestions } from "./give-suggestions";
+import { HostGives } from "./host-gives";
 import {
   BringThese,
   type BroughtEntry,
@@ -229,6 +230,7 @@ export function Onboarding({
   const [inventory, setInventory] = useState<Inventory>(emptyInventory);
   const [showInventory, setShowInventory] = useState(false);
   const [suggestions, setSuggestions] = useState<GiveSuggestion[]>([]);
+  const [hostGivesHidden, setHostGivesHidden] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -971,6 +973,22 @@ export function Onboarding({
             }
           />
         )}
+
+        {!showInventory &&
+          step === "gives" &&
+          entryIndex === 0 &&
+          !hostGivesHidden && (
+            <HostGives
+              gives={config.suggestedGives}
+              hostName={setup.details.hostName?.trim() || null}
+              eventId={eventId}
+              onUse={(give) => {
+                saveFreeLine(give.text, give.category);
+                setHostGivesHidden(true);
+              }}
+              onHide={() => setHostGivesHidden(true)}
+            />
+          )}
 
         {!showInventory && step === "gives" && entryIndex === 0 && (
           <GiveSuggestions

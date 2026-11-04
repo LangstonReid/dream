@@ -23,6 +23,7 @@ import Link from "next/link";
 import { DEMO, DOORS, FOOTER, HERO, HOW, ROUTES } from "@/lib/copy/landing";
 import { AskFrame, IntroduceFrame, MatchFrame } from "./frames";
 import { Nav } from "./nav";
+import { OrganizerDemoButton } from "./organizer-demo-button";
 import { TransactionCard } from "./transaction-card";
 import {
   btnGhost,
@@ -89,14 +90,6 @@ function Stage(): React.ReactElement {
           <MetaLink href={ROUTES.signInOrganizer}>{HERO.meta.link}</MetaLink>{" "}
           {HERO.meta.attendee}{" "}
           <MetaLink href={ROUTES.signInAttendee}>{HERO.meta.link}</MetaLink>
-        </p>
-        <p className="mt-2 text-lp-body-sm text-[var(--lp-stage-mute)]">
-          {HERO.meta.newHere}{" "}
-          <MetaLink href={ROUTES.register}>
-            {HERO.meta.newOrganizerLink}
-          </MetaLink>{" "}
-          {HERO.meta.or}{" "}
-          <MetaLink href={ROUTES.join}>{HERO.meta.newAttendeeLink}</MetaLink>
         </p>
       </div>
     </section>
@@ -190,6 +183,9 @@ function Door({
 }: {
   door: typeof DOORS.organizer | typeof DOORS.attendee;
 }): React.ReactElement {
+  const demoHref =
+    DEMO.enabled && door.id === "attendees" ? DEMO.attendeeHref : null;
+  const organizerDemo = DEMO.enabled && door.id === "organizers";
   return (
     <section
       id={door.id}
@@ -216,18 +212,27 @@ function Door({
         <Link href={door.secondary.href} className={btnGhost}>
           {door.secondary.label}
         </Link>
-        {"signUp" in door ? (
-          <Link href={door.signUp.href} className={btnGhost}>
-            {door.signUp.label}
+        {organizerDemo ? (
+          <OrganizerDemoButton
+            label={DEMO.label}
+            className={`${btnGhost} border border-lp-primary`}
+          />
+        ) : demoHref ? (
+          <Link
+            href={demoHref}
+            className={`${btnGhost} border border-lp-primary`}
+          >
+            {DEMO.label}
           </Link>
-        ) : null}
-        <button
-          type="button"
-          disabled={!DEMO.enabled}
-          className={`${btnGhost} border border-lp-primary disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          {DEMO.label}
-        </button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className={`${btnGhost} border border-lp-primary disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            {DEMO.label}
+          </button>
+        )}
       </div>
     </section>
   );

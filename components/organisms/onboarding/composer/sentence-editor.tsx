@@ -220,7 +220,7 @@ export function SentenceEditor({
               }
             }}
             placeholder={chips.length > 0 ? "or type your own" : def.hint}
-            className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-[15px] text-foreground placeholder:text-text-faint focus:border-primary focus:outline-none"
+            className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-text-faint focus:border-primary focus:outline-none sm:text-[15px]"
           />
 
           {activeValue.length > SLOT_SOFT_LIMIT && (

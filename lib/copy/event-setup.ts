@@ -8,6 +8,20 @@ export const eventSetup = {
   close: "Close",
   rail_title: "Event setup",
   unsaved_marker: "Unsaved changes",
+  /** The Suggested Gives editor on the Questions tab (SRS FR-CAT-5). */
+  suggested_gives: {
+    label: "Suggested gives",
+    helper:
+      "Up to three example offers, in your voice. Attendees see them above their first Give, tap one to start with it, and can change every word.",
+    row_label: "Suggestion {n}",
+    placeholder: "I can review your pitch deck before you present it.",
+    category_label: "Category",
+    remove: "Remove",
+    add: "Add a suggestion",
+    limit: "That is the most we can show.",
+    preview_host: "Ideas from {host}",
+    preview_host_fallback: "Ideas from your host",
+  },
   preview_badge: "Preview",
   preview_badge_tooltip:
     "Every section is saved to the event. Categories, Questions and Matching will take effect as the new onboarding and matching go live.",

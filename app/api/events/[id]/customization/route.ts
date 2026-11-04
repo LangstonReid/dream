@@ -19,6 +19,7 @@ import {
   publishCustomizationSchema,
   readablePrimary,
 } from "@/lib/organizer/customization-schema";
+import { suggestedGivesForEvent } from "@/lib/organizer/suggested-gives";
 import { activityLogService } from "@/lib/services";
 import {
   getPublishedCustomization,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/services/event-customization.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database.gen";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 export const maxDuration = 60;
@@ -113,6 +115,20 @@ export async function PUT(
   }
 
   await removeReplacedLogo(id, previous?.look.logoUrl, input.look.logoUrl);
+
+  // Keep the list the event itself holds in step with what was published, so
+  // anything that still reads it sees the same Suggested Gives. A failure here
+  // must not undo a save that already went through.
+  const { error: mirrorError } = await createAdminClient()
+    .from("events")
+    .update({
+      suggested_gives: suggestedGivesForEvent(
+        input.questions.suggestedGives,
+      ) as unknown as Json,
+    })
+    .eq("id", id);
+  if (mirrorError)
+    console.error("Suggested gives were not mirrored:", mirrorError.message);
 
   // A new strictness or limit per person changes which pairs are shown, so
   // balance them again. Failing here must not undo a save that already went

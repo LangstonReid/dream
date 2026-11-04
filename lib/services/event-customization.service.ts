@@ -12,6 +12,7 @@ import {
 } from "@/lib/organizer/customization";
 import type { PublishCustomizationInput } from "@/lib/organizer/customization-schema";
 import { defaultSetup, type EventSetup } from "@/lib/organizer/setup-defaults";
+import { suggestedGivesFromEvent } from "@/lib/organizer/suggested-gives";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database.gen";
 
@@ -105,7 +106,7 @@ export async function getAttendeeSetup(
     getPublishedCustomization(eventId),
     admin
       .from("events")
-      .select("host_name, location, description, attendee_cap")
+      .select("host_name, location, description, attendee_cap, suggested_gives")
       .eq("id", eventId)
       .maybeSingle(),
   ]);
@@ -119,6 +120,9 @@ export async function getAttendeeSetup(
       location: row?.location,
       description: row?.description,
       capacity: row?.attendee_cap,
+      suggestedGives: suggestedGivesFromEvent(
+        row?.suggested_gives as Parameters<typeof suggestedGivesFromEvent>[0],
+      ),
     }),
     published,
   );

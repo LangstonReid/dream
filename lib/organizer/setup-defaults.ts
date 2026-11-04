@@ -10,6 +10,7 @@
 import { MAX_MATCHES_PER_PERSON } from "@/lib/ai-matching/match-limits";
 import { TEMPLATE_CONFIG } from "@/lib/onboarding/templates";
 import type { CategoryKey } from "@/lib/onboarding/types";
+import type { SuggestedGive } from "./suggested-gives";
 import { ORGANIZER_CATEGORIES } from "./vocabulary";
 
 export const SETUP_VERSION = 3;
@@ -90,6 +91,8 @@ export interface SetupWords {
 export interface SetupQuestions {
   dreamsRequested: number;
   givesRequested: number;
+  /** Up to three example offers shown while an attendee writes Give 1. */
+  suggestedGives: SuggestedGive[];
   fields: { phone: FieldMode; personalLink: FieldMode };
   phoneRegions: string[];
   optionalBlock: { linkedin: boolean; country: boolean; instagram: boolean };
@@ -298,6 +301,7 @@ export function defaultSetup(seed: {
   description?: string | null;
   hostName?: string | null;
   type?: EventType;
+  suggestedGives?: SuggestedGive[];
 }): EventSetup {
   return {
     version: SETUP_VERSION,
@@ -342,6 +346,7 @@ export function defaultSetup(seed: {
     questions: {
       dreamsRequested: 3,
       givesRequested: 3,
+      suggestedGives: seed.suggestedGives ?? [],
       fields: { phone: "optional", personalLink: "optional" },
       phoneRegions: ["US", "CA", "GB"],
       optionalBlock: { linkedin: true, country: true, instagram: true },

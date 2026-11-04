@@ -4,6 +4,8 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
+import { leaveDevicePref } from "@/components/dream/dream-scope";
+
 export function ThemeToggle(): React.ReactElement {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -35,7 +37,10 @@ export function ThemeToggle(): React.ReactElement {
         type="button"
         aria-label="Use light theme"
         aria-pressed={mounted && !isDark}
-        onClick={() => setTheme("light")}
+        onClick={() => {
+          leaveDevicePref();
+          setTheme("light");
+        }}
         className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${isDark ? inactiveClass : activeClass}`}
       >
         <Sun size={15} strokeWidth={1.8} />
@@ -44,7 +49,10 @@ export function ThemeToggle(): React.ReactElement {
         type="button"
         aria-label="Use dark theme"
         aria-pressed={isDark}
-        onClick={() => setTheme("dark")}
+        onClick={() => {
+          leaveDevicePref();
+          setTheme("dark");
+        }}
         className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${isDark ? activeClass : inactiveClass}`}
       >
         <Moon size={15} strokeWidth={1.8} />

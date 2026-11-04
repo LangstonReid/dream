@@ -70,6 +70,12 @@ export const home = {
     use_elsewhere: "Use in another event",
     none: "Nothing written yet.",
   },
+  /** The read-only demo of Home, with sample data. */
+  demo: {
+    banner: "You are viewing a demo with sample people. Nothing here is saved.",
+    exit: "Back to Dream",
+    readOnly: "Editing is off in the demo.",
+  },
   error: "Home couldn't load. Try again.",
   retry: "Try again",
   nav: {

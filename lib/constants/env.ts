@@ -83,6 +83,14 @@ const emailSchema = z.object({
   EMAIL_FROM_NAME: z.string().min(1).default("Dream"),
 });
 
+/** Used only when EMAIL_PROVIDER is "smtp" (a mailbox such as Google Workspace). */
+const smtpSchema = z.object({
+  SMTP_HOST: z.string().min(1).default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_USER: z.string().min(1, "SMTP user is required"),
+  SMTP_PASSWORD: z.string().min(1, "SMTP password is required"),
+});
+
 const cronSchema = z.object({
   CRON_SECRET: z.string().min(1, "CRON_SECRET is required in production"),
 });
@@ -129,6 +137,13 @@ export const emailEnv = lazy("email", emailSchema, () => ({
   RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
   EMAIL_FROM: plainAddress(process.env.EMAIL_FROM ?? process.env.RESEND_FROM),
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
+}));
+
+export const smtpEnv = lazy("smtp", smtpSchema, () => ({
+  SMTP_HOST: process.env.SMTP_HOST || undefined,
+  SMTP_PORT: process.env.SMTP_PORT || undefined,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASSWORD: process.env.SMTP_PASSWORD,
 }));
 
 export const cronEnv = lazy("cron", cronSchema, () => ({

@@ -5,7 +5,8 @@
  *
  * Everything sits on a single 64px row: the event name takes the slack between
  * the back control and the tabs, so a long name gets its space from the layout
- * rather than from an ellipsis. Below `lg` the tabs collapse into a menu.
+ * rather than from an ellipsis. Below `lg` the tabs collapse into a menu, and
+ * below `sm` the name moves to a second row so it keeps its full width.
  */
 
 import {
@@ -131,27 +132,30 @@ export function OrganizerEventHeader({
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
-      <div className="flex h-16 w-full items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8">
         <Link
           href="/dashboard"
           aria-label="Dream dashboard"
-          className="shrink-0 text-primary transition-opacity hover:opacity-80"
+          className="hidden shrink-0 text-primary transition-opacity hover:opacity-80 sm:block"
         >
           <Sparkles size={22} strokeWidth={2.2} aria-hidden="true" />
         </Link>
 
+        {/* Below sm the back control is an icon so it still fits the row. */}
         <Link
           href={backHref}
-          className="hidden shrink-0 items-center gap-1 rounded-sm py-1.5 pr-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+          aria-label="Back to your events"
+          className="-ml-1 inline-flex shrink-0 items-center gap-1 rounded-sm p-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:ml-0 sm:py-1.5 sm:pl-0 sm:pr-2"
         >
-          <ChevronLeft size={15} aria-hidden="true" />
-          Your events
+          <ChevronLeft size={18} aria-hidden="true" />
+          <span className="hidden sm:inline">Your events</span>
         </Link>
 
         <StatusPill status={resolveStatus(status)} />
 
-        {/* The flexible middle. Long names eat this space before they truncate. */}
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        {/* The flexible middle. Long names eat this space before they truncate.
+            Below sm the name drops to its own row so it is not squeezed. */}
+        <div className="order-last flex min-w-0 basis-full items-baseline gap-2 sm:order-none sm:flex-1 sm:basis-auto">
           {truncated ? (
             <Tooltip label={eventName} className="min-w-0 flex-1">
               {nameNode}
@@ -198,7 +202,7 @@ export function OrganizerEventHeader({
           })}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
           <ThemeToggle />
           <AccountMenu compact />
           <button

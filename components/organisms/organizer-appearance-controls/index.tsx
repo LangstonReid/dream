@@ -10,6 +10,7 @@
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
+import { leaveDevicePref } from "@/components/dream/dream-scope";
 import {
   ACCENTS,
   type AccentId,
@@ -68,17 +69,16 @@ export function OrganizerAppearanceControls(): React.ReactElement {
       <Segmented
         label="Theme"
         value={
-          (mounted ? (theme ?? "system") : "system") as
-            | "light"
-            | "dark"
-            | "system"
+          (mounted && theme === "dark" ? "dark" : "light") as "light" | "dark"
         }
         options={[
           { id: "light", label: "Light" },
           { id: "dark", label: "Dark" },
-          { id: "system", label: "System" },
         ]}
-        onChange={setTheme}
+        onChange={(next) => {
+          leaveDevicePref();
+          setTheme(next);
+        }}
       />
 
       <div>
@@ -119,7 +119,8 @@ export function OrganizerAppearanceControls(): React.ReactElement {
         type="button"
         onClick={() => {
           reset();
-          setTheme("system");
+          leaveDevicePref();
+          setTheme("light");
         }}
         className="text-[12px] font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
       >

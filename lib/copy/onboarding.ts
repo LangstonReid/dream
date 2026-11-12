@@ -49,6 +49,8 @@ export const onboarding = {
     invited_use_link:
       "This email was invited to the event. Use the link in your invitation email to continue.",
     join_failed: "Could not start onboarding. Please try again.",
+    text_not_accepted:
+      "We could not use that wording. Please change it and try again.",
     not_loaded_title: "That step did not load.",
     not_loaded_body:
       "Nothing you have entered is lost. Go back a step and try again.",

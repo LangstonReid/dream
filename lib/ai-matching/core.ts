@@ -20,6 +20,26 @@ export type MatchingRunStatus =
   | "completed"
   | "failed";
 
+/**
+ * The setting as a whole number from 1 to 64; 16 when it is missing or not a
+ * number. A malformed value must not become NaN, which means no workers and a
+ * run that sits idle with no error.
+ */
+export function parseConcurrency(raw: string | undefined): number {
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 64) : 16;
+}
+
+/**
+ * Model calls in flight at once, per stage. The API allows far more than this
+ * (measured: 560 pairs a minute at 4, 2,000 at 16, 3,400 at 32 with no rate
+ * limiting), so the pace of a run is set here and by how long each batch's
+ * database work takes. Override with MATCHING_CONCURRENCY.
+ */
+export const MATCHING_CONCURRENCY = parseConcurrency(
+  process.env.MATCHING_CONCURRENCY,
+);
+
 export const AI_MATCH_CALIBRATION = {
   storageFloor: 50,
   surfacingThreshold: 75,
@@ -28,6 +48,12 @@ export const AI_MATCH_CALIBRATION = {
   candidatesPerDream: 8,
   scoringBatchSize: 5,
   maxRetries: 3,
+  /**
+   * A run fails only when more than this share of its pairs could not be
+   * scored. A few lost pairs should not stop balancing and explanations for
+   * everyone else.
+   */
+  maxFailedShare: 0.05,
   feedbackPositiveLimit: 6,
   feedbackNegativeLimit: 6,
   promptVersion: "holistic-v6+compatibility-v1",
@@ -283,4 +309,75 @@ export function validateScoredPairs(
   }
 
   return valid;
+}
+
+/** True when too many of a run's pairs failed for it to count as finished. */
+export function runHasFailed(failed: number, total: number): boolean {
+  return failed / Math.max(1, total) > AI_MATCH_CALIBRATION.maxFailedShare;
+}
+
+/** Why a scored pair was not kept, in words an operator can act on. */
+export const DROP_REASON = {
+  changed: "Source text changed while scoring",
+  omitted: "Model left this pair out",
+  invalid: "Model output failed checks",
+  verification: "Compatibility check did not finish",
+} as const;
+
+export type DropReason = (typeof DROP_REASON)[keyof typeof DROP_REASON];
+
+/**
+ * What stopped one pair from being kept, checked in the order the worker
+ * applies its rules: the text must still match, the model must have answered
+ * for it, the answer must pass the checks, and a score at or above the storage
+ * floor must also pass the compatibility check.
+ */
+export function dropReason(stage: {
+  fresh: boolean;
+  returned: boolean;
+  passedChecks: boolean;
+}): DropReason {
+  if (!stage.fresh) return DROP_REASON.changed;
+  if (!stage.returned) return DROP_REASON.omitted;
+  if (!stage.passedChecks) return DROP_REASON.invalid;
+  return DROP_REASON.verification;
+}
+
+export interface ApiRefusal {
+  status: 401 | 403 | 429;
+  retryAfterMs: number;
+  /**
+   * True when waiting cannot help: the key was refused, or the account is out
+   * of credit (OpenAI sends that as a 429 too). The run must stop and say so.
+   */
+  fatal: boolean;
+}
+
+/**
+ * A reply from OpenAI that says nothing about the pair: the key was refused
+ * (401, 403) or a 429. Such a failure must not use up one of the pair's
+ * attempts. Only a real rate limit is worth waiting out; any other 429, such
+ * as `insufficient_quota`, is fatal, or a run would wait for ever.
+ */
+export function apiRefusal(error: unknown): ApiRefusal | null {
+  const e = error as {
+    status?: unknown;
+    headers?: unknown;
+    code?: unknown;
+    type?: unknown;
+  } | null;
+  const status = e?.status;
+  if (status !== 401 && status !== 403 && status !== 429) return null;
+  const headers = e?.headers as { get?: (name: string) => string | null };
+  const seconds = Number(headers?.get?.("retry-after"));
+  const retryAfterMs =
+    Number.isFinite(seconds) && seconds > 0
+      ? Math.min(seconds, 10) * 1000
+      : 2000;
+  const rateLimited =
+    status === 429 &&
+    (e?.code === "rate_limit_exceeded" ||
+      e?.type === "tokens" ||
+      e?.type === "requests");
+  return { status, retryAfterMs, fatal: !rateLimited };
 }

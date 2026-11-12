@@ -31,7 +31,7 @@ import {
 } from "@/lib/ai-matching/run-allowance";
 import { fill } from "@/lib/copy/account";
 import { eventClosed } from "@/lib/copy/event-closed";
-import { matchFilters, matchRows } from "@/lib/copy/matches";
+import { bulkAccept, matchFilters, matchRows } from "@/lib/copy/matches";
 import {
   matchingBalance,
   matchingReadiness,
@@ -44,10 +44,12 @@ import {
   useNotifyAdminMatch,
 } from "@/lib/hooks/use-admin";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useBulkAcceptJob } from "@/lib/hooks/use-bulk-accept-job";
 import {
   useMatchingReadiness,
   useNeedsManualMatch,
 } from "@/lib/hooks/use-events";
+import { useMatchingRun } from "@/lib/hooks/use-matching-run";
 import { roleLabel } from "@/lib/organizer/vocabulary";
 import { queryKeys } from "@/lib/query-keys";
 import type { Attendee, Match, MatchingRun } from "@/types/entities";
@@ -599,7 +601,13 @@ function GenerateTab({
   }, [suggestions, search]);
 
   const isWorking = loading || generating;
-  const isBulkWorking = bulkAction !== null;
+  // A run that finishes while this page is open, or that was started before it
+  // was refreshed, still brings in its suggestions.
+  useMatchingRun(eventId, { onFinished: () => void loadSuggestions() });
+  const bulkJob = useBulkAcceptJob(eventId, {
+    onFinished: () => void loadSuggestions(),
+  });
+  const isBulkWorking = bulkAction !== null || bulkJob.active;
   const visibleAcceptedCount = acceptedCount + acceptedDelta;
   const selectedFilteredSuggestions = filtered.filter((suggestion) =>
     selectedSuggestionIds.has(suggestion.id),
@@ -634,9 +642,16 @@ function GenerateTab({
     if (selectedFilteredSuggestions.length === 0 || isBulkWorking) return;
     setBulkAction("accept");
     try {
-      for (const suggestion of selectedFilteredSuggestions) {
-        await handleAccept(suggestion);
-      }
+      // The server works through them in the background, so this page can close.
+      await bulkJob.start(selectedFilteredSuggestions.map((s) => s.id));
+      setSelectedSuggestionIds(new Set());
+      toast.success(
+        fill(bulkAccept.started, { n: selectedFilteredSuggestions.length }),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : bulkAccept.startFailed,
+      );
     } finally {
       setBulkAction(null);
     }

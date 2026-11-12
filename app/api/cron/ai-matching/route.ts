@@ -5,13 +5,16 @@ import {
   cleanupMatchingRuns,
 } from "@/lib/ai-matching/worker";
 import { requireCronSecret } from "@/lib/auth";
+import { advanceActiveBulkAcceptJobs } from "@/lib/services/bulk-accept.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbMatchingRun } from "@/types/database";
 
 export const maxDuration = 60;
 
 /**
- * Matching sweeper. Runs every minute (vercel.json).
+ * Matching sweeper. Runs every minute (vercel.json). It also carries on any
+ * "accept many suggestions" job (lib/services/bulk-accept.service.ts), so the
+ * one schedule covers both.
  *
  * The organizer's "start matching" request already does up to 45 seconds of
  * work inline. This cron picks up whatever is left: it recovers runs that
@@ -23,6 +26,7 @@ export const maxDuration = 60;
  */
 const TICK_BUDGET_MS = 50_000;
 const STALE_RUN_MINUTES = 30;
+const BULK_ACCEPT_SLICE_MS = 15_000;
 
 async function handler(request: NextRequest): Promise<NextResponse> {
   const cron = requireCronSecret(request);
@@ -55,6 +59,13 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  // "Accept many suggestions" jobs get their own slice first, so a long
+  // matching run cannot starve them.
+  const bulkJobs = await advanceActiveBulkAcceptJobs(
+    admin,
+    BULK_ACCEPT_SLICE_MS,
+  );
+
   let advanced = 0;
   let failed = 0;
   const runs = data ?? [];
@@ -83,6 +94,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       recovered: recovered.data ?? 0,
       advanced,
       failed,
+      bulkAcceptJobs: bulkJobs,
       elapsedMs: Date.now() - started,
     },
   });

@@ -1,5 +1,6 @@
 import { after, type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { flaggedByModeration } from "@/lib/ai/moderation";
 import { embedAttendeeSources } from "@/lib/ai-matching/embed";
 import {
   ATTENDEE_COOKIE_MAX_AGE_S,
@@ -12,6 +13,7 @@ import {
   mintImmediateSession,
   sendAccountLink,
 } from "@/lib/auth/person";
+import { onboarding } from "@/lib/copy/onboarding";
 import { notifyOnboardingComplete } from "@/lib/email/organizer-notifications";
 import { parseComplete } from "@/lib/onboarding/complete-schema";
 import { activityLogService } from "@/lib/services";
@@ -120,6 +122,23 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json(
       { success: false, message: "Invitation link has expired." },
       { status: 401 },
+    );
+  }
+
+  if (
+    await flaggedByModeration(
+      [
+        ...dreams.map((entry) => entry.description),
+        ...gives.map((entry) => entry.description),
+        // These go into the matching text too, so they are checked as well.
+        profile.occupation,
+        profile.oneLiner,
+      ].filter((text): text is string => Boolean(text)),
+    )
+  ) {
+    return NextResponse.json(
+      { success: false, message: onboarding.flow.text_not_accepted },
+      { status: 422 },
     );
   }
 

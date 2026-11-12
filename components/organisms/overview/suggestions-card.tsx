@@ -20,6 +20,10 @@ import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
 import { Tooltip } from "@/components/atoms/tooltip";
+import { fill } from "@/lib/copy/account";
+import { bulkAccept } from "@/lib/copy/matches";
+import { useBulkAcceptJob } from "@/lib/hooks/use-bulk-accept-job";
+import { useMatchingRun } from "@/lib/hooks/use-matching-run";
 import { trackOrg } from "@/lib/organizer/analytics";
 import {
   roleDotClass,
@@ -117,6 +121,10 @@ export function SuggestionsCard({
   const [acceptAllOpen, setAcceptAllOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  useMatchingRun(eventId, { onFinished: () => void onRefresh() });
+  const bulk = useBulkAcceptJob(eventId, {
+    onFinished: () => void onRefresh(),
+  });
   /** Work waiting out its undo window, by suggestion id. */
   const pending = useRef(
     new Map<
@@ -251,14 +259,13 @@ export function SuggestionsCard({
     [eventId, onSkip, optimistic],
   );
 
+  /** Hands the whole list to the server as a background job. */
   async function acceptAll() {
     setBusy(true);
     const batch = [...visible];
-    const failed: AISuggestion[] = [];
-    for (const suggestion of batch) {
-      try {
-        await onAccept(suggestion);
-        hide(suggestion.id);
+    try {
+      await bulk.start(batch.map((suggestion) => suggestion.id));
+      for (const suggestion of batch) {
         trackOrg("org.suggestion_accepted", {
           event_id: eventId,
           suggestion_id: suggestion.id,
@@ -266,18 +273,15 @@ export function SuggestionsCard({
           tier: scoreTier(suggestion.helpfulnessScore),
           via: "accept_all",
         });
-      } catch {
-        failed.push(suggestion);
       }
-    }
-    setBusy(false);
-    setAcceptAllOpen(false);
-    if (failed.length === 0) {
-      toast.success(`${batch.length} matches created.`);
-    } else {
+      toast.success(fill(bulkAccept.started, { n: batch.length }));
+    } catch (error) {
       toast.error(
-        `${batch.length - failed.length} created. ${failed.length} could not be created and are still listed.`,
+        error instanceof Error ? error.message : bulkAccept.startFailed,
       );
+    } finally {
+      setBusy(false);
+      setAcceptAllOpen(false);
     }
   }
 
@@ -333,7 +337,7 @@ export function SuggestionsCard({
           <Button
             variant="primary"
             size="sm"
-            disabled={visible.length === 0}
+            disabled={visible.length === 0 || bulk.active}
             onClick={() => setAcceptAllOpen(true)}
           >
             Accept all ({visible.length})
@@ -534,7 +538,7 @@ export function SuggestionsCard({
             <Button
               variant="primary"
               size="sm"
-              disabled={busy}
+              disabled={busy || bulk.active}
               onClick={() => void acceptAll()}
             >
               {busy ? "Creating..." : "Accept all"}

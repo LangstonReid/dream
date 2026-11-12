@@ -26,9 +26,11 @@ import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import { UrlGatedCelebration } from "@/components/atoms/celebration";
+import { BulkAcceptPanel } from "@/components/organisms/bulk-accept-panel/bulk-accept-panel";
 import { EditEventModal } from "@/components/organisms/edit-event-modal/edit-event-modal";
 import { EventSetupModal } from "@/components/organisms/event-setup/modal";
 import { EventSetupTiles } from "@/components/organisms/event-setup/tiles";
+import { MatchingRunPanel } from "@/components/organisms/matching-run-panel/matching-run-panel";
 import { OrganizerAppearanceControls } from "@/components/organisms/organizer-appearance-controls";
 import { ActivityCard } from "@/components/organisms/overview/activity-card";
 import { ControlsCard } from "@/components/organisms/overview/controls-card";
@@ -260,6 +262,9 @@ function OverviewPage(): React.ReactElement {
             </Link>
           </div>
         )}
+
+        <BulkAcceptPanel eventId={id} />
+        <MatchingRunPanel eventId={id} />
 
         {/* What needs deciding, and what to do about the event. */}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">

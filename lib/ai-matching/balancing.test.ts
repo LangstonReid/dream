@@ -51,8 +51,14 @@ function fakeDatabase(options: {
       },
       error: null,
     });
-    builder.range = async () => ({
-      data: name === "matches" ? (options.matches ?? []) : options.pairs,
+    // Like the real server: the rows on the first page, nothing after it.
+    builder.range = async (from: number) => ({
+      data:
+        from > 0
+          ? []
+          : name === "matches"
+            ? (options.matches ?? [])
+            : options.pairs,
       error: null,
     });
     return builder;
@@ -63,8 +69,11 @@ function fakeDatabase(options: {
     rpc: (name: string, args: Record<string, unknown>) => {
       if (name === "list_ready_attendees") {
         return {
-          range: async () => ({
-            data: (options.ready ?? []).map((attendee_id) => ({ attendee_id })),
+          range: async (from: number) => ({
+            data:
+              from > 0
+                ? []
+                : (options.ready ?? []).map((attendee_id) => ({ attendee_id })),
             error: null,
           }),
         };

@@ -20,6 +20,7 @@ export const queryKeys = {
       ["events", id, "activity", action] as const,
     organizerActivity: ["events", "organizer-activity"] as const,
     aiSuggestions: (id: string) => ["events", id, "ai-suggestions"] as const,
+    matchingRun: (id: string) => ["events", id, "matching-run"] as const,
   },
   dreams: {
     all: ["dreams"] as const,
@@ -59,6 +60,8 @@ export const queryKeys = {
       ["admin", "manual-matching-data", eventId] as const,
     matchEmailStatuses: (eventId: string) =>
       ["admin", "match-email-statuses", eventId] as const,
+    bulkAcceptJob: (eventId: string) =>
+      ["admin", "bulk-accept-job", eventId] as const,
     stats: ["admin", "stats"] as const,
     activity: ["admin", "activity"] as const,
   },

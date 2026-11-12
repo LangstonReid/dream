@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { flaggedByModeration } from "@/lib/ai/moderation";
+import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { CATEGORY_ORDER } from "@/lib/onboarding/types";
@@ -75,6 +77,12 @@ export async function POST(
     );
   }
 
+  // Flagged wording is not sent on. They carry on with their own words, and
+  // saving checks it again.
+  if (await flaggedByModeration([text])) {
+    return NextResponse.json({ success: true, data: NOTHING });
+  }
+
   const keys = CATEGORY_ORDER.filter((key) => key !== "investors");
   const role =
     side === "dream"
@@ -84,6 +92,8 @@ export async function POST(
   try {
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(attendee.id),
       response_format: { type: "json_object" },
       messages: [
         {
@@ -100,7 +110,7 @@ export async function POST(
         { role: "user", content: JSON.stringify({ original: text }) },
       ],
       temperature: 0.2,
-      max_tokens: 300,
+      max_completion_tokens: 300,
     });
 
     const raw = JSON.parse(completion.choices[0]?.message?.content ?? "{}") as {

@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { flaggedByModeration } from "@/lib/ai/moderation";
+import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { limitRequest } from "@/lib/rate-limit";
@@ -120,6 +122,14 @@ export async function POST(
     );
   }
 
+  // Flagged wording is not sent on; the attendee keeps what they wrote.
+  if (await flaggedByModeration([text])) {
+    return NextResponse.json({
+      data: { original: text, polished: text, changed: false },
+      success: true,
+    });
+  }
+
   const noun = kind === "dream" ? "Dream" : "Give";
   const sideNote =
     kind === "dream"
@@ -133,6 +143,8 @@ export async function POST(
   try {
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(attendee.id),
       response_format: { type: "json_object" },
       messages: [
         {
@@ -165,7 +177,7 @@ export async function POST(
         },
       ],
       temperature: 0.3,
-      max_tokens: 450,
+      max_completion_tokens: 450,
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";

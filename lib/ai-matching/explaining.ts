@@ -11,7 +11,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type OpenAI from "openai";
 
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { MATCHING_CONCURRENCY } from "./core";
 import { assertBudget, recordUsage } from "./cost";
 import {
   buildExplanationMessages,
@@ -24,7 +25,7 @@ import {
 } from "./explanation";
 
 /** Batches written at once, matching the scoring stage. */
-const EXPLANATION_CONCURRENCY = Number(process.env.MATCHING_CONCURRENCY ?? 4);
+const EXPLANATION_CONCURRENCY = MATCHING_CONCURRENCY;
 
 interface ClaimedPair {
   id: string;
@@ -133,6 +134,7 @@ async function explainOneBatch(
 
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
       temperature: 0.2,
       messages: buildExplanationMessages(inputs),
       response_format: {

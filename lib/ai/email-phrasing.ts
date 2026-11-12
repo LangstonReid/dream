@@ -1,4 +1,4 @@
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
 import { openai } from "@/lib/clients/openai";
 
 const MODEL = PHRASING_MODEL;
@@ -97,8 +97,9 @@ export async function phraseForEmail(input: PhraseInput): Promise<string> {
     const userMsg = PROMPTS[input.context](trimmed, input.matchedFirstName);
     const completion = await openai.chat.completions.create({
       model: MODEL,
+      reasoning_effort: PHRASING_REASONING,
       temperature: 0.4,
-      max_tokens: 80,
+      max_completion_tokens: 80,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: userMsg },

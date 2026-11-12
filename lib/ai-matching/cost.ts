@@ -22,6 +22,7 @@ interface Usage {
   prompt_tokens?: number;
   completion_tokens?: number;
   total_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number } | null;
 }
 
 /**
@@ -49,7 +50,12 @@ export async function recordUsage(
     p_model: args.model,
     p_input_tokens: input,
     p_output_tokens: output,
-    p_cost_cents: costCents(args.model, input, output),
+    p_cost_cents: costCents(
+      args.model,
+      input,
+      output,
+      args.usage?.prompt_tokens_details?.cached_tokens ?? 0,
+    ),
   });
   if (error) throw new Error(error.message);
   const row = data?.[0];

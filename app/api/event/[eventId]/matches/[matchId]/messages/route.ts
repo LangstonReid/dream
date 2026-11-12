@@ -1,5 +1,6 @@
 import { after, type NextRequest, NextResponse } from "next/server";
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
 
 import {
   ensureMatchConversation,
@@ -91,6 +92,7 @@ export async function GET(
     admin,
     conversation,
     match: access.match,
+    userId: access.attendee.id,
   });
   const otherAttendeeId =
     access.match.attendee_a_id === access.attendee.id
@@ -389,9 +391,11 @@ async function ensureDreamIntro({
   admin,
   conversation,
   match,
+  userId,
 }: {
   admin: ReturnType<typeof createAdminClient>;
   conversation: DbMatchConversation;
+  userId: string;
   match: {
     attendee_a_id: string | null;
     attendee_b_id: string | null;
@@ -474,6 +478,7 @@ async function ensureDreamIntro({
       reason: match.why_sentence,
       dreamText: dreamRes.data?.description ?? null,
       giveText: giveRes.data?.description ?? null,
+      userId,
     })) ??
     existingTemplateIntro ??
     buildFallbackDreamIntro({
@@ -521,6 +526,7 @@ async function generateDreamIntro({
   reason,
   dreamText,
   giveText,
+  userId,
 }: {
   attendeeAName: string;
   attendeeBName: string;
@@ -529,6 +535,7 @@ async function generateDreamIntro({
   reason: string | null;
   dreamText: string | null;
   giveText: string | null;
+  userId: string;
 }): Promise<string | null> {
   const normalizedDream = dreamText?.replace(/\s+/g, " ").trim();
   const normalizedGive = giveText?.replace(/\s+/g, " ").trim();
@@ -541,8 +548,10 @@ async function generateDreamIntro({
   try {
     const completion = await openai.chat.completions.create({
       model: DREAM_INTRO_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       temperature: 0.45,
-      max_tokens: 130,
+      max_completion_tokens: 130,
       messages: [
         {
           role: "system",

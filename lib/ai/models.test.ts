@@ -9,8 +9,19 @@ describe("costCents", () => {
   });
 
   it("prices scoring by input and output", () => {
-    // 1M in at $0.40 + 1M out at $1.60 = $2.00 = 200 cents
-    expect(costCents(SCORING_MODEL, 1_000_000, 1_000_000)).toBeCloseTo(200);
+    // 1M in at $1 + 1M out at $5 = $6 = 600 cents
+    expect(costCents(SCORING_MODEL, 1_000_000, 1_000_000)).toBeCloseTo(600);
+  });
+
+  it("prices cached input at the cached rate", () => {
+    // 1M in, 800k of it cached: 200k at $1 + 800k at $0.05 = $0.24
+    expect(costCents(SCORING_MODEL, 1_000_000, 0, 800_000)).toBeCloseTo(24);
+  });
+
+  it("ignores a cached count larger than the input", () => {
+    expect(costCents(SCORING_MODEL, 1_000, 0, 5_000)).toBeCloseTo(
+      costCents(SCORING_MODEL, 1_000, 0, 1_000),
+    );
   });
 
   it("never under-counts an unknown model", () => {

@@ -83,6 +83,22 @@ export const matchingRunsService = {
     return { data: toMatchingRun(data), error: null };
   },
 
+  /** The event's newest run, finished or not, for the progress panel. */
+  async getLatestRun(
+    supabase: SupabaseClient,
+    eventId: string,
+  ): Promise<ServiceResult<MatchingRun | null>> {
+    const { data, error } = await supabase
+      .from("matching_runs")
+      .select("*")
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<DbMatchingRun>();
+    if (error) return { data: null, error: error.message };
+    return { data: data ? toMatchingRun(data) : null, error: null };
+  },
+
   async getActiveRun(
     supabase: SupabaseClient,
     eventId: string,

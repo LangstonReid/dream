@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -61,13 +62,18 @@ Rules:
  * Returns null on any failure so callers can fall back to the raw string, * spec I3 says we must never surface a broken template, so nullable output
  * + deterministic fallback is the contract.
  */
-async function runCleaningCall(prompt: string): Promise<string | null> {
+async function runCleaningCall(
+  prompt: string,
+  userId: string,
+): Promise<string | null> {
   try {
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
-      max_tokens: CLEAN_MAX_TOKENS,
+      max_completion_tokens: CLEAN_MAX_TOKENS,
     });
     const raw = completion.choices[0]?.message?.content?.trim();
     if (!raw) return null;
@@ -309,6 +315,7 @@ export async function POST(
     viewerIsGiver
       ? DREAM_CLEAN_PROMPT(rawAnchorText)
       : GIVE_CLEAN_PROMPT(rawAnchorText),
+    viewer.id,
   );
 
   // Spec I3: on cleaning failure, fall back to the raw submission verbatim so

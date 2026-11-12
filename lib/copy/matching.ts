@@ -35,3 +35,16 @@ export const matchingRunStopped = {
   budget:
     "Matching stopped because this run reached its spend limit. It does not use one of your runs. Start matching again to continue.",
 } as const;
+
+/** The progress panel for a matching run (it survives a refresh). */
+export const matchingRunPanel = {
+  preparing: "Preparing matching",
+  scoring: "Scoring helpfulness",
+  explaining: "Writing explanations",
+  completed: "Matching finished",
+  failed: "Matching stopped",
+  progress: "{done} of {of} pairs",
+  keepsRunning: "This keeps running if you close this page.",
+  suggestions: "{n} suggestions are ready to review.",
+  dismiss: "Hide",
+} as const;

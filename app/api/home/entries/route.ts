@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
+import { flaggedByModeration } from "@/lib/ai/moderation";
 import { logActivity, requirePerson } from "@/lib/auth/person";
+import { onboarding } from "@/lib/copy/onboarding";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const entrySchema = z.object({
@@ -42,6 +44,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 400 },
     );
   }
+  if (await flaggedByModeration(parsed.data.entries.map((e) => e.description)))
+    return NextResponse.json(
+      { success: false, message: onboarding.flow.text_not_accepted },
+      { status: 422 },
+    );
   const admin = createAdminClient();
   const dreams = parsed.data.entries.filter((e) => e.kind === "dream");
   const gives = parsed.data.entries.filter((e) => e.kind === "give");
@@ -91,6 +98,11 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       { status: 400 },
     );
   }
+  if (await flaggedByModeration([parsed.data.description]))
+    return NextResponse.json(
+      { success: false, message: onboarding.flow.text_not_accepted },
+      { status: 422 },
+    );
   const admin = createAdminClient();
   const table = parsed.data.kind === "dream" ? "dreams" : "gives";
   const { data, error } = await admin

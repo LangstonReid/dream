@@ -6,7 +6,9 @@ import { notFound, useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
+import { BulkAcceptPanel } from "@/components/organisms/bulk-accept-panel/bulk-accept-panel";
 import { MatchPanelView } from "@/components/organisms/match-panel-view/match-panel-view";
+import { MatchingRunPanel } from "@/components/organisms/matching-run-panel/matching-run-panel";
 import { matchSnapshot as copy } from "@/lib/copy/matches";
 import { useEvent } from "@/lib/hooks/use-events";
 import { useMatchesByEvent } from "@/lib/hooks/use-matches";
@@ -103,6 +105,8 @@ export default function MatchPanelPage(): React.ReactElement {
 
   return (
     <div className="min-h-screen w-full min-w-0 bg-background pb-12">
+      <BulkAcceptPanel eventId={id} />
+      <MatchingRunPanel eventId={id} />
       <main className="mx-auto w-full max-w-[1320px] px-5 py-6 sm:px-8">
         <section
           id="matches"

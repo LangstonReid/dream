@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 
+import { guardedFetch } from "@/lib/clients/openai-fetch";
 import { openaiEnv } from "@/lib/constants/env";
 
 let client: OpenAI | undefined;
@@ -9,7 +10,8 @@ let client: OpenAI | undefined;
  *
  * Lazy so that importing this module never throws at boot when the key is
  * absent (a Stripe webhook must not depend on an OpenAI key). Bounded so a
- * hung request cannot pin a serverless function for its full duration.
+ * hung request cannot pin a serverless function for its full duration. Every
+ * request goes through `guardedFetch`: the kill switch and the call log.
  */
 export function getOpenAI(): OpenAI {
   if (!client) {
@@ -17,6 +19,7 @@ export function getOpenAI(): OpenAI {
       apiKey: openaiEnv().OPENAI_API_KEY,
       timeout: 20_000,
       maxRetries: 1,
+      fetch: guardedFetch,
     });
   }
   return client;

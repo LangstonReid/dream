@@ -2,8 +2,13 @@ import { describe, expect, test } from "vitest";
 
 import {
   AI_MATCH_CALIBRATION,
+  apiRefusal,
   type CandidateRankingInput,
+  DROP_REASON,
+  dropReason,
+  parseConcurrency,
   rankCandidates,
+  runHasFailed,
   type ScoredCandidateOutput,
   type ScoringCandidate,
   validateScoredPairs,
@@ -171,5 +176,109 @@ describe("validateScoredPairs", () => {
       giveTextHash: "h2",
     });
     expect(validateScoredPairs([good], mixed)).toEqual([]);
+  });
+});
+
+describe("runHasFailed", () => {
+  test("a few lost pairs do not fail the run", () => {
+    expect(runHasFailed(6, 320)).toBe(false);
+    expect(runHasFailed(0, 320)).toBe(false);
+  });
+
+  test("losing more than the allowed share fails it", () => {
+    expect(runHasFailed(17, 320)).toBe(true);
+    expect(runHasFailed(111, 320)).toBe(true);
+  });
+
+  test("an empty run is not a failure", () => {
+    expect(runHasFailed(0, 0)).toBe(false);
+  });
+});
+
+describe("dropReason", () => {
+  test("names the first rule a pair broke", () => {
+    expect(
+      dropReason({ fresh: false, returned: true, passedChecks: true }),
+    ).toBe(DROP_REASON.changed);
+    expect(
+      dropReason({ fresh: true, returned: false, passedChecks: false }),
+    ).toBe(DROP_REASON.omitted);
+    expect(
+      dropReason({ fresh: true, returned: true, passedChecks: false }),
+    ).toBe(DROP_REASON.invalid);
+    expect(
+      dropReason({ fresh: true, returned: true, passedChecks: true }),
+    ).toBe(DROP_REASON.verification);
+  });
+});
+
+describe("apiRefusal", () => {
+  const headers = (retryAfter: string | null) => ({
+    get: (name: string) => (name === "retry-after" ? retryAfter : null),
+  });
+
+  test("a refused key is recognised and does not wait", () => {
+    expect(apiRefusal({ status: 401, headers: headers(null) })).toMatchObject({
+      status: 401,
+      retryAfterMs: 2000,
+    });
+    expect(apiRefusal({ status: 403 })).toMatchObject({ status: 403 });
+  });
+
+  const rateLimit = {
+    status: 429,
+    code: "rate_limit_exceeded",
+    type: "tokens",
+  };
+
+  test("a real rate limit waits as long as OpenAI asked, up to ten seconds", () => {
+    expect(apiRefusal({ ...rateLimit, headers: headers("3") })).toEqual({
+      status: 429,
+      retryAfterMs: 3000,
+      fatal: false,
+    });
+    expect(
+      apiRefusal({ ...rateLimit, headers: headers("60") })?.retryAfterMs,
+    ).toBe(10_000);
+    expect(apiRefusal(rateLimit)?.retryAfterMs).toBe(2000);
+  });
+
+  test("an account out of credit is a 429 that waiting cannot fix", () => {
+    for (const quota of [
+      { status: 429, code: "insufficient_quota", type: "insufficient_quota" },
+      {
+        status: 429,
+        code: "credit_balance_exhausted",
+        type: "insufficient_quota",
+      },
+      { status: 429 },
+    ]) {
+      expect(apiRefusal(quota)?.fatal).toBe(true);
+    }
+  });
+
+  test("a refused key is fatal too", () => {
+    expect(apiRefusal({ status: 401 })?.fatal).toBe(true);
+    expect(apiRefusal({ status: 403 })?.fatal).toBe(true);
+  });
+
+  test("other failures are not refusals", () => {
+    expect(apiRefusal({ status: 500 })).toBeNull();
+    expect(apiRefusal(new Error("boom"))).toBeNull();
+    expect(apiRefusal(null)).toBeNull();
+  });
+});
+
+describe("parseConcurrency", () => {
+  test("uses a whole number from 1 to 64", () => {
+    expect(parseConcurrency("32")).toBe(32);
+    expect(parseConcurrency("0")).toBe(1);
+    expect(parseConcurrency("500")).toBe(64);
+  });
+
+  test("falls back to 16 when it is missing or not a number", () => {
+    expect(parseConcurrency(undefined)).toBe(16);
+    expect(parseConcurrency("")).toBe(16);
+    expect(parseConcurrency("fast")).toBe(16);
   });
 });

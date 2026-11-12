@@ -1,9 +1,12 @@
 import { cookies } from "next/headers";
 import { after, type NextRequest, NextResponse } from "next/server";
 
+import { z } from "zod";
+
 import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
 import { MIN_READY_ATTENDEES } from "@/lib/ai-matching/run-allowance";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
+import { requireOrganizer } from "@/lib/auth";
 import { fill } from "@/lib/copy/account";
 import { eventClosed } from "@/lib/copy/event-closed";
 import { matchingReadiness } from "@/lib/copy/matching";
@@ -97,5 +100,43 @@ export async function POST(
   return NextResponse.json(
     { data: result.data, success: true },
     { status: 202 },
+  );
+}
+
+/**
+ * The event's newest matching run, for the progress panel. Starting and
+ * advancing a run stay with POST; this only reads.
+ */
+export async function GET(
+  _request: NextRequest,
+  { params }: RouteParams,
+): Promise<NextResponse<ApiResponse<MatchingRun | null>>> {
+  const eventId = z
+    .string()
+    .uuid()
+    .safeParse((await params).id);
+  if (!eventId.success) {
+    return NextResponse.json(
+      { data: null, success: false, message: "Event not found" },
+      { status: 404 },
+    );
+  }
+  const auth = await requireOrganizer(eventId.data);
+  if (!auth.ok) {
+    return auth.response as NextResponse<ApiResponse<MatchingRun | null>>;
+  }
+  const latest = await matchingRunsService.getLatestRun(
+    createClient(cookies()),
+    eventId.data,
+  );
+  if (latest.error) {
+    return NextResponse.json(
+      { data: null, success: false, message: latest.error },
+      { status: 500 },
+    );
+  }
+  return NextResponse.json(
+    { data: latest.data, success: true },
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

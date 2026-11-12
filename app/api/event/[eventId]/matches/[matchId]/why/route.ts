@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -132,6 +133,7 @@ export async function GET(
     anchorLabel,
     anchorText,
     counterpartText: viewerIsGiver ? giveText : dreamText,
+    userId: viewer.id,
   });
 
   // Cache for next time (best-effort, a failure here just means we regenerate
@@ -152,6 +154,7 @@ interface GenerateArgs {
   anchorLabel: string;
   anchorText: string;
   counterpartText: string;
+  userId: string;
 }
 
 /**
@@ -165,6 +168,7 @@ async function generateWhySentence({
   anchorLabel,
   anchorText,
   counterpartText,
+  userId,
 }: GenerateArgs): Promise<string> {
   const systemPrompt = [
     "You write one-sentence introductions for a warm-community networking app.",
@@ -209,13 +213,15 @@ async function generateWhySentence({
   try {
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       temperature: 0.4,
-      max_tokens: 200,
+      max_completion_tokens: 200,
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";

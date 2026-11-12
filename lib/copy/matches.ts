@@ -61,3 +61,21 @@ export const matchSnapshot = {
   no_suggestions: "No suggestions",
   pending_by_tier: "Pending by tier",
 } as const;
+
+/** The background "accept many suggestions" job and its progress panel. */
+export const bulkAccept = {
+  stageAccepting: "Creating matches",
+  stageEmailing: "Sending emails",
+  doneTitle: "Matches created",
+  failedTitle: "Could not finish",
+  progress: "{done} of {of}",
+  keepsRunning: "This keeps running if you close this page.",
+  summary: "{accepted} matches created, {notified} emails sent.",
+  notCreated: "{n} could not be created and are still listed.",
+  notSent: "{n} emails could not be sent yet.",
+  started: "Creating {n} matches in the background.",
+  startFailed: "Could not start. Please try again.",
+  alreadyRunning:
+    "Matches are already being created for this event. Try again when it finishes.",
+  dismiss: "Hide",
+} as const;

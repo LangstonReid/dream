@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { PHRASING_MODEL } from "@/lib/ai/models";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -179,8 +180,10 @@ Keep it under 120 words. First person, friendly tone. Express genuine interest i
   try {
     const completion = await openai.chat.completions.create({
       model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(attendee.id),
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 200,
+      max_completion_tokens: 200,
       temperature: 0.7,
     });
 

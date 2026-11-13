@@ -35,6 +35,8 @@ function fakeDatabase(options: {
   remaining?: number;
   /** Counts handed out one per query, for tests that need the count to fall. */
   remainingSequence?: number[];
+  /** Pairs handed out a batch per claim until none are left. */
+  queue?: Pair[];
 }) {
   const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
   const runUpdates: Array<Record<string, unknown>> = [];
@@ -69,7 +71,11 @@ function fakeDatabase(options: {
       });
     builder.lt = () =>
       Promise.resolve({
-        count: options.remainingSequence?.shift() ?? options.remaining ?? 0,
+        count:
+          options.remainingSequence?.shift() ??
+          options.queue?.length ??
+          options.remaining ??
+          0,
         error: null,
       });
     builder.single = async () =>
@@ -84,6 +90,9 @@ function fakeDatabase(options: {
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
       if (name === "claim_explanation_batch") {
+        if (options.queue) {
+          return { data: options.queue.splice(0, 8), error: null };
+        }
         if (handedOut) return { data: [], error: null };
         handedOut = true;
         return { data: options.claimed, error: null };
@@ -309,5 +318,51 @@ describe("notes for pairs revealed after the run finished", () => {
       writeMissingExplanations(db.client, fakeOpenAI(goodReply), RUN),
     ).rejects.toBeInstanceOf(BudgetExceededError);
     expect(calls(db, "claim_explanation_batch")).toHaveLength(0);
+  });
+});
+
+describe("the explaining step", () => {
+  test("keeps taking batches until every pair has its note, then ends the run", async () => {
+    const queue = Array.from({ length: 20 }, (_, i) => pair(`m${i + 1}`));
+    const db = fakeDatabase({ claimed: [], queue });
+    const asked: string[] = [];
+    const openai = {
+      chat: {
+        completions: {
+          create: async (request: { messages: Array<{ content: string }> }) => {
+            const body = JSON.parse(request.messages[1]?.content ?? "{}") as {
+              matches: Array<{ match_id: string }>;
+            };
+            const ids = body.matches.map((m) => m.match_id);
+            asked.push(...ids);
+            return {
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      explanations: ids.map((id) => note(id)),
+                    }),
+                  },
+                },
+              ],
+              usage: { prompt_tokens: 200, completion_tokens: 80 },
+            };
+          },
+        },
+      },
+    } as unknown as OpenAI;
+
+    await advanceExplanations(db.client, openai, RUN, Date.now() + 60_000);
+
+    const saved = calls(db, "save_attendee_explanations").flatMap(
+      (args) => args.p_items as Array<{ id: string }>,
+    );
+    expect(saved.map((item) => item.id).sort()).toEqual(
+      Array.from({ length: 20 }, (_, i) => `m${i + 1}`).sort(),
+    );
+    // Each pair is asked about once, so none is paid for twice.
+    expect(new Set(asked).size).toBe(20);
+    expect(asked).toHaveLength(20);
+    expect(db.runUpdates.at(-1)).toMatchObject({ status: "completed" });
   });
 });

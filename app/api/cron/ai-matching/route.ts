@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { MATCHING_SERVER_MODE } from "@/lib/ai-matching/core";
 import {
   advanceMatchingRun,
   cleanupMatchingRuns,
@@ -27,6 +28,13 @@ export const maxDuration = 60;
 const TICK_BUDGET_MS = 50_000;
 const STALE_RUN_MINUTES = 30;
 const BULK_ACCEPT_SLICE_MS = 15_000;
+/**
+ * In server mode the cron only takes a run that has not moved for this long.
+ * Retrieval and explanations write nothing to the run while they work, and
+ * retrieval alone may take two minutes, so a short window would take a run
+ * that is healthy.
+ */
+const SERVER_MODE_STALLED_MS = 10 * 60_000;
 
 async function handler(request: NextRequest): Promise<NextResponse> {
   const cron = requireCronSecret(request);
@@ -39,7 +47,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     p_stale_minutes: STALE_RUN_MINUTES,
   });
 
-  const { data, error } = await admin
+  let activeRuns = admin
     .from("matching_runs")
     .select("*")
     .in("status", [
@@ -48,7 +56,16 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       "retrieving",
       "scoring",
       "explaining",
-    ])
+    ]);
+  // A server that carries its own runs leaves them alone and only recovers one
+  // that stopped moving, for instance after a restart.
+  if (MATCHING_SERVER_MODE) {
+    activeRuns = activeRuns.lt(
+      "updated_at",
+      new Date(Date.now() - SERVER_MODE_STALLED_MS).toISOString(),
+    );
+  }
+  const { data, error } = await activeRuns
     .order("updated_at", { ascending: true })
     .limit(5)
     .returns<DbMatchingRun[]>();

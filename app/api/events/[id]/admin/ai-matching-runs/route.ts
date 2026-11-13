@@ -4,6 +4,7 @@ import { after, type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
+import { MATCHING_SERVER_MODE } from "@/lib/ai-matching/core";
 import { MIN_READY_ATTENDEES } from "@/lib/ai-matching/run-allowance";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
 import { requireOrganizer } from "@/lib/auth";
@@ -18,6 +19,8 @@ import type { MatchingRun } from "@/types/entities";
 
 /** Seconds of work done inline when an organizer presses "start". */
 const MATCHING_KICKOFF_BUDGET_MS = 45_000;
+/** On a long-running server (MATCHING_SERVER_MODE) the run is carried to the end. */
+const MATCHING_SERVER_BUDGET_MS = 30 * 60_000;
 
 export const maxDuration = 60;
 
@@ -90,7 +93,9 @@ export async function POST(
   after(async () => {
     try {
       await advanceMatchingRun(admin, runId, undefined, {
-        timeBudgetMs: MATCHING_KICKOFF_BUDGET_MS,
+        timeBudgetMs: MATCHING_SERVER_MODE
+          ? MATCHING_SERVER_BUDGET_MS
+          : MATCHING_KICKOFF_BUDGET_MS,
       });
     } catch (error) {
       console.error(`Matching kick-off failed for run ${runId}:`, error);

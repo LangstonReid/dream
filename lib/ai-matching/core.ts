@@ -21,13 +21,13 @@ export type MatchingRunStatus =
   | "failed";
 
 /**
- * The setting as a whole number from 1 to 64; 16 when it is missing or not a
+ * The setting as a whole number from 1 to 256; 16 when it is missing or not a
  * number. A malformed value must not become NaN, which means no workers and a
  * run that sits idle with no error.
  */
 export function parseConcurrency(raw: string | undefined): number {
   const n = Number.parseInt(raw ?? "", 10);
-  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 64) : 16;
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 256) : 16;
 }
 
 /**
@@ -39,6 +39,16 @@ export function parseConcurrency(raw: string | undefined): number {
 export const MATCHING_CONCURRENCY = parseConcurrency(
   process.env.MATCHING_CONCURRENCY,
 );
+
+/**
+ * Set MATCHING_SERVER_MODE=true only on a long-running server, never on
+ * serverless hosting. A run started there is carried to the end by that
+ * server, with no 45 second limit and no wait for the next cron tick, and its
+ * cron route only picks up runs that have stalled for 10 minutes (the server
+ * restarted).
+ * Leave it unset on Vercel.
+ */
+export const MATCHING_SERVER_MODE = process.env.MATCHING_SERVER_MODE === "true";
 
 export const AI_MATCH_CALIBRATION = {
   storageFloor: 50,

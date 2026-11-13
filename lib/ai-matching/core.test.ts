@@ -270,10 +270,10 @@ describe("apiRefusal", () => {
 });
 
 describe("parseConcurrency", () => {
-  test("uses a whole number from 1 to 64", () => {
+  test("uses a whole number from 1 to 256", () => {
     expect(parseConcurrency("32")).toBe(32);
     expect(parseConcurrency("0")).toBe(1);
-    expect(parseConcurrency("500")).toBe(64);
+    expect(parseConcurrency("500")).toBe(256);
   });
 
   test("falls back to 16 when it is missing or not a number", () => {

@@ -64,30 +64,40 @@ export async function recordUsage(
   return { spendCents, budgetCents, overBudget: spendCents >= budgetCents };
 }
 
+/** The event's spend cap per run, in cents. */
+export async function loadBudgetCents(
+  supabase: SupabaseClient,
+  eventId: string,
+): Promise<number> {
+  const event = await supabase
+    .from("events")
+    .select("ai_budget_cents")
+    .eq("id", eventId)
+    .single<{ ai_budget_cents: number }>();
+  if (event.error) throw new Error(event.error.message);
+  return event.data.ai_budget_cents;
+}
+
 /**
  * Throws when this run has already spent its budget. The cap is per run, so
- * an earlier run on the same event never blocks a later one (FR-MAT-3).
+ * an earlier run on the same event never blocks a later one (FR-MAT-3). A
+ * caller that already read the cap passes it in and saves a request.
  */
 export async function assertBudget(
   supabase: SupabaseClient,
-  args: { eventId: string; runId: string },
+  args: { eventId: string; runId: string; budgetCents?: number },
 ): Promise<void> {
-  const [run, event] = await Promise.all([
+  const [run, budgetCents] = await Promise.all([
     supabase
       .from("matching_runs")
       .select("spend_cents")
       .eq("id", args.runId)
       .single<{ spend_cents: number | string }>(),
-    supabase
-      .from("events")
-      .select("ai_budget_cents")
-      .eq("id", args.eventId)
-      .single<{ ai_budget_cents: number }>(),
+    args.budgetCents ?? loadBudgetCents(supabase, args.eventId),
   ]);
   if (run.error) throw new Error(run.error.message);
-  if (event.error) throw new Error(event.error.message);
   const spend = Number(run.data.spend_cents);
-  if (spend >= event.data.ai_budget_cents) {
-    throw new BudgetExceededError(Math.ceil(spend), event.data.ai_budget_cents);
+  if (spend >= budgetCents) {
+    throw new BudgetExceededError(Math.ceil(spend), budgetCents);
   }
 }

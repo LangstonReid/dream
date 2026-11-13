@@ -96,6 +96,7 @@ async function explainOneBatch(
   openai: OpenAI,
   run: { id: string; event_id: string },
 ): Promise<number> {
+  // Returns how many pairs this batch claimed; 0 means none were free to take.
   // Stop before claiming anything once this run has spent its cap.
   await assertBudget(supabase, { eventId: run.event_id, runId: run.id });
 
@@ -179,7 +180,7 @@ async function explainOneBatch(
       claimedIds.filter((id) => !valid.has(id)),
       false,
     );
-    return valid.size;
+    return pairs.length;
   } catch (error) {
     // The call never produced a note, so the try is given back.
     await release(supabase, claimedIds, true);
@@ -230,16 +231,57 @@ export async function writeMissingExplanations(
   return remaining;
 }
 
+/** Time left for batches already under way when a step stops taking new ones. */
+const EXPLANATION_SETTLE_MS = 15_000;
+/** Empty claims in a row, half a second apart, before a worker gives up. */
+const EXPLANATION_IDLE_RETRIES = 20;
+
 /**
- * One step of the explaining stage. Ends the run when no pair is left to
- * write, and leaves it in this stage otherwise.
+ * One step of the explaining stage. Every worker takes its next batch as soon
+ * as it is free, until no pair is left or the time budget is nearly spent. It
+ * ends the run when no pair is left to write, and leaves it in this stage
+ * otherwise.
  */
 export async function advanceExplanations(
   supabase: SupabaseClient,
   openai: OpenAI,
   run: { id: string; event_id: string },
+  deadline: number = Date.now(),
 ): Promise<void> {
-  const remaining = await writeOneRound(supabase, openai, run);
+  const stopClaimingAt = deadline - EXPLANATION_SETTLE_MS;
+  let failed = false;
+  let failure: unknown;
+  const worker = async (): Promise<void> => {
+    let idle = 0;
+    try {
+      do {
+        const claimed = await explainOneBatch(supabase, openai, run);
+        if (claimed > 0) {
+          idle = 0;
+          continue;
+        }
+        // An empty claim can mean other workers hold the last pairs. Stop only
+        // when none are left to write, or nothing has come free for a while.
+        if (
+          (await countUnexplained(supabase, run.event_id)) === 0 ||
+          ++idle >= EXPLANATION_IDLE_RETRIES
+        ) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      } while (!failed && Date.now() < stopClaimingAt);
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        failure = error;
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.max(1, EXPLANATION_CONCURRENCY) }, worker),
+  );
+  if (failed) throw failure;
+  const remaining = await countUnexplained(supabase, run.event_id);
   const now = new Date().toISOString();
   const update = await supabase
     .from("matching_runs")

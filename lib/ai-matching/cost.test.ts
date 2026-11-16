@@ -1,7 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
 
-import { assertBudget, BudgetExceededError, recordUsage } from "./cost";
+import { costCents } from "@/lib/ai/models";
+
+import {
+  assertBudget,
+  BudgetExceededError,
+  recordUsage,
+  sumUsage,
+} from "./cost";
 
 /** Just enough of the query builder for the two reads assertBudget makes. */
 function fakeClient(rows: {
@@ -121,5 +128,59 @@ describe("recordUsage", () => {
     });
     expect(result.overBudget).toBe(false);
     expect(result.spendCents).toBe(12);
+  });
+});
+
+describe("sumUsage", () => {
+  const calls = [
+    {
+      prompt_tokens: 334,
+      completion_tokens: 40,
+      prompt_tokens_details: { cached_tokens: 0 },
+    },
+    {
+      prompt_tokens: 2165,
+      completion_tokens: 151,
+      prompt_tokens_details: { cached_tokens: 1887 },
+    },
+    { prompt_tokens: 331, completion_tokens: 44 },
+  ];
+
+  test("adds the tokens of every call", () => {
+    expect(sumUsage(calls)).toEqual({
+      prompt_tokens: 2830,
+      completion_tokens: 235,
+      total_tokens: 3065,
+      prompt_tokens_details: { cached_tokens: 1887 },
+    });
+  });
+
+  test("costs what the calls cost one by one", () => {
+    const model = "gpt-6.1-terra";
+    const one = (u: (typeof calls)[number]) =>
+      costCents(
+        model,
+        u.prompt_tokens,
+        u.completion_tokens,
+        u.prompt_tokens_details?.cached_tokens ?? 0,
+      );
+    const separately = calls.reduce((sum, u) => sum + one(u), 0);
+    const total = sumUsage(calls);
+    const together = costCents(
+      model,
+      total.prompt_tokens ?? 0,
+      total.completion_tokens ?? 0,
+      total.prompt_tokens_details?.cached_tokens ?? 0,
+    );
+    expect(together).toBeCloseTo(separately, 10);
+  });
+
+  test("treats missing usage as nothing", () => {
+    expect(sumUsage([undefined, null])).toEqual({
+      prompt_tokens: 0,
+      completion_tokens: 0,
+      total_tokens: 0,
+      prompt_tokens_details: { cached_tokens: 0 },
+    });
   });
 });

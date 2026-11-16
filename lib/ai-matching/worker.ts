@@ -33,6 +33,7 @@ import {
   BudgetExceededError,
   loadBudgetCents,
   recordUsage,
+  sumUsage,
 } from "./cost";
 import { advanceExplanations, countUnexplained } from "./explaining";
 import { fetchAll } from "./paging";
@@ -1070,7 +1071,10 @@ async function advanceScoring(
     const provisionalForVerification = provisional.filter(
       (pair) => pair.helpfulness_score >= AI_MATCH_CALIBRATION.storageFloor,
     );
-    const verificationResults = await Promise.all(
+    // Every verification call is paid for whether or not it passes. Each one is
+    // counted as it finishes and the whole batch is recorded once afterwards.
+    const verificationUsage: Array<OpenAI.CompletionUsage | undefined> = [];
+    const verificationOutcomes = await Promise.allSettled(
       provisionalForVerification.map(async (pair) => {
         const promptCandidate = promptCandidatesByPair.get(
           `${pair.dream_id}:${pair.give_id}`,
@@ -1083,13 +1087,7 @@ async function advanceScoring(
             promptCandidate,
             promptFeedback,
           );
-          await recordUsage(supabase, {
-            eventId: run.event_id,
-            runId: run.id,
-            purpose: "verification",
-            model: run.scoring_model,
-            usage: verification.usage,
-          });
+          verificationUsage.push(verification.usage);
           return {
             pair,
             status: verification.compatible
@@ -1106,6 +1104,23 @@ async function advanceScoring(
           return null;
         }
       }),
+    );
+    if (verificationUsage.length > 0) {
+      await recordUsage(supabase, {
+        eventId: run.event_id,
+        runId: run.id,
+        purpose: "verification",
+        model: run.scoring_model,
+        usage: sumUsage(verificationUsage),
+      });
+    }
+    const verificationFailure = verificationOutcomes.find(
+      (outcome): outcome is PromiseRejectedResult =>
+        outcome.status === "rejected",
+    );
+    if (verificationFailure) throw verificationFailure.reason;
+    const verificationResults = verificationOutcomes.flatMap((outcome) =>
+      outcome.status === "fulfilled" ? [outcome.value] : [],
     );
     const verified = verificationResults.filter(
       (

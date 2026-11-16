@@ -59,8 +59,8 @@ export async function sendMatchReminderEmail(
     accentColor: brand.accentColor,
     preheader:
       args.version === "dreamer"
-        ? `${args.matchedFullName} is still ready to help.`
-        : `${args.matchedFullName} is still actively waiting to hear from you.`,
+        ? `${escapeHtml(args.matchedFullName)} is still ready to help.`
+        : `${escapeHtml(args.matchedFullName)} is still actively waiting to hear from you.`,
   });
 
   try {
@@ -89,7 +89,7 @@ function renderDreamerBody(
     <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${escapeHtml(args.matchedFullName)}</strong> is offering you ${args.dreamPhrase}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${escapeHtml(args.matchedFullName)}</strong> is offering you ${escapeHtml(args.dreamPhrase)}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
     </p>
 
     <p style="margin:0 0 20px;">
@@ -118,7 +118,7 @@ function renderGiverBody(
     <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${escapeHtml(args.matchedFullName)}</strong>'s dream of ${args.giveOfferPhrase}. They asked us to follow up with you directly.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${escapeHtml(args.matchedFullName)}</strong>'s dream of ${escapeHtml(args.giveOfferPhrase)}. They asked us to follow up with you directly.
     </p>
 
     <p style="margin:0 0 8px;">

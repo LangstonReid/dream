@@ -53,36 +53,65 @@ export function sumUsage(usages: Array<Usage | undefined | null>): Usage {
  * spend and `overBudget` means the run reached its cap. Without one (an
  * embedding written at onboarding), it is the event's lifetime spend.
  */
+export type SpendPurpose =
+  | "embedding"
+  | "scoring"
+  | "verification"
+  | "explanation";
+
+export interface SpendRow {
+  purpose: SpendPurpose;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_cents: number;
+}
+
+export function spendRow(
+  purpose: SpendPurpose,
+  model: string,
+  usage: Usage | undefined | null,
+): SpendRow {
+  const input = usage?.prompt_tokens ?? 0;
+  const output = usage?.completion_tokens ?? 0;
+  return {
+    purpose,
+    model,
+    input_tokens: input,
+    output_tokens: output,
+    cost_cents: costCents(
+      model,
+      input,
+      output,
+      usage?.prompt_tokens_details?.cached_tokens ?? 0,
+    ),
+  };
+}
+
 export async function recordUsage(
   supabase: SupabaseClient,
   args: {
     eventId: string;
     runId: string | null;
-    purpose: "embedding" | "scoring" | "verification" | "explanation";
+    purpose: SpendPurpose;
     model: string;
     usage: Usage | undefined | null;
   },
 ): Promise<{ spendCents: number; budgetCents: number; overBudget: boolean }> {
-  const input = args.usage?.prompt_tokens ?? 0;
-  const output = args.usage?.completion_tokens ?? 0;
+  const row = spendRow(args.purpose, args.model, args.usage);
   const { data, error } = await supabase.rpc("record_ai_spend", {
     p_event_id: args.eventId,
     p_run_id: args.runId,
-    p_purpose: args.purpose,
-    p_model: args.model,
-    p_input_tokens: input,
-    p_output_tokens: output,
-    p_cost_cents: costCents(
-      args.model,
-      input,
-      output,
-      args.usage?.prompt_tokens_details?.cached_tokens ?? 0,
-    ),
+    p_purpose: row.purpose,
+    p_model: row.model,
+    p_input_tokens: row.input_tokens,
+    p_output_tokens: row.output_tokens,
+    p_cost_cents: row.cost_cents,
   });
   if (error) throw new Error(error.message);
-  const row = data?.[0];
-  const spendCents = row?.spend_cents ?? 0;
-  const budgetCents = row?.budget_cents ?? 0;
+  const result = data?.[0];
+  const spendCents = result?.spend_cents ?? 0;
+  const budgetCents = result?.budget_cents ?? 0;
   return { spendCents, budgetCents, overBudget: spendCents >= budgetCents };
 }
 

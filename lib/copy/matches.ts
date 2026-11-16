@@ -79,3 +79,7 @@ export const bulkAccept = {
     "Matches are already being created for this event. Try again when it finishes.",
   dismiss: "Hide",
 } as const;
+
+export const matchRequests = {
+  rateLimited: "Too many requests. Try again in a few minutes.",
+} as const;

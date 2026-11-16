@@ -1,4 +1,6 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+
+import { matchRequests } from "@/lib/copy/matches";
 
 /**
  * Sliding-window rate limiter.
@@ -136,4 +138,22 @@ export async function limitRequest(
     if (!k.ok) return k.retryAfterSeconds;
   }
   return null;
+}
+
+export function limitAttendeeAi(
+  request: NextRequest,
+  scope: string,
+  attendeeId: string,
+): Promise<number | null> {
+  return limitRequest(request, scope, {
+    perIp: [60, 60 * 60],
+    perKey: [attendeeId, 30, 60 * 60],
+  });
+}
+
+export function tooManyRequests(wait: number) {
+  return NextResponse.json(
+    { data: null, success: false, message: matchRequests.rateLimited },
+    { status: 429, headers: { "Retry-After": String(wait) } },
+  );
 }

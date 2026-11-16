@@ -8,6 +8,7 @@ import {
 } from "@/lib/attendee-match-messages";
 import { getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { sendUnreadMessageNotification } from "@/lib/services/message-notifications.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -88,12 +89,18 @@ export async function GET(
     );
   }
 
-  const intro = await ensureDreamIntro({
-    admin,
-    conversation,
-    match: access.match,
-    userId: access.attendee.id,
-  });
+  const introWait = needsDreamIntro(conversation)
+    ? await limitAttendeeAi(request, "match-intro", access.attendee.id)
+    : null;
+  const intro =
+    introWait === null
+      ? await ensureDreamIntro({
+          admin,
+          conversation,
+          match: access.match,
+          userId: access.attendee.id,
+        })
+      : conversation;
   const otherAttendeeId =
     access.match.attendee_a_id === access.attendee.id
       ? access.match.attendee_b_id
@@ -387,6 +394,19 @@ function toDreamIntroDto(
   };
 }
 
+function needsDreamIntro(
+  conversation: Pick<
+    DbMatchConversation,
+    "dream_intro_body" | "dream_intro_created_at"
+  >,
+): boolean {
+  return !(
+    conversation.dream_intro_body &&
+    conversation.dream_intro_created_at &&
+    !isTemplateDreamIntro(conversation.dream_intro_body)
+  );
+}
+
 async function ensureDreamIntro({
   admin,
   conversation,
@@ -410,13 +430,7 @@ async function ensureDreamIntro({
     "id" | "match_id" | "dream_intro_body" | "dream_intro_created_at"
   >
 > {
-  if (
-    conversation.dream_intro_body &&
-    conversation.dream_intro_created_at &&
-    !isTemplateDreamIntro(conversation.dream_intro_body)
-  ) {
-    return conversation;
-  }
+  if (!needsDreamIntro(conversation)) return conversation;
 
   const attendeeIds = [match.attendee_a_id, match.attendee_b_id].filter(
     Boolean,

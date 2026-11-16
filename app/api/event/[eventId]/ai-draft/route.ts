@@ -3,6 +3,7 @@ import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
 import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type {
@@ -85,6 +86,9 @@ export async function POST(
   if (existingDraft) {
     return NextResponse.json({ data: { draft: existingDraft }, success: true });
   }
+
+  const draftWait = await limitAttendeeAi(request, "ai-draft", attendee.id);
+  if (draftWait !== null) return tooManyRequests(draftWait);
 
   // ── Generate draft ────────────────────────────────────────────────────────
 

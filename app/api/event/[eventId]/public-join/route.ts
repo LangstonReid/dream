@@ -3,7 +3,7 @@ import { withAttendeeCookie } from "@/lib/auth/attendee";
 import { googleDisplayName, isVerifiedGoogleUser } from "@/lib/auth/google";
 import { getSessionUser } from "@/lib/auth/person";
 import { eventClosed } from "@/lib/copy/event-closed";
-import { limitRequest } from "@/lib/rate-limit";
+import { limitRequest, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
 import { escapeLikePattern } from "@/lib/sql-like";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -131,6 +131,9 @@ export async function POST(
       { status: 400 },
     );
   }
+
+  const perEmail = await rateLimit(`public-join:email:${email}`, 10, 60 * 60);
+  if (!perEmail.ok) return tooManyRequests(perEmail.retryAfterSeconds);
 
   const admin = createAdminClient();
 

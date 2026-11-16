@@ -12,7 +12,13 @@
  * Requirements on the target: the event is active with a public join link
  * enabled and no attendee cap below --count. Emails go to @example.com
  * addresses, which Resend accepts and drops; with no RESEND_API_KEY the
- * server logs them instead.
+ * server logs them instead. With EMAIL_PROVIDER=smtp they are really sent,
+ * bounce, and count toward the mailbox's daily limit: turn email off on the
+ * target first.
+ *
+ * Each attendee writes their own --per-side (default 3) dreams and gives, so
+ * the score cache behaves as it would at a real event. --repeat-texts brings
+ * back the old eight shared texts, which mostly measures cache hits.
  *
  * After the run, start a matching run from the organizer dashboard and time
  * it from the matching_runs row (started_at to completed_at). Record both
@@ -67,6 +73,112 @@ const CATS = [
 ];
 
 const pick = (arr, i) => arr[i % arr.length];
+
+/**
+ * Real attendees write different things, and the score cache is keyed by the
+ * exact text. Eight repeated texts would leave about 64 distinct pairs, so
+ * nearly every pair after the first minute would be a cache hit with no model
+ * call, and a run would look far faster and cheaper than a real event.
+ * By default each attendee gets their own wording, occupation and bio.
+ * Pass --repeat-texts to reproduce the old eight-text behaviour.
+ */
+const PER_SIDE = Math.min(Math.max(Number(args["per-side"] ?? 3), 1), 3);
+const REPEAT_TEXTS = args["repeat-texts"] === "true";
+
+const DREAM_ASKS = [
+  "an introduction to",
+  "advice from",
+  "a call with",
+  "honest feedback from",
+  "a warm referral to",
+  "a working session with",
+  "a partnership with",
+  "mentoring from",
+];
+const DREAM_WHO = [
+  "angel investors who back consumer health",
+  "a founding engineer with mobile experience",
+  "a distribution partner for retail stores",
+  "someone who has run a seed round",
+  "an operator who has sold a company",
+  "a hospital system innovation team",
+  "a data analyst who knows SQL",
+  "a conference organizer booking speakers",
+  "a growth marketer for B2B software",
+  "a lawyer who handles startup equity",
+  "a product designer for fintech apps",
+  "a recruiter for sales hires",
+];
+const GIVE_OFFERS = [
+  "I can introduce you to",
+  "I can review work with",
+  "I can host a session with",
+  "I can share my notes on",
+  "I can open a pilot with",
+  "I can coach you on",
+];
+const GIVE_WHAT = [
+  "three angels in consumer health",
+  "senior mobile engineers I have hired",
+  "my retail network across the region",
+  "a line-by-line deck teardown",
+  "go-to-market for a first product",
+  "our 300-person company as a pilot site",
+  "SQL basics in three sessions",
+  "speaking slots at our yearly conference",
+  "B2B paid acquisition that worked for us",
+  "equity and vesting terms for founders",
+  "fintech onboarding design patterns",
+  "hiring a first sales team",
+];
+const CITIES = [
+  "Austin",
+  "Denver",
+  "Lagos",
+  "Toronto",
+  "Berlin",
+  "Mexico City",
+  "Seattle",
+  "Nairobi",
+  "Boston",
+  "Lisbon",
+  "Atlanta",
+  "Singapore",
+];
+const JOBS = [
+  "Founder",
+  "Product manager",
+  "Engineer",
+  "Investor",
+  "Designer",
+  "Sales lead",
+  "Researcher",
+  "Operator",
+  "Marketer",
+  "Clinician",
+  "Recruiter",
+  "Analyst",
+];
+const TIMING = [
+  "this month",
+  "before the summer",
+  "this quarter",
+  "by year end",
+  "in the next six weeks",
+  "before our launch",
+];
+
+function dreamText(i, k) {
+  if (REPEAT_TEXTS) return pick(DREAMS, i + k * 3);
+  const n = i * 3 + k;
+  return `${pick(DREAM_ASKS, n)} ${pick(DREAM_WHO, n * 7 + i)} in ${pick(CITIES, i + k * 5)}, ${pick(TIMING, n + i)} (attendee ${i}, need ${k + 1})`;
+}
+
+function giveText(i, k) {
+  if (REPEAT_TEXTS) return pick(GIVES, i + 1 + k * 4);
+  const n = i * 3 + k;
+  return `${pick(GIVE_OFFERS, n * 5 + i)} ${pick(GIVE_WHAT, n * 11 + k)}, based in ${pick(CITIES, i * 7 + k)} (attendee ${i}, offer ${k + 1})`;
+}
 const timings = { join: [], complete: [] };
 const errors = { join: 0, complete: 0 };
 
@@ -108,33 +220,34 @@ async function onboardOne(i) {
     JSON.stringify({
       fullName: name,
       phone: `+1415555${String(1000 + (i % 9000)).padStart(4, "0")}`,
+      ...(REPEAT_TEXTS
+        ? {}
+        : {
+            occupation: pick(JOBS, i * 5 + 1),
+            oneLiner: `${pick(JOBS, i * 5 + 1)} in ${pick(CITIES, i)}, attendee ${i}`,
+          }),
     }),
   );
+  const sides = Array.from({ length: PER_SIDE }, (_, k) => k);
   form.append(
     "dreams",
-    JSON.stringify([
-      { description: pick(DREAMS, i), category: pick(CATS, i), tags: [] },
-      {
-        description: pick(DREAMS, i + 3),
-        category: pick(CATS, i + 3),
+    JSON.stringify(
+      sides.map((k) => ({
+        description: dreamText(i, k),
+        category: pick(CATS, i + k * 3),
         tags: [],
-      },
-    ]),
+      })),
+    ),
   );
   form.append(
     "gives",
-    JSON.stringify([
-      {
-        description: pick(GIVES, i + 1),
-        category: pick(CATS, i + 1),
+    JSON.stringify(
+      sides.map((k) => ({
+        description: giveText(i, k),
+        category: pick(CATS, i * 3 + k + 1),
         tags: [],
-      },
-      {
-        description: pick(GIVES, i + 5),
-        category: pick(CATS, i + 5),
-        tags: [],
-      },
-    ]),
+      })),
+    ),
   );
   form.append(
     "demographics",

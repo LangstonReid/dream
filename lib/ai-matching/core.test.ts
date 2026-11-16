@@ -6,6 +6,7 @@ import {
   type CandidateRankingInput,
   DROP_REASON,
   dropReason,
+  MAX_SCORING_BATCH,
   parseConcurrency,
   rankCandidates,
   runHasFailed,
@@ -280,5 +281,28 @@ describe("parseConcurrency", () => {
     expect(parseConcurrency(undefined)).toBe(16);
     expect(parseConcurrency("")).toBe(16);
     expect(parseConcurrency("fast")).toBe(16);
+  });
+});
+
+describe("scoring batch size", () => {
+  test("one scoring call holds all of one Dream's candidates", () => {
+    expect(AI_MATCH_CALIBRATION.scoringBatchSize).toBe(
+      AI_MATCH_CALIBRATION.candidatesPerDream,
+    );
+  });
+
+  test("the database lets a claim take a whole Dream", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(
+      "supabase/migrations/20261116000001_scoring_batch_whole_dream.sql",
+      "utf8",
+    );
+    const limits = [
+      ...sql.matchAll(/LEAST\(GREATEST\(p_limit, 1\), (\d+)\)/g),
+    ].map((m) => Number(m[1]));
+    expect(limits).toEqual([MAX_SCORING_BATCH, MAX_SCORING_BATCH]);
+    expect(AI_MATCH_CALIBRATION.scoringBatchSize).toBeLessThanOrEqual(
+      MAX_SCORING_BATCH,
+    );
   });
 });

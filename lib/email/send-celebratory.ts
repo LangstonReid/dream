@@ -49,7 +49,7 @@ export async function sendCelebratoryEmail({
       nobody sent the first message. A short note today is worth more than a perfect one next month.
     </p>
 
-    ${ctaButton(`Open ${eventName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Open ${escapeHtml(eventName)} →`, dashboardUrl, accentColor)}
 
     <p style="margin:0 0 16px;font-size:13px;color:#666666;line-height:1.6;">
       We've drafted a suggested intro for you on your dashboard, copy, tweak, send.

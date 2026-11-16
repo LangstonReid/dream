@@ -13,7 +13,10 @@ interface RouteParams {
   params: Promise<{ id: string; runId: string }>;
 }
 
-export const maxDuration = 60;
+// One step with many workers can take longer than a minute while the database
+// is busy. A function killed at 60 seconds leaves the pairs it claimed locked
+// until the claim expires, so this matches the start route and the cron.
+export const maxDuration = 300;
 
 export async function POST(
   _request: NextRequest,

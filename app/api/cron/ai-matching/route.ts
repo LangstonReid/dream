@@ -10,22 +10,22 @@ import { advanceActiveBulkAcceptJobs } from "@/lib/services/bulk-accept.service"
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbMatchingRun } from "@/types/database";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /**
  * Matching sweeper. Runs every minute (vercel.json). It also carries on any
  * "accept many suggestions" job (lib/services/bulk-accept.service.ts), so the
  * one schedule covers both.
  *
- * The organizer's "start matching" request already does up to 45 seconds of
- * work inline. This cron picks up whatever is left: it recovers runs that
- * stopped moving, then spends its time budget advancing the oldest active
- * runs. With a 50 second budget and four scoring batches in flight, one tick
- * clears roughly 150 to 200 candidate pairs, so a 1,000 attendee event
- * (about 10,000 pairs, most of them served from the score cache on later
- * runs) finishes in well under an hour of ticks.
+ * The organizer's "start matching" request already carries up to four minutes
+ * of work. This cron picks up whatever is left: it recovers runs that stopped
+ * moving, then spends its time budget advancing the oldest active runs. It
+ * leaves a run alone while another invocation is still writing to it, so two
+ * ticks do not pile their workers onto the same run. The 300 second limit is
+ * set here, not left to the project default, and the four minute budget below
+ * leaves room for the batches still under way when it ends.
  */
-const TICK_BUDGET_MS = 50_000;
+const TICK_BUDGET_MS = 240_000;
 const STALE_RUN_MINUTES = 30;
 const BULK_ACCEPT_SLICE_MS = 15_000;
 /**
@@ -35,6 +35,12 @@ const BULK_ACCEPT_SLICE_MS = 15_000;
  * that is healthy.
  */
 const SERVER_MODE_STALLED_MS = 10 * 60_000;
+/**
+ * Otherwise a run is left alone while it was written to this recently. Scoring
+ * writes its progress every few seconds, so a run another invocation is working
+ * on is skipped, and one whose invocation ended is picked up on the next tick.
+ */
+const ACTIVE_RUN_IDLE_MS = 30_000;
 
 async function handler(request: NextRequest): Promise<NextResponse> {
   const cron = requireCronSecret(request);
@@ -47,7 +53,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     p_stale_minutes: STALE_RUN_MINUTES,
   });
 
-  let activeRuns = admin
+  const activeRuns = admin
     .from("matching_runs")
     .select("*")
     .in("status", [
@@ -56,15 +62,17 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       "retrieving",
       "scoring",
       "explaining",
-    ]);
-  // A server that carries its own runs leaves them alone and only recovers one
-  // that stopped moving, for instance after a restart.
-  if (MATCHING_SERVER_MODE) {
-    activeRuns = activeRuns.lt(
+    ])
+    // A server that carries its own runs only recovers one that stopped moving,
+    // for instance after a restart. Elsewhere a run is taken once its last
+    // invocation has been quiet for a short while.
+    .lt(
       "updated_at",
-      new Date(Date.now() - SERVER_MODE_STALLED_MS).toISOString(),
+      new Date(
+        Date.now() -
+          (MATCHING_SERVER_MODE ? SERVER_MODE_STALLED_MS : ACTIVE_RUN_IDLE_MS),
+      ).toISOString(),
     );
-  }
   const { data, error } = await activeRuns
     .order("updated_at", { ascending: true })
     .limit(5)

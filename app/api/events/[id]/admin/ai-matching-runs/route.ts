@@ -17,12 +17,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { MatchingRun } from "@/types/entities";
 
-/** Seconds of work done inline when an organizer presses "start". */
-const MATCHING_KICKOFF_BUDGET_MS = 45_000;
+/**
+ * Time of work done inline when an organizer presses "start". It leaves about a
+ * minute of the 300 second limit for batches still under way when it ends.
+ */
+const MATCHING_KICKOFF_BUDGET_MS = 240_000;
 /** On a long-running server (MATCHING_SERVER_MODE) the run is carried to the end. */
 const MATCHING_SERVER_BUDGET_MS = 30 * 60_000;
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 interface RouteParams {
   params: Promise<{ id: string }>;

@@ -18,11 +18,33 @@ export class BudgetExceededError extends Error {
   }
 }
 
-interface Usage {
+export interface Usage {
   prompt_tokens?: number;
   completion_tokens?: number;
   total_tokens?: number;
   prompt_tokens_details?: { cached_tokens?: number } | null;
+}
+
+/**
+ * The usage of several calls added together, so a batch is recorded once. The
+ * price is linear in tokens, so this costs exactly what the calls cost one by
+ * one.
+ */
+export function sumUsage(usages: Array<Usage | undefined | null>): Usage {
+  let prompt = 0;
+  let completion = 0;
+  let cached = 0;
+  for (const usage of usages) {
+    prompt += usage?.prompt_tokens ?? 0;
+    completion += usage?.completion_tokens ?? 0;
+    cached += usage?.prompt_tokens_details?.cached_tokens ?? 0;
+  }
+  return {
+    prompt_tokens: prompt,
+    completion_tokens: completion,
+    total_tokens: prompt + completion,
+    prompt_tokens_details: { cached_tokens: cached },
+  };
 }
 
 /**

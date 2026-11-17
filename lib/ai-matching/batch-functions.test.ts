@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { DbMatchingRun } from "@/types/database";
 
-import type { LoadedContext } from "./worker";
-
 const run = { id: "run-1" } as DbMatchingRun;
 
 const candidate = { id: "c1", dream_id: "d1", give_id: "g1" };
@@ -55,11 +53,15 @@ describe("claimBatch", () => {
   test("returns the claimed pairs and their cached scores from one request", async () => {
     const { claimBatch } = await load();
     const rpc = vi.fn<Rpc>(async () => ({
-      data: { candidates: [candidate], scores: [score] },
+      data: { candidates: [candidate], scores: [score], spend_cents: "12.5" },
       error: null,
     }));
     const result = await claimBatch(client(rpc), run);
-    expect(result).toEqual({ candidates: [candidate], cached: [score] });
+    expect(result).toEqual({
+      candidates: [candidate],
+      cached: [score],
+      spendCents: 12.5,
+    });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc.mock.calls[0]?.[0]).toBe("claim_matching_batch");
   });
@@ -73,7 +75,7 @@ describe("claimBatch", () => {
       })),
       run,
     );
-    expect(result).toEqual({ candidates: [], cached: [] });
+    expect(result).toEqual({ candidates: [], cached: [], spendCents: null });
   });
 
   test("uses the older claim when the database has no batch function, and remembers it", async () => {
@@ -84,7 +86,11 @@ describe("claimBatch", () => {
         : { data: [candidate], error: null },
     );
     const first = await claimBatch(client(rpc), run);
-    expect(first).toEqual({ candidates: [candidate], cached: null });
+    expect(first).toEqual({
+      candidates: [candidate],
+      cached: null,
+      spendCents: null,
+    });
     await claimBatch(client(rpc), run);
     const names = rpc.mock.calls.map((call) => call[0]);
     expect(names).toEqual([
@@ -105,111 +111,5 @@ describe("claimBatch", () => {
         run,
       ),
     ).rejects.toThrow("boom");
-  });
-});
-
-const context: LoadedContext = {
-  event: {
-    id: "e1",
-    category: null,
-    location: null,
-    ai_match_surfacing_threshold: 75,
-    demographics_in_matching: false,
-  },
-  dreams: [],
-  gives: [],
-  profiles: new Map([
-    [
-      "a1",
-      {
-        attendee_id: "a1",
-        occupation: "Old",
-        one_liner: null,
-        location: "Lahore",
-      },
-    ],
-    [
-      "a9",
-      {
-        attendee_id: "a9",
-        occupation: "Kept",
-        one_liner: null,
-        location: null,
-      },
-    ],
-  ]),
-};
-const pair = {
-  dreamId: "d1",
-  giveId: "g1",
-  dreamAttendeeId: "a1",
-  giveAttendeeId: "a2",
-};
-
-describe("refreshSourcesBatched", () => {
-  test("returns the current texts from one request and keeps known locations", async () => {
-    const { refreshSourcesBatched } = await load();
-    const rpc = vi.fn<Rpc>(async () => ({
-      data: {
-        dreams: [
-          {
-            id: "d1",
-            attendee_id: "a1",
-            description: "edited",
-            category: null,
-            tags: [],
-          },
-        ],
-        gives: [
-          {
-            id: "g1",
-            attendee_id: "a2",
-            description: "a give",
-            category: null,
-            tags: [],
-          },
-        ],
-        profiles: [{ attendee_id: "a1", occupation: "New", one_liner: "hi" }],
-      },
-      error: null,
-    }));
-    const fresh = await refreshSourcesBatched(client(rpc), context, [pair]);
-    expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc.mock.calls[0]?.[1]).toMatchObject({
-      p_event_id: "e1",
-      p_dream_ids: ["d1"],
-      p_give_ids: ["g1"],
-      p_attendee_ids: ["a1", "a2"],
-    });
-    expect(fresh.dreams[0]?.description).toBe("edited");
-    expect(fresh.profiles.get("a1")).toMatchObject({
-      occupation: "New",
-      location: "Lahore",
-    });
-    // Profiles of people outside the batch are left as the step loaded them.
-    expect(fresh.profiles.get("a9")?.occupation).toBe("Kept");
-  });
-
-  test("reads the three tables when the database has no such function", async () => {
-    const { refreshSourcesBatched } = await load();
-    const rpc = vi.fn<Rpc>(async () => ({ data: null, error: missing }));
-    const fresh = await refreshSourcesBatched(
-      client(rpc, {
-        dreams: [
-          {
-            id: "d1",
-            attendee_id: "a1",
-            description: "edited",
-            category: null,
-            tags: [],
-          },
-        ],
-        gives: [],
-        attendee_profiles: [],
-      }),
-      context,
-      [pair],
-    );
-    expect(fresh.dreams[0]?.description).toBe("edited");
   });
 });

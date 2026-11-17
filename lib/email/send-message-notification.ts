@@ -55,7 +55,7 @@ export async function sendMessageNotificationEmail(
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `${senderFirstName} sent you a message from ${escapeHtml(args.eventName)}.`,
+    preheader: `${escapeHtml(senderFirstName)} sent you a message from ${escapeHtml(args.eventName)}.`,
   });
 
   try {

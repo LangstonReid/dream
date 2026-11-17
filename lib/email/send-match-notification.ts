@@ -99,8 +99,8 @@ export async function sendMatchNotificationEmail(
     accentColor: brand.accentColor,
     preheader:
       args.version === "dreamer"
-        ? `${args.matchedFirstName} wants to help with the dream you shared.`
-        : `${args.matchedFirstName} is hoping you can support their dream.`,
+        ? `${escapeHtml(args.matchedFirstName)} wants to help with the dream you shared.`
+        : `${escapeHtml(args.matchedFirstName)} is hoping you can support their dream.`,
   });
 
   try {
@@ -148,8 +148,8 @@ export async function sendConsolidatedMatchNotificationEmail(
     accentColor: brand.accentColor,
     preheader:
       args.version === "dreamer"
-        ? `${args.matchedFirstName} can help with ${reasonCount} things you shared.`
-        : `${args.matchedFirstName} is hoping you can support ${reasonCount} things they shared.`,
+        ? `${escapeHtml(args.matchedFirstName)} can help with ${reasonCount} things you shared.`
+        : `${escapeHtml(args.matchedFirstName)} is hoping you can support ${reasonCount} things they shared.`,
   });
 
   try {
@@ -180,7 +180,7 @@ function renderDreamerBody(
     ${lockup(args)}
 
     <p style="margin:0 0 20px;">
-      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is offering to help you with the specific dream you shared recently. You mentioned you're looking for ${args.dreamPhrase}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and wanted our help reaching out in order to offer you ${args.giveOfferPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is offering to help you with the specific dream you shared recently. You mentioned you're looking for ${escapeHtml(args.dreamPhrase)}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and wanted our help reaching out in order to offer you ${escapeHtml(args.giveOfferPhrase)}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
     </p>
 
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
@@ -194,7 +194,7 @@ function renderDreamerBody(
       That's it. One email, one conversation to get y'all started.
     </p>
 
-    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Meet ${escapeHtml(args.matchedFirstName)} →`, dashboardUrl, accentColor)}
 
     ${signOff(args.organizerName, args.eventName)}
   `;
@@ -211,7 +211,7 @@ function renderGiverBody(
     ${lockup(args)}
 
     <p style="margin:0 0 20px;">
-      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is looking for your support with something you mentioned you can help with. You recently shared that you can offer ${args.givePhrase}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and we thought you'd be the perfect person to support them. Their goal is ${args.dreamGoalPhrase}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
+      <strong>${escapeHtml(args.matchedFullName)}</strong> also came to ${escapeHtml(args.eventName)} and is looking for your support with something you mentioned you can help with. You recently shared that you can offer ${escapeHtml(args.givePhrase)}. ${escapeHtml(args.matchedFirstName)} is a ${escapeHtml(args.matchedOccupation)} and we thought you'd be the perfect person to support them. Their goal is ${escapeHtml(args.dreamGoalPhrase)}. They asked us to help connect you both this/next week for a brief call at a time that works best for you.
     </p>
 
     <p style="margin:24px 0 12px;font-weight:700;">Here's how to connect:</p>
@@ -225,7 +225,7 @@ function renderGiverBody(
       That's it. One email, one conversation, and change someone's trajectory for the better.
     </p>
 
-    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Meet ${escapeHtml(args.matchedFirstName)} →`, dashboardUrl, accentColor)}
 
     ${signOff(args.organizerName, args.eventName)}
   `;
@@ -280,7 +280,7 @@ function renderConsolidatedDreamerBody(
       <li>Reach out with a time that works this/next week to connect.</li>
     </ol>
 
-    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Meet ${escapeHtml(args.matchedFirstName)} →`, dashboardUrl, accentColor)}
 
     ${signOff(args.organizerName, args.eventName)}
   `;
@@ -312,7 +312,7 @@ function renderConsolidatedGiverBody(
       <li>Reach out to schedule a time that works for you this/next week.</li>
     </ol>
 
-    ${ctaButton(`Meet ${args.matchedFirstName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Meet ${escapeHtml(args.matchedFirstName)} →`, dashboardUrl, accentColor)}
 
     ${signOff(args.organizerName, args.eventName)}
   `;

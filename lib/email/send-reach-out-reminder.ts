@@ -127,7 +127,7 @@ function footer(args: CommonReminderArgs): string {
   return `
     <hr style="border:none;border-top:1px solid #ececec;margin:32px 0 16px;" />
     <p style="margin:0;font-size:12px;color:#999999;line-height:1.5;">
-      Sent by ${args.organizerName}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
+      Sent by ${escapeHtml(args.organizerName)}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
     </p>`;
 }
 
@@ -171,7 +171,7 @@ export async function sendReachOutReminderEmail(
     body,
     logoUrl: args.organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Still want to reach out to ${args.matchFirstName}?`,
+    preheader: `Still want to reach out to ${escapeHtml(args.matchFirstName)}?`,
   });
 
   try {

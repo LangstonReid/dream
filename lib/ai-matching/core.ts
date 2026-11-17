@@ -50,13 +50,17 @@ export const MATCHING_CONCURRENCY = parseConcurrency(
  */
 export const MATCHING_SERVER_MODE = process.env.MATCHING_SERVER_MODE === "true";
 
+export const MAX_SCORING_BATCH = 10;
+
+/** FR-MAT-5: between 8 and 10. Start at 8 and keep it only if the measured cost fits NFR-4. */
+const CANDIDATES_PER_DREAM = 8;
+
 export const AI_MATCH_CALIBRATION = {
   storageFloor: 50,
   surfacingThreshold: 75,
   genericGiveCap: 59,
-  /** FR-MAT-5: between 8 and 10. Start at 8 and keep it only if the measured cost fits NFR-4. */
-  candidatesPerDream: 8,
-  scoringBatchSize: 5,
+  candidatesPerDream: CANDIDATES_PER_DREAM,
+  scoringBatchSize: CANDIDATES_PER_DREAM,
   maxRetries: 3,
   /**
    * A run fails only when more than this share of its pairs could not be

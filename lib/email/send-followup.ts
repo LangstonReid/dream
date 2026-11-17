@@ -111,7 +111,7 @@ function footer(args: CommonFollowupArgs): string {
   return `
     <hr style="border:none;border-top:1px solid #ececec;margin:32px 0 16px;" />
     <p style="margin:0;font-size:12px;color:#999999;line-height:1.5;">
-      Sent by ${args.organizerName}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
+      Sent by ${escapeHtml(args.organizerName)}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
     </p>`;
 }
 
@@ -147,7 +147,7 @@ export async function sendFollowupEmail(
     body,
     logoUrl: args.organizerLogoUrl ?? null,
     accentColor,
-    preheader: `${args.recipientFirstName}, did you connect with ${args.matchFirstName}?`,
+    preheader: `${escapeHtml(args.recipientFirstName)}, did you connect with ${escapeHtml(args.matchFirstName)}?`,
   });
 
   try {

@@ -11,7 +11,10 @@ import type {
 } from "@/types/database";
 import { type MatchingRun, toMatchingRun } from "@/types/entities";
 import { balanceEventMatches } from "./balancing";
-import { groupCandidateUpdates } from "./candidate-updates";
+import {
+  type CandidateUpdate,
+  groupCandidateUpdates,
+} from "./candidate-updates";
 import {
   AI_MATCH_CALIBRATION,
   apiRefusal,
@@ -33,6 +36,8 @@ import {
   BudgetExceededError,
   loadBudgetCents,
   recordUsage,
+  type SpendRow,
+  spendRow,
   sumUsage,
 } from "./cost";
 import { advanceExplanations, countUnexplained } from "./explaining";
@@ -642,63 +647,6 @@ async function loadCachedScores(
 }
 
 /**
- * The sources of just these pairs, read again and laid over the context the
- * step loaded. It catches text edited while the model was scoring without
- * reloading every Dream, Give and profile of the event after each batch of
- * five, which grows with the event and would hit the API's row limit.
- */
-export async function refreshPairSources(
-  supabase: SupabaseClient,
-  context: LoadedContext,
-  pairs: Array<
-    Pick<
-      ScoringCandidate,
-      "dreamId" | "giveId" | "dreamAttendeeId" | "giveAttendeeId"
-    >
-  >,
-): Promise<LoadedContext> {
-  const unique = (values: string[]) => [...new Set(values)];
-  const [dreams, gives, profiles] = await Promise.all([
-    supabase
-      .from("dreams")
-      .select("id, attendee_id, description, category, tags")
-      .in("id", unique(pairs.map((p) => p.dreamId)))
-      .returns<DreamRow[]>(),
-    supabase
-      .from("gives")
-      .select("id, attendee_id, description, category, tags")
-      .in("id", unique(pairs.map((p) => p.giveId)))
-      .returns<GiveRow[]>(),
-    supabase
-      .from("attendee_profiles")
-      .select("attendee_id, occupation, one_liner")
-      .eq("event_id", context.event.id)
-      .in(
-        "attendee_id",
-        unique(pairs.flatMap((p) => [p.dreamAttendeeId, p.giveAttendeeId])),
-      )
-      .returns<Omit<ProfileContext, "location">[]>(),
-  ]);
-  if (dreams.error) throw new Error(dreams.error.message);
-  if (gives.error) throw new Error(gives.error.message);
-  if (profiles.error) throw new Error(profiles.error.message);
-
-  const merged = new Map(context.profiles);
-  for (const profile of profiles.data ?? []) {
-    merged.set(profile.attendee_id, {
-      ...profile,
-      location: context.profiles.get(profile.attendee_id)?.location ?? null,
-    });
-  }
-  return {
-    event: context.event,
-    dreams: dreams.data ?? [],
-    gives: gives.data ?? [],
-    profiles: merged,
-  };
-}
-
-/**
  * Set when the database has no batch functions (their migration is not applied
  * yet, or its schema is not loaded yet). Calls then use the older queries until
  * this time, and the batch functions are tried again after it.
@@ -725,7 +673,11 @@ function isMissingFunction(error: { code?: string; message?: string }) {
 export async function claimBatch(
   supabase: SupabaseClient,
   run: DbMatchingRun,
-): Promise<{ candidates: CandidateRow[]; cached: CachedScore[] | null }> {
+): Promise<{
+  candidates: CandidateRow[];
+  cached: CachedScore[] | null;
+  spendCents: number | null;
+}> {
   if (batchFunctionsAvailable()) {
     const result = await supabase.rpc("claim_matching_batch", {
       p_run_id: run.id,
@@ -735,8 +687,17 @@ export async function claimBatch(
       const data = (result.data ?? {}) as {
         candidates?: CandidateRow[];
         scores?: CachedScore[];
+        spend_cents?: number | string | null;
       };
-      return { candidates: data.candidates ?? [], cached: data.scores ?? [] };
+      const spend =
+        data.spend_cents === undefined || data.spend_cents === null
+          ? null
+          : Number(data.spend_cents);
+      return {
+        candidates: data.candidates ?? [],
+        cached: data.scores ?? [],
+        spendCents: Number.isFinite(spend) ? spend : null,
+      };
     }
     if (!isMissingFunction(result.error)) {
       throw new Error(result.error.message);
@@ -748,59 +709,90 @@ export async function claimBatch(
     p_limit: AI_MATCH_CALIBRATION.scoringBatchSize,
   });
   if (claim.error) throw new Error(claim.error.message);
-  return { candidates: (claim.data ?? []) as CandidateRow[], cached: null };
+  return {
+    candidates: (claim.data ?? []) as CandidateRow[],
+    cached: null,
+    spendCents: null,
+  };
 }
 
-/**
- * refreshPairSources in one request through get_pair_sources, or the three
- * queries it replaces when the database does not have that function yet.
- */
-export async function refreshSourcesBatched(
+interface PairSource {
+  candidate_id: string;
+  dream_id: string;
+  give_id: string;
+  dream_attendee_id: string;
+  give_attendee_id: string;
+  dream: Pick<DreamRow, "description" | "category" | "tags">;
+  give: Pick<GiveRow, "description" | "category" | "tags">;
+  dream_profile: Pick<ProfileContext, "occupation" | "one_liner"> | null;
+  give_profile: Pick<ProfileContext, "occupation" | "one_liner"> | null;
+}
+
+export interface BatchResult {
+  usage: SpendRow[];
+  sources: PairSource[];
+  suggestions: Array<Record<string, unknown>>;
+  scores: Array<Record<string, unknown>>;
+  candidates: CandidateUpdate[];
+}
+
+export async function finishBatch(
   supabase: SupabaseClient,
-  context: LoadedContext,
-  pairs: Array<
-    Pick<
-      ScoringCandidate,
-      "dreamId" | "giveId" | "dreamAttendeeId" | "giveAttendeeId"
-    >
-  >,
-): Promise<LoadedContext> {
-  if (batchFunctionsAvailable()) {
-    const unique = (values: string[]) => [...new Set(values)];
-    const result = await supabase.rpc("get_pair_sources", {
-      p_event_id: context.event.id,
-      p_dream_ids: unique(pairs.map((p) => p.dreamId)),
-      p_give_ids: unique(pairs.map((p) => p.giveId)),
-      p_attendee_ids: unique(
-        pairs.flatMap((p) => [p.dreamAttendeeId, p.giveAttendeeId]),
-      ),
-    });
-    if (!result.error) {
-      const data = (result.data ?? {}) as {
-        dreams?: DreamRow[];
-        gives?: GiveRow[];
-        profiles?: Array<Omit<ProfileContext, "location">>;
-      };
-      const merged = new Map(context.profiles);
-      for (const profile of data.profiles ?? []) {
-        merged.set(profile.attendee_id, {
-          ...profile,
-          location: context.profiles.get(profile.attendee_id)?.location ?? null,
-        });
-      }
-      return {
-        event: context.event,
-        dreams: data.dreams ?? [],
-        gives: data.gives ?? [],
-        profiles: merged,
-      };
-    }
-    if (!isMissingFunction(result.error)) {
-      throw new Error(result.error.message);
-    }
-    batchFunctionsRetryAt = Date.now() + BATCH_FUNCTIONS_RETRY_MS;
+  run: Pick<DbMatchingRun, "id" | "event_id">,
+  result: BatchResult,
+): Promise<string[]> {
+  const finished = await supabase.rpc("finish_matching_batch", {
+    p_run_id: run.id,
+    p_event_id: run.event_id,
+    p_usage: result.usage,
+    p_sources: result.sources,
+    p_suggestions: result.suggestions,
+    p_scores: result.scores,
+    p_candidates: result.candidates,
+    p_changed_reason: DROP_REASON.changed,
+  });
+  if (finished.error) {
+    throw new Error(
+      isMissingFunction(finished.error)
+        ? "Apply migration 20261116000002_finish_matching_batch before running matching"
+        : finished.error.message,
+    );
   }
-  return refreshPairSources(supabase, context, pairs);
+  return ((finished.data ?? {}) as { changed?: string[] }).changed ?? [];
+}
+
+function pairSource(
+  context: LoadedContext,
+  candidateId: string,
+  pair: ScoringCandidate,
+  dream: DreamRow | undefined,
+  give: GiveRow | undefined,
+): PairSource {
+  const profile = (attendeeId: string) => {
+    const found = context.profiles.get(attendeeId);
+    return found
+      ? { occupation: found.occupation, one_liner: found.one_liner }
+      : null;
+  };
+  return {
+    candidate_id: candidateId,
+    dream_id: pair.dreamId,
+    give_id: pair.giveId,
+    dream_attendee_id: pair.dreamAttendeeId,
+    give_attendee_id: pair.giveAttendeeId,
+    dream: {
+      description: dream?.description ?? "",
+      category: dream?.category ?? null,
+      tags: dream?.tags ?? null,
+    },
+    give: {
+      description: give?.description ?? "",
+      category: give?.category ?? null,
+      tags: give?.tags ?? null,
+    },
+    dream_profile: profile(pair.dreamAttendeeId),
+    give_profile: profile(pair.giveAttendeeId),
+  };
 }
 
 type FeedbackResult = { examples: PromptFeedbackExample[] } | { error: string };
@@ -878,7 +870,11 @@ async function advanceScoring(
   loadFeedback: () => Promise<FeedbackResult> = () =>
     readPromptFeedback(supabase, run.event_id),
 ): Promise<number> {
-  const { candidates, cached: claimedScores } = await claimBatch(supabase, run);
+  const {
+    candidates,
+    cached: claimedScores,
+    spendCents,
+  } = await claimBatch(supabase, run);
   const context = preloaded ?? (await loadContext(supabase, run.event_id));
 
   if (candidates.length === 0) return 0;
@@ -925,13 +921,11 @@ async function advanceScoring(
     });
   }
 
-  if (staleIds.length > 0) {
-    const staleUpdate = await supabase
-      .from("matching_run_candidates")
-      .update({ state: "skipped", error_message: "Source text changed" })
-      .in("id", staleIds);
-    if (staleUpdate.error) throw new Error(staleUpdate.error.message);
-  }
+  const candidateUpdates: CandidateUpdate[] = staleIds.map((id) => ({
+    id,
+    state: "skipped",
+    error_message: "Source text changed",
+  }));
 
   // ── Score cache ──────────────────────────────────────────────────────────
   // Pairs scored before under this prompt and model skip the model entirely.
@@ -980,25 +974,25 @@ async function advanceScoring(
       promptCandidates.splice(i, 1);
     }
   }
-  if (cachedRows.length > 0) {
-    const insert = await supabase.from("match_suggestions").upsert(cachedRows, {
-      onConflict: "event_id,dream_id,give_id",
-      ignoreDuplicates: true,
-    });
-    if (insert.error) throw new Error(insert.error.message);
-  }
-  if (cachedCandidateIds.length > 0) {
-    const done = await supabase
-      .from("matching_run_candidates")
-      .update({ state: "completed", error_message: null })
-      .in("id", cachedCandidateIds);
-    if (done.error) throw new Error(done.error.message);
+  for (const id of cachedCandidateIds) {
+    candidateUpdates.push({ id, state: "completed", error_message: null });
   }
 
-  if (promptCandidates.length === 0) return candidates.length;
+  if (promptCandidates.length === 0) {
+    await finishBatch(supabase, run, {
+      usage: [],
+      sources: [],
+      suggestions: cachedRows,
+      scores: [],
+      candidates: candidateUpdates,
+    });
+    return candidates.length;
+  }
 
   if ("error" in feedbackResult) throw new Error(feedbackResult.error);
   const promptFeedback = feedbackResult.examples;
+  const usage: SpendRow[] = [];
+  let spendRecorded = false;
 
   try {
     if (!isSingleDreamBatch(scoringCandidates)) {
@@ -1006,11 +1000,17 @@ async function advanceScoring(
         "Claimed candidates must share one Dream; apply the single-Dream claim migration",
       );
     }
-    await assertBudget(supabase, {
-      eventId: run.event_id,
-      runId: run.id,
-      budgetCents,
-    });
+    if (spendCents !== null && budgetCents !== undefined) {
+      if (spendCents >= budgetCents) {
+        throw new BudgetExceededError(Math.ceil(spendCents), budgetCents);
+      }
+    } else {
+      await assertBudget(supabase, {
+        eventId: run.event_id,
+        runId: run.id,
+        budgetCents,
+      });
+    }
     const completion = await openai.chat.completions.create({
       model: run.scoring_model,
       reasoning_effort: SCORING_REASONING,
@@ -1022,42 +1022,13 @@ async function advanceScoring(
       },
       max_completion_tokens: 3500,
     });
-    // Recording the spend and re-reading the pair texts are independent.
-    const [, latestContext] = await Promise.all([
-      recordUsage(supabase, {
-        eventId: run.event_id,
-        runId: run.id,
-        purpose: "scoring",
-        model: run.scoring_model,
-        usage: completion.usage,
-      }),
-      refreshSourcesBatched(supabase, context, [...scoringCandidates.values()]),
-    ]);
+    usage.push(spendRow("scoring", run.scoring_model, completion.usage));
     const parsed = JSON.parse(
       completion.choices[0]?.message?.content ?? '{"pairs":[]}',
     ) as { pairs?: ScoredCandidateOutput[] };
-    const latestDreams = new Map(
-      latestContext.dreams.map((dream) => [dream.id, dream]),
-    );
-    const latestGives = new Map(
-      latestContext.gives.map((give) => [give.id, give]),
-    );
-    const freshCandidates = new Map(
-      [...scoringCandidates.entries()].filter(([, candidate]) => {
-        const dream = latestDreams.get(candidate.dreamId);
-        const give = latestGives.get(candidate.giveId);
-        if (!dream || !give) return false;
-        return (
-          hashMatchingText(sourceText(latestContext, "dream", dream)) ===
-            candidate.dreamTextHash &&
-          hashMatchingText(sourceText(latestContext, "give", give)) ===
-            candidate.giveTextHash
-        );
-      }),
-    );
     const provisional = validateScoredPairs(
       parsed.pairs ?? [],
-      freshCandidates,
+      scoringCandidates,
     );
     const promptCandidatesById = new Map(
       promptCandidates.map((candidate) => [candidate.candidateId, candidate]),
@@ -1106,13 +1077,13 @@ async function advanceScoring(
       }),
     );
     if (verificationUsage.length > 0) {
-      await recordUsage(supabase, {
-        eventId: run.event_id,
-        runId: run.id,
-        purpose: "verification",
-        model: run.scoring_model,
-        usage: sumUsage(verificationUsage),
-      });
+      usage.push(
+        spendRow(
+          "verification",
+          run.scoring_model,
+          sumUsage(verificationUsage),
+        ),
+      );
     }
     const verificationFailure = verificationOutcomes.find(
       (outcome): outcome is PromiseRejectedResult =>
@@ -1153,45 +1124,40 @@ async function advanceScoring(
       ]),
     );
     const stored = verified.map((result) => result.pair);
-    const writeSuggestions = async () => {
-      if (stored.length === 0) return;
-      const insert = await supabase.from("match_suggestions").upsert(
-        stored.map((pair) => {
-          const candidate = candidatesByPair.get(
-            `${pair.dream_id}:${pair.give_id}`,
-          );
-          const dream = dreamMap.get(pair.dream_id);
-          const give = giveMap.get(pair.give_id);
-          const verification = verificationByKey.get(
-            `${pair.dream_id}:${pair.give_id}`,
-          );
-          return {
-            event_id: run.event_id,
-            attendee_a_id: candidate?.giveAttendeeId,
-            attendee_b_id: candidate?.dreamAttendeeId,
-            status: "pending_review",
-            reasoning: pair.one_line_explanation,
-            confidence: pair.helpfulness_score,
-            give_description: give?.description,
-            dream_description: dream?.description,
-            dream_id: pair.dream_id,
-            give_id: pair.give_id,
-            helpfulness_score: pair.helpfulness_score,
-            triggering_lens: pair.triggering_lens,
-            one_line_explanation: pair.one_line_explanation,
-            pair_state: "pending",
-            verification_status: verification?.status ?? "failed",
-            verification_reason:
-              verification?.reason ?? "Compatibility verification unavailable",
-          };
-        }),
-        { onConflict: "event_id,dream_id,give_id", ignoreDuplicates: true },
-      );
-      if (insert.error) throw new Error(insert.error.message);
-    };
+    const suggestions = [
+      ...cachedRows,
+      ...stored.map((pair) => {
+        const candidate = candidatesByPair.get(
+          `${pair.dream_id}:${pair.give_id}`,
+        );
+        const dream = dreamMap.get(pair.dream_id);
+        const give = giveMap.get(pair.give_id);
+        const verification = verificationByKey.get(
+          `${pair.dream_id}:${pair.give_id}`,
+        );
+        return {
+          event_id: run.event_id,
+          attendee_a_id: candidate?.giveAttendeeId,
+          attendee_b_id: candidate?.dreamAttendeeId,
+          status: "pending_review",
+          reasoning: pair.one_line_explanation,
+          confidence: pair.helpfulness_score,
+          give_description: give?.description,
+          dream_description: dream?.description,
+          dream_id: pair.dream_id,
+          give_id: pair.give_id,
+          helpfulness_score: pair.helpfulness_score,
+          triggering_lens: pair.triggering_lens,
+          one_line_explanation: pair.one_line_explanation,
+          pair_state: "pending",
+          verification_status: verification?.status ?? "failed",
+          verification_reason:
+            verification?.reason ?? "Compatibility verification unavailable",
+        };
+      }),
+    ];
 
-    // Persist every score we paid for, so no pair is scored twice.
-    const cacheRows = valid.map((pair) => {
+    const scores = valid.map((pair) => {
       const candidate = candidatesByPair.get(
         `${pair.dream_id}:${pair.give_id}`,
       );
@@ -1208,26 +1174,11 @@ async function advanceScoring(
         verification_reason: verification?.reason ?? null,
         scoring_model: run.scoring_model,
         prompt_version: run.prompt_version,
+        dream_id: pair.dream_id,
+        give_id: pair.give_id,
       };
     });
-    const writeScoreCache = async () => {
-      if (cacheRows.length === 0) return;
-      const cacheInsert = await supabase
-        .from("matching_scores")
-        .upsert(cacheRows, { onConflict: "dream_text_hash,give_text_hash" });
-      if (cacheInsert.error) {
-        console.error(
-          "matching_scores upsert failed:",
-          cacheInsert.error.message,
-        );
-      }
-    };
-    // The two writes do not depend on each other.
-    await Promise.all([writeSuggestions(), writeScoreCache()]);
 
-    const freshKeys = new Set(
-      [...freshCandidates.values()].map((c) => `${c.dreamId}:${c.giveId}`),
-    );
     const returnedIds = new Set(
       (parsed.pairs ?? []).map((p) => p.candidate_id),
     );
@@ -1241,29 +1192,15 @@ async function advanceScoring(
       reasonByKey.set(
         key,
         dropReason({
-          fresh: freshKeys.has(key),
+          fresh: true,
           returned: returnedIds.has(candidateId),
           passedChecks: checkedKeys.has(key),
         }),
       );
     }
-    if (reasonByKey.size > 0) {
-      const counts: Record<string, number> = {};
-      for (const reason of reasonByKey.values())
-        counts[reason] = (counts[reason] ?? 0) + 1;
-      console.warn(
-        JSON.stringify({
-          log: "matching_pairs_dropped",
-          runId: run.id,
-          asked: scoringCandidates.size,
-          counts,
-        }),
-      );
-    }
-
-    const staleIdSet = new Set(staleIds);
+    const settledIds = new Set([...staleIds, ...cachedCandidateIds]);
     const terminalUpdates = candidates
-      .filter((candidate) => !staleIdSet.has(candidate.id))
+      .filter((candidate) => !settledIds.has(candidate.id))
       .map((candidate) => {
         const key = `${candidate.dream_id}:${candidate.give_id}`;
         const scored = validByKey.has(key);
@@ -1279,15 +1216,44 @@ async function advanceScoring(
             : (reasonByKey.get(key) ?? DROP_REASON.omitted),
         };
       });
-    await Promise.all(
-      groupCandidateUpdates(terminalUpdates).map(async (group) => {
-        const update = await supabase
-          .from("matching_run_candidates")
-          .update(group.patch)
-          .in("id", group.ids);
-        if (update.error) throw new Error(update.error.message);
-      }),
-    );
+    candidateUpdates.push(...terminalUpdates);
+
+    const sources = [...scoringCandidates].flatMap(([, pair]) => {
+      const row = candidateRowByPair.get(`${pair.dreamId}:${pair.giveId}`);
+      if (!row) return [];
+      return [
+        pairSource(
+          context,
+          row.id,
+          pair,
+          dreamMap.get(pair.dreamId),
+          giveMap.get(pair.giveId),
+        ),
+      ];
+    });
+    const changed = await finishBatch(supabase, run, {
+      usage,
+      sources,
+      suggestions,
+      scores,
+      candidates: candidateUpdates,
+    });
+    spendRecorded = true;
+
+    if (reasonByKey.size > 0 || changed.length > 0) {
+      const counts: Record<string, number> = {};
+      for (const reason of reasonByKey.values())
+        counts[reason] = (counts[reason] ?? 0) + 1;
+      if (changed.length > 0) counts[DROP_REASON.changed] = changed.length;
+      console.warn(
+        JSON.stringify({
+          log: "matching_pairs_dropped",
+          runId: run.id,
+          asked: scoringCandidates.size,
+          counts,
+        }),
+      );
+    }
   } catch (error) {
     const message = sanitizeError(error);
     const overBudget = error instanceof BudgetExceededError;
@@ -1297,6 +1263,23 @@ async function advanceScoring(
     const refusal = apiRefusal(error);
     const switchedOff = error instanceof OpenAIDisabledError;
     const spared = overBudget || switchedOff || refusal !== null;
+    if (!spendRecorded && usage.length > 0) {
+      await finishBatch(supabase, run, {
+        usage,
+        sources: [],
+        suggestions: [],
+        scores: [],
+        candidates: [],
+      }).catch((recordError: unknown) => {
+        console.error(
+          JSON.stringify({
+            log: "matching_spend_not_recorded",
+            runId: run.id,
+            error: sanitizeError(recordError),
+          }),
+        );
+      });
+    }
     await Promise.all(
       groupCandidateUpdates(
         candidates.map((candidate) => ({

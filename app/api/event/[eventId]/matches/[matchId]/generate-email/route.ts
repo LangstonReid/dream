@@ -3,6 +3,7 @@ import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
 import { safetyIdentifier } from "@/lib/ai/safety";
 import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee, DbAttendeeProfile, DbMatch } from "@/types/database";
@@ -247,6 +248,9 @@ export async function POST(
       success: true,
     });
   }
+
+  const emailWait = await limitAttendeeAi(request, "generate-email", viewer.id);
+  if (emailWait !== null) return tooManyRequests(emailWait);
 
   // ── Resolve the counterparty attendee ─────────────────────────────────────
   const otherAttendeeId = viewerIsA ? match.attendee_b_id : match.attendee_a_id;

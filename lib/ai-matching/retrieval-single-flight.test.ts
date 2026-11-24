@@ -27,19 +27,29 @@ const run = {
   spend_cents: 0,
 };
 
-/** A database where another call already holds retrieval for this run. */
-function busyDatabase() {
+/** A database whose retrieval slices answer with the given replies, in order. */
+function database(replies: unknown[]) {
   const updates: Array<{ table: string; patch: unknown }> = [];
   const rpcCalls: string[] = [];
+  // The run as the database holds it. Once retrieval hands it to scoring the
+  // fake calls it finished, so the loop ends where this test stops looking.
+  let current: Record<string, unknown> = { ...run };
   const from = (table: string) => {
     const query = {
       select: () => query,
       eq: () => query,
       update: (patch: unknown) => {
         updates.push({ table, patch });
+        if (table === "matching_runs") {
+          const next = { ...current, ...(patch as object) };
+          if ((patch as { status?: string }).status === "scoring") {
+            next.status = "completed";
+          }
+          current = next;
+        }
         return query;
       },
-      single: async () => ({ data: run, error: null }),
+      single: async () => ({ data: current, error: null }),
       maybeSingle: async () => ({ data: { status: "active" }, error: null }),
       // biome-ignore lint/suspicious/noThenProperty: the real query builder is awaitable, so the fake has to be too
       then: (resolve: (value: { error: null }) => void) =>
@@ -49,7 +59,10 @@ function busyDatabase() {
   };
   const rpc = async (name: string) => {
     rpcCalls.push(name);
-    return { data: -1, error: null };
+    return {
+      data: replies[Math.min(rpcCalls.length, replies.length) - 1],
+      error: null,
+    };
   };
   return {
     client: { from, rpc } as unknown as SupabaseClient,
@@ -58,9 +71,11 @@ function busyDatabase() {
   };
 }
 
+const busy = { busy: true };
+
 describe("retrieval when another call already holds the run", () => {
   test("leaves the run alone and counts no retry", async () => {
-    const db = busyDatabase();
+    const db = database([busy]);
     const result = await advanceMatchingRun(
       db.client,
       "run-1",
@@ -71,11 +86,103 @@ describe("retrieval when another call already holds the run", () => {
   });
 
   test("steps out at once instead of asking again until the time budget ends", async () => {
-    const db = busyDatabase();
+    const db = database([busy]);
     await advanceMatchingRun(db.client, "run-1", {} as unknown as OpenAI, {
       timeBudgetMs: 5_000,
     });
-    expect(db.rpcCalls).toEqual(["retrieve_matching_candidates"]);
+    expect(db.rpcCalls).toEqual(["retrieve_matching_candidates_slice"]);
+  });
+});
+
+describe("retrieval in slices", () => {
+  const slice = "retrieve_matching_candidates_slice";
+
+  test("keeps asking for the next slice until the last one, then moves on to scoring", async () => {
+    const db = database([
+      { inserted: 1500, done: false },
+      { inserted: 1500, done: false },
+      { inserted: 900, done: true },
+    ]);
+    await advanceMatchingRun(db.client, "run-1", {} as unknown as OpenAI, {
+      timeBudgetMs: 60_000,
+    });
+    expect(db.rpcCalls).toEqual([slice, slice, slice]);
+    const toScoring = db.updates.find(
+      (u) => (u.patch as { status?: string }).status === "scoring",
+    );
+    expect(toScoring).toBeDefined();
+  });
+
+  test("an event that fits in one slice is one call", async () => {
+    const db = database([{ inserted: 4800, done: true }]);
+    await advanceMatchingRun(db.client, "run-1", {} as unknown as OpenAI, {
+      timeBudgetMs: 60_000,
+    });
+    expect(db.rpcCalls).toEqual([slice]);
+  });
+
+  test("stops when the time budget ends and leaves the run in retrieval to resume", async () => {
+    const db = database([
+      { inserted: 1500, done: false },
+      { inserted: 1500, done: false },
+    ]);
+    const result = await advanceMatchingRun(
+      db.client,
+      "run-1",
+      {} as unknown as OpenAI,
+    );
+    expect(db.rpcCalls).toEqual([slice]);
+    expect(result.status).toBe("retrieving");
+    expect(db.updates).toEqual([]);
+  });
+});
+
+describe("the slices migration", () => {
+  const sql = readFileSync(
+    join(
+      process.cwd(),
+      "supabase/migrations/20261124000002_retrieval_in_slices.sql",
+    ),
+    "utf8",
+  );
+  const original = readFileSync(
+    join(
+      process.cwd(),
+      "supabase/migrations/20261113000003_retrieval_exact_within_event.sql",
+    ),
+    "utf8",
+  );
+  const searchOf = (text: string, end: string) =>
+    text.slice(text.indexOf("  WITH excluded_pairs AS ("), text.indexOf(end));
+
+  test("the search is the existing one, with only the slice filter added", () => {
+    const before = searchOf(original, "  SELECT COUNT(*) INTO v_inserted");
+    const after = searchOf(sql, "  SELECT COUNT(*) INTO v_inserted").replace(
+      "      AND e.dream_id = ANY(v_slice)\n",
+      "",
+    );
+    expect(after).toBe(before);
+    expect(sql).toContain("AND e.dream_id = ANY(v_slice)");
+  });
+
+  test("the run remembers where it stopped", () => {
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS retrieval_cursor UUID");
+    expect(sql).toContain(
+      "SET retrieval_cursor = v_slice[cardinality(v_slice)]",
+    );
+    expect(sql).toContain("v_after IS NULL OR e.dream_id > v_after");
+  });
+
+  test("a slice is sized by the work and keeps the run lock", () => {
+    expect(sql).toContain("p_comparisons / GREATEST(v_gives, 1)");
+    expect(sql).toContain("pg_try_advisory_xact_lock");
+    expect(sql).toContain("jsonb_build_object('busy', true)");
+  });
+
+  test("the function keeps the five minute limit and the service-only grant", () => {
+    expect(sql).toContain("SET statement_timeout = '300s'");
+    expect(sql).toContain("FROM PUBLIC, anon, authenticated");
+    expect(sql).toContain("TO service_role");
   });
 });
 

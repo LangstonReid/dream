@@ -356,26 +356,48 @@ async function advanceEmbeddings(
  */
 class StepInProgressError extends Error {}
 
-/** `retrieve_matching_candidates` returns this when another call holds the run. */
-const RETRIEVAL_IN_PROGRESS = -1;
+interface RetrievalSlice {
+  busy?: boolean;
+  inserted?: number;
+  done?: boolean;
+}
 
+/**
+ * Finds the candidates a slice of Dreams at a time. One call searches as many
+ * Dreams as keep the work near a fixed size, so an event of a thousand
+ * attendees is a handful of short calls and not one that outlasts the
+ * connection to the database. The run keeps its place in
+ * `retrieval_cursor`, so if the time budget ends first the next worker carries
+ * on from the same spot. See retrieve_matching_candidates_slice in
+ * 20261124000002_retrieval_in_slices.sql.
+ */
 async function advanceRetrieval(
   supabase: SupabaseClient,
   run: DbMatchingRun,
+  deadline: number,
 ): Promise<void> {
-  // One SQL statement against the HNSW index does the whole nearest-neighbour
-  // search, re-rank and exclusion pass. See retrieve_matching_candidates in
-  // 20260918000008_matching_scale.sql. Nothing is loaded into Node.
-  const { data, error } = await supabase.rpc("retrieve_matching_candidates", {
-    p_run_id: run.id,
-    p_event_id: run.event_id,
-    p_per_dream: AI_MATCH_CALIBRATION.candidatesPerDream,
-  });
-  if (error) throw new Error(error.message);
-  if (data === RETRIEVAL_IN_PROGRESS) {
-    throw new StepInProgressError("Retrieval is already running for this run");
+  let inserted = 0;
+  for (;;) {
+    const { data, error } = await supabase.rpc(
+      "retrieve_matching_candidates_slice",
+      {
+        p_run_id: run.id,
+        p_event_id: run.event_id,
+        p_per_dream: AI_MATCH_CALIBRATION.candidatesPerDream,
+      },
+    );
+    if (error) throw new Error(error.message);
+    const slice = (data ?? {}) as RetrievalSlice;
+    if (slice.busy) {
+      throw new StepInProgressError(
+        "Retrieval is already running for this run",
+      );
+    }
+    inserted += slice.inserted ?? 0;
+    if (slice.done) break;
+    // Out of time: the cursor is saved, the next step resumes from it.
+    if (Date.now() >= deadline) return;
   }
-  const inserted = typeof data === "number" ? data : 0;
 
   const { count } = await supabase
     .from("matching_run_candidates")
@@ -1381,7 +1403,7 @@ async function step(
   } else if (run.status === "embedding") {
     await advanceEmbeddings(supabase, openai, run);
   } else if (run.status === "retrieving") {
-    await advanceRetrieval(supabase, run);
+    await advanceRetrieval(supabase, run, deadline);
   } else if (run.status === "scoring") {
     const [context, budgetCents] = await Promise.all([
       loadContext(supabase, run.event_id),

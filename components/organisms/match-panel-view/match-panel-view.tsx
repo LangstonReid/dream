@@ -713,12 +713,6 @@ function GenerateTab({
               {matchingReadiness.loadFailed}
             </p>
           ) : null}
-          {!canSuggest && (
-            <p className="mt-3 text-xs italic text-muted-foreground">
-              Invite at least two attendees with Dreams or Gives to generate
-              matches.
-            </p>
-          )}
         </div>
       </div>
     );

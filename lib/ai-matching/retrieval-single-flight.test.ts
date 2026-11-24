@@ -214,3 +214,52 @@ describe("the single flight migration", () => {
     expect(sql).toContain("FROM PUBLIC, anon, authenticated");
   });
 });
+
+describe("the read vectors once migration", () => {
+  const read = (name: string) =>
+    readFileSync(join(process.cwd(), "supabase/migrations", name), "utf8");
+  const functionOf = (sql: string) =>
+    sql.slice(
+      sql.indexOf(
+        "CREATE OR REPLACE FUNCTION public.retrieve_matching_candidates_slice(",
+      ),
+      sql.indexOf(
+        "REVOKE ALL ON FUNCTION public.retrieve_matching_candidates_slice",
+      ),
+    );
+  const previous = functionOf(read("20261124000002_retrieval_in_slices.sql"));
+  const next = functionOf(
+    read("20261124000003_retrieval_read_vectors_once.sql"),
+  );
+
+  test("the function is the previous one except for the two lines that name the vector", () => {
+    const restored = next
+      .replace(
+        "    SELECT e.dream_id, e.attendee_id, e.text_hash,\n           subvector(e.embedding, 1, vector_dims(e.embedding)) AS embedding,",
+        "    SELECT e.dream_id, e.attendee_id, e.text_hash, e.embedding,",
+      )
+      .replace(
+        "    SELECT ge.give_id, ge.attendee_id, ge.text_hash,\n           subvector(ge.embedding, 1, vector_dims(ge.embedding)) AS embedding,",
+        "    SELECT ge.give_id, ge.attendee_id, ge.text_hash, ge.embedding,",
+      );
+    expect(restored).toBe(previous);
+  });
+
+  test("it copies the whole vector, value for value, on both sides", () => {
+    expect(next).toContain(
+      "subvector(e.embedding, 1, vector_dims(e.embedding))",
+    );
+    expect(next).toContain(
+      "subvector(ge.embedding, 1, vector_dims(ge.embedding))",
+    );
+  });
+
+  test("it keeps the signature, the lock, the limit and the service-only grant", () => {
+    expect(next).toContain("p_comparisons INTEGER DEFAULT 1500000");
+    expect(next).toContain("pg_try_advisory_xact_lock");
+    expect(next).toContain("SET statement_timeout = '300s'");
+    const sql = read("20261124000003_retrieval_read_vectors_once.sql");
+    expect(sql).toContain("FROM PUBLIC, anon, authenticated");
+    expect(sql).toContain("TO service_role");
+  });
+});

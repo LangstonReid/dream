@@ -88,3 +88,40 @@ export function runIsStale(
     runIsActive(run.status) && now - new Date(run.updatedAt).getTime() > afterMs
   );
 }
+
+type RunRead = Pick<
+  MatchingRun,
+  "id" | "status" | "processedCandidates" | "createdAt" | "updatedAt"
+>;
+
+const FINISHED: readonly Status[] = ["completed", "failed"];
+
+/**
+ * Of two reads of a matching run, the one to show. The page has two: the reply
+ * to its own start and advance calls, which can be minutes apart now that an
+ * advance call works for a time budget, and a poll of the server every few
+ * seconds. Showing the newer one keeps the bar moving.
+ *
+ * Reads of different runs: the newer run. Reads of the same run: a finished
+ * run beats an unfinished one, then the later update wins, and on a tie the
+ * one with more pairs scored, so the count never steps backwards.
+ */
+export function newerRun<T extends RunRead>(
+  a: T | null | undefined,
+  b: T | null | undefined,
+): T | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  if (a.id !== b.id) {
+    return new Date(b.createdAt).getTime() > new Date(a.createdAt).getTime()
+      ? b
+      : a;
+  }
+  const aDone = FINISHED.includes(a.status);
+  const bDone = FINISHED.includes(b.status);
+  if (aDone !== bDone) return aDone ? a : b;
+  const byTime =
+    new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  if (byTime !== 0) return byTime > 0 ? b : a;
+  return b.processedCandidates > a.processedCandidates ? b : a;
+}

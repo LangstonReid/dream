@@ -50,6 +50,7 @@ import {
   useNeedsManualMatch,
 } from "@/lib/hooks/use-events";
 import { useMatchingRun } from "@/lib/hooks/use-matching-run";
+import { newerRun } from "@/lib/organizer/matching-run-progress";
 import { roleLabel } from "@/lib/organizer/vocabulary";
 import { queryKeys } from "@/lib/query-keys";
 import type { Attendee, Match, MatchingRun } from "@/types/entities";
@@ -455,6 +456,11 @@ function GenerateTab({
 
       let run = json.data;
       setActiveRun(run);
+      // The poll that feeds the progress bar only runs while the newest run it
+      // knows is active. Read the new run now, so it starts at once.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.events.matchingRun(eventId),
+      });
       while (!["completed", "failed"].includes(run.status)) {
         const advanceResponse = await fetch(
           `/api/events/${eventId}/admin/ai-matching-runs/${run.id}/advance`,
@@ -500,7 +506,7 @@ function GenerateTab({
     } finally {
       setGenerating(false);
     }
-  }, [eventId, invalidateStats, loadSuggestions]);
+  }, [eventId, invalidateStats, loadSuggestions, queryClient]);
 
   async function handleAccept(s: AISuggestion) {
     setProcessingIds((prev) => new Set(prev).add(s.id));
@@ -603,7 +609,13 @@ function GenerateTab({
   const isWorking = loading || generating;
   // A run that finishes while this page is open, or that was started before it
   // was refreshed, still brings in its suggestions.
-  useMatchingRun(eventId, { onFinished: () => void loadSuggestions() });
+  const { run: polledRun } = useMatchingRun(eventId, {
+    onFinished: () => void loadSuggestions(),
+  });
+  // The reply to this page's own calls can be minutes apart, since an advance
+  // call now works for a time budget. The poll is every few seconds: show
+  // whichever read is newer.
+  const shownRun = newerRun(activeRun, polledRun);
   const bulkJob = useBulkAcceptJob(eventId, {
     onFinished: () => void loadSuggestions(),
   });
@@ -817,28 +829,28 @@ function GenerateTab({
         </div>
       )}
 
-      {activeRun && generating && (
+      {shownRun && generating && (
         <div className="border border-border bg-surface px-4 py-3">
           <div className="flex items-center justify-between gap-4 text-sm">
             <span className="font-medium capitalize text-foreground">
-              {activeRun.status === "embedding"
+              {shownRun.status === "embedding"
                 ? "Preparing semantic context"
-                : activeRun.status === "retrieving"
+                : shownRun.status === "retrieving"
                   ? "Shortlisting exact pairs"
-                  : activeRun.status === "scoring"
+                  : shownRun.status === "scoring"
                     ? "Scoring helpfulness"
-                    : activeRun.status === "explaining"
+                    : shownRun.status === "explaining"
                       ? matchingRunStage.explaining
                       : "Starting matching run"}
             </span>
-            {activeRun.status === "explaining" ? null : (
+            {shownRun.status === "explaining" ? null : (
               <span className="text-xs tabular-nums text-muted-foreground">
-                {activeRun.processedCandidates}/{activeRun.totalCandidates}
+                {shownRun.processedCandidates}/{shownRun.totalCandidates}
               </span>
             )}
           </div>
           <div className="mt-2 h-1.5 overflow-hidden bg-surface-3">
-            {activeRun.status === "explaining" ? (
+            {shownRun.status === "explaining" ? (
               // Scoring is done, so a count would read 100%. The notes have no
               // total to count against: show that work is going on instead.
               <div className="h-full w-full bg-primary/60 motion-safe:animate-pulse" />
@@ -846,7 +858,7 @@ function GenerateTab({
               <div
                 className="h-full bg-primary transition-[width]"
                 style={{
-                  width: `${activeRun.totalCandidates > 0 ? Math.round((activeRun.processedCandidates / activeRun.totalCandidates) * 100) : 4}%`,
+                  width: `${shownRun.totalCandidates > 0 ? Math.round((shownRun.processedCandidates / shownRun.totalCandidates) * 100) : 4}%`,
                 }}
               />
             )}

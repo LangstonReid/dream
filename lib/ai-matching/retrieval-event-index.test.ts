@@ -114,3 +114,62 @@ describe("retrieval through an index built for the event", () => {
     expect(sql).toContain("TO service_role");
   });
 });
+
+describe("the tuned event index migration", () => {
+  const tuned = read("20261124000005_retrieval_index_tuned.sql");
+  const functionOf = (text: string) =>
+    between(
+      text,
+      "CREATE OR REPLACE FUNCTION public.retrieve_slice_indexed(",
+      "$$;",
+    );
+  const before = functionOf(sql);
+  const after = functionOf(tuned);
+
+  test("only the search width, the check and the reply change", () => {
+    const rankingOf = (text: string) =>
+      between(
+        text,
+        "  WITH excluded_pairs AS (",
+        "  SELECT COUNT(*) INTO v_inserted FROM inserted;",
+      );
+    expect(rankingOf(after)).toBe(rankingOf(before));
+    const tempTables = (text: string) =>
+      between(
+        text,
+        "  CREATE TEMP TABLE tmp_give_side",
+        "  PERFORM set_config('hnsw.ef_search'",
+      );
+    expect(tempTables(after)).toBe(tempTables(before));
+  });
+
+  test("the index looks at more of its graph per Dream", () => {
+    expect(after).toContain("set_config('hnsw.ef_search', '400', true)");
+    expect(after).not.toContain("'200'");
+  });
+
+  test("the check judges the kept Gives first and the whole shortlist second", () => {
+    expect(after).toContain("p_slice[1:25]");
+    expect(after).toContain("IF v_recall_top < 0.98 OR v_recall < 0.90 THEN");
+    expect(after).toContain("x.rn <= p_per_dream AND f.rn <= p_per_dream");
+    expect(after).toContain(
+      "ORDER BY (1 - (ge.embedding <=> s.embedding)) DESC, ge.give_id",
+    );
+  });
+
+  test("a fallback says how close it was, and a success reports the top figure", () => {
+    expect(after).toContain("'fallback', true");
+    expect(after).toContain("recall of the top %s: %s, of the top %s: %s");
+    expect(after).toContain(
+      "RETURN jsonb_build_object('inserted', v_inserted, 'recall', v_recall_top);",
+    );
+  });
+
+  test("the grants are kept and the slice function is not replaced", () => {
+    expect(tuned).toContain(
+      "REVOKE ALL ON FUNCTION public.retrieve_slice_indexed",
+    );
+    expect(tuned).toContain("TO service_role");
+    expect(tuned).not.toContain("retrieve_matching_candidates_slice(");
+  });
+});

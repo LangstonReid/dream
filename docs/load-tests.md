@@ -25,13 +25,15 @@ Targets (SRS): matching within 2 minutes at 300 attendees and 5 minutes at 1,000
    node scripts/load/simulate-onboarding.mjs --base https://<staging>.vercel.app --event <eventId> --count 1000 --concurrency 40
    ```
 
-4. In the organizer dashboard, start matching. Wait for the run to complete (the cron ticks every minute; the start request itself does the first 45 seconds).
+   Public join allows 20 attempts per IP per hour, so one machine can create at most 20 attendees an hour this way. The 1,000-attendee test event was created directly in the database for that reason.
+
+4. In the organizer dashboard, start matching. Wait for the run to complete. The start request works for up to 240 seconds; the page's advance calls and the cron, which ticks every minute, carry the run on.
 5. Run `scripts/load/matching-run-timing.sql` in the Supabase SQL editor and copy the row into the table below.
 
 ## What to watch
 
 - `complete` p95 under 2 seconds. It embeds the attendee's entries in `after()`, so the response should not wait on OpenAI.
-- Matching: `total_candidates` about 8 per dream; `seconds` for a first run on 1,000 attendees should be under 3,600. A second run on the same texts should be dominated by cache hits and finish in minutes.
+- Matching: `total_candidates` about 8 per dream; `seconds` for a first run should be under 120 at 300 attendees and under 300 at 1,000 (SRS NFR-1). A second run on the same texts should be dominated by cache hits and finish in minutes.
 - A run's `spend_cents` (on `matching_runs`) stays under `ai_budget_cents` (6,000 by default). The cap applies per run. If a run stops with "reached its spend limit", the default needs raising for large events. `ai_spend_cents` on the event stays as the lifetime total.
 - Supabase dashboard: connection count and slow queries during the onboarding burst.
 

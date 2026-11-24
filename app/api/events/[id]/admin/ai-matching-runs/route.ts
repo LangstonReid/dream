@@ -4,7 +4,7 @@ import { after, type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
-import { MATCHING_SERVER_MODE } from "@/lib/ai-matching/core";
+import { MATCHING_REQUEST_BUDGET_MS } from "@/lib/ai-matching/core";
 import { MIN_READY_ATTENDEES } from "@/lib/ai-matching/run-allowance";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
 import { requireOrganizer } from "@/lib/auth";
@@ -16,14 +16,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { MatchingRun } from "@/types/entities";
-
-/**
- * Time of work done inline when an organizer presses "start". It leaves about a
- * minute of the 300 second limit for batches still under way when it ends.
- */
-const MATCHING_KICKOFF_BUDGET_MS = 240_000;
-/** On a long-running server (MATCHING_SERVER_MODE) the run is carried to the end. */
-const MATCHING_SERVER_BUDGET_MS = 30 * 60_000;
 
 export const maxDuration = 300;
 
@@ -96,9 +88,7 @@ export async function POST(
   after(async () => {
     try {
       await advanceMatchingRun(admin, runId, undefined, {
-        timeBudgetMs: MATCHING_SERVER_MODE
-          ? MATCHING_SERVER_BUDGET_MS
-          : MATCHING_KICKOFF_BUDGET_MS,
+        timeBudgetMs: MATCHING_REQUEST_BUDGET_MS,
       });
     } catch (error) {
       console.error(`Matching kick-off failed for run ${runId}:`, error);

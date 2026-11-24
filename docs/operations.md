@@ -26,7 +26,7 @@ Recording: add link here.
 
 ## 2. Production go-live
 
-**Plan:** once staging is approved, SprintX prepares the production database (backup, then the migrations in order) and moves the code from staging to production in one pull request, `next` to `main`. A walkthrough call covers each step below whenever it is wanted.
+Plan: once staging is approved, SprintX prepares the production database (backup, then the migrations in order) and moves the code from staging to production in one pull request, `next` to `main`. We can walk through each step below on a call.
 
 The full checklist is `docs/go-live.md` (A accounts, B data, C staging checks, D merge, E rollback). On top of it:
 
@@ -39,7 +39,7 @@ The full checklist is `docs/go-live.md` (A accounts, B data, C staging checks, D
 | Deploy | Merge `next` to `main`; watch the Vercel deploy; call `/api/health`. |
 | Smoke tests | `/api/health` is 200 with every integration `true`; Google and password sign-in; an organizer creates an event and invites someone; the attendee finishes onboarding and the email arrives; matching on a small event with 20 ready attendees completes; a call to the suggest dreams and gives routes without an attendee token returns 401; the cron list shows the daily and weekly jobs. |
 | Go or no-go | Go when every smoke test passes and the first hour of Supabase and Vercel logs shows no errors. A named person decides. |
-| Rollback | Promote the previous Vercel deployment. **Database compatibility checked on 2026-11-24:** the 22 database functions called by the previous release (`a570d1e`) all exist with the same arguments, and the migrations since then only add columns and functions. Before rolling back, set any run still `explaining` to `failed` (see `docs/go-live.md` E). A rolled-back build also loses the large-event fixes, so 1,000-attendee retrieval would time out again. |
+| Rollback | Promote the previous Vercel deployment. Database compatibility checked on 2026-11-24: the 22 database functions called by the previous release (`a570d1e`) all exist with the same arguments, and the migrations since then only add columns and functions. Before rolling back, set any run still `explaining` to `failed` (see `docs/go-live.md` E). A rolled-back build also loses the large-event fixes, so 1,000-attendee retrieval would time out again. |
 
 Matching migrations added since the last go-live update:
 
@@ -54,7 +54,7 @@ Matching migrations added since the last go-live update:
 
 ## 3. Rate limiting (Upstash)
 
-Without Upstash, limits count per server instance, which on Vercel is not shared. With it they are shared.
+Without Upstash, each server instance counts the limits on its own. With it, all instances share one count.
 
 | Setting | Value |
 |---|---|
@@ -68,14 +68,14 @@ Without Upstash, limits count per server instance, which on Vercel is not shared
 | Public join | 20 attempts per IP per hour; 10 per email per hour |
 | Attendee routes that call OpenAI | 60 per IP per hour, 30 per attendee per hour |
 
-Decision needed: a venue on one Wi-Fi address shares one IP, so 20 joins per hour could lock attendees out.
+Attendees on one venue Wi-Fi share an IP address, so only 20 of them can join in an hour. Decision needed: whether to raise this limit.
 
 ## 4. Email
 
 - Two transports are in the app, chosen by `EMAIL_PROVIDER`: `resend` (the default) or `smtp` (nodemailer). To switch, set the variable and redeploy. The SMTP provider was added back in commit `8219eb3` on 2026-11-04.
-- **Why SMTP is on:** the project sent email over SMTP (nodemailer) from the start, and that sender had built trust with Gmail. After the switch to Resend, invites, onboarding-complete emails and the others did not arrive when sent; sent again, both copies arrived. Checked together: nothing was queued in Resend and DKIM was fine. Gmail was holding the mail because the Resend sender had no trust history yet. SMTP was put back.
+- Why SMTP is on: the project sent email over SMTP (nodemailer) from the start, and that sender had built trust with Gmail. After the switch to Resend, invites, onboarding-complete emails and the others did not arrive when sent; sent again, both copies arrived. On checking, nothing was queued in Resend and DKIM was fine. Gmail was holding the mail because the Resend sender had no trust history yet. SMTP was put back.
 - Staging is on SMTP (`/api/health` shows `emailProvider: smtp`). To use Resend, set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` and redeploy.
-- **Daily cap:** `EMAIL_DAILY_CAP` sets the most emails sent per UTC day, on either transport. It is 2,000 on staging, the daily limit of the SMTP mailbox. Bulk sends (invites, reminders, follow-ups, reach-out) stop at the cap and are logged as `daily_cap_reached`. Sign-in links are never held back. The count includes every email the account sent that day. If the variable is not set there is no cap. With Resend, set it to the plan's daily limit.
+- Daily cap: `EMAIL_DAILY_CAP` sets the most emails sent per UTC day, on either transport. It is 2,000 on staging, the daily limit of the SMTP mailbox. Bulk sends (invites, reminders, follow-ups, reach-out) stop at the cap and are logged as `daily_cap_reached`. Sign-in links are never held back. The count includes every email the account sent that day. If the variable is not set there is no cap. With Resend, set it to the plan's daily limit.
 - Measured on SMTP: 120 emails, all sent, 0 errors, 0 retries. The complete request takes 9.9 s at p50 because the email is sent inside it.
 - The zero-errors check on Resend test addresses (SRS NFR-5) has not been run, because staging is not on Resend.
 
@@ -94,11 +94,11 @@ A run starts when an organizer presses Find Matches, and works in six steps.
 
 Score bands: 90 to 100 excellent, 75 to 89 strong, 60 to 74 workable, 50 to 59 borderline. Below 50 is not stored.
 
-**Pairs scored = dreams x 8.** The organizer sets how many dreams and gives each attendee is asked for (1 to 3). The server accepts up to 10 per side, so a cost estimate must use the organizer's setting.
+Pairs scored = dreams x 8. The organizer sets how many dreams and gives each attendee is asked for (1 to 3). The server accepts up to 10 per side, so a cost estimate must use the organizer's setting.
 
-**Retrieval for large events.** Events with 1,500 or more gives use a temporary index built for that event and dropped after each call. Each call checks it against exact search on 25 dreams and falls back to exact search when it finds under 98% of the exact top 8 or under 90% of the exact top 32. Smaller events use exact search. Exact search took 4.8 minutes at 1,000 attendees with 3 dreams each. With the index, retrieval took about 1.5 minutes, and that included one slice that failed the check and fell back to exact search (55 s); the two slices that passed took about 10 to 16 s each.
+Retrieval for large events. Events with 1,500 or more gives use a temporary index built for that event and dropped after each call. Each call checks it against exact search on 25 dreams and falls back to exact search when it finds under 98% of the exact top 8 or under 90% of the exact top 32. Smaller events use exact search. Exact search took 4.8 minutes at 1,000 attendees with 3 dreams each. With the index, retrieval took about 1.5 minutes, and that included one slice that failed the check and fell back to exact search (55 s); the two slices that passed took about 10 to 16 s each.
 
-**Limits**
+Limits
 
 | Rule | Value |
 |---|---|
@@ -114,18 +114,18 @@ OpenAI cost per matching run, at 2 dreams per attendee.
 | Attendees | Dreams | Pairs scored | Cost per run | Basis |
 |---|---|---|---|---|
 | 100 | 200 | 1,600 | about $1.18 | estimate, pairs x $0.00074 |
-| 300 | 600 | 4,800 | **$3.54** | measured, two runs ($3.54, $3.55) |
+| 300 | 600 | 4,800 | $3.54 | measured, two runs ($3.54, $3.55) |
 | 1,000 | 2,000 | 16,000 | about $11.80 | estimate, pairs x $0.00074 |
 | 1,000 at 3 dreams | 3,000 | 24,000 | about $17.70 | estimate, pairs x $0.00074 |
 
-- **Cost per scored pair: $0.00074** (300 attendees, $3.54 for 4,800 pairs).
-- **Where it goes at 300 attendees:** scoring $1.61 (45%), verification $1.87 (53%), explanations $0.05 (1%).
-- **Embeddings** are negligible: $0.01 for 6,000 texts.
-- **The 1,000-attendee run measured $6.84** for 24,000 pairs ($0.00029 per pair), but its test texts matched poorly, so few pairs were verified or explained. Use the estimates above for a normal event.
-- **Reruns are cheaper.** A pair is scored again only when its text changes. An event can run twice a week.
-- **Targets (SRS NFR-4):** $10 or less at 300 and $50 or less at 1,000. Both hold with room to spare.
+- Cost per scored pair: $0.00074 (300 attendees, $3.54 for 4,800 pairs).
+- Where it goes at 300 attendees: scoring $1.61 (45%), verification $1.87 (53%), explanations $0.05 (1%).
+- Embeddings are negligible: $0.01 for 6,000 texts.
+- The 1,000-attendee run measured $6.84 for 24,000 pairs ($0.00029 per pair), but its test texts matched poorly, so few pairs were verified or explained. Use the estimates above for a normal event.
+- Reruns are cheaper. A pair is scored again only when its text changes. An event can run twice in any 7 days.
+- Targets (SRS NFR-4): $10 or less at 300 and $50 or less at 1,000. Both hold: $3.54 against $10 at 300, and an estimated $11.80 to $17.70 against $50 at 1,000.
 
-**Other model calls.** Besides matching, short suggestion and rewording routes call `gpt-6-luna`; moderation of attendee text is free. Measured on staging, 5 calls each:
+Other model calls. Besides matching, short suggestion and rewording routes call `gpt-6-luna`; moderation of attendee text is free. Measured on staging, 5 calls each:
 
 | Route | Input tokens | Output tokens | Cost per call |
 |---|---|---|---|
@@ -168,7 +168,7 @@ From the staging table sizes, which include indexes. An attendee has 3 dreams an
 | `email_log` | 516 | 768 kB | 1.5 KB | 4.5 KB (3 emails) | 45 MB |
 | `event_attendees`, `dreams`, `gives` | 1,524 / 4,147 / 4,146 | 1.4 + 1.7 + 1.7 MB | 0.9 + 0.4 KB | 3.5 KB | 35 MB |
 | `ai_usage_log` | 48,117 | 13 MB | 0.27 KB | 1.1 KB per run | 11 MB per run |
-| **Total in use** | | | | | **about 1.3 to 1.7 GB** |
+| Total in use | | | | | about 1.3 to 1.7 GB |
 
 The match rate for suggestions is the 300-attendee event's (2,916 saved for 301 attendees). The 1,000-attendee test event matched poorly, so it is not used here.
 

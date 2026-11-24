@@ -360,6 +360,12 @@ interface RetrievalSlice {
   busy?: boolean;
   inserted?: number;
   done?: boolean;
+  /** Whether the slice was found through the event's index or by exact search. */
+  indexed?: boolean;
+  /** Share of the exact nearest Gives the index found, on a sample. */
+  recall?: number | null;
+  /** Why the index was not used, when it was not. */
+  note?: string | null;
 }
 
 /**
@@ -378,6 +384,7 @@ async function advanceRetrieval(
 ): Promise<void> {
   let inserted = 0;
   for (;;) {
+    const startedAt = Date.now();
     const { data, error } = await supabase.rpc(
       "retrieve_matching_candidates_slice",
       {
@@ -393,6 +400,18 @@ async function advanceRetrieval(
         "Retrieval is already running for this run",
       );
     }
+    console.log(
+      JSON.stringify({
+        log: "retrieval_slice",
+        runId: run.id,
+        inserted: slice.inserted ?? 0,
+        done: Boolean(slice.done),
+        indexed: Boolean(slice.indexed),
+        recall: slice.recall ?? null,
+        note: slice.note ?? null,
+        ms: Date.now() - startedAt,
+      }),
+    );
     inserted += slice.inserted ?? 0;
     if (slice.done) break;
     // Out of time: the cursor is saved, the next step resumes from it.

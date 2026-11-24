@@ -50,6 +50,20 @@ export const MATCHING_CONCURRENCY = parseConcurrency(
  */
 export const MATCHING_SERVER_MODE = process.env.MATCHING_SERVER_MODE === "true";
 
+/**
+ * Time of work one request does when an organizer starts a run or the page
+ * advances it. A request with no budget does one step, which for scoring is a
+ * single round of batches: every worker takes one batch and the request waits
+ * for the slowest. A run that outlasts the first request would then crawl
+ * forward one round per call. With a budget the workers keep taking batches
+ * until it is nearly spent. On Vercel it leaves about a minute of the 300
+ * second limit for batches still under way when it ends; on a long-running
+ * server the run is carried to the end.
+ */
+export const MATCHING_REQUEST_BUDGET_MS = MATCHING_SERVER_MODE
+  ? 30 * 60_000
+  : 240_000;
+
 export const MAX_SCORING_BATCH = 10;
 
 /** FR-MAT-5: between 8 and 10. Start at 8 and keep it only if the measured cost fits NFR-4. */

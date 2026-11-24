@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { authorizeMatchingManager } from "@/lib/ai-matching/auth";
+import { MATCHING_REQUEST_BUDGET_MS } from "@/lib/ai-matching/core";
 import { advanceMatchingRun } from "@/lib/ai-matching/worker";
 import { matchingRunsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +40,15 @@ export async function POST(
     );
   }
   try {
-    const run = await advanceMatchingRun(createAdminClient(), runId);
+    // With a budget the workers keep taking batches, as they do in the start
+    // request. Without one a call is a single round of batches, and a run that
+    // outlasted the start request would move one round per call.
+    const run = await advanceMatchingRun(
+      createAdminClient(),
+      runId,
+      undefined,
+      { timeBudgetMs: MATCHING_REQUEST_BUDGET_MS },
+    );
     return NextResponse.json({ data: run, success: true });
   } catch (error) {
     return NextResponse.json(

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   FINISHED_RUN_VISIBLE_MS,
   matchingRunProgress,
+  newerRun,
   runIsActive,
   runIsStale,
   runPanelIsVisible,
@@ -93,5 +94,89 @@ describe("runIsStale", () => {
       runIsStale(run({ updatedAt: "2026-11-12T10:00:50.000Z" }), now, 30_000),
     ).toBe(false);
     expect(runIsStale(run({ status: "completed" }), now, 30_000)).toBe(false);
+  });
+});
+
+describe("newerRun", () => {
+  const read = (over: Record<string, unknown> = {}) => ({
+    id: "run-1",
+    status: "scoring" as const,
+    processedCandidates: 0,
+    createdAt: "2026-11-24T10:00:00.000Z",
+    updatedAt: "2026-11-24T10:05:00.000Z",
+    ...over,
+  });
+
+  test("shows the only read there is", () => {
+    const a = read();
+    expect(newerRun(a, null)).toBe(a);
+    expect(newerRun(undefined, a)).toBe(a);
+    expect(newerRun(null, undefined)).toBeNull();
+  });
+
+  test("the poll replaces the reply to the start call once the run has moved on", () => {
+    const fromStart = read({
+      status: "queued",
+      updatedAt: "2026-11-24T10:00:01.000Z",
+    });
+    const polled = read({
+      processedCandidates: 11984,
+      updatedAt: "2026-11-24T10:08:49.000Z",
+    });
+    expect(newerRun(fromStart, polled)).toBe(polled);
+    expect(newerRun(polled, fromStart)).toBe(polled);
+  });
+
+  test("a reply that arrives late does not pull the bar back", () => {
+    const polled = read({
+      processedCandidates: 14088,
+      updatedAt: "2026-11-24T10:09:10.000Z",
+    });
+    const lateReply = read({
+      processedCandidates: 9000,
+      updatedAt: "2026-11-24T10:07:00.000Z",
+    });
+    expect(newerRun(polled, lateReply)).toBe(polled);
+    expect(newerRun(lateReply, polled)).toBe(polled);
+  });
+
+  test("on the same update time, the read with more pairs scored wins", () => {
+    const low = read({ processedCandidates: 100 });
+    const high = read({ processedCandidates: 400 });
+    expect(newerRun(low, high)).toBe(high);
+    expect(newerRun(high, low)).toBe(high);
+  });
+
+  test("a finished run beats an unfinished read of it", () => {
+    const done = read({
+      status: "completed",
+      processedCandidates: 24000,
+      updatedAt: "2026-11-24T10:12:03.000Z",
+    });
+    const stale = read({
+      status: "scoring",
+      processedCandidates: 24000,
+      updatedAt: "2026-11-24T10:12:30.000Z",
+    });
+    expect(newerRun(stale, done)).toBe(done);
+    expect(newerRun(done, stale)).toBe(done);
+  });
+
+  test("reads of different runs: the newer run, whatever its progress", () => {
+    const old = read({
+      id: "old",
+      status: "completed",
+      processedCandidates: 24000,
+      createdAt: "2026-11-24T09:00:00.000Z",
+      updatedAt: "2026-11-24T09:12:00.000Z",
+    });
+    const fresh = read({
+      id: "new",
+      status: "queued",
+      createdAt: "2026-11-24T10:04:34.000Z",
+      updatedAt: "2026-11-24T10:04:34.000Z",
+    });
+    expect(newerRun(old, fresh)).toBe(fresh);
+    expect(newerRun(fresh, old)).toBe(fresh);
   });
 });

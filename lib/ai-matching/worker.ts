@@ -349,6 +349,16 @@ async function advanceEmbeddings(
   if (failed?.error) throw new Error(failed.error.message);
 }
 
+/**
+ * Another worker is already running this step for this run. The caller steps
+ * out and leaves the run exactly as it is: not a failure, so no retry is
+ * counted, and the worker that holds the step carries it on.
+ */
+class StepInProgressError extends Error {}
+
+/** `retrieve_matching_candidates` returns this when another call holds the run. */
+const RETRIEVAL_IN_PROGRESS = -1;
+
 async function advanceRetrieval(
   supabase: SupabaseClient,
   run: DbMatchingRun,
@@ -362,6 +372,9 @@ async function advanceRetrieval(
     p_per_dream: AI_MATCH_CALIBRATION.candidatesPerDream,
   });
   if (error) throw new Error(error.message);
+  if (data === RETRIEVAL_IN_PROGRESS) {
+    throw new StepInProgressError("Retrieval is already running for this run");
+  }
   const inserted = typeof data === "number" ? data : 0;
 
   const { count } = await supabase
@@ -1480,6 +1493,8 @@ export async function advanceMatchingRun(
     try {
       await step(supabase, openai, run, deadline);
     } catch (error) {
+      // Someone else is already doing this step. Leave the run alone.
+      if (error instanceof StepInProgressError) break;
       const message = sanitizeError(error);
       // Switching OpenAI off is the operator's choice, not a failure: the run
       // is left where it is, with the reason, and carries on once it is on.

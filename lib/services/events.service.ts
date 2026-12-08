@@ -48,10 +48,20 @@ export const eventsService = {
       event_attendees?: Array<{ count: number }>;
     };
 
-    const { data, error } = await supabase
-      .from("events")
-      .select("*, event_attendees(count)")
-      .eq("organizer_id", organizerId)
+    // An organizer sees their organization's events (SRS FR-ORG-2). If they
+    // have no membership row yet, fall back to the events they created.
+    const { data: membership } = await supabase
+      .from("organization_members")
+      .select("organization_id")
+      .eq("user_id", organizerId)
+      .maybeSingle<{ organization_id: string }>();
+
+    const base = supabase.from("events").select("*, event_attendees(count)");
+    const scoped = membership
+      ? base.eq("organization_id", membership.organization_id)
+      : base.eq("organizer_id", organizerId);
+
+    const { data, error } = await scoped
       .order("created_at", { ascending: false })
       .returns<RawEventWithCount[]>();
 
@@ -78,14 +88,14 @@ export const eventsService = {
         description: input.description ?? null,
         category: input.category ?? null,
         attendee_cap: input.attendeeCap ?? null,
-        status: input.status ?? "draft",
+        status: "draft",
         host_name: input.hostName ?? null,
+        sender_name: input.senderName ?? null,
+        reply_to: input.replyTo ?? null,
         cover_image_url: input.coverImageUrl ?? null,
         logo_url: input.logoUrl ?? null,
         accent_color: input.accentColor ?? null,
-        event_date: input.eventDate ?? null,
         location: input.location ?? null,
-        match_delivery_timing: input.matchDeliveryTiming ?? "before_during",
         match_timing_preference: input.matchTimingPreference ?? null,
         onboarding_headline: input.onboardingHeadline ?? null,
       })
@@ -112,8 +122,11 @@ export const eventsService = {
         ...(input.attendeeCap !== undefined && {
           attendee_cap: input.attendeeCap,
         }),
-        ...(input.status !== undefined && { status: input.status }),
         ...(input.hostName !== undefined && { host_name: input.hostName }),
+        ...(input.senderName !== undefined && {
+          sender_name: input.senderName,
+        }),
+        ...(input.replyTo !== undefined && { reply_to: input.replyTo }),
         ...(input.coverImageUrl !== undefined && {
           cover_image_url: input.coverImageUrl,
         }),
@@ -123,11 +136,7 @@ export const eventsService = {
         ...(input.accentColor !== undefined && {
           accent_color: input.accentColor,
         }),
-        ...(input.eventDate !== undefined && { event_date: input.eventDate }),
         ...(input.location !== undefined && { location: input.location }),
-        ...(input.matchDeliveryTiming !== undefined && {
-          match_delivery_timing: input.matchDeliveryTiming,
-        }),
         ...(input.matchingMode !== undefined && {
           matching_mode: input.matchingMode,
         }),
@@ -167,13 +176,13 @@ export const eventsService = {
     return { data: toEvent(data), error: null };
   },
 
-  async archiveEvent(
+  async closeEvent(
     supabase: SupabaseClient,
     id: string,
   ): Promise<ServiceResult<Event>> {
     const { data, error } = await supabase
       .from("events")
-      .update({ status: "archived" })
+      .update({ status: "archived", closed_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single<DbEvent>();

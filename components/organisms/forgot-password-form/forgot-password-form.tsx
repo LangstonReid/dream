@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Mail } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { Mail } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { FormField } from "@/components/molecules/form-field/form-field";

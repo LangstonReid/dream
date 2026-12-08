@@ -11,7 +11,7 @@ interface EventActivityFeedProps {
 
 // Attendee-initiated actions surfaced in the User Activity Feed. Everything
 // else (organizer match creation, admin notifications, event lifecycle edits)
-// is intentionally excluded — this page is a read-only window into what
+// is intentionally excluded, this page is a read-only window into what
 // *attendees* are doing inside the event.
 const ATTENDEE_ACTIONS = new Set<string>([
   "attendee.invite_clicked",

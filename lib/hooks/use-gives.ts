@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { givesApi } from "@/lib/api/gives";
 import { queryKeys } from "@/lib/query-keys";
@@ -39,9 +39,11 @@ export function useCreateGive() {
   return useMutation({
     mutationFn: (input: CreateGiveInput) => givesApi.createGive(input),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.gives.byEvent(created.eventId),
-      });
+      if (created.eventId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.gives.byEvent(created.eventId),
+        });
+      }
       if (created.userId) {
         queryClient.invalidateQueries({
           queryKey: queryKeys.gives.byUser(created.userId),
@@ -60,9 +62,11 @@ export function useUpdateGive() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.gives.detail(updated.id),
       });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.gives.byEvent(updated.eventId),
-      });
+      if (updated.eventId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.gives.byEvent(updated.eventId),
+        });
+      }
     },
   });
 }

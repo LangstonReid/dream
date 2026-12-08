@@ -1,3 +1,4 @@
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -45,17 +46,11 @@ export async function validateUnlockedMatchMessageAccess({
   matchId,
   token,
 }: AccessArgs): Promise<MatchMessageAccessResult> {
-  if (!token) {
-    return { ok: false, status: 400, message: "Missing token." };
-  }
-
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id, name, email")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .eq("onboarding_completed", true)
-    .single<Pick<DbAttendee, "id" | "name" | "email">>();
+  // No token is fine: a signed-in person is found through their account
+  // (findAttendeeRow falls back to the session). Only a request with neither
+  // is refused, below.
+  const found = await findAttendeeRow(eventId, token);
+  const attendee = found.data?.onboarding_completed ? found.data : null;
 
   if (!attendee) {
     return { ok: false, status: 401, message: "Unauthorized" };

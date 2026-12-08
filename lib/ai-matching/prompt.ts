@@ -119,18 +119,18 @@ Negative examples that must not score highly:
 - generic advice loosely connected to many people in the room.
 
 Calibration anchors:
-- Dream: "I need an AI infrastructure engineer to evaluate startup architecture." Give: "I can audit mobile onboarding and create a Figma prototype." Score: 10. Different expertise and outcome.
+- Dream: "I need an AI infrastructure engineer to evaluate startup architecture." Give: "I can audit mobile onboarding and create a Figma prototype." Score: 10. Different expertise and outcome. // copy-ok: example attendee text; AI is their subject
 - Dream: "I need hospital procurement introductions." Give: "I can introduce founders to startup operators." Score: 20. The offered network is not the requested network.
 - Dream: "I need investors." Give: "I am also looking for investors and can compare experiences." Score: 10. Shared aspiration and opposing intent, not help.
 - Dream: "I need a London fashion-event venue." Give: "I can give general business advice." Score: 15. Generic and contextually incompatible.
-- Dream: "I need an AI lead-qualification prototype." Give: "I can introduce health-tech founders to angel investors." Score: 5. Investor access does not provide AI engineering capability.
-- Dream: "I need an engineer to build a working AI lead-qualification prototype." Give: "I can review AI architecture and produce a scalability plan." Score: 45. Review and planning do not offer the requested implementation.
+- Dream: "I need an AI lead-qualification prototype." Give: "I can introduce health-tech founders to angel investors." Score: 5. Investor access does not provide AI engineering capability. // copy-ok: example attendee text; AI is their subject
+- Dream: "I need an engineer to build a working AI lead-qualification prototype." Give: "I can review AI architecture and produce a scalability plan." Score: 45. Review and planning do not offer the requested implementation. // copy-ok: example attendee text; AI is their subject
 - Dream: "I need a designer to improve my pitch deck story and visuals." Give: "I can audit mobile onboarding and create a Figma product prototype." Score: 15. Product UX work does not offer pitch-deck design.
-- Dream: "I need a product designer to simplify onboarding for an AI analytics dashboard." Give: "I can audit mobile onboarding and create a tested Figma prototype." Score: 85. The explicit onboarding audit and prototyping capability transfers directly, with only a minor platform gap.
-- Dream: "I need an AI infrastructure engineer to evaluate startup architecture before investment." Give: "I can review AI architecture and produce a scalability and cost-reduction plan." Score: 95. Architecture review and a concrete technical plan directly provide the requested evaluation and decision support.
+- Dream: "I need a product designer to simplify onboarding for an AI analytics dashboard." Give: "I can audit mobile onboarding and create a tested Figma prototype." Score: 85. The explicit onboarding audit and prototyping capability transfers directly, with only a minor platform gap. // copy-ok: example attendee text; AI is their subject
+- Dream: "I need an AI infrastructure engineer to evaluate startup architecture before investment." Give: "I can review AI architecture and produce a scalability and cost-reduction plan." Score: 95. Architecture review and a concrete technical plan directly provide the requested evaluation and decision support. // copy-ok: example attendee text; AI is their subject
 - Dream: "I need help selling services to hospitals." Give: "I can design an enterprise pilot plan with stakeholder mapping and procurement steps." Score: 80. The concrete plan materially advances the requested hospital-sales outcome.
 - Dream: "I need introductions to founders and hospital innovation leaders." Give: "I introduce health-tech founders to hospital procurement and innovation teams." Score: 80. Access to hospital innovation teams satisfies one independent, materially useful part; do not claim the Give offers introductions to founders.
-- Dream: "I need an AI lead-qualification prototype." Give: "I can build an AI lead-qualification workflow from CRM data." Score: 95. Exact capability and outcome.
+- Dream: "I need an AI lead-qualification prototype." Give: "I can build an AI lead-qualification workflow from CRM data." Score: 95. Exact capability and outcome. // copy-ok: example attendee text; AI is their subject
 - Dream: "I need a Lahore product designer to audit mobile onboarding." Give: "I can audit mobile onboarding and create a tested Figma prototype." Score: 95. Exact action, deliverable, and context.
 
 Calibration guidance for shortlisted candidates: 90+ should be rare, 75+ should remain a minority, and the largest group should normally score below 50. These are consistency signals, never quotas. Do not inflate or suppress scores to force a distribution.

@@ -1,8 +1,11 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
-import { emailAvatar, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { emailAvatar, escapeHtml, renderShell } from "./_layout";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface CommonFollowupArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientFirstName: string;
   matchFirstName: string;
@@ -57,7 +60,7 @@ function matchCard(args: FollowupArgs): string {
               </td>
               <td style="vertical-align:middle;">
                 <p style="margin:0;font-size:17px;font-weight:700;color:#0b0b0b;line-height:1.2;">
-                  ${args.matchFullName}
+                  ${escapeHtml(args.matchFullName)}
                 </p>
                 <p style="margin:3px 0 0;font-size:13px;color:#666666;line-height:1.4;">
                   ${args.matchOccupation || ""}
@@ -70,7 +73,7 @@ function matchCard(args: FollowupArgs): string {
               ${pillLabel}
             </span>
             <p style="margin:8px 0 0;font-size:15px;color:#0b0b0b;line-height:1.5;">
-              ${labelText}
+              ${escapeHtml(labelText)}
             </p>
           </div>
         </td>
@@ -108,12 +111,12 @@ function footer(args: CommonFollowupArgs): string {
   return `
     <hr style="border:none;border-top:1px solid #ececec;margin:32px 0 16px;" />
     <p style="margin:0;font-size:12px;color:#999999;line-height:1.5;">
-      Sent by ${args.organizerName}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
+      Sent by ${escapeHtml(args.organizerName)}. <a href="${unsubHref}" style="color:#999999;text-decoration:underline;">Unsubscribe</a>.
     </p>`;
 }
 
 /**
- * Email 08 — Post-event follow-up. Auto-fires 48h after event end.
+ * Email 08, Post-event follow-up. Auto-fires 48h after event end.
  * One per match per attendee. Dreamer/Giver variants share the same template
  * shape; the match card swaps the pill label and signal text.
  */
@@ -124,11 +127,11 @@ export async function sendFollowupEmail(
 
   const body = `
     <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#0b0b0b;line-height:1.25;letter-spacing:-0.3px;">
-      ${args.recipientFirstName}, did you connect with ${args.matchFirstName}?
+      ${escapeHtml(args.recipientFirstName)}, did you connect with ${escapeHtml(args.matchFirstName)}?
     </h1>
 
     <p style="margin:0 0 4px;font-size:16px;color:#0b0b0b;line-height:1.6;">
-      You were matched at <strong>${args.eventName}</strong>. We wanted to check in and see how it went.
+      You were matched at <strong>${escapeHtml(args.eventName)}</strong>. We wanted to check in and see how it went.
     </p>
 
     ${matchCard(args)}
@@ -140,20 +143,22 @@ export async function sendFollowupEmail(
 
   const accentColor = args.organizerAccentColor?.trim() || DREAM_ORANGE;
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: args.organizerLogoUrl ?? null,
     accentColor,
-    preheader: `${args.recipientFirstName}, did you connect with ${args.matchFirstName}?`,
+    preheader: `${escapeHtml(args.recipientFirstName)}, did you connect with ${escapeHtml(args.matchFirstName)}?`,
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

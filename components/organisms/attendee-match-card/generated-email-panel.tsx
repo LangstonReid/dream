@@ -33,7 +33,7 @@ async function fetchCached(
 ): Promise<EmailPayload | null> {
   try {
     const res = await fetch(
-      `/api/event/${eventId}/matches/${matchId}/generate-email?token=${encodeURIComponent(token)}`,
+      `/api/event/${eventId}/matches/${matchId}/generate-email`,
     );
     const json = (await res.json()) as ApiResponse<{
       subject: string | null;
@@ -72,7 +72,7 @@ async function generate(
     return {
       data: null,
       message:
-        "Email could not be generated — this match is missing submission data",
+        "Email could not be generated, this match is missing submission data",
     };
   }
 }
@@ -91,7 +91,7 @@ async function writeToClipboard(text: string): Promise<boolean> {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 /**
- * "Generate Email" panel — spec I.
+ * "Generate Email" panel, spec I.
  *
  * State machine:
  *   - Initial: probes GET to see if an email is already persisted.
@@ -115,12 +115,12 @@ export function GeneratedEmailPanel({
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Editable local copies — spec I5. Never written back to the server.
+  // Editable local copies, spec I5. Never written back to the server.
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
 
   // Expand / collapse (spec I6). We default to collapsed IFF the email was
-  // already persisted when the card mounted — meaning the user generated it
+  // already persisted when the card mounted, meaning the user generated it
   // in a prior session. A generation in THIS session defaults to expanded.
   const [expanded, setExpanded] = useState(false);
   const existedOnMountRef = useRef(false);
@@ -163,7 +163,7 @@ export function GeneratedEmailPanel({
     if (!data) {
       setError(
         message ??
-          "Email could not be generated — this match is missing submission data",
+          "Email could not be generated, this match is missing submission data",
       );
       return;
     }
@@ -195,7 +195,7 @@ export function GeneratedEmailPanel({
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  // Cache probe in progress — show a thin skeleton so the layout doesn't
+  // Cache probe in progress, show a thin skeleton so the layout doesn't
   // jitter when the cached state finally resolves.
   if (loadingCache) {
     if (compact) {
@@ -309,7 +309,7 @@ export function GeneratedEmailPanel({
     );
   }
 
-  // Collapsed state — one-tap expand, label exactly matches spec I6.
+  // Collapsed state, one-tap expand, label exactly matches spec I6.
   if (!expanded) {
     return (
       <button
@@ -324,14 +324,14 @@ export function GeneratedEmailPanel({
           <Mail size={14} className="text-primary" />
           {compact
             ? "Intro email ready"
-            : "Your intro note is ready — tap to expand"}
+            : "Your intro note is ready, tap to expand"}
         </span>
         <ChevronDown size={14} className="text-muted-foreground" />
       </button>
     );
   }
 
-  // Expanded state — editable subject + body with tap-to-copy.
+  // Expanded state, editable subject + body with tap-to-copy.
   return (
     <div className="rounded-xl border border-primary/25 bg-primary/[0.02] p-4 space-y-3">
       <div className="flex items-center justify-between">
@@ -380,7 +380,7 @@ export function GeneratedEmailPanel({
           onChange={(e) => setEditSubject(e.target.value)}
           onClick={(e) => {
             // Shortcut: clicking on the field while not editing triggers copy.
-            // We only auto-copy when the field is currently unfocused — once
+            // We only auto-copy when the field is currently unfocused, once
             // the user clicks in to edit, further clicks do not copy.
             const input = e.currentTarget;
             if (document.activeElement !== input) void handleCopySubject();

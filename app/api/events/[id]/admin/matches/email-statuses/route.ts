@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 interface RouteParams {
@@ -59,7 +59,7 @@ export async function GET(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },

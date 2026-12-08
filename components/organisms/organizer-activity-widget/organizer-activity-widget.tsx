@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Activity, AlertCircle } from "lucide-react";
+import Link from "next/link";
 
 import { useOrganizerActivity } from "@/lib/hooks/use-events";
 
@@ -24,7 +24,8 @@ const ACTION_LABELS: Record<string, string> = {
   "event.created": "Event created",
   "event.updated": "Event updated",
   "event.activated": "Event activated",
-  "event.archived": "Event archived",
+  "event.archived": "Event closed",
+  "event.closed": "Event closed",
   "event.deleted": "Event deleted",
 };
 

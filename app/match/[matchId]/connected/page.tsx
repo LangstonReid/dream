@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { matchesService } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
@@ -29,12 +30,7 @@ export default async function MatchConnectedPage({
     return <ErrorScreen message="This match could not be found." />;
   }
 
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", match.eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(match.eventId, token);
 
   if (
     !attendee ||

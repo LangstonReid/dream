@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
-
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
+import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee, DbMatch } from "@/types/database";
@@ -15,8 +18,6 @@ interface WhyResult {
    *  "receiver" when the other attendee's Give will help the viewer's Dream. */
   perspective: "giver" | "receiver";
 }
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 /**
  * Token-authed endpoint that returns a one-sentence, human-tone explanation
@@ -36,7 +37,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<WhyResult>>> {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -47,12 +48,7 @@ export async function GET(
   const admin = createAdminClient();
 
   // Token auth: caller must be an attendee on this event.
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
 
   if (!viewer) {
     return NextResponse.json(
@@ -96,6 +92,9 @@ export async function GET(
     });
   }
 
+  const whyWait = await limitAttendeeAi(request, "match-why", viewer.id);
+  if (whyWait !== null) return tooManyRequests(whyWait);
+
   // Resolve the specific give + dream text for this match.
   const [giveRes, dreamRes] = await Promise.all([
     match.give_id
@@ -128,7 +127,7 @@ export async function GET(
   const anchorText = viewerIsGiver ? dreamText : giveText;
 
   if (!anchorText) {
-    // Nothing specific to anchor on — still produce something human. We
+    // Nothing specific to anchor on, still produce something human. We
     // deliberately do not return a generic canned string; we ask the model
     // to extract whatever it can from the counterpart text.
   }
@@ -138,9 +137,10 @@ export async function GET(
     anchorLabel,
     anchorText,
     counterpartText: viewerIsGiver ? giveText : dreamText,
+    userId: viewer.id,
   });
 
-  // Cache for next time (best-effort — a failure here just means we regenerate
+  // Cache for next time (best-effort, a failure here just means we regenerate
   // on the next fetch).
   await admin
     .from("matches")
@@ -158,12 +158,13 @@ interface GenerateArgs {
   anchorLabel: string;
   anchorText: string;
   counterpartText: string;
+  userId: string;
 }
 
 /**
  * Calls the LLM with a tightly-constrained prompt and returns a single
  * sentence starting with the required framing. Never surfaces AI-voice and
- * never falls back to a canned generic phrase — if the anchor text is vague,
+ * never falls back to a canned generic phrase, if the anchor text is vague,
  * the model still paraphrases whatever substance is there.
  */
 async function generateWhySentence({
@@ -171,6 +172,7 @@ async function generateWhySentence({
   anchorLabel,
   anchorText,
   counterpartText,
+  userId,
 }: GenerateArgs): Promise<string> {
   const systemPrompt = [
     "You write one-sentence introductions for a warm-community networking app.",
@@ -178,7 +180,7 @@ async function generateWhySentence({
     "After the opening frame, reference the counterpart's specific ask or offer in a warm, conversational, outcome-oriented way.",
     "",
     "Hard rules:",
-    "- Never use the words 'AI', 'algorithm', 'match', 'matching', 'pairing', 'suggest', 'recommend', 'likely', 'optimal', 'complementary', 'synergy', 'fit', 'curated', 'paired'.",
+    "- Never use the words 'AI', 'algorithm', 'match', 'matching', 'pairing', 'suggest', 'recommend', 'likely', 'optimal', 'complementary', 'synergy', 'fit', 'curated', 'paired'.", // copy-ok: instructs the model to avoid these words
     "- Never say 'based on', 'according to', or reference rewriting, polishing, or processing.",
     "- No templated phrasing. No generic fallback like 'could be relevant' or 'might connect well'.",
     "- Even if the text is vague, extract the most concrete outcome possible and write it in plain language.",
@@ -206,7 +208,7 @@ async function generateWhySentence({
         anchorLabel: "their Give",
         anchorText:
           "I spent 8 years as a hiring lead at two YC-backed startups.",
-        good: "They can help you hire early — eight years running talent at two YC startups.",
+        good: "They can help you hire early, eight years running talent at two YC startups.",
         bad: "They can help you with hiring advice.",
       },
     ],
@@ -214,14 +216,16 @@ async function generateWhySentence({
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       temperature: 0.4,
-      max_tokens: 200,
+      max_completion_tokens: 200,
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";
@@ -236,14 +240,14 @@ async function generateWhySentence({
     // Fall through to the deterministic inline fallback below.
   }
 
-  // Last-resort deterministic fallback — quotes the counterpart text so it
+  // Last-resort deterministic fallback, quotes the counterpart text so it
   // still reads specific rather than canned. The UI would prefer the LLM
   // output, but we never leave the field blank.
   const excerpt = anchorText
     ? anchorText.replace(/\s+/g, " ").slice(0, 110)
     : "";
   if (excerpt) {
-    return `${openingFrame} with this — “${excerpt}”.`;
+    return `${openingFrame} with this, “${excerpt}”.`;
   }
   return `${openingFrame} with what they're working on right now.`;
 }

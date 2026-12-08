@@ -9,8 +9,8 @@ import {
 import { loadStripe } from "@stripe/stripe-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button/button";
 import { useAuth } from "@/lib/hooks/use-auth";
@@ -41,7 +41,7 @@ function CouponSection({
   disabled,
 }: {
   eventId: string;
-  onApplied: (discountPercent: number) => void;
+  onApplied: (discountPercent: number, code: string) => void;
   disabled: boolean;
 }) {
   const [coupon, setCoupon] = useState("");
@@ -75,7 +75,7 @@ function CouponSection({
     };
 
     setCouponSuccess(message);
-    onApplied(discountPercent);
+    onApplied(discountPercent, coupon.trim().toUpperCase());
   };
 
   return (
@@ -136,8 +136,8 @@ function StripePaymentForm({
     setPayError(null);
 
     if (mode === "setup") {
-      // 100% off — validate card only, no charge
-      const { error } = await stripe.confirmSetup({
+      // 100% off, validate card only, no charge
+      const { error, setupIntent } = await stripe.confirmSetup({
         elements,
         confirmParams: {
           return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
@@ -145,7 +145,7 @@ function StripePaymentForm({
         redirect: "if_required",
       });
 
-      if (error) {
+      if (error || !setupIntent) {
         setProcessing(false);
         setPayError(
           "Card validation failed. Please check your card details and try again.",
@@ -153,9 +153,11 @@ function StripePaymentForm({
         return;
       }
 
-      // Card is valid — activate the event
+      // Card is valid. The server verifies this intent with Stripe before activating.
       const res = await fetch(`/api/events/${eventId}/activate`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ intentId: setupIntent.id }),
       });
 
       setProcessing(false);
@@ -168,8 +170,8 @@ function StripePaymentForm({
         onSuccess();
       }
     } else {
-      // Partial or no discount — charge the card
-      const { error } = await stripe.confirmPayment({
+      // Partial or no discount, charge the card
+      const { error, paymentIntent } = await stripe.confirmPayment({
         elements,
         confirmParams: {
           return_url: `${window.location.origin}/dashboard/events/${eventId}?payment=success`,
@@ -177,11 +179,24 @@ function StripePaymentForm({
         redirect: "if_required",
       });
 
-      setProcessing(false);
-
-      if (error) {
+      if (error || !paymentIntent) {
+        setProcessing(false);
         setPayError(
           "Payment failed. Please check your card details and try again. Your event has been saved as a draft.",
+        );
+        return;
+      }
+
+      // Activate now with the confirmed intent; the webhook confirms independently.
+      const res = await fetch(`/api/events/${eventId}/activate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ intentId: paymentIntent.id }),
+      });
+      setProcessing(false);
+      if (!res.ok) {
+        setPayError(
+          "Payment went through but the event did not activate yet. It will activate automatically within a minute; refresh to check.",
         );
       } else {
         onSuccess();
@@ -273,13 +288,16 @@ export function EventPaymentScreen({
     }
   };
 
-  const fetchIntent = (percent: number) => {
+  const fetchIntent = (code: string | null) => {
     setIntentLoading(true);
     setClientSecret(null);
     fetch("/api/stripe/create-payment-intent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventId: event.id, discountPercent: percent }),
+      body: JSON.stringify({
+        eventId: event.id,
+        couponCode: code ?? undefined,
+      }),
     })
       .then((r) => r.json())
       .then((res) => {
@@ -294,11 +312,11 @@ export function EventPaymentScreen({
       .finally(() => setIntentLoading(false));
   };
 
+  // Runs once on mount. Coupon application calls fetchIntent again with the new percent.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchIntent is recreated every render; re-running would refetch the intent in a loop
   useEffect(() => {
-    fetchIntent(0);
-    // intentionally only on mount — coupon application calls fetchIntent again with the new percent
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id]);
+    fetchIntent(null);
+  }, []);
 
   const handleSuccess = () => {
     invalidateEventCache();
@@ -310,9 +328,9 @@ export function EventPaymentScreen({
     );
   };
 
-  const handleCouponApplied = (percent: number) => {
+  const handleCouponApplied = (percent: number, code: string) => {
     setDiscountPercent(percent);
-    fetchIntent(percent);
+    fetchIntent(code);
   };
 
   const handleBack = () => {

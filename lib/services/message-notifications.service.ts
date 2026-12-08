@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageNotificationEmail } from "@/lib/email/send-message-notification";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import type {
   DbAttendee,
   DbMatch,
@@ -9,7 +10,6 @@ import type {
   DbMatchMessageEmailNotification,
   DbMatchMessageRead,
 } from "@/types/database";
-
 import { emailLogService } from "./email-log.service";
 import { shouldSendMessageNotification } from "./message-notification-policy";
 
@@ -40,6 +40,9 @@ interface AttendeeForNotification {
   email: string;
   notification_email: string | null;
   token: string;
+  unsubscribe_token: string;
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
 }
 
 function otherAttendeeId(
@@ -93,16 +96,19 @@ export async function sendUnreadMessageNotification({
           .single<Pick<DbAttendee, "id" | "name">>(),
         admin
           .from("event_attendees")
-          .select("id, name, email, notification_email, token")
+          .select(
+            "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+          )
           .eq("id", recipientAttendeeId)
           .single<AttendeeForNotification>(),
         admin
           .from("events")
-          .select("name, host_name, logo_url, accent_color")
+          .select("name, host_name, organizer_id, logo_url, accent_color")
           .eq("id", eventId)
           .single<{
             name: string;
             host_name: string | null;
+            organizer_id: string;
             logo_url: string | null;
             accent_color: string | null;
           }>(),
@@ -125,6 +131,13 @@ export async function sendUnreadMessageNotification({
     const event = eventRes.data;
     if (!sender || !recipient || !event) return;
 
+    // The host the attendee knows: the event's own, else the organizer's.
+    const { data: hostProfile } = await admin
+      .from("users_profiles")
+      .select("host_name, name")
+      .eq("id", event.organizer_id)
+      .maybeSingle();
+
     const shouldSend = shouldSendMessageNotification({
       matchStatus: match.status,
       senderAttendeeId,
@@ -134,6 +147,7 @@ export async function sendUnreadMessageNotification({
       priorNotificationLastSentAt: notificationRes.data?.last_sent_at ?? null,
     });
     if (!shouldSend) return;
+    if (recipient.email_opt_out_at || recipient.email_bounced_at) return;
 
     const result = await sendMessageNotificationEmail({
       to: recipient.notification_email ?? recipient.email,
@@ -143,7 +157,12 @@ export async function sendUnreadMessageNotification({
       eventId,
       matchId: match.id,
       token: recipient.token,
-      organizerName: event.host_name,
+      unsubscribeToken: recipient.unsubscribe_token,
+      organizerName: resolveHostName(
+        event.host_name,
+        hostProfile?.host_name,
+        hostProfile?.name,
+      ),
       organizerLogoUrl: event.logo_url,
       organizerAccentColor: event.accent_color,
     });

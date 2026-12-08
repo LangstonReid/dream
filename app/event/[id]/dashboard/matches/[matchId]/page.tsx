@@ -1,5 +1,6 @@
 import { format } from "date-fns";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft, Users } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -8,6 +9,12 @@ import { Badge } from "@/components/atoms/badge";
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
 import { AttendeeMatchDetailActions } from "@/components/organisms/attendee-match-detail/actions";
+import {
+  attendeeCookieName,
+  findAttendeeRow,
+  resolvePageToken,
+} from "@/lib/auth/attendee";
+import { DEFAULT_EVENT_ACCENT_COLOR } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -36,20 +43,24 @@ export default async function AttendeeMatchDetailPage({
   searchParams,
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId, matchId } = await params;
-  const { token } = await searchParams;
+  const query = await searchParams;
+  const cookieStore = await cookies();
+  const resolved = resolvePageToken(
+    eventId,
+    query.token,
+    cookieStore.get(attendeeCookieName(eventId))?.value,
+    `/event/${eventId}/dashboard/matches/${matchId}`,
+  );
+  if (resolved.redirectTo) redirect(resolved.redirectTo);
+  const token = resolved.token;
 
-  if (!token) redirect(`/event/${eventId}`);
+  // No token means the Dream session (if any) identifies the attendee.
 
   const admin = createAdminClient();
 
   const [{ data: attendee }, { data: match }, { data: event }] =
     await Promise.all([
-      admin
-        .from("event_attendees")
-        .select("*")
-        .eq("event_id", eventId)
-        .eq("token", token)
-        .single<DbAttendee>(),
+      findAttendeeRow(eventId, token),
       admin
         .from("matches")
         .select("*")
@@ -60,7 +71,7 @@ export default async function AttendeeMatchDetailPage({
     ]);
 
   if (!attendee || !attendee.onboarding_completed) {
-    redirect(`/event/${eventId}?token=${encodeURIComponent(token)}`);
+    redirect(`/event/${eventId}`);
   }
 
   if (
@@ -69,7 +80,7 @@ export default async function AttendeeMatchDetailPage({
     match.status === "declined" ||
     (match.attendee_a_id !== attendee.id && match.attendee_b_id !== attendee.id)
   ) {
-    redirect(`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}`);
+    redirect(`/event/${eventId}/dashboard`);
   }
 
   const otherAttendeeId =
@@ -78,7 +89,7 @@ export default async function AttendeeMatchDetailPage({
       : match.attendee_a_id;
 
   if (!otherAttendeeId) {
-    redirect(`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}`);
+    redirect(`/event/${eventId}/dashboard`);
   }
 
   const [
@@ -140,7 +151,7 @@ export default async function AttendeeMatchDetailPage({
   const otherProfile = otherProfileRes.data;
 
   if (!otherAttendee) {
-    redirect(`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}`);
+    redirect(`/event/${eventId}/dashboard`);
   }
 
   const viewerName = viewerProfile?.full_name ?? attendee.name;
@@ -159,8 +170,8 @@ export default async function AttendeeMatchDetailPage({
   const otherGives = (otherGivesRes.data ?? []) as PromptItem[];
   const revealed = match.status === "unlocked";
   const canRespond = match.status === "notified" && !viewerIsGiver;
-  const dashboardHref = `/event/${eventId}/dashboard?token=${encodeURIComponent(token)}`;
-  const accentColor = event?.accent_color ?? "#363C83";
+  const dashboardHref = `/event/${eventId}/dashboard`;
+  const accentColor = event?.accent_color ?? DEFAULT_EVENT_ACCENT_COLOR;
 
   return (
     <WhitelabelScope
@@ -213,7 +224,7 @@ export default async function AttendeeMatchDetailPage({
                   Matched {format(new Date(match.created_at), "MMMM d, yyyy")}
                 </p>
                 <Badge variant="primary" className="mt-4">
-                  <Sparkles size={12} />
+                  <Users size={12} />
                   {formatCategory(matchedCategory)}
                 </Badge>
               </div>
@@ -228,7 +239,7 @@ export default async function AttendeeMatchDetailPage({
               {/*
                 We deliberately skip match.why_sentence here and always use
                 buildWhyText. The why_sentence column is cached from whichever
-                attendee first triggered the Why API — it carries one role's
+                attendee first triggered the Why API, it carries one role's
                 perspective ("You can help them" vs "They can help you").
                 Using it directly would show the wrong framing to the other
                 attendee. buildWhyText always derives the correct giver/receiver
@@ -272,7 +283,7 @@ export default async function AttendeeMatchDetailPage({
             <AttendeeMatchDetailActions
               eventId={eventId}
               matchId={matchId}
-              token={token}
+              token={token ?? ""}
               otherFirstName={otherFirstName}
               canRespond={canRespond}
               revealed={revealed}

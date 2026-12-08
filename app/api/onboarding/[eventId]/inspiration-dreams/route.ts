@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
 
@@ -13,7 +13,7 @@ const ERROR_MESSAGE =
 export async function GET(req: NextRequest, { params }: RouteParams) {
   const { eventId } = await params;
   const { searchParams } = new URL(req.url);
-  const token = searchParams.get("token");
+  const token = getAttendeeToken(req, eventId);
 
   const supabase = createAdminClient();
 
@@ -34,12 +34,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   // If token provided, resolve the attendee to exclude their own dreams from the list
   let excludeAttendeeId: string | null = null;
   if (token) {
-    const { data: attendee } = await supabase
-      .from("event_attendees")
-      .select("id")
-      .eq("event_id", eventId)
-      .eq("token", token)
-      .single<Pick<DbAttendee, "id">>();
+    const { data: attendee } = await findAttendeeRow(eventId, token);
 
     if (attendee) excludeAttendeeId = attendee.id;
   }

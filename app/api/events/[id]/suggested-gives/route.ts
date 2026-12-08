@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { DREAM_GIVE_CATEGORIES } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { DbSuggestedGive } from "@/types/database";
+import type { Json } from "@/types/database.gen";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -30,14 +32,20 @@ export async function PUT(
 
   const { id: eventId } = await params;
 
-  // Verify the user owns this event
+  // Verify the user is an organizer of this event's organization
   const { data: event } = await supabase
     .from("events")
-    .select("organizer_id")
+    .select("organizer_id, organization_id")
     .eq("id", eventId)
     .single();
 
-  if (!event || event.organizer_id !== user.id) {
+  if (
+    !event ||
+    !(await isEventOrganizer(user.id, {
+      organizerId: event.organizer_id,
+      organizationId: event.organization_id,
+    }))
+  ) {
     return NextResponse.json(
       { data: null, success: false, message: "Not found or not authorized" },
       { status: 404 },
@@ -84,7 +92,7 @@ export async function PUT(
 
   const { error } = await supabase
     .from("events")
-    .update({ suggested_gives: sanitized })
+    .update({ suggested_gives: sanitized as unknown as Json })
     .eq("id", eventId);
 
   if (error) {

@@ -1,5 +1,5 @@
 /**
- * Supabase service layer — re-exports all services.
+ * Supabase service layer, re-exports all services.
  * Import from '@/services/supabase' to access any service.
  *
  * Usage:

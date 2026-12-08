@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { sendInviteEmail } from "@/lib/email/send-invite";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import {
   activityLogService,
   attendeesService,
@@ -43,7 +45,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -69,16 +71,18 @@ export async function POST(
   // Fetch organizer profile for email
   const { data: organizerProfile } = await supabase
     .from("users_profiles")
-    .select("name, email")
+    .select("name, email, host_name")
     .eq("id", user.id)
     .single();
 
   const organizerName =
-    event.hostName ??
-    organizerProfile?.name ??
-    user.user_metadata?.full_name ??
-    organizerProfile?.email ??
-    "The Organizer";
+    resolveHostName(
+      event.hostName,
+      organizerProfile?.host_name,
+      organizerProfile?.name,
+      user.user_metadata?.full_name,
+      organizerProfile?.email,
+    ) ?? "The Organizer";
 
   // Activity log: invite resent (best-effort)
   await activityLogService.logActivity(supabase, {
@@ -101,6 +105,8 @@ export async function POST(
         eventId,
         token: attendee.token,
         organizerName,
+        senderName: event.senderName ?? organizerName,
+        replyTo: event.replyTo ?? organizerProfile?.email ?? null,
         organizerLogoUrl: event.logoUrl,
         organizerAccentColor: event.accentColor,
       }),

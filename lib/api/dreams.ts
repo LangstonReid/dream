@@ -1,7 +1,7 @@
 import type { ApiResponse } from "@/types";
 import type {
-  Dream,
   CreateDreamInput,
+  Dream,
   UpdateDreamInput,
 } from "@/types/entities";
 

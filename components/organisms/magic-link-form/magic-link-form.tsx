@@ -61,7 +61,7 @@ export function MagicLinkForm(): React.ReactElement {
           .
         </p>
         <p className="text-sm text-muted-foreground mb-8">
-          Click the link to sign in — no password needed.
+          Click the link to sign in, no password needed.
         </p>
         <Button variant="outline" onClick={handleTryAnother}>
           Try another email

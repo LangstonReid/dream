@@ -1,8 +1,11 @@
 import { DREAM_ORANGE } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendCelebratoryParams {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   otherName: string;
@@ -15,11 +18,12 @@ interface SendCelebratoryParams {
 
 /**
  * Sent to the receiver after they accept a match. Tone is encouraging and
- * celebratory — distinct from the factual contact_reveal email and intended to
+ * celebratory, distinct from the factual contact_reveal email and intended to
  * give the receiver a nudge to actually reach out.
  */
 export async function sendCelebratoryEmail({
   to,
+  unsubscribeToken,
   recipientName,
   otherName,
   eventName,
@@ -33,7 +37,7 @@ export async function sendCelebratoryEmail({
 
   const body = `
     <p style="margin:0 0 16px;font-size:24px;line-height:1.3;font-weight:700;color:#0b0b0b;">
-      Nice move, ${recipientName}.
+      Nice move, ${escapeHtml(recipientName)}.
     </p>
 
     <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#0b0b0b;">
@@ -41,14 +45,14 @@ export async function sendCelebratoryEmail({
     </p>
 
     <p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#0b0b0b;">
-      ${otherName} is expecting to hear from you. Most introductions that go nowhere fail because
+      ${escapeHtml(otherName)} is expecting to hear from you. Most introductions that go nowhere fail because
       nobody sent the first message. A short note today is worth more than a perfect one next month.
     </p>
 
-    ${ctaButton(`Open ${eventName} →`, dashboardUrl, accentColor)}
+    ${ctaButton(`Open ${escapeHtml(eventName)} →`, dashboardUrl, accentColor)}
 
     <p style="margin:0 0 16px;font-size:13px;color:#666666;line-height:1.6;">
-      We've drafted a suggested intro for you on your dashboard — copy, tweak, send.
+      We've drafted a suggested intro for you on your dashboard, copy, tweak, send.
     </p>
 
     <p style="margin:0;font-size:15px;color:#0b0b0b;line-height:1.6;">
@@ -58,20 +62,22 @@ export async function sendCelebratoryEmail({
   `;
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Don't let this one slip — reach out to ${otherName}`,
+    preheader: `Don't let this one slip, reach out to ${escapeHtml(otherName)}`,
   });
 
   try {
-    await sendEmail({
-      from: `Dream <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
-      subject: `Don't let this one slip — reach out to ${otherName}`,
+      subject: `Don't let this one slip, reach out to ${otherName}`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

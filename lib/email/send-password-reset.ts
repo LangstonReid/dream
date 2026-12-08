@@ -1,6 +1,6 @@
 import { DREAM_ORANGE } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { dreamSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendPasswordResetArgs {
   to: string;
@@ -10,13 +10,13 @@ interface SendPasswordResetArgs {
 }
 
 /**
- * Email 06 — Password reset. Ultra-minimal Dream-wordmark layout.
+ * Email 06, Password reset. Ultra-minimal Dream-wordmark layout.
  */
 export async function sendPasswordResetEmail(
   args: SendPasswordResetArgs,
 ): Promise<SendResult> {
   const body = `
-    <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.firstName)},</p>
 
     <p style="margin:0 0 8px;">
       Tap below to reset your password. This link expires in 30 minutes.
@@ -40,13 +40,13 @@ export async function sendPasswordResetEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to: args.to,
       subject: `Reset your Dream password.`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

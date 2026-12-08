@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
+import { emailSendLimits } from "@/lib/copy/email";
+import { runAsBulk } from "@/lib/email/_transport";
+import { dailySlotsLeft } from "@/lib/email/bulk-cap";
 import { sendInviteEmail } from "@/lib/email/send-invite";
+import { resolveHostName } from "@/lib/organizer/host-name";
 import {
   activityLogService,
   attendeesService,
@@ -12,10 +17,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
+/** 300 invites at 2 a second take about 150 seconds to send. */
+export const maxDuration = 300;
+
 interface BulkResult {
   added: number;
   skipped: number;
   total: number;
+  /** Added, but not emailed because today's sending limit was reached. */
+  notSent: number;
 }
 
 interface RouteParams {
@@ -50,7 +60,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -62,7 +72,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: MATCH_STATE_MESSAGES.archiveBlocked,
+        message: MATCH_STATE_MESSAGES.closedBlocked,
       },
       { status: 422 },
     );
@@ -99,7 +109,7 @@ export async function POST(
     return true;
   });
 
-  // Check attendee cap — trim deduped list to available slots
+  // Check attendee cap, trim deduped list to available slots
   let cappedCount = 0; // how many were dropped due to cap
   if (event.attendeeCap !== null) {
     const { count: currentCount } = await supabase
@@ -127,18 +137,20 @@ export async function POST(
   // Fetch organizer profile once
   const { data: organizerProfile } = await supabase
     .from("users_profiles")
-    .select("name, email")
+    .select("name, email, host_name")
     .eq("id", user.id)
     .single();
 
   const organizerName =
-    event.hostName ??
-    organizerProfile?.name ??
-    user.user_metadata?.full_name ??
-    organizerProfile?.email ??
-    "The Organizer";
+    resolveHostName(
+      event.hostName,
+      organizerProfile?.host_name,
+      organizerProfile?.name,
+      user.user_metadata?.full_name,
+      organizerProfile?.email,
+    ) ?? "The Organizer";
 
-  // Insert all attendees — collect results
+  // Insert all attendees, collect results
   let added = 0;
   let skipped = 0;
   const insertedAttendees: {
@@ -153,7 +165,7 @@ export async function POST(
       supabase,
       {
         eventId,
-        tenantId: event.tenantId,
+        tenantId: event.tenantId ?? event.organizerId,
         name,
         email,
       },
@@ -167,7 +179,7 @@ export async function POST(
       ) {
         skipped++;
       }
-      // Other errors — skip but count as skipped
+      // Other errors, skip but count as skipped
       else {
         skipped++;
       }
@@ -197,35 +209,58 @@ export async function POST(
     });
   }
 
-  // Fire emails in background through the orchestrator (which auto-logs).
-  // We do not await — the response returns immediately and emails settle async.
-  void Promise.allSettled(
-    insertedAttendees.map((attendee) =>
-      orchestrateEmailSend(supabase, {
-        userId: user.id,
-        attendeeId: attendee.id,
-        emailType: "attendee_invitation",
-        send: () =>
-          sendInviteEmail({
-            to: attendee.email,
-            firstName: attendee.name.split(/\s+/)[0] ?? attendee.name,
-            eventName: event.name,
+  // How many of these the daily limit lets through, so the answer below is
+  // true. The sends themselves still stop at the limit one by one.
+  const slotsLeft = await dailySlotsLeft();
+  const notSent =
+    slotsLeft === null ? 0 : Math.max(0, insertedAttendees.length - slotsLeft);
+
+  // Send in the background through the orchestrator (which logs each message).
+  // `after` keeps the work alive past the response, and `runAsBulk` paces the
+  // sends under the provider's rate limit and stops at the daily cap, so a
+  // large invite list is spread out instead of sent as one burst.
+  after(() =>
+    runAsBulk(() =>
+      Promise.allSettled(
+        insertedAttendees.map((attendee) =>
+          orchestrateEmailSend(supabase, {
+            userId: user.id,
+            attendeeId: attendee.id,
             eventId,
-            token: attendee.token,
-            organizerName,
-            organizerLogoUrl: event.logoUrl,
-            organizerAccentColor: event.accentColor,
+            to: attendee.email,
+            emailType: "attendee_invitation",
+            send: () =>
+              sendInviteEmail({
+                to: attendee.email,
+                firstName: attendee.name.split(/\s+/)[0] ?? attendee.name,
+                eventName: event.name,
+                eventId,
+                token: attendee.token,
+                organizerName,
+                senderName: event.senderName ?? organizerName,
+                replyTo: event.replyTo ?? organizerProfile?.email ?? null,
+                organizerLogoUrl: event.logoUrl,
+                organizerAccentColor: event.accentColor,
+              }),
           }),
-      }),
+        ),
+      ),
     ),
   );
 
   const cappedNote =
-    cappedCount > 0 ? ` ${cappedCount} not invited — event cap reached.` : "";
+    cappedCount > 0 ? ` ${cappedCount} not invited, event cap reached.` : "";
+
+  const sentNow = added - notSent;
+  const skippedNote = skipped > 0 ? ` ${skipped} skipped.` : "";
+  const message =
+    notSent > 0
+      ? `${emailSendLimits.invitesNotSent(sentNow, notSent)}${skippedNote}${cappedNote}`
+      : `${added} invite${added !== 1 ? "s" : ""} sent${skipped > 0 ? `, ${skipped} skipped` : ""}.${cappedNote}`;
 
   return NextResponse.json({
-    data: { added, skipped, total: deduped.length },
+    data: { added, skipped, total: deduped.length, notSent },
     success: true,
-    message: `${added} invite${added !== 1 ? "s" : ""} sent${skipped > 0 ? `, ${skipped} skipped` : ""}.${cappedNote}`,
+    message,
   });
 }

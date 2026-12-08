@@ -128,6 +128,7 @@ export function EditAttendeeProfileModal({
     initialPhotoUrl,
     initialOneLiner,
     reset,
+    initialPhone,
   ]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,8 +285,14 @@ export function EditAttendeeProfileModal({
         />
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">Email</label>
+          <label
+            htmlFor="fld-edit-attendee-profile-modal-288"
+            className="text-sm font-medium text-foreground"
+          >
+            Email
+          </label>
           <input
+            id="fld-edit-attendee-profile-modal-288"
             type="email"
             value={attendeeEmail}
             readOnly

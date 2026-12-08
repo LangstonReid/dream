@@ -1,15 +1,27 @@
 @import "tailwindcss";
 
 /* Keep Tailwind's dark utilities in sync with next-themes' class strategy. */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.theme-light, .theme-light *)));
 
-/* Dream light theme — warm canvas, indigo interaction, teal success */
-:root {
+/* Dream light theme — warm canvas, indigo interaction, teal success.
+   `.theme-light` re-declares it inside a dark page, so an attendee who picks
+   light on the account screens gets light even when <html> is dark. */
+:root,
+.theme-light {
   --brand-navy: #1a1d4a;
   --brand-teal: #3ebeb3;
   --brand-purple: #5455a5;
   --dream-haze: #d9cfe6;
   --star: #ffffff;
+
+  /* The red cord that ties a dream to its match on the onboarding preview. */
+  --rope: #b8504a;
+  --rope-dark: #8f3a35;
+  --rope-light: #e08b83;
+
+  /* The organizer's second colour. An event's attendee pages override it;
+     everywhere else it is the accent. */
+  --event-secondary: var(--accent);
 
   --bg: #fcf8f3;
   --bg-glow-1: rgba(54, 60, 131, 0.05);
@@ -42,6 +54,13 @@
   --info-bg: rgba(100, 152, 191, 0.14);
   --info-fg: #687784;
   --info-bd: rgba(100, 152, 191, 0.35);
+
+  /* Role and word-map hues the harp reads. The teal role token is only 3.1:1
+     as text on this surface, so the give side reads a shade darker. */
+  --role-maker-fg: var(--success-fg);
+  --role-catcher-fg: var(--brand-purple);
+  --map-dream-fg: var(--role-catcher-fg);
+  --map-give-fg: color-mix(in srgb, var(--success-fg) 70%, black);
   --warning-bg: rgba(212, 153, 67, 0.17);
   --warning-fg: #98661c;
   --warning-bd: rgba(212, 153, 67, 0.5);
@@ -89,6 +108,216 @@
   --sidebar: var(--background);
 }
 
+/*
+ * Dream brand scope. Everything an attendee sees after onboarding (Home,
+ * sign-in, account) lives inside an element with class `dream`. It swaps the
+ * semantic variables so existing utilities (bg-background, text-primary,
+ * border-border) render the Dream system: paper, ink, Dream purple, Bodoni
+ * Moda display, Instrument Sans body, 0px cards, rounded buttons.
+ * Organizer surfaces are untouched. Tokens per CLAUDE.md, Brand tokens.
+ */
+.dream {
+  color-scheme: light;
+
+  --paper: #f9f6f1;
+  --paper-2: #f3eee6;
+  --ink: #1b1517;
+  --ink-2: #4a3f42;
+  --mute: #857876;
+  --line: #ddd3cc;
+  --theme: #5b3be8;
+  --theme-deep: #4a2fc4;
+  --role-catcher: #6b3fa0;
+  --role-maker: #2a9d8f;
+
+  --bg: var(--paper);
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --surface: #fffdf9;
+  --surface-2: var(--paper-2);
+  --surface-3: #ebe4da;
+  --white2: #fffdf9;
+  --border: var(--line);
+  --border-strong: #cdbfb6;
+  --hover: rgba(27, 21, 23, 0.04);
+
+  --text: var(--ink);
+  --heading: var(--ink);
+  --text-dim: var(--ink-2);
+  --text-faint: var(--mute);
+
+  --primary: var(--theme);
+  --primary-ink: #ffffff;
+  --primary-tint: rgba(91, 59, 232, 0.08);
+  --primary-tint-bd: rgba(91, 59, 232, 0.3);
+
+  --accent: var(--role-maker);
+  --accent-bg: rgba(42, 157, 143, 0.12);
+  --accent-bd: rgba(42, 157, 143, 0.4);
+
+  --card-shadow: 0 1px 0 rgba(27, 21, 23, 0.04);
+  --radius: 0px;
+  --font-heading: var(--font-bodoni);
+  --font-display: var(--font-bodoni);
+  --font-sans: var(--font-instrument);
+
+  font-family: var(--font-instrument), "Instrument Sans", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dream .font-display,
+.dream .font-heading {
+  font-family: var(--font-bodoni), "Bodoni Moda", Georgia, serif;
+}
+
+/* Small-type voice shared with the harp legend. */
+.dream .dream-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+/* In a dark scope the raw paper and ink names follow the dark tokens, so
+   anything drawn straight from them (the event stub, the envelope, the
+   timeline dots) matches the page instead of staying light on dark. */
+.dream .dark {
+  --paper: var(--bg);
+  --paper-2: var(--surface-2);
+  --line: var(--border);
+  --mute: var(--text-faint);
+  --ink: var(--text);
+  --ink-2: var(--text-dim);
+}
+
+/* ── Organizer dashboard appearance ───────────────────────────────────────
+   The organizer's accent and density choices land on <html> as
+   data-org-accent and data-org-density (lib/organizer/appearance.tsx) and are
+   removed when they leave the dashboard. Each accent has a light and a dark
+   value, picked so the white text on a primary button stays readable. */
+:root {
+  --oa-indigo: #363c83;
+  --oa-purple: #5454a5;
+  --oa-teal: #0b7a6d;
+  --oa-clay: #a94840;
+}
+.dark {
+  --oa-indigo: #6e74d6;
+  --oa-purple: #7468c8;
+  --oa-teal: #1f8f82;
+  --oa-clay: #c4645b;
+}
+html[data-org-accent="purple"] {
+  --org-accent-now: var(--oa-purple);
+}
+html[data-org-accent="teal"] {
+  --org-accent-now: var(--oa-teal);
+}
+html[data-org-accent="clay"] {
+  --org-accent-now: var(--oa-clay);
+}
+html[data-org-accent="purple"],
+html[data-org-accent="teal"],
+html[data-org-accent="clay"] {
+  --primary: var(--org-accent-now);
+  --primary-ink: #ffffff;
+  --primary-tint: color-mix(in srgb, var(--org-accent-now) 11%, transparent);
+  --primary-tint-bd: color-mix(in srgb, var(--org-accent-now) 40%, transparent);
+}
+
+/* Compact tightens the rows of every dashboard table. Phones keep their
+   stacked cards, so this only applies from md up. */
+@media (min-width: 768px) {
+  html[data-org-density="compact"] main table :is(td, th) {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  html[data-org-density="compact"] main table tbody tr:not([style]) {
+    line-height: 1.25;
+  }
+}
+
+/* Event stub: a ticket with a perforated left edge, made with a mask. */
+.dream .dream-stub {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+  transform-style: preserve-3d;
+}
+.dream .dream-stub::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: var(--paper);
+  -webkit-mask:
+    radial-gradient(circle at 0 4px, transparent 3px, #000 3.5px) 0 0 / 10px 8px
+    repeat-y;
+  mask:
+    radial-gradient(circle at 0 4px, transparent 3px, #000 3.5px) 0 0 / 10px 8px
+    repeat-y;
+}
+.dream .dream-stub:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px -12px rgba(27, 21, 23, 0.35);
+}
+.dream .dream-stamp {
+  display: inline-block;
+  transform: rotate(6deg);
+  border: 1px solid currentColor;
+  border-right-width: 1.5px;
+  border-bottom-width: 0.75px;
+  padding: 2px 6px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+@keyframes dream-settle {
+  from {
+    transform: rotate(2deg) translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(0deg) translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes dream-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.dream .dream-settle {
+  animation: dream-settle 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.dream .dream-rise {
+  animation: dream-rise 300ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream .dream-settle,
+  .dream .dream-rise {
+    animation: none;
+  }
+  .dream .dream-stub:hover {
+    transform: none;
+  }
+}
+
 /* Client-provided dark reference: midnight canvas, indigo controls, teal success. */
 .dark {
   color-scheme: dark;
@@ -124,6 +353,10 @@
   --info-bg: rgba(100, 152, 191, 0.2);
   --info-fg: #8fb6db;
   --info-bd: rgba(100, 152, 191, 0.42);
+
+  /* Royal purple is 2.6:1 on the dark surface, so the catcher hue lightens. */
+  --role-catcher-fg: color-mix(in srgb, var(--brand-purple) 62%, white);
+  --map-give-fg: var(--role-maker-fg);
   --warning-bg: rgba(212, 153, 67, 0.2);
   --warning-fg: #e0b063;
   --warning-bd: rgba(212, 153, 67, 0.42);
@@ -206,6 +439,8 @@
   --color-accent-bd: var(--accent-bd);
   --color-success-bg: var(--success-bg);
   --color-success-fg: var(--success-fg);
+  --color-role-maker-fg: var(--role-maker-fg);
+  --color-role-catcher-fg: var(--role-catcher-fg);
   --color-success-bd: var(--success-bd);
   --color-info-bg: var(--info-bg);
   --color-info-fg: var(--info-fg);
@@ -326,7 +561,9 @@
     background-image:
       radial-gradient(720px 480px at 88% -8%, var(--bg-glow-1), transparent 60%),
       radial-gradient(640px 460px at 4% 4%, var(--bg-glow-2), transparent 62%);
-    overflow-x: hidden;
+    /* clip, not hidden: hidden turns body into a scroll container, which
+       stops every position: sticky header on the site from sticking. */
+    overflow-x: clip;
     position: relative;
   }
 
@@ -623,5 +860,537 @@
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+/* ── Landing page (public home) ───────────────────────────────────────────── */
+
+/*
+  Landing page tokens.
+
+  The public page runs on the product's own brand, not a marketing palette:
+  the warm canvas, the indigo primary, and the purple/teal role pair from
+  `:root` above. The values are repeated here rather than referenced because
+  `.dark` redefines the root tokens, and a visitor who once picked the dark
+  theme inside the product would otherwise get a half-dark landing page.
+
+  Two values are deliberately darker than a straight copy:
+    --lp-ink-muted is ink at 64% rather than 50%. At 50% it measures 3.3:1 on
+      the canvas; 64% clears 4.9:1 on paper, white, and all three soft cards.
+    --lp-focus is the gold family's darker shade. Brand gold is 2.35:1 on the
+      canvas, under the 3:1 a focus ring needs; this one is 4.1:1 or better on
+      every light surface. Dark surfaces switch back to brand gold (6.4:1).
+*/
+.lp {
+  --lp-paper: #fcf8f3;
+  --lp-card: #ffffff;
+  --lp-ink: #161824;
+  --lp-heading: #1a1d4a;
+  --lp-ink-body: rgba(22, 24, 36, 0.74);
+  --lp-ink-muted: rgba(22, 24, 36, 0.64);
+  --lp-line: #ece5d9;
+  --lp-line-strong: #dcd4c6;
+
+  --lp-primary: #363c83;
+  --lp-primary-soft: #ecedf7;
+  --lp-catcher: #5455a5;
+  --lp-maker: #0da08f;
+  /* Teal as text: the ring teal is only 3.1:1, fine for a ring, not for words. */
+  --lp-maker-ink: color-mix(in srgb, #0da08f 70%, black);
+  --lp-teal-soft: #e1f0ea;
+  /* A sample organizer's colour for the landing joining frame. 7.4:1 on white. */
+  --lp-sample-org: #2f5d50;
+  --lp-gold: #d49943;
+  --lp-gold-soft: #f5e8d5;
+  --lp-focus: #98661c;
+
+  --lp-night: #1a1d4a;
+  --lp-night-ink: #fcf8f3;
+  --lp-night-mute: #d9cfe6;
+
+  --lp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lp-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --lp-shadow-nav:
+    0 0.7px 1.5px rgba(22, 24, 36, 0.02), 0 3px 9px rgba(22, 24, 36, 0.04);
+  --lp-shadow-stage: 0 4px 12px rgba(22, 24, 36, 0.1);
+
+  background: var(--lp-paper);
+  color: var(--lp-ink);
+  color-scheme: light;
+  font-family: var(--font-open-sans), system-ui, sans-serif;
+}
+
+/* Dark surfaces carry their own focus colour. */
+.lp-on-dark {
+  --lp-focus: var(--lp-gold);
+}
+
+.lp :focus-visible {
+  outline: 2px solid var(--lp-focus);
+  outline-offset: 2px;
+}
+
+/* The one gradient on the page: the 1px hairline between catcher and maker. */
+.lp-hairline {
+  background: linear-gradient(90deg, var(--lp-catcher), var(--lp-maker));
+}
+
+/* The final screen's echo: hovering or focusing "Start a pilot" joins the
+   seat pair beside it. Pure CSS, so the last screen ships no script for it. */
+.lp-echo-line {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms var(--lp-spring);
+}
+
+.lp-cta:has([data-lp-primary]:hover, [data-lp-primary]:focus-visible)
+  .lp-echo-line {
+  transform: scaleX(1);
+}
+
+.lp section[id] {
+  scroll-margin-top: 64px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lp) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* No !important needed: this rule is unlayered, so it already outranks every
+   Tailwind utility, which all live in the utilities layer. */
+@media (prefers-reduced-motion: reduce) {
+  .lp *,
+  .lp *::before,
+  .lp *::after {
+    animation-duration: 0.001ms;
+    animation-iteration-count: 1;
+    transition-duration: 150ms;
+  }
+}
+
+/*
+  Landing utilities. Colours resolve through the `.lp` scope above, so they are
+  inert anywhere else. The type scale is the page's whole scale: nothing on the
+  landing page is set at a size that is not one of these.
+*/
+@theme inline {
+  /* Colour names never reuse a type-scale name: both share the text- prefix. */
+  --color-lp-paper: var(--lp-paper);
+  --color-lp-card: var(--lp-card);
+  --color-lp-ink: var(--lp-ink);
+  --color-lp-navy: var(--lp-heading);
+  --color-lp-ink-body: var(--lp-ink-body);
+  --color-lp-ink-muted: var(--lp-ink-muted);
+  --color-lp-line: var(--lp-line);
+  --color-lp-line-strong: var(--lp-line-strong);
+  --color-lp-primary: var(--lp-primary);
+  --color-lp-primary-soft: var(--lp-primary-soft);
+  --color-lp-catcher: var(--lp-catcher);
+  --color-lp-maker: var(--lp-maker);
+  --color-lp-maker-ink: var(--lp-maker-ink);
+  --color-lp-teal-soft: var(--lp-teal-soft);
+  --color-lp-sample-org: var(--lp-sample-org);
+  --color-lp-gold: var(--lp-gold);
+  --color-lp-gold-soft: var(--lp-gold-soft);
+  --color-lp-night: var(--lp-night);
+  --color-lp-night-ink: var(--lp-night-ink);
+  --color-lp-night-mute: var(--lp-night-mute);
+
+  --text-lp-display: 72px;
+  --text-lp-display--line-height: 1.08;
+  --text-lp-display--letter-spacing: -2px;
+  --text-lp-display-m: 44px;
+  --text-lp-display-m--line-height: 1.1;
+  --text-lp-display-m--letter-spacing: -1px;
+  --text-lp-heading: 44px;
+  --text-lp-heading--line-height: 1.15;
+  --text-lp-heading--letter-spacing: -1.2px;
+  --text-lp-heading-m: 32px;
+  --text-lp-heading-m--line-height: 1.2;
+  --text-lp-heading-m--letter-spacing: -0.8px;
+  --text-lp-heading-sm: 22px;
+  --text-lp-heading-sm--line-height: 1.27;
+  --text-lp-heading-sm--letter-spacing: -0.25px;
+  --text-lp-sub: 20px;
+  --text-lp-sub--line-height: 1.4;
+  --text-lp-body: 17px;
+  --text-lp-body--line-height: 1.55;
+  --text-lp-body-sm: 14px;
+  --text-lp-body-sm--line-height: 1.43;
+  --text-lp-caption: 12px;
+  --text-lp-caption--line-height: 1.33;
+  --text-lp-caption--letter-spacing: 0.12em;
+
+  --shadow-lp-nav: var(--lp-shadow-nav);
+  --shadow-lp-stage: var(--lp-shadow-stage);
+  --ease-lp: var(--lp-ease);
+  --ease-lp-spring: var(--lp-spring);
+}
+
+/* ── Landing v3: the stage ────────────────────────────────────────────────── */
+
+/*
+  Screen one is dark and screen two is paper, and a component belongs to one
+  or the other, never both. The hero card is the single designed overlap: a
+  paper object resting on the stage, which is why it is the only thing on the
+  page besides the scrolled nav that casts a shadow.
+*/
+.lp {
+  --lp-stage: var(--lp-night);
+  --lp-stage-ink: #fcf8f3;
+  --lp-stage-body: rgba(252, 248, 243, 0.78);
+  --lp-stage-mute: rgba(252, 248, 243, 0.62);
+  --lp-stage-line: rgba(252, 248, 243, 0.14);
+  --lp-stage-soft: rgba(217, 207, 230, 0.16);
+  --lp-shadow-card:
+    rgba(22, 24, 36, 0.01) 0 1px 3px, rgba(22, 24, 36, 0.02) 0 3px 7px,
+    rgba(22, 24, 36, 0.02) 0 7px 15px, rgba(22, 24, 36, 0.04) 0 14px 28px,
+    rgba(22, 24, 36, 0.05) 0 23px 52px;
+}
+
+.lp-stage {
+  background: var(--lp-stage);
+  color: var(--lp-stage-ink);
+}
+
+/* The one gradient on the page: a haze behind the hero card, never on text. */
+.lp-aura {
+  background:
+    radial-gradient(
+      42rem 28rem at 50% 42%,
+      color-mix(in srgb, var(--lp-night-mute) 32%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 22rem at 68% 64%,
+      color-mix(in srgb, var(--lp-catcher) 20%, transparent),
+      transparent 72%
+    );
+  filter: blur(18px);
+}
+
+.lp-card-shadow {
+  box-shadow: var(--lp-shadow-card);
+}
+
+/* Receipt rows and chips settle in; nothing here runs longer than 400ms. */
+@keyframes lp-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lp-row-in {
+  animation: lp-row-in 220ms var(--lp-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-row-in {
+    animation: lp-row-in 150ms linear both;
+  }
+  .lp-aura {
+    filter: none;
+  }
+}
+
+/* ── Harp tooltip ─────────────────────────────────────────────────────────── */
+/* Positioned from script (it follows the pointer); only the fade lives here. */
+.harp-tip {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.harp-tip[data-on="true"] {
+  opacity: 1;
+}
+.harp-tip small {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .harp-tip {
+    transition: none;
+  }
+}
+
+/* ── Account screens ──────────────────────────────────────────────────────── */
+
+/*
+  Account screens sit inside the `.dream` layout, which would hand them Bodoni
+  Moda and Instrument Sans. They wear the root theme instead (see
+  `DreamScope`), so the scope puts the root fonts back.
+*/
+.acct-scope {
+  --font-heading: var(--font-antic-didone);
+  --font-display: var(--font-antic-didone);
+  --font-sans: var(--font-open-sans);
+  font-family: var(--font-open-sans), system-ui, sans-serif;
+}
+.dream .acct-scope .font-heading,
+.dream .acct-scope .font-display {
+  font-family: var(--font-antic-didone), serif;
+}
+
+/* Buttons press 1px. */
+.acc-press:active {
+  translate: 0 1px;
+}
+
+/* ── Theme switch ─────────────────────────────────────────────────────────── */
+
+/* The thumb slides with a little overshoot, so the choice lands. */
+.theme-thumb {
+  transition:
+    translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 200ms ease;
+}
+@keyframes theme-sun {
+  from {
+    rotate: -90deg;
+    scale: 0.6;
+  }
+  to {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes theme-moon {
+  0% {
+    rotate: 0deg;
+  }
+  35% {
+    rotate: -24deg;
+  }
+  70% {
+    rotate: 10deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes theme-device {
+  0%,
+  100% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.25;
+  }
+}
+.theme-icon-sun {
+  animation: theme-sun 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-icon-moon {
+  animation: theme-moon 620ms ease-in-out;
+}
+.theme-icon-device {
+  animation: theme-device 380ms ease-out;
+}
+
+/* The new theme spreads from the button pressed. */
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: view transition pseudo-element. */
+html[data-theme-reveal]::view-transition-old(root) {
+  animation: none;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: view transition pseudo-element. */
+html[data-theme-reveal]::view-transition-new(root) {
+  animation: theme-reveal 560ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-thumb {
+    transition: none;
+  }
+  .theme-icon-sun,
+  .theme-icon-moon,
+  .theme-icon-device {
+    animation: none;
+  }
+}
+
+/* The organizer's type pair on an event's attendee pages.
+   The setup editor sets --event-font-display and --event-font-body on the
+   whitelabel scope. Headings and the heading utilities name the loaded display
+   face directly, so the pair has to be applied here; overriding --font-heading
+   would change nothing. Without a pair these resolve to the same faces as
+   before. */
+#whitelabel-scope
+  :is(h1, h2, h3, h4, h5, h6, th, .font-heading, .font-display) {
+  font-family: var(--event-font-display, var(--font-antic-didone)), serif;
+}
+
+#whitelabel-scope :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* ── Onboarding motion (from the client's design) ───────────────────────────
+   Every block below is held still under prefers-reduced-motion. */
+
+/* Success screen: each element rises on the same beat as the confetti. */
+@keyframes ob-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-rise {
+  animation: ob-rise 620ms cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+.ob-rise-1 {
+  animation-delay: 0ms;
+}
+.ob-rise-2 {
+  animation-delay: 140ms;
+}
+.ob-rise-3 {
+  animation-delay: 280ms;
+}
+.ob-rise-4 {
+  animation-delay: 420ms;
+}
+
+/* The quiet celebration: one soft ring outward from the check, then nothing. */
+@keyframes ob-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 18px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+
+.ob-pulse-ring {
+  animation: ob-pulse 1.4s ease-out 500ms 1 both;
+}
+
+/* Invite welcome: one fade and rise on first paint. */
+@keyframes ob-welcome {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-welcome {
+  animation: ob-welcome 380ms cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+/* The fork row and the category picker slide in. */
+@keyframes ob-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ob-fork,
+.ob-picker {
+  animation: ob-slide 150ms ease-out both;
+}
+
+/* A rejected drop on the category board: a nudge, never an error state. */
+@keyframes ob-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+/* A wrong password nudges once, 4px, and is done. */
+@keyframes acc-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -4px 0;
+  }
+  75% {
+    translate: 4px 0;
+  }
+}
+.acc-shake {
+  animation: acc-shake 240ms ease-in-out 1;
+}
+
+/* Where you live: the suggested country pops in, the pin drops onto the
+   read-back when a place is set or changes. */
+@keyframes loc-suggest {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.loc-suggest {
+  animation: loc-suggest 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes loc-pin {
+  0% {
+    translate: 0 -8px;
+    opacity: 0;
+  }
+  60% {
+    translate: 0 1px;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.loc-pin {
+  animation: loc-pin 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-rise,
+  .ob-pulse-ring,
+  .ob-welcome,
+  .ob-fork,
+  .ob-picker,
+  .acc-shake,
+  .loc-suggest,
+  .loc-pin {
+    animation: none;
   }
 }

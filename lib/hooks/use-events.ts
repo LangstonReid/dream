@@ -1,19 +1,19 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
 import {
-  eventsApi,
-  type EventStats,
   type EventActivityItem,
+  type EventStats,
+  eventsApi,
   type OrganizerActivityItem,
   type OrganizerEventStatsMap,
 } from "@/lib/api/events";
 import { queryKeys } from "@/lib/query-keys";
 import type {
-  Event,
   CreateEventInput,
+  Event,
   UpdateEventInput,
 } from "@/types/entities";
 
@@ -63,6 +63,33 @@ export function useEventStats(id: string | undefined) {
   });
 }
 
+/** People still under 3 matches after the latest run (FR-MAT-4). */
+export function useNeedsManualMatch(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.needsManualMatch(id!),
+    queryFn: () => eventsApi.getNeedsManualMatch(id!),
+    enabled: !!id,
+  });
+}
+
+/** Ready attendees and runs left, for the matching start button. */
+export function useMatchingReadiness(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.matchingReadiness(id!),
+    queryFn: () => eventsApi.getMatchingReadiness(id!),
+    enabled: !!id,
+    refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
+export function useEventDemographics(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.demographics(id!),
+    queryFn: () => eventsApi.getEventDemographics(id!),
+    enabled: !!id,
+  });
+}
+
 export function useOrganizerEventStats(organizerId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.events.organizerStats(organizerId!),
@@ -90,6 +117,26 @@ export function useOrganizerActivity(enabled: boolean = true) {
     queryFn: () => eventsApi.getOrganizerActivity(),
     enabled,
     refetchInterval: EVENT_POLL_INTERVAL_MS,
+  });
+}
+
+/**
+ * Match suggestions waiting on the organizer. Cached, so coming back to the
+ * Overview shows them at once and refreshes in the background.
+ */
+export function useAiSuggestions(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.events.aiSuggestions(id!),
+    queryFn: async (): Promise<AISuggestion[]> => {
+      const res = await fetch(`/api/events/${id}/admin/ai-suggestions`);
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: AISuggestion[];
+      };
+      return json.success ? (json.data ?? []) : [];
+    },
+    enabled: !!id,
+    staleTime: 30 * 1000,
   });
 }
 
@@ -127,7 +174,8 @@ export function useUpdateEvent() {
 export function useActivateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => eventsApi.activateEvent(id),
+    mutationFn: ({ id, intentId }: { id: string; intentId: string }) =>
+      eventsApi.activateEvent(id, intentId),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.events.detail(updated.id),
@@ -140,10 +188,10 @@ export function useActivateEvent() {
   });
 }
 
-export function useArchiveEvent() {
+export function useCloseEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => eventsApi.archiveEvent(id),
+    mutationFn: (id: string) => eventsApi.closeEvent(id),
     onSuccess: ({ event }) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.events.detail(event.id),

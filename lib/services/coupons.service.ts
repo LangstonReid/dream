@@ -1,54 +1,42 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { stripe } from "@/lib/clients/stripe";
 
-import type { ServiceResult } from "./users.service";
-
-export interface Coupon {
-  id: string;
+export interface ResolvedCoupon {
   code: string;
-  isActive: boolean;
-  expiresAt: string | null;
-  createdAt: string;
+  percentOff: number;
 }
 
-export const couponsService = {
-  /**
-   * Validates a coupon code. Returns the coupon if valid, null data + error if not.
-   */
-  async validateCoupon(
-    supabase: SupabaseClient,
-    code: string,
-  ): Promise<ServiceResult<Coupon>> {
-    const { data, error } = await supabase
-      .from("coupons")
-      .select("*")
-      .eq("code", code.trim().toUpperCase())
-      .eq("is_active", true)
-      .single();
+/**
+ * Resolve a promotion code to a discount percent, server-side, against Stripe.
+ * Returns null for unknown, inactive, or non-percent coupons. The browser
+ * never gets to assert a discount; it only ever sends the code.
+ */
+export async function resolveCoupon(
+  rawCode: string | null | undefined,
+): Promise<ResolvedCoupon | null> {
+  const code = rawCode?.trim().toUpperCase();
+  if (!code) return null;
 
-    if (error || !data) {
-      return {
-        data: null,
-        error: "This coupon code is invalid or has expired.",
-      };
-    }
+  const promoCodes = await stripe.promotionCodes.list({
+    code,
+    active: true,
+    limit: 1,
+  });
+  const promo = promoCodes.data[0];
+  if (!promo) return null;
 
-    // Check expiry
-    if (data.expires_at && new Date(data.expires_at) < new Date()) {
-      return {
-        data: null,
-        error: "This coupon code is invalid or has expired.",
-      };
-    }
+  const rawCoupon =
+    promo.promotion?.coupon ??
+    (promo as unknown as Record<string, unknown>).coupon;
+  const couponId =
+    typeof rawCoupon === "string"
+      ? rawCoupon
+      : rawCoupon && typeof rawCoupon === "object" && "id" in rawCoupon
+        ? (rawCoupon as { id: string }).id
+        : null;
+  if (!couponId) return null;
 
-    return {
-      data: {
-        id: data.id,
-        code: data.code,
-        isActive: data.is_active,
-        expiresAt: data.expires_at,
-        createdAt: data.created_at,
-      },
-      error: null,
-    };
-  },
-};
+  const coupon = await stripe.coupons.retrieve(couponId);
+  if (!coupon.valid || coupon.percent_off == null) return null;
+
+  return { code, percentOff: Math.max(0, Math.min(100, coupon.percent_off)) };
+}

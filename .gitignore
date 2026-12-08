@@ -45,3 +45,8 @@ next-env.d.ts
 .agents/*
 skills-lock.json
 config.bat
+
+# Supabase CLI scratch
+supabase/.temp/
+skills-lock.json
+.bundles/

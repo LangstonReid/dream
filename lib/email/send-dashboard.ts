@@ -1,8 +1,15 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { organizerSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendWelcomeArgs {
+  /**
+   * From display name. Attendees see "{senderName} via Dream". Defaults to
+   * organizerName. Comes from events.sender_name when the organizer set one.
+   */
+  senderName?: string | null;
+  /** Reply-To address, normally the organizer's own email. */
+  replyTo?: string | null;
   to: string;
   firstName: string;
   eventName: string;
@@ -16,7 +23,7 @@ interface SendWelcomeArgs {
 }
 
 /**
- * Email 03 — Welcome, You're In! Sent immediately after onboarding completion.
+ * Email 03, Welcome, You're In! Sent immediately after onboarding completion.
  * Replaces the older "Dashboard Ready" email; keeps the same exported name so
  * existing callers and email_log type ('dashboard_ready') stay intact.
  */
@@ -32,10 +39,10 @@ export async function sendDashboardEmail(
   const dashboardUrl = `${APP_URL}/event/${args.eventId}/dashboard?token=${args.token}`;
 
   const body = `
-    <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.firstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You're officially part of ${args.eventName}'s exclusive dream network!
+      You're officially part of ${escapeHtml(args.eventName)}'s exclusive dream network!
     </p>
 
     <p style="margin:0 0 20px;">
@@ -54,7 +61,8 @@ export async function sendDashboardEmail(
     ${ctaButton("View Your Profile →", dashboardUrl, brand.accentColor)}
 
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      We know some good will come from this, - Langston from ${args.eventName}
+      We know some good will come from this.<br />
+      ${escapeHtml(args.organizerName)}, ${escapeHtml(args.eventName)}
     </p>
   `;
 
@@ -62,17 +70,18 @@ export async function sendDashboardEmail(
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `You're officially part of ${args.eventName}'s exclusive dream network!`,
+    preheader: `You're officially part of ${escapeHtml(args.eventName)}'s exclusive dream network!`,
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: organizerSender(args.senderName ?? args.organizerName),
+      replyTo: args.replyTo ?? undefined,
       to: args.to,
       subject: `You're officially part of ${args.eventName}'s exclusive dream network!`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { activityLogService, attendeesService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -97,12 +98,7 @@ export async function PATCH(
 
   // ── 2. Token-authenticate the caller ──────────────────────────────────────
   const admin = createAdminClient();
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee || !attendee.onboarding_completed) {
     return NextResponse.json(

@@ -9,10 +9,23 @@ export interface ShellOptions {
   accentColor: string;
   /** When true, force Dream wordmark in header (Email 05 / 06). */
   dreamHeader?: boolean;
-  /** Compact header — no logo box, tiny wordmark only (Email 06). */
+  /** Compact header, no logo box, tiny wordmark only (Email 06). */
   minimal?: boolean;
   /** Preview text shown in inbox preview line. */
   preheader?: string;
+  /**
+   * One-click opt-out link. Present on every lifecycle email (matches,
+   * reminders, follow-ups, chat). Absent on sign-in and invite emails.
+   */
+  unsubscribeUrl?: string;
+  /**
+   * Why the reader is getting this. Defaults to the attendee wording; an email
+   * to an organizer says its own.
+   */
+  footerNote?: string;
+  /** Where the reader chooses which emails they get. Shown before the opt-out. */
+  manageUrl?: string;
+  manageLabel?: string;
 }
 
 const FONT_STACK = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`;
@@ -39,7 +52,24 @@ function header(opts: ShellOptions): string {
   return `
     <tr>
       <td style="padding:28px 24px 12px;">
-        <img src="${opts.logoUrl}" alt="" height="40" style="display:block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
+        <img src="${escapeHtml(opts.logoUrl)}" alt="" height="40" style="display:block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
+      </td>
+    </tr>`;
+}
+
+function footer(opts: ShellOptions): string {
+  if (!opts.unsubscribeUrl) return "";
+  const note = opts.footerNote
+    ? escapeHtml(opts.footerNote)
+    : "You are getting this because you joined an event on Dream.";
+  const manage = opts.manageUrl
+    ? `<a href="${escapeHtml(opts.manageUrl)}" style="color:#857876;text-decoration:underline;">${escapeHtml(opts.manageLabel ?? "Manage emails")}</a> or `
+    : "";
+  return `
+    <tr>
+      <td style="padding:0 24px 32px;font-size:12px;line-height:1.6;color:#857876;">
+        ${note}
+        ${manage}<a href="${opts.unsubscribeUrl}" style="color:#857876;text-decoration:underline;">Stop these emails</a>.
       </td>
     </tr>`;
 }
@@ -79,11 +109,7 @@ export function renderShell(opts: ShellOptions): string {
               ${opts.body}
             </td>
           </tr>
-          <tr>
-            <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-              Powered by www.dream.inc
-            </td>
-          </tr>
+          ${footer(opts)}
         </table>
       </td>
     </tr>
@@ -100,7 +126,7 @@ export function ctaButton(
   return `
     <table cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0;">
       <tr>
-        <td style="border-radius:6px;background:${accentColor};">
+        <td style="border-radius:6px;background:${escapeHtml(accentColor)};">
           <a href="${href}"
              style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:6px;">
             ${label}
@@ -110,10 +136,12 @@ export function ctaButton(
     </table>`;
 }
 
-export function signOff(eventName: string): string {
+/** Organizer-voice sign-off. Always the organizer's own name, never ours. */
+export function signOff(organizerName: string, eventName: string): string {
   return `
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      We know some good will come from this, - Langston from ${eventName}
+      We know some good will come from this.<br />
+      ${escapeHtml(organizerName)}, ${escapeHtml(eventName)}
     </p>`;
 }
 
@@ -122,8 +150,7 @@ export function dreamSignOff(line: string): string {
     <p style="margin:32px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
       ${line}
     </p>
-    <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#555555;font-style:italic;">
-      — The Dream Team
+    <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#555555;font-style:italic;">, The Dream Team
     </p>`;
 }
 
@@ -154,4 +181,20 @@ export function emailAvatar(opts: {
     <div style="width:${size}px;height:${size}px;border-radius:50%;background:#f1f1f1;color:#0b0b0b;font-weight:700;font-size:${fontSize}px;line-height:${size}px;text-align:center;letter-spacing:0.5px;">
       ${initials}
     </div>`;
+}
+
+/**
+ * Escape a string for interpolation into email HTML. Every attendee- or
+ * organizer-supplied value (names, occupations, dream and give text, phrased
+ * sentences, event names) must pass through here. An attendee whose
+ * occupation is `<a href="https://evil">Reset your password</a>` otherwise
+ * sends a live link to their match under the organizer's name.
+ */
+export function escapeHtml(value: string | null | undefined): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }

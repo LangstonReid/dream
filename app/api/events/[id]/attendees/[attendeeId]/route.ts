@@ -1,21 +1,34 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
+import { activityLogService, eventsService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { activityLogService, eventsService } from "@/lib/services";
+import type { ApiResponse } from "@/types";
+import type {
+  DbAttendee,
+  DbAttendeeProfile,
+  DbDream,
+  DbGive,
+} from "@/types/database";
+import type { Attendee, Dream, Give } from "@/types/entities";
 import {
   ACTIVITY_ACTIONS,
   toAttendee,
   toDream,
   toGive,
 } from "@/types/entities";
-import type { ApiResponse } from "@/types";
-import type { Attendee, Dream, Give } from "@/types/entities";
-import type { DbAttendee, DbDream, DbGive } from "@/types/database";
 
-interface AttendeeDetail {
+export interface AttendeeProfileSummary {
+  occupation: string;
+  personalLink: string | null;
+  photoUrl: string | null;
+}
+
+export interface AttendeeDetail {
   attendee: Attendee;
+  /** What the attendee wrote about themselves; null until they finish onboarding. */
+  profile: AttendeeProfileSummary | null;
   dreams: Dream[];
   gives: Give[];
 }
@@ -51,7 +64,7 @@ export async function DELETE(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -128,7 +141,7 @@ export async function GET(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -150,8 +163,16 @@ export async function GET(
     );
   }
 
-  // Fetch dreams and gives by attendee_id in parallel
-  const [dreamsRes, givesRes] = await Promise.all([
+  // Fetch the profile, dreams and gives by attendee_id in parallel
+  const [profileRes, dreamsRes, givesRes] = await Promise.all([
+    supabase
+      .from("attendee_profiles")
+      .select("occupation, personal_link, photo_url")
+      .eq("attendee_id", attendeeId)
+      .eq("event_id", eventId)
+      .maybeSingle<
+        Pick<DbAttendeeProfile, "occupation" | "personal_link" | "photo_url">
+      >(),
     supabase
       .from("dreams")
       .select("*")
@@ -169,6 +190,13 @@ export async function GET(
   return NextResponse.json({
     data: {
       attendee: toAttendee(attendeeRow),
+      profile: profileRes.data
+        ? {
+            occupation: profileRes.data.occupation,
+            personalLink: profileRes.data.personal_link,
+            photoUrl: profileRes.data.photo_url,
+          }
+        : null,
       dreams: (dreamsRes.data ?? []).map(toDream),
       gives: (givesRes.data ?? []).map(toGive),
     },

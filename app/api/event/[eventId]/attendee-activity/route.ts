@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { activityLogService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -21,7 +21,7 @@ const ALLOWED_ACTIONS = new Set<string>([
 ]);
 
 // Actions that should be recorded at most once per attendee (or per
-// attendee+match when a matchId is provided). Idempotent — a duplicate call
+// attendee+match when a matchId is provided). Idempotent, a duplicate call
 // returns success=true without inserting a row.
 const DEDUPED_ACTIONS = new Set<string>([
   ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED,
@@ -29,7 +29,7 @@ const DEDUPED_ACTIONS = new Set<string>([
   ACTIVITY_ACTIONS.ATTENDEE_CONNECTED,
 ]);
 
-// Actions whose dedup key includes the matchId from metadata — the same
+// Actions whose dedup key includes the matchId from metadata, the same
 // attendee can log the action once per match but never twice for the same pair.
 const PER_MATCH_DEDUPED_ACTIONS = new Set<string>([
   ACTIVITY_ACTIONS.ATTENDEE_MATCH_OPENED,
@@ -78,12 +78,10 @@ export async function POST(
   }
 
   const admin = createAdminClient();
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("id, event_id")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<Pick<DbAttendee, "id" | "event_id">>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee) {
     return NextResponse.json(

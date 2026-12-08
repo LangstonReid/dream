@@ -1,6 +1,7 @@
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
 import { openai } from "@/lib/clients/openai";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = PHRASING_MODEL;
 
 export type PhrasingContext =
   | "match_dreamer_dream"
@@ -24,10 +25,10 @@ const SYSTEM = `You rewrite short user-submitted notes into a single clean sente
 
 Rules:
 - Output ONE sentence only. No quotes, no preamble, no trailing period optional but allowed.
-- Continue the carrier sentence naturally — your output is dropped into a slot mid-sentence (e.g. "You mentioned you're looking for ___."). Use a noun phrase or "-ing" clause, NOT a full sentence starting with a capital.
+- Continue the carrier sentence naturally, your output is dropped into a slot mid-sentence (e.g. "You mentioned you're looking for ___."). Use a noun phrase or "-ing" clause, NOT a full sentence starting with a capital.
 - Be specific to what was written. Keep concrete details (industries, roles, amounts, types). Cut filler.
 - Sound human, warm, and direct. No corporate voice.
-- NEVER mention AI, algorithms, "our system", "matched", "generated", or "based on" — none of that meta language.
+- NEVER mention AI, algorithms, "our system", "matched", "generated", or "based on", none of that meta language.
 - NEVER fabricate facts not in the source. If the source is empty or unparseable, return a generic but plausible noun phrase ("connections in their field", "support with their next move").
 - 8-22 words is the target length. Hard max 30 words.`;
 
@@ -72,7 +73,7 @@ Source:
 ${raw}`,
 
   followup_dream_label: (raw) =>
-    `The dreamer is reading a post-event follow-up. Rephrase their Dream as a short standalone phrase that fits below a "YOUR DREAM" pill label on a match card. 5-12 words. Title-case-ish but not capitalized — natural sentence case. Example: "Seed-stage investor intros in B2B SaaS."
+    `The dreamer is reading a post-event follow-up. Rephrase their Dream as a short standalone phrase that fits below a "YOUR DREAM" pill label on a match card. 5-12 words. Title-case-ish but not capitalized, natural sentence case. Example: "Seed-stage investor intros in B2B SaaS."
 
 Source:
 ${raw}`,
@@ -86,7 +87,7 @@ ${raw}`,
 
 /**
  * Rewrite raw Dream/Give field text into one clean sentence scoped to the email context.
- * Always returns something usable — falls back to a generic phrase on any error.
+ * Always returns something usable, falls back to a generic phrase on any error.
  */
 export async function phraseForEmail(input: PhraseInput): Promise<string> {
   const trimmed = input.raw.trim();
@@ -96,8 +97,9 @@ export async function phraseForEmail(input: PhraseInput): Promise<string> {
     const userMsg = PROMPTS[input.context](trimmed, input.matchedFirstName);
     const completion = await openai.chat.completions.create({
       model: MODEL,
+      reasoning_effort: PHRASING_REASONING,
       temperature: 0.4,
-      max_tokens: 80,
+      max_completion_tokens: 80,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: userMsg },

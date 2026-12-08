@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAll } from "@/lib/ai-matching/paging";
 import type { DbMatchSuggestion } from "@/types/database";
 import {
   type CreateMatchSuggestionInput,
@@ -30,19 +31,30 @@ export const matchSuggestionsService = {
     eventId: string,
     status?: SuggestionStatus,
   ): Promise<ServiceResult<MatchSuggestion[]>> {
-    let query = supabase
-      .from("match_suggestions")
-      .select("*")
-      .eq("event_id", eventId);
-
-    if (status) query = query.eq("status", status);
-
-    const { data, error } = await query
-      .order("created_at", { ascending: false })
-      .returns<DbMatchSuggestion[]>();
-
-    if (error) return { data: null, error: error.message };
-    return { data: data.map(toMatchSuggestion), error: null };
+    // Read a page at a time: one request returns at most 1,000 rows, and a big
+    // event has more suggestions than that.
+    try {
+      const rows = await fetchAll<DbMatchSuggestion>((from, to) => {
+        let query = supabase
+          .from("match_suggestions")
+          .select("*")
+          .eq("event_id", eventId);
+        if (status) query = query.eq("status", status);
+        return query
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to);
+      });
+      return { data: rows.map(toMatchSuggestion), error: null };
+    } catch (error) {
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Could not load suggestions.",
+      };
+    }
   },
 
   async createSuggestion(
@@ -123,7 +135,11 @@ export const matchSuggestionsService = {
       .eq("event_id", eventId)
       .eq("pair_state", "pending")
       .eq("verification_status", "passed")
-      .gte("helpfulness_score", threshold)
+      // Balanced pairs are shown by the flag (FR-MAT-4, FR-MAT-7). Pairs from
+      // before balancing have no flag and are shown by score, as they were.
+      .or(
+        `shown.eq.true,and(shown.is.null,helpfulness_score.gte.${Math.trunc(threshold)})`,
+      )
       .order("helpfulness_score", { ascending: false })
       .order("created_at", { ascending: true })
       .returns<DbMatchSuggestion[]>();

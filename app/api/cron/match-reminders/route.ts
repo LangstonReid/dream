@@ -1,4 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth";
+import { runAsBulk } from "@/lib/email/_transport";
 import { sendMatchReminderPair } from "@/lib/email/match-reminder-orchestrator";
 import {
   orchestrateMatchEmail,
@@ -10,7 +12,7 @@ import type { DbMatch } from "@/types/database";
 import { toMatch } from "@/types/entities";
 
 /**
- * Cron route — sends one-time reminder emails for any match that has been in
+ * Cron route, sends one-time reminder emails for any match that has been in
  * `notified` state for at least REMINDER_WINDOW_DAYS without a response.
  *
  * Authenticate by setting a `CRON_SECRET` env var and calling with:
@@ -22,29 +24,8 @@ import { toMatch } from "@/types/entities";
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else {
-    // Without a configured secret, refuse to run in production. Local dev can
-    // omit CRON_SECRET to test, but only if NODE_ENV !== 'production'.
-    if (process.env.NODE_ENV === "production") {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "CRON_SECRET is not configured. Refusing to run in production.",
-        },
-        { status: 500 },
-      );
-    }
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
 
@@ -117,7 +98,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     });
 
     if (!result.attempted) {
-      skipped++; // dedup hit — already reminded
+      skipped++; // dedup hit, already reminded
     } else {
       attempted++;
       if (result.success) sent++;
@@ -138,5 +119,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   });
 }
 
-export const GET = handler;
-export const POST = handler;
+// Reminders go out in one run, so they are paced like any other bulk send.
+// At 2 a second a few hundred take minutes, so the run gets the long limit.
+export const maxDuration = 300;
+
+export const GET = (request: NextRequest) => runAsBulk(() => handler(request));
+export const POST = (request: NextRequest) => runAsBulk(() => handler(request));

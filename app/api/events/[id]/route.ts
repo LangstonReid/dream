@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { activityLogService, eventsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import {
   ACTIVITY_ACTIONS,
@@ -71,7 +71,7 @@ export async function PATCH(
       { status: 404 },
     );
   }
-  if (existing.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, existing))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -162,15 +162,14 @@ export async function DELETE(
       { status: 404 },
     );
   }
-  if (existing.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, existing))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
     );
   }
 
-  // Snapshot the deletion to the activity log BEFORE the cascade fires —
-  // once the row is gone, the FK cascade would wipe its own log entries too.
+  // Snapshot the deletion to the activity log BEFORE the cascade fires, // once the row is gone, the FK cascade would wipe its own log entries too.
   await activityLogService.logActivity(supabase, {
     eventId: id,
     userId: user.id,

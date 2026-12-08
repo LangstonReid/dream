@@ -9,15 +9,16 @@ import {
   MessageSquare,
   MoreHorizontal,
   Phone,
-  Sparkles,
   Star,
   UserCheck,
+  Users,
   X as XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/atoms/avatar";
+import { matchNote } from "@/lib/copy/matches";
 import type { ApiResponse } from "@/types";
 import {
   ACTIVITY_ACTIONS,
@@ -38,13 +39,13 @@ function logAttendeeActivity(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, action, matchId }),
   }).catch(() => {
-    // Observational — swallow failures silently.
+    // Observational, swallow failures silently.
   });
 }
 
 /** Renders the one-sentence match reason (spec H2). Stays quiet during the
  *  initial fetch instead of showing placeholder text that would read like
- *  "AI is thinking" — the goal is to feel like natural editorial copy. */
+ *  "AI is thinking", the goal is to feel like natural editorial copy. */
 function WhySentence({
   sentence,
   loading,
@@ -57,6 +58,30 @@ function WhySentence({
   }
   if (!sentence) return null;
   return <p className="text-sm text-foreground/80 leading-snug">{sentence}</p>;
+}
+
+/** The note both people read about a match, and one thing to talk about (FR-MAT-8). */
+function MatchNote({
+  explanation,
+  talkingPoint,
+  className = "",
+}: {
+  explanation?: string | null;
+  talkingPoint?: string | null;
+  className?: string;
+}): React.ReactElement | null {
+  if (!explanation) return null;
+  return (
+    <div className={`space-y-1 ${className}`}>
+      <p className="text-sm leading-relaxed text-foreground">{explanation}</p>
+      {talkingPoint ? (
+        <p className="text-sm leading-relaxed text-foreground/80">
+          <span className="font-semibold">{matchNote.talkAbout}:</span>{" "}
+          {talkingPoint}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function MatchReasonBlocks({
@@ -116,6 +141,10 @@ function MatchReasonBlocks({
                 </p>
               </div>
             )}
+            <MatchNote
+              explanation={match.explanation}
+              talkingPoint={match.talkingPoint}
+            />
           </div>
         );
       })}
@@ -140,9 +169,13 @@ interface AttendeeMatchCardItem {
   id: string;
   role: "giver" | "receiver";
   status: MatchStatus;
+  acceptedByMe?: boolean;
+  acceptedByThem?: boolean;
   createdAt: string;
   giveText: string | null;
   dreamText: string | null;
+  explanation?: string | null;
+  talkingPoint?: string | null;
 }
 
 async function respondToMatch({
@@ -194,8 +227,17 @@ export function AttendeeMatchCard({
   const hasReceiving = matches.some((match) => match.role === "receiver");
   const isMixedRole = hasGiving && hasReceiving;
   const isGiver = hasGiving && !hasReceiving;
+  // Either side can respond until they have. Contact opens when both have.
   const actionableMatches = matches.filter(
-    (match) => match.status === "notified" && match.role === "receiver",
+    (match) =>
+      (match.status === "notified" || match.status === "accepted") &&
+      !match.acceptedByMe,
+  );
+  const waitingOnThem = matches.some(
+    (match) =>
+      match.status === "accepted" &&
+      match.acceptedByMe &&
+      !match.acceptedByThem,
   );
   const hasUnlocked = matches.some((match) => match.status === "unlocked");
   const hasNotified = matches.some((match) => match.status === "notified");
@@ -221,7 +263,7 @@ export function AttendeeMatchCard({
   const [whyLoading, setWhyLoading] = useState(true);
 
   // K1 + Section B: "I connected with them" tap. Ephemeral session confirmation
-  // — server dedupes per (attendee, match) so repeat taps across sessions don't
+  //, server dedupes per (attendee, match) so repeat taps across sessions don't
   // double-count, but we don't bother fetching prior state on mount.
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -267,16 +309,17 @@ export function AttendeeMatchCard({
 
   // Fetch the one-sentence match reason. We kick this off regardless of
   // status so the sentence is ready the moment the card displays it.
+  const storedNote = matches.find((match) => Boolean(match.explanation));
+  const hasStoredNote = storedNote !== undefined;
   useEffect(() => {
-    if (!primaryMatchId) {
+    // A match with its stored note (FR-MAT-8) needs no on-demand sentence.
+    if (!primaryMatchId || hasStoredNote) {
       setWhyLoading(false);
       return;
     }
     let cancelled = false;
     setWhyLoading(true);
-    fetch(
-      `/api/event/${eventId}/matches/${primaryMatchId}/why?token=${encodeURIComponent(token)}`,
-    )
+    fetch(`/api/event/${eventId}/matches/${primaryMatchId}/why`)
       .then((r) => r.json())
       .then((json: { success: boolean; data?: { sentence: string } }) => {
         if (cancelled) return;
@@ -285,7 +328,7 @@ export function AttendeeMatchCard({
         }
       })
       .catch(() => {
-        // Non-fatal — the sentence is a nice-to-have. The card still works
+        // Non-fatal, the sentence is a nice-to-have. The card still works
         // without it.
       })
       .finally(() => {
@@ -294,7 +337,7 @@ export function AttendeeMatchCard({
     return () => {
       cancelled = true;
     };
-  }, [eventId, primaryMatchId, token]);
+  }, [eventId, primaryMatchId, hasStoredNote]);
 
   function copyEmail() {
     navigator.clipboard.writeText(otherEmail).then(() => {
@@ -395,14 +438,14 @@ export function AttendeeMatchCard({
   const currentInitial =
     (currentName ?? "You").trim().charAt(0).toUpperCase() || "Y";
   if (variant === "clientCard") {
-    const detailHref = `/event/${eventId}/dashboard/matches/${primaryMatchId}?token=${encodeURIComponent(token)}`;
+    const detailHref = `/event/${eventId}/dashboard/matches/${primaryMatchId}`;
 
     if (allPending) {
       return (
         <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <Sparkles size={17} />
+              <Users size={17} />
             </span>
             <div>
               <p className="font-bold text-foreground font-heading">
@@ -417,15 +460,15 @@ export function AttendeeMatchCard({
       );
     }
 
-    if (allAccepted) {
+    if (allAccepted && waitingOnThem) {
       return (
         <article className="rounded-lg border border-border-strong bg-surface p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-muted-foreground">
-              Finalizing your match...
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-foreground">
+            You accepted. Waiting on {otherName}.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Contact details are shared once you have both accepted.
+          </p>
         </article>
       );
     }
@@ -532,6 +575,12 @@ export function AttendeeMatchCard({
           for <span className="font-bold text-foreground">{shortTopic}</span>
         </p>
 
+        <MatchNote
+          explanation={storedNote?.explanation}
+          talkingPoint={storedNote?.talkingPoint}
+          className="relative mb-5"
+        />
+
         <div className="relative z-20 mt-5 flex flex-wrap items-center gap-2 pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto">
           {shouldShowResponseActions ? (
             <>
@@ -563,7 +612,7 @@ export function AttendeeMatchCard({
           ) : revealed ? (
             <>
               <Link
-                href={`/event/${eventId}/dashboard?token=${encodeURIComponent(token)}&tab=messages&match=${primaryMatchId}`}
+                href={`/event/${eventId}/dashboard?tab=messages&match=${primaryMatchId}`}
                 data-no-card-open
                 className="inline-flex items-center gap-2 rounded-sm bg-foreground px-4 py-2.5 text-sm font-bold text-background transition-colors hover:bg-foreground/90"
               >
@@ -647,9 +696,9 @@ export function AttendeeMatchCard({
         ].join(" ")}
       >
         <div className="p-6 flex items-center gap-3">
-          <Sparkles size={16} className="text-muted-foreground/60 shrink-0" />
+          <Users size={16} className="text-muted-foreground/60 shrink-0" />
           <p className="text-sm text-muted-foreground italic">
-            You have a new match coming — your organizer is preparing the
+            You have a new match coming, your organizer is preparing the
             introduction.
           </p>
         </div>
@@ -657,7 +706,7 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── NOTIFIED — receiver sees Accept/Decline, giver sees a holding card ──
+  // ── NOTIFIED, receiver sees Accept/Decline, giver sees a holding card ──
   if (hasNotified && !hasUnlocked) {
     return (
       <div
@@ -695,7 +744,7 @@ export function AttendeeMatchCard({
           {/* H2: one-sentence reason sets context before the raw text. */}
           <WhySentence sentence={whySentence} loading={whyLoading} />
 
-          {/* Give → Dream context — no identity */}
+          {/* Give → Dream context, no identity */}
           <MatchReasonBlocks matches={matches} revealed={false} />
 
           {shouldShowResponseActions ? (
@@ -761,8 +810,8 @@ export function AttendeeMatchCard({
     );
   }
 
-  // ── ACCEPTED — transient state, server immediately moves to unlocked ──
-  if (allAccepted) {
+  // ── ACCEPTED by this viewer, waiting on the other person ──
+  if (allAccepted && waitingOnThem) {
     return (
       <div
         className={[
@@ -771,17 +820,19 @@ export function AttendeeMatchCard({
           cardBg,
         ].join(" ")}
       >
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-3 h-3 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-          <p className="text-sm text-muted-foreground">
-            Finalizing your match…
+        <div className="p-6">
+          <p className="text-sm font-semibold text-foreground">
+            You accepted. Waiting on {otherName}.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Contact details are shared once you have both accepted.
           </p>
         </div>
       </div>
     );
   }
 
-  // ── UNLOCKED — full details revealed (default fallthrough) ──
+  // ── UNLOCKED, full details revealed (default fallthrough) ──
   return (
     <div
       className={[
@@ -815,10 +866,10 @@ export function AttendeeMatchCard({
       </div>
 
       <div className="p-5 space-y-4">
-        {/* Headline — what is being given/received (the actual Dream/Give text). */}
+        {/* Headline, what is being given/received (the actual Dream/Give text). */}
         <MatchReasonBlocks matches={matches} revealed />
 
-        {/* Matched person — name, occupation, email, phone */}
+        {/* Matched person, name, occupation, email, phone */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-3">
             {otherPhotoUrl ? (
@@ -859,7 +910,7 @@ export function AttendeeMatchCard({
             : `Call or text ${otherName.split(" ")[0]} to connect and collect your match... if they don't pick up, send a text.`}
         </p>
 
-        {/* Primary CTA — Call button */}
+        {/* Primary CTA, Call button */}
         {otherPhone ? (
           <div className="space-y-1.5">
             <a
@@ -884,7 +935,7 @@ export function AttendeeMatchCard({
           </button>
         )}
 
-        {/* Generate Email — Suggested Intro panel */}
+        {/* Generate Email, Suggested Intro panel */}
         <GeneratedEmailPanel
           eventId={eventId}
           matchId={primaryMatchId}
@@ -943,7 +994,7 @@ export function AttendeeMatchCard({
           </button>
         )}
 
-        {/* Safety message — always shown on unlocked */}
+        {/* Safety message, always shown on unlocked */}
         <div className="flex items-start gap-2 bg-surface-2 border border-border rounded-xl px-3.5 py-3">
           <Lock size={12} className="text-muted-foreground/50 shrink-0 mt-px" />
           <p className="text-[11px] text-muted-foreground leading-snug">

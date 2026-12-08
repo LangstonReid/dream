@@ -1,7 +1,11 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
-import { sendEmail } from "./_transport";
+import { escapeHtml } from "./_layout";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendMatchDeletedParams {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   eventName: string;
@@ -11,12 +15,13 @@ interface SendMatchDeletedParams {
 
 /**
  * Sent to BOTH parties of a match when an organizer deletes it after a
- * notification has already been sent. Tone is informative — no shaming, no
- * justification — just "this match is no longer active, here's where to look
+ * notification has already been sent. Tone is informative, no shaming, no
+ * justification, just "this match is no longer active, here's where to look
  * for new ones."
  */
 export async function sendMatchDeletedEmail({
   to,
+  unsubscribeToken,
   recipientName,
   eventName,
   eventId,
@@ -25,8 +30,9 @@ export async function sendMatchDeletedEmail({
   const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
 
   try {
-    await sendEmail({
-      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
       subject: `A match in ${eventName} has been removed`,
       html: `
@@ -50,11 +56,11 @@ export async function sendMatchDeletedEmail({
 
                   <tr>
                     <td style="padding:40px;color:#1a1a1a;">
-                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${recipientName},</p>
+                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(recipientName)},</p>
 
                       <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">
                         Just letting you know that one of your matches in
-                        <strong>${eventName}</strong> has been removed by the event organizer.
+                        <strong>${escapeHtml(eventName)}</strong> has been removed by the event organizer.
                         No action is needed from you.
                       </p>
 
@@ -91,17 +97,12 @@ export async function sendMatchDeletedEmail({
                 </table>
               </td>
             </tr>
-            <tr>
-              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-                Powered by www.dream.inc
-              </td>
-            </tr>
           </table>
         </body>
         </html>
       `,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

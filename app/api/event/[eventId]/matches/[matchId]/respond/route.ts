@@ -1,18 +1,20 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { after, type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
+import { notifyMatchAccepted } from "@/lib/email/organizer-notifications";
+import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
 import { activityLogService, matchesService } from "@/lib/services";
+import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
-import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
-import { orchestrateMatchEmail } from "@/lib/services/match-emails.service";
-import { sendContactRevealEmail } from "@/lib/email/send-contact-reveal";
-import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
+import { logPersonActivity } from "@/lib/services/person-activity";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
-import type { DbAttendee } from "@/types/database";
-import { ACTIVITY_ACTIONS, type Match } from "@/types/entities";
+import type { DbMatch } from "@/types/database";
+import { ACTIVITY_ACTIONS, type Match, toMatch } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ eventId: string; matchId: string }>;
@@ -30,12 +32,12 @@ export async function POST(
   const { eventId, matchId } = await params;
   const body = (await request.json()) as RespondBody;
 
-  if (!body.token || (body.action !== "accept" && body.action !== "decline")) {
+  if (body.action !== "accept" && body.action !== "decline") {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "token and action (accept|decline) are required",
+        message: "action (accept|decline) is required",
       },
       { status: 400 },
     );
@@ -43,13 +45,10 @@ export async function POST(
 
   const admin = createAdminClient();
 
-  // Token-authenticate the caller
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee || !attendee.onboarding_completed) {
     return NextResponse.json(
@@ -58,7 +57,6 @@ export async function POST(
     );
   }
 
-  // Fetch the match
   const { data: match, error: matchError } = await matchesService.getMatch(
     admin,
     matchId,
@@ -70,9 +68,11 @@ export async function POST(
     );
   }
 
-  // Only the receiver can accept or decline
-  const receiverAttendeeId = getReceiverAttendeeId(match);
-  if (!receiverAttendeeId || receiverAttendeeId !== attendee.id) {
+  // Either person in the match may respond. Contact details are shared only
+  // after both have accepted.
+  const isA = match.attendeeAId === attendee.id;
+  const isB = match.attendeeBId === attendee.id;
+  if (!isA && !isB) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -112,51 +112,114 @@ export async function POST(
     });
   }
 
-  // accept: notified → accepted → unlocked
-  const acceptResult = await matchesService.transitionStatus(
-    admin,
-    matchId,
-    "accepted",
-  );
-  if (acceptResult.error || !acceptResult.data) {
-    const httpStatus =
-      acceptResult.error === MATCH_STATE_MESSAGES.invalidTransition ? 400 : 500;
+  // accept
+  const myAcceptedAt = isA ? match.acceptedByAAt : match.acceptedByBAt;
+  const theirAcceptedAt = isA ? match.acceptedByBAt : match.acceptedByAAt;
+
+  if (myAcceptedAt) {
+    // Idempotent: already accepted on this side.
+    return NextResponse.json({
+      data: match,
+      success: true,
+      message:
+        match.status === "unlocked"
+          ? MATCH_STATE_MESSAGES.matchAccepted
+          : MATCH_STATE_MESSAGES.waitingForOther,
+    });
+  }
+
+  if (match.status !== "notified" && match.status !== "accepted") {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: acceptResult.error ?? "Failed to accept match.",
+        message: MATCH_STATE_MESSAGES.invalidTransition,
       },
-      { status: httpStatus },
+      { status: 400 },
     );
   }
 
-  const unlockResult = await matchesService.transitionStatus(
-    admin,
-    matchId,
-    "unlocked",
-  );
-  if (unlockResult.error || !unlockResult.data) {
+  const now = new Date().toISOString();
+  const bothAccepted = Boolean(theirAcceptedAt);
+  const nextStatus = bothAccepted ? "unlocked" : "accepted";
+  const patch: Record<string, unknown> = {
+    status: nextStatus,
+    responded_at: now,
+    [isA ? "accepted_by_a_at" : "accepted_by_b_at"]: now,
+  };
+  if (bothAccepted) patch.unlocked_at = now;
+
+  const { data: updatedRow, error: updateError } = await admin
+    .from("matches")
+    .update(patch)
+    .eq("id", matchId)
+    .eq("status", match.status)
+    .select()
+    .maybeSingle();
+
+  if (updateError || !updatedRow) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: unlockResult.error ?? "Failed to unlock match.",
+        message: updateError?.message ?? MATCH_STATE_MESSAGES.invalidTransition,
       },
-      { status: 500 },
+      { status: updateError ? 500 : 409 },
     );
   }
+  const updated = toMatch(updatedRow as DbMatch);
 
-  // Activity log: receiver accepted the match
   await activityLogService.logActivity(admin, {
     eventId,
     attendeeId: attendee.id,
     action: ACTIVITY_ACTIONS.MATCH_ACCEPTED,
-    metadata: { matchId },
+    metadata: { matchId, bothAccepted },
   });
+  const otherAttendeeId = isA ? match.attendeeBId : match.attendeeAId;
+  await logPersonActivity(admin, {
+    attendeeId: attendee.id,
+    eventId,
+    kind: "accepted",
+    otherAttendeeId,
+  });
+  // Tell the event's organizers, if they asked to hear about it.
+  after(() =>
+    notifyMatchAccepted({
+      eventId,
+      matchId,
+      acceptedByAttendeeId: attendee.id,
+      otherAttendeeId,
+      bothAccepted,
+    }),
+  );
+  if (bothAccepted) {
+    await Promise.all([
+      logPersonActivity(admin, {
+        attendeeId: attendee.id,
+        eventId,
+        kind: "introduced",
+        otherAttendeeId,
+      }),
+      logPersonActivity(admin, {
+        attendeeId: otherAttendeeId,
+        eventId,
+        kind: "introduced",
+        otherAttendeeId: attendee.id,
+      }),
+    ]);
+  }
 
-  // Activity log: contact info was revealed (paired with match acceptance —
-  // separate audit signal so the analytics dashboard can count reveals
+  if (!bothAccepted) {
+    return NextResponse.json({
+      data: updated,
+      success: true,
+      message: MATCH_STATE_MESSAGES.waitingForOther,
+    });
+  }
+
+  const unlockResult = { data: updated };
+
+  // Activity log: contact info was revealed (paired with match acceptance, // separate audit signal so the analytics dashboard can count reveals
   // distinctly from acceptances).
   await activityLogService.logActivity(admin, {
     eventId,
@@ -165,7 +228,7 @@ export async function POST(
     metadata: { matchId },
   });
 
-  // Lifecycle emails — fire-and-log. Failures are persisted to email_log so the
+  // Lifecycle emails, fire-and-log. Failures are persisted to email_log so the
   // admin UI can surface a Resend button. We never block the receiver's success
   // response on the email outcome.
   await dispatchUnlockEmails(admin, unlockResult.data, eventId);
@@ -194,7 +257,9 @@ async function dispatchUnlockEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", giverAttendeeId)
       .single<{
         id: string;
@@ -202,10 +267,15 @@ async function dispatchUnlockEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", receiverAttendeeId)
       .single<{
         id: string;
@@ -213,6 +283,9 @@ async function dispatchUnlockEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("events")
@@ -249,6 +322,7 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: giver.token,
+          unsubscribeToken: giver.unsubscribe_token,
           organizerLogoUrl: event.logo_url,
           organizerAccentColor: event.accent_color,
         }),
@@ -261,6 +335,7 @@ async function dispatchUnlockEmails(
           eventName: event.name,
           eventId,
           token: receiver.token,
+          unsubscribeToken: receiver.unsubscribe_token,
           organizerLogoUrl: event.logo_url,
           organizerAccentColor: event.accent_color,
         }),
@@ -289,6 +364,7 @@ async function dispatchUnlockEmails(
         eventName: event.name,
         eventId,
         token: receiver.token,
+        unsubscribeToken: receiver.unsubscribe_token,
         organizerLogoUrl: event.logo_url,
         organizerAccentColor: event.accent_color,
       }),

@@ -1,6 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import type { EmailType, MatchEmailType } from "@/types/entities";
+import { emailSendLimits } from "@/lib/copy/email";
+import type { SendResult } from "@/lib/email/_transport";
+import { reserveDailySlot } from "@/lib/email/bulk-cap";
+import { CAP_REACHED_CODE } from "@/lib/email/daily-cap";
+import { markAddressBounced } from "@/lib/email/suppress-address";
+import {
+  type EmailType,
+  LIFECYCLE_EMAIL_TYPES,
+  type MatchEmailType,
+  SENT_STATUSES,
+} from "@/types/entities";
 import { emailLogService } from "./email-log.service";
 import {
   combineEmailSendResult,
@@ -12,18 +21,13 @@ import {
 export type { EmailType, MatchEmailType };
 
 /**
- * Reminder window — how long after a `notified` transition before the system
+ * Reminder window, how long after a `notified` transition before the system
  * sends a reminder email. Configurable via env var, defaults to 3 days.
  */
 export const REMINDER_WINDOW_DAYS = Number(
   process.env.MATCH_REMINDER_DAYS ?? 3,
 );
 export const REMINDER_WINDOW_MS = REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-
-interface SendResult {
-  success: boolean;
-  error?: string;
-}
 
 interface OrchestrateOptions {
   /**
@@ -35,9 +39,13 @@ interface OrchestrateOptions {
   /**
    * Match this email belongs to. Required for match-lifecycle types so the
    * dedup primitive can find prior successful sends. Omit for invite/dashboard
-   * emails — those have no match context and are intentionally re-sendable.
+   * emails, those have no match context and are intentionally re-sendable.
    */
   matchId?: string;
+  /** Event the email is about. Recorded on the log row (FR-EML-4). */
+  eventId?: string;
+  /** Recipient address. Recorded on the log row (FR-EML-4). */
+  to?: string;
   emailType: EmailType;
   /**
    * Explicit resend flows enforce their own rate limit and must be allowed to
@@ -45,8 +53,7 @@ interface OrchestrateOptions {
    */
   allowResend?: boolean;
   /**
-   * Send function that performs the actual mail delivery. Receives no args —
-   * the caller closes over the recipient/template data. Returns a SendResult.
+   * Send function that performs the actual mail delivery. Receives no args, * the caller closes over the recipient/template data. Returns a SendResult.
    */
   send: () => Promise<SendResult>;
 }
@@ -60,11 +67,63 @@ interface OrchestrateResult {
   error?: string;
   /** True when an existing successful log row blocked a fresh send. */
   skippedDuplicate: boolean;
+  /** True when the recipient opted out or their address bounced. */
+  skippedSuppressed?: boolean;
+}
+
+/**
+ * Emails whose job is to prove an address or let its owner back in. They are
+ * the one thing an unverified attendee is sent, so they are never held back
+ * for being unverified.
+ */
+const ADDRESS_PROOF_EMAIL_TYPES: ReadonlySet<EmailType> = new Set<EmailType>([
+  "account_signin",
+  "account_setpassword",
+  "account_reset",
+  "account_noaccount",
+  "account_welcome",
+]);
+
+interface SuppressionFlags {
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
+  email_verified: boolean;
+}
+
+/**
+ * Lifecycle emails respect the attendee's opt-out; every email respects a
+ * hard bounce. Sign-in and invite emails are never blocked by opt-out because
+ * the attendee asked for them. A typed address nobody has proved is not ours
+ * to write to, except with the link that lets them prove it.
+ */
+export function isSuppressedFor(
+  flags: SuppressionFlags,
+  emailType: EmailType,
+): boolean {
+  if (flags.email_bounced_at) return true;
+  if (!flags.email_verified && !ADDRESS_PROOF_EMAIL_TYPES.has(emailType)) {
+    return true;
+  }
+  return LIFECYCLE_EMAIL_TYPES.has(emailType) && !!flags.email_opt_out_at;
+}
+
+async function isSuppressed(
+  supabase: SupabaseClient,
+  attendeeId: string,
+  emailType: EmailType,
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("event_attendees")
+    .select("email_opt_out_at, email_bounced_at, email_verified")
+    .eq("id", attendeeId)
+    .maybeSingle<SuppressionFlags>();
+  if (!data) return false;
+  return isSuppressedFor(data, emailType);
 }
 
 /**
  * Has there ever been a successful send for this (matchId, emailType) pair?
- * This is the dedup primitive — failed attempts do NOT count.
+ * This is the dedup primitive, failed attempts do NOT count.
  */
 export async function hasSuccessfulSend(
   supabase: SupabaseClient,
@@ -76,7 +135,7 @@ export async function hasSuccessfulSend(
     .select("id")
     .eq("match_id", matchId)
     .eq("email_type", emailType)
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .limit(1);
   if (error) return { data: false, error: error.message };
   return { data: (data?.length ?? 0) > 0, error: null };
@@ -98,7 +157,7 @@ export async function hasSuccessfulSendForAttendee(
     .eq("match_id", matchId)
     .eq("attendee_id", attendeeId)
     .eq("email_type", emailType)
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .limit(1);
   return (data?.length ?? 0) > 0;
 }
@@ -162,7 +221,7 @@ export async function getLatestEmailLogByType(
  *   `status='sent'` row for this (matchId, emailType) pair short-circuits the
  *   send and returns `skippedDuplicate: true`.
  * - Runs the send (catching exceptions), and writes one row to `email_log`
- *   with `status='sent' | 'failed'`. Never throws — failures are persisted so
+ *   with `status='sent' | 'failed'`. Never throws, failures are persisted so
  *   the admin UI can surface them and offer a manual resend.
  * - The actor is recorded via `userId` or `attendeeId` (or both).
  *
@@ -198,6 +257,48 @@ export async function orchestrateEmailSend(
     }
   }
 
+  if (
+    opts.attendeeId &&
+    (await isSuppressed(supabase, opts.attendeeId, opts.emailType))
+  ) {
+    await emailLogService.logEmail(supabase, {
+      userId: opts.userId,
+      attendeeId: opts.attendeeId,
+      matchId: opts.matchId,
+      emailType: opts.emailType,
+      status: "suppressed",
+    });
+    return {
+      attempted: false,
+      success: true,
+      skippedDuplicate: false,
+      skippedSuppressed: true,
+    };
+  }
+
+  // Bulk sends stop at the daily cap and say so in the log, so a send that did
+  // not go out is never silent. Single sends (sign-in, replies) are not held.
+  if (!(await reserveDailySlot())) {
+    await emailLogService.logEmail(supabase, {
+      userId: opts.userId,
+      attendeeId: opts.attendeeId,
+      matchId: opts.matchId,
+      eventId: opts.eventId,
+      toEmail: opts.to,
+      emailType: opts.emailType,
+      status: "failed",
+      error: emailSendLimits.capReached,
+      errorCode: CAP_REACHED_CODE,
+      attempts: 0,
+    });
+    return {
+      attempted: false,
+      success: false,
+      error: emailSendLimits.capReached,
+      skippedDuplicate: false,
+    };
+  }
+
   let result: SendResult;
   try {
     result = await opts.send();
@@ -212,10 +313,26 @@ export async function orchestrateEmailSend(
     userId: opts.userId,
     attendeeId: opts.attendeeId,
     matchId: opts.matchId,
+    eventId: opts.eventId,
+    toEmail: opts.to,
     emailType: opts.emailType,
     status: result.success ? "sent" : "failed",
+    providerMessageId: result.messageId ?? null,
+    error: result.success ? null : (result.error ?? null),
+    errorCode: result.success ? null : (result.errorCode ?? "send_failed"),
+    attempts: result.attempts ?? null,
   });
   const finalResult = combineEmailSendResult(result, logResult.error);
+
+  // Over SMTP there is no bounce webhook. A server that refuses the address
+  // outright is our only signal, so it counts as a hard bounce.
+  if (result.errorCode === "address_rejected" && opts.to) {
+    try {
+      await markAddressBounced(supabase, opts.to);
+    } catch (err) {
+      console.error("Could not record a refused address:", err);
+    }
+  }
 
   return {
     attempted: true,

@@ -1,6 +1,6 @@
 import { APP_URL, DREAM_ORANGE } from "./_brand";
-import { ctaButton, dreamSignOff, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, dreamSignOff, escapeHtml, renderShell } from "./_layout";
+import { dreamSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendOrganizerWelcomeArgs {
   to: string;
@@ -8,7 +8,7 @@ interface SendOrganizerWelcomeArgs {
 }
 
 /**
- * Email 05 — sent when an organizer's account is approved and goes live.
+ * Email 05, sent when an organizer's account is approved and goes live.
  * Dream-branded (not organizer-branded). Orange + black only.
  */
 export async function sendOrganizerWelcomeEmail(
@@ -18,7 +18,7 @@ export async function sendOrganizerWelcomeEmail(
 
   const body = `
     <p style="margin:0 0 20px;font-size:18px;font-weight:700;">
-      Congratulations${args.firstName ? `, ${args.firstName}` : ""}!
+      Congratulations${args.firstName ? `, ${escapeHtml(args.firstName)}` : ""}!
     </p>
 
     <p style="margin:0 0 20px;">
@@ -51,13 +51,13 @@ export async function sendOrganizerWelcomeEmail(
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to: args.to,
       subject: `Congratulations! Your Dream account is live! Go make your first match.`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

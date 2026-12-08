@@ -34,12 +34,12 @@ export function ResetPasswordForm(): React.ReactElement {
 
   useEffect(() => {
     async function verifyToken() {
-      // Try token_hash from query params (new approach — Gmail-safe)
+      // Try token_hash from query params (new approach, Gmail-safe)
       const tokenHash = searchParams.get("token_hash");
       const type = searchParams.get("type");
 
       if (tokenHash && type === "recovery") {
-        // Verify via Supabase REST API (POST, not GET — won't be pre-fetched)
+        // Verify via Supabase REST API (POST, not GET, won't be pre-fetched)
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/verify`,
           {
@@ -86,7 +86,7 @@ export function ResetPasswordForm(): React.ReactElement {
 
     verifyToken();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchParams]);
 
   const {
     register,

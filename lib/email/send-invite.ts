@@ -1,8 +1,15 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { organizerSender, type SendResult, sendEmail } from "./_transport";
 
 interface SendInviteArgs {
+  /**
+   * From display name. Attendees see "{senderName} via Dream". Defaults to
+   * organizerName. Comes from events.sender_name when the organizer set one.
+   */
+  senderName?: string | null;
+  /** Reply-To address, normally the organizer's own email. */
+  replyTo?: string | null;
   to: string;
   /** Attendee's first name (already split). */
   firstName: string;
@@ -12,7 +19,7 @@ interface SendInviteArgs {
   organizerName: string;
   organizerLogoUrl: string | null;
   organizerAccentColor: string | null;
-  /** Reserved for backwards compatibility — not used in new template. */
+  /** Reserved for backwards compatibility, not used in new template. */
   organizerEmail?: string;
 }
 
@@ -28,10 +35,10 @@ export async function sendInviteEmail(
   const entryUrl = `${APP_URL}/event/${args.eventId}?token=${args.token}`;
 
   const body = `
-    <p style="margin:0 0 20px;">Hey ${args.firstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.firstName)},</p>
 
     <p style="margin:0 0 20px;">
-      ${args.eventName} has set up something special for every attendee.
+      ${escapeHtml(args.eventName)} has set up something special for every attendee.
     </p>
 
     <p style="margin:0 0 20px;">
@@ -45,7 +52,7 @@ export async function sendInviteEmail(
     </p>
 
     <p style="margin:0 0 20px;">
-      This is a required step for all ${args.eventName} attendees, and it's completely free. No
+      This is a required step for all ${escapeHtml(args.eventName)} attendees, and it's completely free. No
       spray-and-pray networking. No pitching. No awkward small talk. Just two people who
       should have already met.
     </p>
@@ -56,7 +63,7 @@ export async function sendInviteEmail(
       See you there,
     </p>
     <p style="margin:4px 0 0;font-size:16px;line-height:1.6;color:#0b0b0b;">
-      ${args.organizerName}
+      ${escapeHtml(args.organizerName)}
     </p>
   `;
 
@@ -64,17 +71,19 @@ export async function sendInviteEmail(
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `${args.eventName} has set up something special for every attendee.`,
+    preheader: `${escapeHtml(args.eventName)} has set up something special for every attendee.`,
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: organizerSender(args.senderName ?? args.organizerName),
+      replyTo: args.replyTo ?? undefined,
       to: args.to,
       subject: `Your invitation to ${args.eventName}'s exclusive opportunity network`,
       html,
+      primaryUrl: entryUrl,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

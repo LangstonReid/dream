@@ -38,7 +38,7 @@ export default function AuthLayout({
 
       {/* Card */}
       <div className="relative z-10 w-full max-w-[480px] bg-surface border border-border rounded-xl shadow-[var(--card-shadow)] overflow-hidden animate-[cardIn_0.4s_cubic-bezier(0.22,1,0.36,1)_both]">
-        {/* Corner accents via pseudo — use spans instead */}
+        {/* Corner accents via pseudo, use spans instead */}
         <span
           className="absolute top-0 left-0 w-9 h-9 border-t-2 border-l-2 border-primary rounded-tl-xl pointer-events-none z-10"
           aria-hidden="true"

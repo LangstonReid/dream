@@ -1,11 +1,10 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { matchesService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 
 import type { ApiResponse } from "@/types";
-import type { Match, CreateMatchInput } from "@/types/entities";
+import type { CreateMatchInput, Match } from "@/types/entities";
 
 export async function GET(
   request: NextRequest,
@@ -23,12 +22,15 @@ export async function GET(
 
   const { searchParams } = new URL(request.url);
   const eventId = searchParams.get("eventId");
-  const userId = searchParams.get("userId");
+  // "mine" returns the caller's matches. The caller's id comes from the
+  // session, never from the query string.
+  const mine =
+    searchParams.get("mine") === "true" || searchParams.has("userId");
 
-  if (userId) {
+  if (mine) {
     const { data, error } = await matchesService.getMatchesByUser(
       supabase,
-      userId,
+      user.id,
     );
     if (error || !data)
       return NextResponse.json(

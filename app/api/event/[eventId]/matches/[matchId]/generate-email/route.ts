@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
-
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
+import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type { DbAttendee, DbAttendeeProfile, DbMatch } from "@/types/database";
@@ -16,15 +19,13 @@ interface GenerateEmailResult {
   role: "giver" | "receiver";
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 // Enforced by the spec (I3): max 60 tokens per cleaning call.
 const CLEAN_MAX_TOKENS = 60;
 
-// Prompts copy-pasted verbatim from spec I4. Do NOT rewrite — the client
+// Prompts copy-pasted verbatim from spec I4. Do NOT rewrite, the client
 // has signed off on the exact wording.
 const DREAM_CLEAN_PROMPT = (raw: string) =>
-  `You are a precise copy editor. A person submitted the following as their 'Dream' — something they are looking for help with — at a networking event
+  `You are a precise copy editor. A person submitted the following as their 'Dream', something they are looking for help with, at a networking event
 
 Raw input: "${raw}"
 
@@ -41,7 +42,7 @@ Rules:
 - Return only the cleaned phrase, nothing else, no explanation`;
 
 const GIVE_CLEAN_PROMPT = (raw: string) =>
-  `You are a precise copy editor. A person submitted the following as their 'Give' — something they are able and willing to offer others — at a networking event.
+  `You are a precise copy editor. A person submitted the following as their 'Give', something they are able and willing to offer others, at a networking event.
 
 Raw input: "${raw}"
 
@@ -59,17 +60,21 @@ Rules:
 
 /**
  * Fires one AI cleaning call with the token limit enforced by the spec.
- * Returns null on any failure so callers can fall back to the raw string —
- * spec I3 says we must never surface a broken template, so nullable output
+ * Returns null on any failure so callers can fall back to the raw string, * spec I3 says we must never surface a broken template, so nullable output
  * + deterministic fallback is the contract.
  */
-async function runCleaningCall(prompt: string): Promise<string | null> {
+async function runCleaningCall(
+  prompt: string,
+  userId: string,
+): Promise<string | null> {
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
-      max_tokens: CLEAN_MAX_TOKENS,
+      max_completion_tokens: CLEAN_MAX_TOKENS,
     });
     const raw = completion.choices[0]?.message?.content?.trim();
     if (!raw) return null;
@@ -98,8 +103,8 @@ interface TemplateArgs {
   cleanedPhrase: string;
 }
 
-// Template A — viewer is the Giver emailing the Receiver.
-// Anchors on the receiver's Dream. Copy is verbatim from spec L3 — do not
+// Template A, viewer is the Giver emailing the Receiver.
+// Anchors on the receiver's Dream. Copy is verbatim from spec L3, do not
 // edit without a matching spec change; the client has signed off on tone.
 function buildTemplateA({
   theirName,
@@ -128,7 +133,7 @@ function buildTemplateA({
   };
 }
 
-// Template B — viewer is the Receiver emailing the Giver.
+// Template B, viewer is the Receiver emailing the Giver.
 // Anchors on the giver's Give. Copy is verbatim from spec L3.
 function buildTemplateB({
   theirName,
@@ -165,7 +170,7 @@ function buildTemplateB({
  * Flow:
  *   1. Token-auth the viewer
  *   2. Load match + resolve giver/receiver perspective
- *   3. If already generated, return the persisted copy (spec I6 — never
+ *   3. If already generated, return the persisted copy (spec I6, never
  *      regenerate; first write wins)
  *   4. Run the single cleaning call for the current template in parallel with
  *      profile hydration. If the cleaning call fails OR required fields are
@@ -185,8 +190,7 @@ export async function POST(
   } catch {
     // Token may also come as a query param for convenience.
   }
-  const token =
-    body.token ?? request.nextUrl.searchParams.get("token") ?? undefined;
+  const token = body.token ?? getAttendeeToken(request, eventId) ?? undefined;
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -196,12 +200,7 @@ export async function POST(
 
   const admin = createAdminClient();
 
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id, name, email")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id" | "name" | "email">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
 
   if (!viewer) {
     return NextResponse.json(
@@ -249,6 +248,9 @@ export async function POST(
       success: true,
     });
   }
+
+  const emailWait = await limitAttendeeAi(request, "generate-email", viewer.id);
+  if (emailWait !== null) return tooManyRequests(emailWait);
 
   // ── Resolve the counterparty attendee ─────────────────────────────────────
   const otherAttendeeId = viewerIsA ? match.attendee_b_id : match.attendee_a_id;
@@ -310,24 +312,25 @@ export async function POST(
     anchorRes.data?.description?.trim() || "what you're looking for";
 
   // ── Run the cleaning call ─────────────────────────────────────────────────
-  // Only one is actually needed for the active template — but we keep the
+  // Only one is actually needed for the active template, but we keep the
   // surrounding code shaped so adding a second dynamic field in the future is
   // a drop-in `Promise.all`.
   const cleanedPrimary = await runCleaningCall(
     viewerIsGiver
       ? DREAM_CLEAN_PROMPT(rawAnchorText)
       : GIVE_CLEAN_PROMPT(rawAnchorText),
+    viewer.id,
   );
 
   // Spec I3: on cleaning failure, fall back to the raw submission verbatim so
-  // the template still reads correctly — the bracket is never shown.
+  // the template still reads correctly, the bracket is never shown.
   const cleanedPhrase = cleanedPrimary ?? rawAnchorText;
 
   const { subject, body: emailBody } = viewerIsGiver
     ? buildTemplateA({ theirName, yourName, eventName, cleanedPhrase })
     : buildTemplateB({ theirName, yourName, eventName, cleanedPhrase });
 
-  // Persist for future visits (spec I6). Best-effort — if the write fails we
+  // Persist for future visits (spec I6). Best-effort, if the write fails we
   // still return what we generated; next request will simply regenerate.
   await admin
     .from("matches")
@@ -344,7 +347,7 @@ export async function POST(
   });
 }
 
-// ─── GET — fetch cached email if it exists (used on card mount) ──────────────
+// ─── GET, fetch cached email if it exists (used on card mount) ──────────────
 
 /**
  * Lightweight GET for the client-side "does this match already have a
@@ -365,7 +368,7 @@ export async function GET(
   >
 > {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   if (!token) {
     return NextResponse.json(
       { data: null, success: false, message: "Missing token." },
@@ -375,12 +378,7 @@ export async function GET(
 
   const admin = createAdminClient();
 
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
   if (!viewer) {
     return NextResponse.json(
       { data: null, success: false, message: "Unauthorized" },

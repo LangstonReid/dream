@@ -1,7 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 import type {
   DbAttendee,
@@ -32,12 +35,10 @@ export async function POST(
   const admin = createAdminClient();
 
   // Validate token
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(request, eventId, body.token),
+  );
 
   if (!attendee || !attendee.onboarding_completed) {
     return NextResponse.json(
@@ -72,16 +73,24 @@ export async function POST(
     );
   }
 
-  // ── Return cached draft if already generated ─────────────────────────────
-  const existingDraft = match.draft_text;
+  const isGiver =
+    (isAttendeeA && match.direction === "a_gives_b") ||
+    (isAttendeeB && match.direction === "b_gives_a");
+
+  // ── Return this side's cached draft if already generated ─────────────────
+  // Drafts are cached per role. A single shared draft handed the second
+  // person a message written in the first person's voice.
+  const existingDraft = isGiver
+    ? match.giver_draft_text
+    : match.receiver_draft_text;
   if (existingDraft) {
     return NextResponse.json({ data: { draft: existingDraft }, success: true });
   }
 
+  const draftWait = await limitAttendeeAi(request, "ai-draft", attendee.id);
+  if (draftWait !== null) return tooManyRequests(draftWait);
+
   // ── Generate draft ────────────────────────────────────────────────────────
-  const isGiver =
-    (isAttendeeA && match.direction === "a_gives_b") ||
-    (isAttendeeB && match.direction === "b_gives_a");
 
   const otherId = isAttendeeA ? match.attendee_b_id : match.attendee_a_id;
   if (!otherId) {
@@ -174,19 +183,23 @@ Keep it under 120 words. First person, friendly tone. Express genuine interest i
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(attendee.id),
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 200,
+      max_completion_tokens: 200,
       temperature: 0.7,
     });
 
     const draft = completion.choices[0]?.message?.content?.trim() ?? "";
     if (!draft) throw new Error("Empty response");
 
-    // Persist draft to DB so it is never regenerated
+    // Persist this side's draft so it is never regenerated
     await admin
       .from("matches")
-      .update({ draft_text: draft })
+      .update(
+        isGiver ? { giver_draft_text: draft } : { receiver_draft_text: draft },
+      )
       .eq("id", match.id);
 
     return NextResponse.json({ data: { draft }, success: true });

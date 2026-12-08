@@ -1,17 +1,17 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { stripe } from "@/lib/clients/stripe";
-import { createClient } from "@/lib/supabase/server";
+import { EVENT_PRICE_CENTS } from "@/lib/constants/billing";
 import { eventsService } from "@/lib/services";
+import { resolveCoupon } from "@/lib/services/coupons.service";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
-
-const FLAT_RATE_CENTS = 50000; // $500 flat — see V1 pricing spec.
 
 interface CreatePaymentIntentBody {
   eventId: string;
-  /** Discount percent already validated server-side via /api/coupons/validate. */
-  discountPercent?: number;
+  /** Promotion code. Resolved against Stripe here; the browser never sends a percent. */
+  couponCode?: string;
 }
 
 interface CreatePaymentIntentResponse {
@@ -39,7 +39,7 @@ export async function POST(
     );
   }
 
-  const { eventId, discountPercent } =
+  const { eventId, couponCode } =
     (await request.json()) as CreatePaymentIntentBody;
   if (!eventId) {
     return NextResponse.json(
@@ -67,7 +67,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id) {
+  if (!(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       {
         data: null,
@@ -78,10 +78,18 @@ export async function POST(
     );
   }
 
-  const safeDiscount = Math.max(
-    0,
-    Math.min(100, Math.floor(discountPercent ?? 0)),
-  );
+  const coupon = await resolveCoupon(couponCode);
+  if (couponCode && !coupon) {
+    return NextResponse.json(
+      {
+        data: null,
+        success: false,
+        message: "This coupon code is invalid or has expired.",
+      },
+      { status: 422 },
+    );
+  }
+  const safeDiscount = Math.floor(coupon?.percentOff ?? 0);
 
   // 100% off → create a SetupIntent to validate the card without charging
   if (safeDiscount >= 100) {
@@ -104,7 +112,7 @@ export async function POST(
   }
 
   // Partial or no discount → create a PaymentIntent with the discounted amount
-  const amount = Math.round(FLAT_RATE_CENTS * (1 - safeDiscount / 100));
+  const amount = Math.round(EVENT_PRICE_CENTS * (1 - safeDiscount / 100));
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount,

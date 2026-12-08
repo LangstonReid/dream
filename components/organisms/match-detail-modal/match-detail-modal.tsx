@@ -7,9 +7,9 @@ import {
   Mail,
   Phone,
   Send,
-  Sparkles,
   Star,
   Trash2,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -251,7 +251,7 @@ export function MatchDetailModal({
             </div>
           </div>
 
-          {/* The exchange — what's being given for what dream */}
+          {/* The exchange, what's being given for what dream */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="rounded-xl border border-warning-bd bg-warning-bg p-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-warning-fg mb-1.5 inline-flex items-center gap-1.5">
@@ -278,7 +278,7 @@ export function MatchDetailModal({
             </div>
             <div className="rounded-xl border border-info-bd bg-info-bg p-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-info-fg mb-1.5 inline-flex items-center gap-1.5">
-                <Sparkles size={11} />
+                <Users size={11} />
                 Dream
               </p>
               {data.dream ? (

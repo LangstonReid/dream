@@ -1,7 +1,7 @@
 "use client";
 
+import { CheckCircle, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { X, Upload, CheckCircle } from "lucide-react";
 
 import { Button } from "@/components/atoms/button/button";
 import { useBulkInvite } from "@/lib/hooks/use-attendees";
@@ -142,7 +142,7 @@ export function BulkInviteModal({
         bulkInvite.reset();
       }, 200);
     }
-  }, [isOpen]);
+  }, [isOpen, bulkInvite.reset]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -176,8 +176,11 @@ export function BulkInviteModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        className="absolute inset-0 cursor-default bg-black/30 backdrop-blur-sm"
         onClick={onClose}
       />
       <div className="relative bg-surface rounded-xl shadow-[var(--card-shadow)] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
@@ -274,9 +277,10 @@ export function BulkInviteModal({
                 </>
               ) : (
                 <>
-                  <div
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-xl py-8 px-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors text-center"
+                    className="flex w-full flex-col items-center justify-center border-2 border-dashed border-border rounded-xl py-8 px-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.02] transition-colors text-center"
                   >
                     <Upload size={22} className="text-muted-foreground mb-2" />
                     <p className="text-sm text-foreground font-medium">
@@ -300,7 +304,7 @@ export function BulkInviteModal({
                       className="hidden"
                       onChange={handleFileChange}
                     />
-                  </div>
+                  </button>
 
                   {csvResult && (
                     <>

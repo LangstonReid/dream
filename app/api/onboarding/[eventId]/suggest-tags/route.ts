@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
+import { openai } from "@/lib/clients/openai";
+import { limitRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DbAttendee } from "@/types/database";
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 interface RouteParams {
   params: Promise<{ eventId: string }>;
@@ -12,6 +13,19 @@ interface RouteParams {
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { eventId } = await params;
+
+  const wait = await limitRequest(req, "suggest-tags", {
+    perIp: [60, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
   const supabase = createAdminClient();
 
   const body = await req.json().catch(() => null);
@@ -23,12 +37,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   }
 
   // Validate token
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", body.token)
-    .single<Pick<DbAttendee, "id">>();
+  const { data: attendee } = await findAttendeeRow(
+    eventId,
+    getAttendeeToken(req, eventId, body.token),
+  );
 
   if (!attendee) {
     return NextResponse.json(
@@ -58,7 +70,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: PHRASING_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(attendee.id),
       response_format: { type: "json_object" },
       messages: [
         {
@@ -75,7 +89,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         },
       ],
       temperature: 0.3,
-      max_tokens: 500,
+      max_completion_tokens: 500,
     });
 
     const raw = completion.choices[0]?.message?.content ?? "{}";
@@ -92,7 +106,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       },
     });
   } catch {
-    // Non-blocking — return empty arrays if AI fails
+    // Non-blocking, return empty arrays if AI fails
     return NextResponse.json({
       success: true,
       data: {

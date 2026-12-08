@@ -1,24 +1,29 @@
 import { DREAM_LOGO_LIGHT_URL } from "./_brand";
-import { sendEmail } from "./_transport";
+import { escapeHtml } from "./_layout";
+import { dreamSender, sendEmail } from "./_transport";
 
 export async function sendAttendeeMagicLinkEmail({
   to,
   name,
   eventName,
   eventId,
-  token,
+  loginToken,
 }: {
   to: string;
   name: string;
   eventName: string;
   eventId: string;
-  token: string;
+  loginToken: string;
 }): Promise<{ success: boolean; error?: string }> {
-  const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/event/${eventId}/dashboard?token=${token}`;
+  const params = new URLSearchParams({
+    login: loginToken,
+    next: `/event/${eventId}/dashboard`,
+  });
+  const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/event/${eventId}/session?${params.toString()}`;
 
   try {
-    await sendEmail({
-      from: `The Dream Team <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: dreamSender(),
       to,
       subject: `Your sign-in link for ${eventName}`,
       html: `
@@ -45,10 +50,10 @@ export async function sendAttendeeMagicLinkEmail({
                   <tr>
                     <td style="padding:40px;color:#1a1a1a;">
 
-                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${name},</p>
+                      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(name)},</p>
 
                       <p style="margin:0 0 32px;font-size:15px;line-height:1.6;">
-                        Here's your sign-in link for <strong>${eventName}</strong>.
+                        Here's your sign-in link for <strong>${escapeHtml(eventName)}</strong>.
                         This link is valid for 15 minutes and works from any device.
                       </p>
 
@@ -66,7 +71,7 @@ export async function sendAttendeeMagicLinkEmail({
 
                       <p style="margin:0 0 24px;font-size:13px;color:#666666;line-height:1.5;">
                         If you didn't request this, you can safely ignore this email.
-                        This link is personal to you — don't share it.
+                        This link is personal to you, don't share it.
                       </p>
 
                       <hr style="border:none;border-top:1px solid #eeeeee;margin:0 0 24px;" />
@@ -82,7 +87,7 @@ export async function sendAttendeeMagicLinkEmail({
                   <tr>
                     <td style="background:#f9f9f9;padding:20px 40px;border-top:1px solid #eeeeee;">
                       <p style="margin:0;font-size:12px;color:#999999;line-height:1.5;">
-                        You received this email because a sign-in was requested for ${eventName}.
+                        You received this email because a sign-in was requested for ${escapeHtml(eventName)}.
                       </p>
                     </td>
                   </tr>
@@ -90,17 +95,12 @@ export async function sendAttendeeMagicLinkEmail({
                 </table>
               </td>
             </tr>
-            <tr>
-              <td style="padding:0 24px 28px;font-size:13px;line-height:1.6;color:#999999;font-style:italic;">
-                Powered by www.dream.inc
-              </td>
-            </tr>
           </table>
         </body>
         </html>
       `,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

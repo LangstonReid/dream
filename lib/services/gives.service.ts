@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbGive } from "@/types/database";
 import {
-  toGive,
-  type Give,
   type CreateGiveInput,
+  type Give,
+  toGive,
   type UpdateGiveInput,
 } from "@/types/entities";
 

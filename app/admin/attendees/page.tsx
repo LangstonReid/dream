@@ -9,7 +9,7 @@ import {
   Mail,
   Phone,
   Search,
-  Sparkles,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -139,7 +139,7 @@ function SubmissionPanel({
   kind: "dream" | "give";
   items: AdminAttendee["dreams"];
 }): React.ReactElement {
-  const Icon = kind === "dream" ? Sparkles : Heart;
+  const Icon = kind === "dream" ? Users : Heart;
   return (
     <section className="rounded-lg border border-border bg-surface px-5 py-5 sm:px-6 sm:py-6">
       <SectionLabel>{title}</SectionLabel>

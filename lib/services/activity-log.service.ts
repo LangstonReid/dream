@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DbActivityLog } from "@/types/database";
 import {
-  toActivityLog,
   type ActivityLog,
   type LogActivityInput,
+  toActivityLog,
 } from "@/types/entities";
 
 import type { ServiceResult } from "./users.service";
@@ -22,7 +22,7 @@ export const activityLogService = {
     }
     // event_id is nullable in the schema so the row survives event deletion,
     // but every active call site should always pass an eventId. A missing
-    // eventId is almost always a bug — refuse rather than silently NULL it
+    // eventId is almost always a bug, refuse rather than silently NULL it
     // and lose the audit trail in per-event feeds.
     if (!input.eventId) {
       console.error("activityLogService.logActivity called with no eventId", {

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
-
 import { sendAttendeeMagicLinkEmail } from "@/lib/email/send-attendee-magic-link";
+import { limitRequest } from "@/lib/rate-limit";
 import { activityLogService } from "@/lib/services";
+import { escapeLikePattern } from "@/lib/sql-like";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
@@ -10,8 +11,16 @@ interface RouteParams {
   params: Promise<{ eventId: string }>;
 }
 
-const MAGIC_LINK_TTL_MINUTES = 15;
+const LOGIN_LINK_TTL_MINUTES = 15;
 
+/**
+ * Send an attendee a sign-in link for one event.
+ *
+ * The response is identical whether or not the email is known, so this route
+ * cannot be used to learn who attended. The link carries a short-lived
+ * login_token, redeemed by /api/event/[eventId]/session, which issues the
+ * real session cookie. The attendee's existing session is untouched.
+ */
 export async function POST(
   req: NextRequest,
   { params }: RouteParams,
@@ -36,65 +45,65 @@ export async function POST(
     );
   }
 
+  const wait = await limitRequest(req, "attendee-magic-link", {
+    perIp: [10, 60 * 60],
+    perKey: [email, 5, 60 * 60],
+  });
+  if (wait !== null) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Too many requests. Try again in a few minutes.",
+      },
+      { status: 429, headers: { "Retry-After": String(wait) } },
+    );
+  }
+
+  const uniform = NextResponse.json({ success: true });
   const supabase = createAdminClient();
 
-  // Verify event exists and is active
   const { data: event } = await supabase
     .from("events")
     .select("name, status")
     .eq("id", eventId)
-    .single<{ name: string; status: string }>();
+    .maybeSingle();
 
-  if (!event || event.status !== "active") {
-    // Return success to avoid event enumeration
-    return NextResponse.json({ success: true });
-  }
+  if (!event || event.status !== "active") return uniform;
 
-  // Look up completed attendee by email + event
   const { data: attendee } = await supabase
     .from("event_attendees")
     .select("id, name, email, onboarding_completed")
     .eq("event_id", eventId)
-    .eq("email", email)
+    .ilike("email", escapeLikePattern(email))
     .eq("onboarding_completed", true)
-    .single<{
-      id: string;
-      name: string;
-      email: string;
-      onboarding_completed: boolean;
-    }>();
+    .maybeSingle();
 
-  if (!attendee) {
-    // Silent — caller will show "join event" suggestion based on empty response
-    return NextResponse.json({ success: true, data: { found: false } });
-  }
+  if (!attendee) return uniform;
 
-  // Issue a fresh token valid for MAGIC_LINK_TTL_MINUTES
-  const newToken = randomUUID();
+  const loginToken = randomUUID();
   const expiresAt = new Date(
-    Date.now() + MAGIC_LINK_TTL_MINUTES * 60 * 1000,
+    Date.now() + LOGIN_LINK_TTL_MINUTES * 60 * 1000,
   ).toISOString();
 
   await supabase
     .from("event_attendees")
-    .update({ token: newToken, token_expires_at: expiresAt })
+    .update({ login_token: loginToken, login_token_expires_at: expiresAt })
     .eq("id", attendee.id);
 
-  // Send magic link email (non-fatal)
   await sendAttendeeMagicLinkEmail({
     to: attendee.email,
     name: attendee.name,
     eventName: event.name,
     eventId,
-    token: newToken,
+    loginToken,
   });
 
   await activityLogService.logActivity(supabase, {
     eventId,
     attendeeId: attendee.id,
     action: ACTIVITY_ACTIONS.ATTENDEE_MAGIC_LINK_REQUESTED,
-    metadata: { email },
+    metadata: {},
   });
 
-  return NextResponse.json({ success: true, data: { found: true } });
+  return uniform;
 }

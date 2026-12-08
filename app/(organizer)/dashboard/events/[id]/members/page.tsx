@@ -1,54 +1,67 @@
 "use client";
 
-import { format } from "date-fns";
+/**
+ * Attendees.
+ *
+ * Header actions, a filter bar, a table and pagination. The filter, search,
+ * page and the attendee being managed all live in the URL, so refresh and the
+ * back button behave.
+ */
+
+import { format, parseISO } from "date-fns";
 import {
-  AlertTriangle,
+  Check,
+  Copy,
   Link as LinkIcon,
-  Mail,
   Search,
   Send,
-  SlidersHorizontal,
-  Sparkles,
+  Settings2,
   Trash2,
   Upload,
 } from "lucide-react";
-import { notFound, useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import {
+  notFound,
+  useParams,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
-import { AttendeeDetailModal } from "@/components/organisms/attendee-detail-modal/attendee-detail-modal";
+import { Tooltip } from "@/components/atoms/tooltip";
+import {
+  PAGE_SIZES,
+  TablePagination,
+} from "@/components/molecules/table-pagination";
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
-import { EventQuickStats } from "@/components/molecules/event-quick-stats/event-quick-stats";
-import { OrganizerEventHeader } from "@/components/organisms/organizer-event-header/organizer-event-header";
+import { AttendeeDrawer } from "@/components/organisms/overview/attendee-drawer";
 import {
   useAddAttendee,
   useAttendees,
   useDeleteAttendee,
   useResendInvite,
 } from "@/lib/hooks/use-attendees";
-import { useEvent, useEventStats } from "@/lib/hooks/use-events";
-import type { Attendee } from "@/types/entities";
+import { useEvent, useEventActivity } from "@/lib/hooks/use-events";
+import { useMatchesByEvent } from "@/lib/hooks/use-matches";
+import { AppearanceProvider, useAppearance } from "@/lib/organizer/appearance";
+import {
+  type AttendeeRow,
+  buildAttendeeRows,
+} from "@/lib/organizer/attendee-rows";
+import {
+  ATTENDEE_STATUS_META,
+  type AttendeeStatus,
+  attendeeStatus,
+} from "@/lib/organizer/vocabulary";
 
-type InviteTab = "manual" | "bulk" | "share";
-type StatusFilter = "all" | "invited" | "joined" | "complete";
+type StatusFilter = AttendeeStatus | "all";
 
-const pageSize = 6;
-const avatarColors = ["#c1845a", "#8fa89c", "#a99ca1", "#caa978"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "A";
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function deriveNameFromEmail(email: string): string {
+function nameFromEmail(email: string): string {
   const local = email.split("@")[0] || "Attendee";
   return local
     .split(/[._-]/)
@@ -57,483 +70,581 @@ function deriveNameFromEmail(email: string): string {
     .join(" ");
 }
 
-function statValue(value: number | undefined): string {
-  return typeof value === "number" ? value.toLocaleString() : "--";
-}
-
-export default function EventMembersPage(): React.ReactElement {
+function AttendeesPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { rowHeight } = useAppearance();
+
+  const { data: event, isLoading, isError } = useEvent(id);
   const {
-    data: event,
-    isLoading: eventLoading,
-    isError,
-    refetch: refetchEvent,
-  } = useEvent(id);
-  const {
-    data: attendees = [],
+    data: attendees,
     isLoading: attendeesLoading,
+    isError: attendeesError,
     refetch: refetchAttendees,
   } = useAttendees(id);
-  const { data: stats, refetch: refetchStats } = useEventStats(id);
+  const { data: matches = [] } = useMatchesByEvent(id);
+  const { data: activity = [] } = useEventActivity(id);
   const addAttendee = useAddAttendee(id);
   const resendInvite = useResendInvite(id);
-  const { mutate: deleteAttendee, isPending: isDeleting } =
-    useDeleteAttendee(id);
+  const deleteAttendee = useDeleteAttendee(id);
 
+  const rows = useMemo(
+    () => buildAttendeeRows(attendees ?? [], matches),
+    [attendees, matches],
+  );
+
+  // Filters live in the URL.
+  const statusParam = searchParams.get("status");
+  const status: StatusFilter =
+    statusParam === "invited" || statusParam === "complete"
+      ? statusParam
+      : "all";
+  const query = searchParams.get("q") ?? "";
+  const sizeParam = Number(searchParams.get("size"));
+  const pageSize = PAGE_SIZES.includes(sizeParam) ? sizeParam : PAGE_SIZES[0];
+  const manageId = searchParams.get("manage");
+
+  const setParam = useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+      // Any change to what is being filtered puts us back on page one.
+      if (!("page" in patch) && !("manage" in patch)) next.delete("page");
+      router.replace(`?${next.toString()}`, { scroll: false });
+    },
+    [router, searchParams],
+  );
+
+  const [search, setSearch] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== query) setParam({ q: search || null });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, query, setParam]);
+
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmails, setInviteEmails] = useState("");
+  const [inviting, setInviting] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [inviteTab, setInviteTab] = useState<InviteTab>("manual");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [managingAttendeeId, setManagingAttendeeId] = useState<string | null>(
-    null,
-  );
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(
-    null,
-  );
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [page, setPage] = useState(1);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<AttendeeRow | null>(null);
 
-  const invitedCount = attendees.filter((a) => !a.onboardingCompleted).length;
-  const joinedCount = attendees.filter((a) => a.onboardingCompleted).length;
-  const completeCount = joinedCount;
+  const counts = useMemo(
+    () => ({
+      all: rows.length,
+      invited: rows.filter((r) => attendeeStatus(r.attendee) === "invited")
+        .length,
+      complete: rows.filter((r) => attendeeStatus(r.attendee) === "complete")
+        .length,
+    }),
+    [rows],
+  );
 
   const filtered = useMemo(() => {
-    return attendees.filter((attendee) => {
-      const q = search.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        attendee.name.toLowerCase().includes(q) ||
-        attendee.email.toLowerCase().includes(q);
-      const matchesStatus =
-        statusFilter === "all" ||
-        (statusFilter === "invited" && !attendee.onboardingCompleted) ||
-        ((statusFilter === "joined" || statusFilter === "complete") &&
-          attendee.onboardingCompleted);
-      return matchesSearch && matchesStatus;
+    const needle = query.trim().toLowerCase();
+    return rows.filter(({ attendee }) => {
+      if (status !== "all" && attendeeStatus(attendee) !== status) return false;
+      if (!needle) return true;
+      return (
+        attendee.name.toLowerCase().includes(needle) ||
+        attendee.email.toLowerCase().includes(needle)
+      );
     });
-  }, [attendees, search, statusFilter]);
+  }, [rows, status, query]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const pageStart = (currentPage - 1) * pageSize;
-  const visibleAttendees = filtered.slice(pageStart, pageStart + pageSize);
-  const confirmingAttendee = confirmingDeleteId
-    ? (attendees.find((a) => a.id === confirmingDeleteId) ?? null)
-    : null;
+  const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(
+    Math.max(1, Number(searchParams.get("page")) || 1),
+    lastPage,
+  );
+  const paged = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const managed = rows.find((row) => row.attendee.id === manageId) ?? null;
 
-  async function handleInlineInvite(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nextEmail = email.trim().toLowerCase();
-    const nextName = name.trim() || deriveNameFromEmail(nextEmail);
+  async function copyInviteLink() {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/event/${id}/join`,
+      );
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error("Could not copy the link. Please try again.");
+    }
+  }
 
-    if (!nextEmail) {
-      toast.error("Please enter an attendee email.");
+  async function copyEmail(attendeeId: string, email: string) {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopiedEmail(attendeeId);
+      setTimeout(() => setCopiedEmail(null), 2000);
+    } catch {
+      toast.error("Could not copy the email. Please try again.");
+    }
+  }
+
+  async function sendInvites() {
+    const emails = [
+      ...new Set(
+        inviteEmails
+          .split(/[,\n]/)
+          .map((value) => value.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ];
+    if (emails.length === 0) return;
+
+    const invalid = emails.find((email) => !EMAIL_PATTERN.test(email));
+    if (invalid) {
+      toast.error(`${invalid} is not a valid email address.`);
+      return;
+    }
+    const existing = new Set(rows.map((r) => r.attendee.email.toLowerCase()));
+    const duplicate = emails.find((email) => existing.has(email));
+    if (duplicate) {
+      toast.error(`${duplicate} is already an attendee.`);
       return;
     }
 
+    setInviting(true);
+    let sent = 0;
+    let firstError: string | null = null;
+    // One at a time: each invite sends an email, and a failure on one address
+    // should not stop the rest.
+    for (const email of emails) {
+      try {
+        await addAttendee.mutateAsync({ name: nameFromEmail(email), email });
+        sent += 1;
+      } catch (err) {
+        firstError ??= err instanceof Error ? err.message : "Invite failed.";
+      }
+    }
+    setInviting(false);
+
+    if (sent > 0) {
+      toast.success(
+        `Invite sent to ${sent} ${sent === 1 ? "person" : "people"}.`,
+      );
+    }
+    if (firstError) {
+      toast.error(
+        sent === emails.length
+          ? firstError
+          : `${emails.length - sent} could not be invited. ${firstError}`,
+      );
+      return;
+    }
+    setInviteOpen(false);
+    setInviteEmails("");
+  }
+
+  async function reinvite(attendeeId: string) {
+    const email = rows.find((r) => r.attendee.id === attendeeId)?.attendee
+      .email;
     try {
-      const result = await addAttendee.mutateAsync({
-        email: nextEmail,
-        name: nextName,
-      });
-      toast.success(result.message ?? `Invitation sent to ${nextEmail}.`);
-      setEmail("");
-      setName("");
+      const result = await resendInvite.mutateAsync(attendeeId);
+      toast.success(result.message ?? `Invitation resent to ${email}.`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to add attendee.",
+        err instanceof Error ? err.message : "Could not send that invite.",
       );
     }
   }
 
-  function handleConfirmDelete() {
-    if (!confirmingDeleteId) return;
-    deleteAttendee(confirmingDeleteId, {
+  function confirmRemove() {
+    if (!removing) return;
+    const { attendee } = removing;
+    deleteAttendee.mutate(attendee.id, {
       onSuccess: () => {
-        toast.success("Attendee removed.");
-        setConfirmingDeleteId(null);
+        toast.success(`${attendee.name} removed.`);
+        setRemoving(null);
+        if (manageId === attendee.id) setParam({ manage: null });
       },
-      onError: (err) => {
+      onError: (err) =>
         toast.error(
-          err instanceof Error ? err.message : "Failed to remove attendee.",
-        );
-      },
+          err instanceof Error ? err.message : "Could not remove attendee.",
+        ),
     });
   }
 
-  async function handleResend(attendeeId: string, attendeeEmail: string) {
-    try {
-      const result = await resendInvite.mutateAsync(attendeeId);
-      toast.success(result.message ?? `Invitation resent to ${attendeeEmail}.`);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to resend invitation.",
-      );
-    }
-  }
-
-  async function handleCopyShareLink() {
-    const url = `${window.location.origin}/event/${id}/join`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Event join link copied.");
-    } catch {
-      toast.error("Could not copy the share link.");
-    }
-  }
-
-  function handleRefresh() {
-    refetchEvent();
-    refetchAttendees();
-    refetchStats();
-    toast.success("Attendees refreshed.");
-  }
-
-  function setFilter(nextFilter: StatusFilter) {
-    setStatusFilter(nextFilter);
-    setPage(1);
-  }
-
-  function setSearchValue(nextSearch: string) {
-    setSearch(nextSearch);
-    setPage(1);
-  }
-
-  if (eventLoading && !event) {
+  if (isLoading) {
     return (
-      <div className="mx-auto max-w-5xl animate-pulse space-y-5">
-        <div className="h-20 rounded-lg bg-surface-2" />
-        <div className="h-56 rounded-lg bg-surface-2" />
-        <div className="h-72 rounded-lg bg-surface-2" />
+      <div className="min-h-screen bg-background">
+        <div className="h-16 border-b border-border bg-surface" />
+        <div className="mx-auto max-w-[1440px] p-4 sm:p-8">
+          <div className="h-[520px] rounded-lg border border-border bg-surface motion-safe:animate-pulse" />
+        </div>
       </div>
     );
   }
+  if (isError || !event) notFound();
 
-  if (isError || !event) {
-    notFound();
-  }
-
-  if (attendeesLoading) {
-    return (
-      <div className="min-h-screen w-full min-w-0 bg-background pb-12">
-        <OrganizerEventHeader
-          eventId={id}
-          eventName={event.name}
-          eventDateLabel={
-            event.eventDate
-              ? format(new Date(event.eventDate), "MMMM d, yyyy")
-              : "Date not set"
-          }
-          status={event.status}
-          activeTab="attendees"
-          backHref={`/dashboard/events/${id}`}
-        />
-
-        <main className="mx-auto w-full max-w-[1320px] px-5 py-6 sm:px-8">
-          <div className="animate-pulse space-y-5">
-            <div className="h-20 rounded-lg bg-surface-2" />
-            <div className="h-56 rounded-lg bg-surface-2" />
-            <div className="h-72 rounded-lg bg-surface-2" />
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  const eventDateLabel = event.eventDate
-    ? format(new Date(event.eventDate), "MMMM d, yyyy")
-    : "Date not set";
+  const filters: Array<{ id: StatusFilter; label: string; count: number }> = [
+    { id: "all", label: "All", count: counts.all },
+    { id: "invited", label: "Invited", count: counts.invited },
+    { id: "complete", label: "Profile complete", count: counts.complete },
+  ];
+  const filtering = Boolean(query) || status !== "all";
 
   return (
-    <div className="min-h-screen w-full min-w-0 bg-background pb-12">
-      <OrganizerEventHeader
-        eventId={id}
-        eventName={event.name}
-        eventDateLabel={eventDateLabel}
-        status={event.status}
-        activeTab="attendees"
-        backHref={`/dashboard/events/${id}`}
-      />
-
-      <main className="mx-auto grid w-full max-w-[1320px] gap-6 px-5 py-6 sm:px-8 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-lg border border-border-strong bg-surface-2 p-5 shadow-sm sm:p-6">
-            <div className="mb-5 flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-primary" />
-                <h2 className="text-xl font-semibold text-foreground">
-                  Manage Attendees
-                </h2>
-              </div>
-              <span className="rounded-full border border-border-strong bg-surface px-4 py-1.5 text-sm text-muted-foreground">
-                {attendees.length.toLocaleString()} Invited
+    <div className="min-h-screen bg-background">
+      <main className="mx-auto max-w-[1440px] space-y-4 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[22px] font-bold text-heading">
+            Manage attendees
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => setInviteOpen((open) => !open)}>
+              <span className="inline-flex items-center gap-1.5">
+                <Send size={14} aria-hidden="true" />
+                Invite by email
               </span>
-              <span className="rounded-full border border-border-strong bg-surface px-4 py-1.5 text-sm text-muted-foreground">
-                {joinedCount.toLocaleString()} Joined
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkOpen(true)}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Upload size={14} aria-hidden="true" />
+                Bulk upload
               </span>
-              <span className="rounded-full border border-border-strong bg-surface px-4 py-1.5 text-sm text-muted-foreground">
-                {completeCount.toLocaleString()} Complete
+            </Button>
+            <Button variant="outline" size="sm" onClick={copyInviteLink}>
+              <span className="inline-flex items-center gap-1.5">
+                {copiedLink ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <LinkIcon size={14} aria-hidden="true" />
+                )}
+                {copiedLink ? "Copied" : "Copy invite link"}
               </span>
-            </div>
-
-            <div className="mb-5 inline-flex max-w-full overflow-hidden rounded-lg border border-border-strong bg-surface">
-              {[
-                ["manual", "Manual Invite"],
-                ["bulk", "Bulk Upload"],
-                ["share", "Share Link"],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setInviteTab(value as InviteTab);
-                    if (value === "bulk") setBulkOpen(true);
-                  }}
-                  className={[
-                    "px-5 py-3 text-sm font-medium transition-colors sm:px-7",
-                    inviteTab === value
-                      ? "bg-primary text-white"
-                      : "text-muted-foreground hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {inviteTab === "manual" && (
-              <form
-                onSubmit={handleInlineInvite}
-                className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
-              >
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="email@example.com"
-                  className="min-h-14 w-full rounded-sm border border-border-strong bg-surface px-5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
-                />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Name (optional)"
-                  className="min-h-14 w-full rounded-sm border border-border-strong bg-surface px-5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={addAttendee.isPending}
-                  className="min-h-14 w-full gap-2 px-7 text-base lg:w-auto"
-                >
-                  <Send size={17} />
-                  {addAttendee.isPending ? "Sending..." : "Send Invite"}
-                </Button>
-              </form>
-            )}
-
-            {inviteTab === "bulk" && (
-              <div className="flex flex-col gap-3 rounded-lg border border-border-strong bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Upload or paste a list of attendees with the existing bulk
-                  invite flow.
-                </p>
-                <Button
-                  variant="primary"
-                  onClick={() => setBulkOpen(true)}
-                  className="gap-2"
-                >
-                  <Upload size={16} />
-                  Open Bulk Upload
-                </Button>
-              </div>
-            )}
-
-            {inviteTab === "share" && (
-              <div className="flex flex-col gap-3 rounded-lg border border-border-strong bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="min-w-0 break-all text-sm text-muted-foreground">
-                  {typeof window === "undefined"
-                    ? `/event/${id}/join`
-                    : `${window.location.origin}/event/${id}/join`}
-                </p>
-                <Button
-                  variant="primary"
-                  onClick={handleCopyShareLink}
-                  className="gap-2"
-                >
-                  <LinkIcon size={16} />
-                  Copy Link
-                </Button>
-              </div>
-            )}
-          </section>
-
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-center">
-            <div className="relative w-full lg:max-w-[360px]">
-              <Search
-                size={17}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearchValue(e.target.value)}
-                placeholder="Search attendees..."
-                className="min-h-14 w-full rounded-sm border border-border-strong bg-surface pl-11 pr-4 text-base outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {[
-                ["all", `All (${attendees.length})`],
-                ["invited", `Invited (${invitedCount})`],
-                ["joined", `Joined (${joinedCount})`],
-                ["complete", `Profile Complete (${completeCount})`],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setFilter(value as StatusFilter)}
-                  className={[
-                    "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                    statusFilter === value
-                      ? "border-primary bg-primary text-white"
-                      : "border-border-strong bg-surface text-muted-foreground hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="space-y-3">
-            {attendees.length === 0 ? (
-              <EmptyAttendeeState onInvite={() => setInviteTab("manual")} />
-            ) : filtered.length === 0 ? (
-              <div className="rounded-lg border border-border-strong bg-surface px-5 py-12 text-center text-sm italic text-muted-foreground">
-                No attendees match your search.
-              </div>
-            ) : (
-              visibleAttendees.map((attendee, index) => (
-                <AttendeeRow
-                  key={attendee.id}
-                  attendee={attendee}
-                  color={avatarColors[index % avatarColors.length]}
-                  resendPending={resendInvite.isPending}
-                  onManage={() => setManagingAttendeeId(attendee.id)}
-                  onResend={() => handleResend(attendee.id, attendee.email)}
-                  onDelete={() => setConfirmingDeleteId(attendee.id)}
-                />
-              ))
-            )}
-          </section>
-
-          {attendees.length > 0 && (
-            <div className="flex flex-col gap-4 pt-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-              <p>
-                Showing {filtered.length === 0 ? 0 : pageStart + 1}-
-                {Math.min(pageStart + pageSize, filtered.length)} of{" "}
-                {filtered.length} attendees
-              </p>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  className="rounded-sm bg-surface-3 px-10 py-3 font-medium text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-70 enabled:hover:bg-hover"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() =>
-                    setPage((current) => Math.min(totalPages, current + 1))
-                  }
-                  className="rounded-sm bg-surface-3 px-10 py-3 font-medium text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-70 enabled:hover:bg-hover"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
+            </Button>
+          </div>
         </div>
 
-        <EventQuickStats
-          className="xl:sticky xl:top-[120px]"
-          onRefresh={handleRefresh}
-          items={[
-            { label: "Attendees", value: attendees.length.toLocaleString() },
-            { label: "Matches", value: statValue(stats?.matchesCreated) },
-            { label: "Dreams", value: statValue(stats?.dreamsSubmitted) },
-            { label: "Gives", value: statValue(stats?.givesOffered) },
-          ]}
-        />
+        {inviteOpen && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendInvites();
+            }}
+            className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-4"
+          >
+            <label className="min-w-0 flex-1 basis-full sm:min-w-[260px] sm:basis-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
+                Email addresses
+              </span>
+              <input
+                value={inviteEmails}
+                onChange={(e) => setInviteEmails(e.target.value)}
+                placeholder="one@example.com, two@example.com"
+                // biome-ignore lint/a11y/noAutofocus: the field was just opened by the button above.
+                autoFocus
+                className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2 text-[14px] text-foreground placeholder:text-text-faint focus:border-primary focus:outline-none"
+              />
+            </label>
+            <Button size="sm" type="submit" disabled={inviting}>
+              {inviting ? "Sending..." : "Send invite"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setInviteOpen(false)}
+            >
+              Cancel
+            </Button>
+          </form>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex max-w-full overflow-x-auto rounded-sm border border-border bg-surface-2 p-0.5">
+            {filters.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() =>
+                  setParam({ status: filter.id === "all" ? null : filter.id })
+                }
+                aria-pressed={status === filter.id}
+                className={[
+                  "shrink-0 whitespace-nowrap rounded-[3px] px-3 py-1.5 text-[12px] font-semibold transition-colors",
+                  status === filter.id
+                    ? "bg-surface text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                ].join(" ")}
+              >
+                {filter.label} ({filter.count})
+              </button>
+            ))}
+          </div>
+
+          <label className="relative w-full min-w-0 sm:w-auto sm:min-w-[240px]">
+            <Search
+              size={15}
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-faint"
+            />
+            <span className="sr-only">Search attendees</span>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email"
+              className="w-full rounded-sm border border-border bg-surface py-2 pl-9 pr-3 text-[13px] text-foreground placeholder:text-text-faint focus:border-primary focus:outline-none"
+            />
+          </label>
+        </div>
+
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
+          <table className="w-full border-collapse max-md:block">
+            <thead className="sticky top-0 z-10 bg-surface-2 max-md:hidden">
+              <tr className="text-left text-[11px] font-bold uppercase tracking-[0.08em] text-text-faint">
+                <th className="px-4 py-2.5">Attendee</th>
+                <th className="px-3 py-2.5">Joined</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5 text-right">Matches</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border max-md:block">
+              {attendeesLoading ? (
+                [0, 1, 2, 3, 4].map((row) => (
+                  <tr key={row} className="max-md:block">
+                    <td colSpan={5} className="px-4 py-3 max-md:block">
+                      <div className="h-5 rounded bg-surface-3 motion-safe:animate-pulse" />
+                    </td>
+                  </tr>
+                ))
+              ) : attendeesError ? (
+                <tr className="max-md:block">
+                  <td
+                    colSpan={5}
+                    className="px-4 py-10 text-center max-md:block"
+                  >
+                    <p className="text-[13px] text-muted-foreground">
+                      Could not load attendees.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void refetchAttendees()}
+                      className="mt-3"
+                    >
+                      Try again
+                    </Button>
+                  </td>
+                </tr>
+              ) : paged.length === 0 ? (
+                <tr className="max-md:block">
+                  <td
+                    colSpan={5}
+                    className="px-4 py-10 text-center max-md:block"
+                  >
+                    <p className="text-[13px] text-muted-foreground">
+                      {filtering
+                        ? "No attendees match this filter."
+                        : "No attendees yet. Invite someone to get started."}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (filtering) {
+                          setSearch("");
+                          setParam({ status: null, q: null });
+                        } else {
+                          setInviteOpen(true);
+                        }
+                      }}
+                      className="mt-3"
+                    >
+                      {filtering ? "Clear filters" : "Invite by email"}
+                    </Button>
+                  </td>
+                </tr>
+              ) : (
+                paged.map((row) => {
+                  const { attendee } = row;
+                  const rowStatus = attendeeStatus(attendee);
+                  const meta = ATTENDEE_STATUS_META[rowStatus];
+                  return (
+                    <tr
+                      key={attendee.id}
+                      style={{ height: rowHeight }}
+                      onClick={() => setParam({ manage: attendee.id })}
+                      // Pointer convenience only. The Manage button in the
+                      // actions column is the keyboard and screen reader path.
+                      className="cursor-pointer transition-colors hover:bg-hover max-md:flex max-md:!h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-3"
+                    >
+                      <td className="px-4 py-1.5 max-md:basis-full max-md:p-0">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar
+                            name={attendee.name}
+                            email={attendee.email}
+                            photoUrl={attendee.photoUrl}
+                            size="sm"
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-semibold text-foreground">
+                              {attendee.name}
+                            </p>
+                            <p className="truncate text-[12px] text-muted-foreground">
+                              {attendee.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-1.5 text-[12px] text-muted-foreground max-md:p-0">
+                        {attendee.onboardingCompletedAt
+                          ? format(
+                              parseISO(attendee.onboardingCompletedAt),
+                              "MMM d, yyyy",
+                            )
+                          : `Invited ${format(parseISO(attendee.invitedAt), "MMM d")}`}
+                      </td>
+                      <td className="px-3 py-1.5 max-md:p-0">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-1.5 text-right text-[13px] tabular-nums text-muted-foreground max-md:p-0">
+                        <span className="md:hidden">Matches: </span>
+                        {row.matchCount}
+                      </td>
+                      {/* Keeps a button press from also opening the drawer. */}
+                      <td
+                        className="px-4 py-1.5 max-md:ml-auto max-md:p-0"
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Tooltip label="Manage">
+                            <button
+                              type="button"
+                              aria-label={`Manage ${attendee.name}`}
+                              onClick={() => setParam({ manage: attendee.id })}
+                              className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground"
+                            >
+                              <Settings2 size={15} />
+                            </button>
+                          </Tooltip>
+                          <Tooltip
+                            label={
+                              copiedEmail === attendee.id
+                                ? "Copied"
+                                : "Copy email"
+                            }
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Copy ${attendee.name}'s email`}
+                              onClick={() =>
+                                void copyEmail(attendee.id, attendee.email)
+                              }
+                              className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground"
+                            >
+                              {copiedEmail === attendee.id ? (
+                                <Check size={15} className="text-success-fg" />
+                              ) : (
+                                <Copy size={15} />
+                              )}
+                            </button>
+                          </Tooltip>
+                          {rowStatus === "invited" && (
+                            <Tooltip label="Re-invite">
+                              <button
+                                type="button"
+                                aria-label={`Re-invite ${attendee.name}`}
+                                disabled={resendInvite.isPending}
+                                onClick={() => void reinvite(attendee.id)}
+                                className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-surface-3 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <Send size={15} />
+                              </button>
+                            </Tooltip>
+                          )}
+                          <Tooltip label="Remove">
+                            <button
+                              type="button"
+                              aria-label={`Remove ${attendee.name}`}
+                              onClick={() => setRemoving(row)}
+                              className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:bg-danger-bg hover:text-danger-fg"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </Tooltip>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            total={filtered.length}
+            noun="attendees"
+            onPage={(next) => setParam({ page: String(next) })}
+            onPageSize={(size) => setParam({ size: String(size), page: null })}
+          />
+        </div>
       </main>
+
+      <AttendeeDrawer
+        eventId={id}
+        row={managed}
+        matches={matches}
+        activity={activity}
+        onClose={() => setParam({ manage: null })}
+        onReinvite={(attendeeId) => void reinvite(attendeeId)}
+        onRemove={setRemoving}
+        onOpenMatch={() => router.push(`/dashboard/events/${id}/matches`)}
+      />
 
       <BulkInviteModal
         event={event}
         isOpen={bulkOpen}
         onClose={() => setBulkOpen(false)}
       />
-      <AttendeeDetailModal
-        attendeeId={managingAttendeeId}
-        eventId={id}
-        onClose={() => setManagingAttendeeId(null)}
-      />
 
       <Modal
-        isOpen={!!confirmingAttendee}
-        onClose={() => {
-          if (!isDeleting) setConfirmingDeleteId(null);
-        }}
-        maxWidth="max-w-md"
+        isOpen={removing !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove attendee"
       >
-        <div className="space-y-5">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger-bd bg-danger-bg">
-              <AlertTriangle size={18} className="text-danger-fg" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-base font-semibold text-foreground">
-                Remove this attendee?
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                You are about to permanently remove{" "}
-                <span className="font-medium text-foreground">
-                  {confirmingAttendee?.name}
-                </span>{" "}
-                <span className="text-muted-foreground/80">
-                  ({confirmingAttendee?.email})
-                </span>{" "}
-                from this event. Their dreams, gives, and any matches involving
-                them will also be removed.{" "}
-                <span className="font-medium text-danger-fg">
-                  This action cannot be undone.
-                </span>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="px-6 py-5">
+          <p className="text-[14px] leading-relaxed text-foreground">
+            Remove {removing?.attendee.name} from this event? This permanently
+            deletes their profile, dreams and gives, and every match and message
+            they are part of. It cannot be undone. They are not notified.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
             <Button
               variant="outline"
-              onClick={() => setConfirmingDeleteId(null)}
-              disabled={isDeleting}
+              size="sm"
+              onClick={() => setRemoving(null)}
             >
               Cancel
             </Button>
-            <button
-              type="button"
-              onClick={handleConfirmDelete}
-              disabled={isDeleting}
-              className="inline-flex items-center justify-center gap-1.5 rounded-sm bg-danger-fg px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-danger-fg/80 disabled:cursor-not-allowed disabled:opacity-50"
+            <Button
+              size="sm"
+              disabled={deleteAttendee.isPending}
+              onClick={confirmRemove}
+              className="bg-danger-fg hover:bg-danger-fg/90"
             >
-              <Trash2 size={14} />
-              {isDeleting ? "Removing..." : "Remove attendee"}
-            </button>
+              {deleteAttendee.isPending ? "Removing..." : "Remove"}
+            </Button>
           </div>
         </div>
       </Modal>
@@ -541,120 +652,10 @@ export default function EventMembersPage(): React.ReactElement {
   );
 }
 
-function EmptyAttendeeState({
-  onInvite,
-}: {
-  onInvite: () => void;
-}): React.ReactElement {
+export default function EventAttendeesPage(): React.ReactElement {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border-strong bg-surface py-16 text-muted-foreground">
-      <Mail size={30} className="opacity-35" />
-      <p className="text-sm italic">No attendees yet.</p>
-      <Button variant="outline" size="sm" onClick={onInvite} className="mt-1">
-        Invite your first attendee
-      </Button>
-    </div>
-  );
-}
-
-function AttendeeRow({
-  attendee,
-  color,
-  resendPending,
-  onManage,
-  onResend,
-  onDelete,
-}: {
-  attendee: Attendee;
-  color: string;
-  resendPending: boolean;
-  onManage: () => void;
-  onResend: () => void;
-  onDelete: () => void;
-}): React.ReactElement {
-  const completed = attendee.onboardingCompleted;
-
-  return (
-    <article
-      className={[
-        "flex flex-col gap-4 rounded-lg border border-border-strong bg-surface px-4 py-4 shadow-sm transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5",
-        completed ? "hover:bg-success-bg" : "hover:bg-hover",
-      ].join(" ")}
-    >
-      <button
-        type="button"
-        onClick={onManage}
-        className="flex min-w-0 flex-1 items-center gap-4 text-left"
-      >
-        {attendee.photoUrl ? (
-          <Avatar
-            photoUrl={attendee.photoUrl}
-            name={attendee.name}
-            email={attendee.email}
-            size="lg"
-            shape="square"
-            className="h-11 w-11"
-          />
-        ) : (
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white"
-            style={{ backgroundColor: color }}
-          >
-            {initials(attendee.name)}
-          </span>
-        )}
-        <span className="min-w-0">
-          <span className="block truncate text-base font-semibold text-foreground">
-            {attendee.name}
-          </span>
-          <span className="block truncate text-sm text-muted-foreground">
-            {attendee.email}
-          </span>
-          <span className="block text-xs italic text-muted-foreground">
-            Invited on {format(new Date(attendee.invitedAt), "MMM d, yyyy")}
-          </span>
-        </span>
-      </button>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-        <button
-          type="button"
-          onClick={onManage}
-          className={[
-            "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-            completed
-              ? "bg-primary text-white hover:bg-primary/90"
-              : "bg-surface-3 text-muted-foreground hover:text-foreground",
-          ].join(" ")}
-        >
-          {completed ? "Profile Complete" : "Invited"}
-        </button>
-        <button
-          type="button"
-          onClick={onManage}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-muted-foreground transition-colors hover:text-foreground"
-          title="Manage attendee"
-        >
-          <SlidersHorizontal size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={onResend}
-          disabled={completed || resendPending}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-muted-foreground transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-45"
-          title={completed ? "Attendee already joined" : "Resend invite"}
-        >
-          <Mail size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-danger-fg transition-colors hover:bg-danger-bg"
-          title="Remove attendee"
-        >
-          <Trash2 size={16} />
-        </button>
-      </div>
-    </article>
+    <AppearanceProvider>
+      <AttendeesPage />
+    </AppearanceProvider>
   );
 }

@@ -1,8 +1,11 @@
 import { DREAM_ORANGE } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { eventSender, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendContactRevealParams {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   otherName: string;
@@ -21,6 +24,7 @@ interface SendContactRevealParams {
  */
 export async function sendContactRevealEmail({
   to,
+  unsubscribeToken,
   recipientName,
   otherName,
   otherEmail,
@@ -35,21 +39,21 @@ export async function sendContactRevealEmail({
   const accentColor = organizerAccentColor?.trim() || DREAM_ORANGE;
   const roleLine =
     role === "giver"
-      ? `<strong>${otherName}</strong> would love to receive what you have to offer.`
-      : `<strong>${otherName}</strong> can help with one of your dreams.`;
+      ? `<strong>${escapeHtml(otherName)}</strong> would love to receive what you have to offer.`
+      : `<strong>${escapeHtml(otherName)}</strong> can help with one of your dreams.`;
 
   const body = `
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${recipientName},</p>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(recipientName)},</p>
 
     <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">
-      Your match in <strong>${eventName}</strong> is now unlocked. ${roleLine}
+      Your match in <strong>${escapeHtml(eventName)}</strong> is now unlocked. ${roleLine}
     </p>
 
     <table cellpadding="0" cellspacing="0" style="width:100%;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;margin:0 0 28px;">
       <tr>
         <td style="padding:20px 24px;">
           <p style="margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:${accentColor};font-weight:700;">Your Match</p>
-          <p style="margin:0 0 4px;font-size:18px;font-weight:700;color:#1a1a1a;">${otherName}</p>
+          <p style="margin:0 0 4px;font-size:18px;font-weight:700;color:#1a1a1a;">${escapeHtml(otherName)}</p>
           <p style="margin:0;font-size:14px;color:#6b7280;">
             <a href="mailto:${otherEmail}" style="color:${accentColor};text-decoration:none;">${otherEmail}</a>
           </p>
@@ -71,20 +75,22 @@ export async function sendContactRevealEmail({
   `;
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
     body,
     logoUrl: organizerLogoUrl ?? null,
     accentColor,
-    preheader: `Your match is unlocked — meet ${otherName}`,
+    preheader: `Your match is unlocked, meet ${escapeHtml(otherName)}`,
   });
 
   try {
-    await sendEmail({
-      from: `Dream <${process.env.EMAIL_FROM}>`,
+    const sent = await sendEmail({
+      from: eventSender(eventName),
+      unsubscribeUrl: unsubscribeUrl(unsubscribeToken),
       to,
-      subject: `Your match is unlocked — meet ${otherName}`,
+      subject: `Your match is unlocked, meet ${otherName}`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

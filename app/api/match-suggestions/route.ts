@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { matchSuggestionsService } from "@/lib/services";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type {
-  MatchSuggestion,
   CreateMatchSuggestionInput,
+  MatchSuggestion,
   SuggestionStatus,
 } from "@/types/entities";
 

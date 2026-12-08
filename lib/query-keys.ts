@@ -9,11 +9,18 @@ export const queryKeys = {
     byTenant: (id: string) => ["events", "tenant", id] as const,
     detail: (id: string) => ["events", id] as const,
     stats: (id: string) => ["events", id, "stats"] as const,
+    demographics: (id: string) => ["events", id, "demographics"] as const,
+    needsManualMatch: (id: string) =>
+      ["events", id, "needs-manual-match"] as const,
+    matchingReadiness: (id: string) =>
+      ["events", id, "matching-readiness"] as const,
     organizerStats: (organizerId: string) =>
       ["events", "organizer", organizerId, "stats"] as const,
     activity: (id: string, action: string) =>
       ["events", id, "activity", action] as const,
     organizerActivity: ["events", "organizer-activity"] as const,
+    aiSuggestions: (id: string) => ["events", id, "ai-suggestions"] as const,
+    matchingRun: (id: string) => ["events", id, "matching-run"] as const,
   },
   dreams: {
     all: ["dreams"] as const,
@@ -39,6 +46,8 @@ export const queryKeys = {
   },
   attendees: {
     byEvent: (eventId: string) => ["attendees", "event", eventId] as const,
+    detail: (eventId: string, attendeeId: string) =>
+      ["attendees", "event", eventId, attendeeId] as const,
   },
   messages: {
     byMatch: (eventId: string, matchId: string) =>
@@ -51,6 +60,8 @@ export const queryKeys = {
       ["admin", "manual-matching-data", eventId] as const,
     matchEmailStatuses: (eventId: string) =>
       ["admin", "match-email-statuses", eventId] as const,
+    bulkAcceptJob: (eventId: string) =>
+      ["admin", "bulk-accept-job", eventId] as const,
     stats: ["admin", "stats"] as const,
     activity: ["admin", "activity"] as const,
   },

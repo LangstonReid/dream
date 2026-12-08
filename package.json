@@ -1,13 +1,21 @@
 {
-  "name": "my-app",
+  "name": "dream",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
     "lint": "biome check",
-    "format": "biome format --write"
+    "lint:fix": "biome check --write",
+    "format": "biome format --write",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:copy": "node scripts/check-copy.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm check:copy",
+    "db:types": "node scripts/gen-types.mjs \"${DATABASE_URL:?set DATABASE_URL to the database to introspect}\" > types/database.gen.ts && biome format --write types/database.gen.ts",
+    "db:replay": "scripts/db-replay.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -23,25 +31,29 @@
     "lucide-react": "^0.577.0",
     "next": "16.1.7",
     "next-themes": "^0.4.6",
-    "nodemailer": "^8.0.2",
+    "nodemailer": "^8.0.11",
     "openai": "^6.27.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.71.2",
+    "resend": "^6.28.1",
     "sonner": "^2.0.7",
     "stripe": "^20.4.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@biomejs/biome": "2.2.0",
+    "@supabase/postgres-meta": "^0.91.0",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^20",
-    "@types/nodemailer": "^7.0.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
-  }
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  },
+  "packageManager": "pnpm@10.28.0"
 }

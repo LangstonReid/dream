@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
-
-import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
+import { notFound, useParams } from "next/navigation";
 import { EventActivityFeed } from "@/components/organisms/event-activity-feed/event-activity-feed";
+import { EventStatsGrid } from "@/components/organisms/event-stats-grid/event-stats-grid";
 import { useEvent } from "@/lib/hooks/use-events";
 
 export default function EventActivityPage(): React.ReactElement {

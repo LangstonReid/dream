@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
   DbAttendee,
@@ -52,7 +52,7 @@ export type PriorProfileResponse =
  * the same tenant. If so, return the most recent profile + dreams + gives
  * snapshot so the client can pre-populate a review screen.
  *
- * Only `onboarding_completed = true` prior attendees count — an in-progress
+ * Only `onboarding_completed = true` prior attendees count, an in-progress
  * invite on another event never short-circuits the flow.
  */
 export async function GET(
@@ -60,7 +60,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse> {
   const { eventId } = await params;
-  const token = req.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(req, eventId);
 
   if (!token) {
     return NextResponse.json(
@@ -71,12 +71,7 @@ export async function GET(
 
   const supabase = createAdminClient();
 
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return NextResponse.json(

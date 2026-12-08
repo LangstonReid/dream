@@ -6,7 +6,7 @@ import {
   Loader2,
   RotateCcw,
   Search,
-  Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -757,7 +757,7 @@ function ActionBar({
           {disabled ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
-            <Sparkles size={16} />
+            <Users size={16} />
           )}
           {count === 1 ? "Create match" : `Create ${count} matches`}
         </Button>

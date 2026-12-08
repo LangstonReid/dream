@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, Sparkles, Heart } from "lucide-react";
 import { format } from "date-fns";
+import { Heart, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
 import type { Attendee, Dream, Give } from "@/types/entities";
@@ -52,8 +52,11 @@ export function AttendeeDetailModal({
     <>
       {/* Backdrop */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
+        <button
+          type="button"
+          aria-label="Close"
+          tabIndex={-1}
+          className="fixed inset-0 z-40 cursor-default bg-black/20 backdrop-blur-sm"
           onClick={onClose}
         />
       )}
@@ -61,7 +64,7 @@ export function AttendeeDetailModal({
       {/* Slide-over */}
       <div
         className={[
-          "fixed top-0 right-0 h-full w-96 z-50 bg-surface shadow-[var(--card-shadow)] border-l border-border flex flex-col transition-transform duration-300 ease-out",
+          "fixed top-0 right-0 h-full w-full max-w-96 z-50 bg-surface shadow-[var(--card-shadow)] border-l border-border flex flex-col transition-transform duration-300 ease-out",
           isOpen ? "translate-x-0" : "translate-x-full",
         ].join(" ")}
       >
@@ -92,7 +95,7 @@ export function AttendeeDetailModal({
                   </span>
                 ) : (
                   <span className="text-muted-foreground italic">
-                    Invited — not yet joined
+                    Invited, not yet joined
                   </span>
                 )}
               </p>
@@ -118,7 +121,7 @@ export function AttendeeDetailModal({
           {/* Dreams */}
           <section>
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles size={14} className="text-primary" />
+              <Users size={14} className="text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Dreams
               </h3>

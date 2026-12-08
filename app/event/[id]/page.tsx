@@ -1,17 +1,27 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { AttendeeActivityTracker } from "@/components/atoms/attendee-activity-tracker/attendee-activity-tracker";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
-import { OnboardingFlow } from "@/components/organisms/onboarding-flow";
+import { ClosedEventScreen } from "@/components/organisms/closed-event-screen/closed-event-screen";
+import { Onboarding } from "@/components/organisms/onboarding";
+import {
+  attendeeCookieName,
+  findAttendeeRow,
+  resolvePageToken,
+} from "@/lib/auth/attendee";
+import { getSessionUser } from "@/lib/auth/person";
+import { typefaceFor } from "@/lib/organizer/setup-defaults";
+import { getAttendeeSetup } from "@/lib/services/event-customization.service";
+import { findReturningAttendee } from "@/lib/services/returning-attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import type { DbAttendee } from "@/types/database";
 import { ACTIVITY_ACTIONS } from "@/types/entities";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string; link?: string; resume?: string }>;
 }
 
 export default async function EventJoinPage({
@@ -19,27 +29,41 @@ export default async function EventJoinPage({
   searchParams,
 }: PageProps): Promise<React.ReactElement> {
   const { id: eventId } = await params;
-  const { token } = await searchParams;
+  const query = await searchParams;
+  const cookieStore = await cookies();
+  const resolved = resolvePageToken(
+    eventId,
+    query.token,
+    cookieStore.get(attendeeCookieName(eventId))?.value,
+    `/event/${eventId}`,
+  );
+  if (resolved.redirectTo) redirect(resolved.redirectTo);
+  const token = resolved.token;
 
   if (!token) {
     return (
-      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+      <ErrorState
+        message={
+          query.link === "expired"
+            ? "This invitation link has expired. Please contact your event organizer to request a new one."
+            : "This invitation link is invalid. Please contact your event organizer."
+        }
+      />
     );
   }
 
-  const supabase = createClient(cookies());
-
-  // Look up attendee by event + token (RLS allows public read with the token)
-  const { data: attendee } = await supabase
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<DbAttendee>();
+  // Look up attendee by event + token through the service-role client; expiry enforced.
+  const { data: attendee, expired } = await findAttendeeRow(eventId, token);
 
   if (!attendee) {
     return (
-      <ErrorState message="This invitation link is invalid. Please contact your event organizer." />
+      <ErrorState
+        message={
+          expired
+            ? "This invitation link has expired. Please contact your event organizer to request a new one."
+            : "This invitation link is invalid. Please contact your event organizer."
+        }
+      />
     );
   }
 
@@ -69,20 +93,18 @@ export default async function EventJoinPage({
   const admin = createAdminClient();
   const { data: event } = await admin
     .from("events")
-    .select(
-      "name, status, logo_url, accent_color, quality_calibration, onboarding_headline",
-    )
+    .select("name, status, logo_url, accent_color")
     .eq("id", eventId)
     .single<{
       name: string;
       status: string;
       logo_url: string | null;
       accent_color: string | null;
-      quality_calibration:
-        | import("@/types/database").DbQualityCalibration
-        | null;
-      onboarding_headline: string | null;
     }>();
+
+  if (event?.status === "archived") {
+    return <ClosedEventScreen eventName={event.name} />;
+  }
 
   if (event?.status !== "active") {
     return (
@@ -90,24 +112,41 @@ export default async function EventJoinPage({
     );
   }
 
+  const [setup, returning, sessionUser] = await Promise.all([
+    getAttendeeSetup(eventId, event),
+    findReturningAttendee(attendee.email, attendee.name),
+    getSessionUser(),
+  ]);
+  // Back from the emailed link, signed in as the invited address: carry on to
+  // "Bring these". The session has to match the invite, never just exist.
+  const resume =
+    query.resume === "1" &&
+    returning !== null &&
+    sessionUser?.email?.toLowerCase() === attendee.email.toLowerCase();
+
   return (
-    <WhitelabelScope accentColor={event.accent_color}>
+    <WhitelabelScope
+      accentColor={event.accent_color}
+      secondaryColor={setup.look.secondary}
+      typeface={typefaceFor(setup.look.typefacePair)}
+      theme={setup.look.theme}
+    >
       <AttendeeActivityTracker
         eventId={eventId}
         token={token}
         action={ACTIVITY_ACTIONS.ATTENDEE_INVITE_CLICKED}
       />
-      <OnboardingFlow
-        pathType="invited"
-        attendeeId={attendee.id}
-        token={token}
+      <Onboarding
         eventId={eventId}
+        eventName={event.name}
+        logoUrl={event.logo_url}
+        replyLink={setup.details.replyLink}
+        inviteToken={token}
+        setup={setup}
         attendeeName={attendee.name}
         attendeeEmail={attendee.email}
-        eventName={event?.name ?? "this event"}
-        logoUrl={event.logo_url}
-        qualityCalibration={event.quality_calibration}
-        onboardingHeadline={event.onboarding_headline}
+        returning={returning ?? undefined}
+        resume={resume}
       />
     </WhitelabelScope>
   );

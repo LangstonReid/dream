@@ -10,19 +10,33 @@ import {
   RefreshCw,
   Search,
   Send,
-  Sparkles,
-  WandSparkles,
+  SlidersHorizontal,
+  Users,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { AISuggestion } from "@/app/api/events/[id]/admin/ai-suggestions/route";
+import type { NeedsManualMatch } from "@/app/api/events/[id]/admin/needs-manual-match/route";
 import { Avatar } from "@/components/atoms/avatar";
 import { Button } from "@/components/atoms/button";
 import { Modal } from "@/components/atoms/modal";
+import { Popover } from "@/components/atoms/popover";
 import { ManualMatchWorkflow } from "@/components/organisms/manual-match-workflow/manual-match-workflow";
 import { MatchDetailModal } from "@/components/organisms/match-detail-modal/match-detail-modal";
+import {
+  MAX_COMPLETED_RUNS_PER_WINDOW,
+  type RunAllowance,
+} from "@/lib/ai-matching/run-allowance";
+import { fill } from "@/lib/copy/account";
+import { eventClosed } from "@/lib/copy/event-closed";
+import { bulkAccept, matchFilters, matchRows } from "@/lib/copy/matches";
+import {
+  matchingBalance,
+  matchingReadiness,
+  matchingRunStage,
+} from "@/lib/copy/matching";
 import {
   useAdminAttendees,
   useAdminMatchEmailStatuses,
@@ -30,6 +44,14 @@ import {
   useNotifyAdminMatch,
 } from "@/lib/hooks/use-admin";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { useBulkAcceptJob } from "@/lib/hooks/use-bulk-accept-job";
+import {
+  useMatchingReadiness,
+  useNeedsManualMatch,
+} from "@/lib/hooks/use-events";
+import { useMatchingRun } from "@/lib/hooks/use-matching-run";
+import { newerRun } from "@/lib/organizer/matching-run-progress";
+import { roleLabel } from "@/lib/organizer/vocabulary";
 import { queryKeys } from "@/lib/query-keys";
 import type { Attendee, Match, MatchingRun } from "@/types/entities";
 
@@ -148,8 +170,8 @@ export function MatchPanelView({
               }}
               className="inline-flex items-center justify-center gap-2.5 rounded-sm bg-brand-navy px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             >
-              <WandSparkles size={16} />
-              AI Suggestions
+              <Users size={16} />
+              Suggested matches
               {suggestionCount !== null && (
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-teal px-2 text-xs font-bold text-brand-navy">
                   {suggestionCount}
@@ -214,7 +236,99 @@ export function MatchPanelView({
 
 // ─── Tab button ───────────────────────────────────────────────────────────────
 
-// ─── AI suggestions modal ─────────────────────────────────────────────────────
+// ─── Suggestions modal ─────────────────────────────────────────────────────
+
+/**
+ * Where the event stands against the matching gate: people ready out of the
+ * 20 needed, runs left in the rolling 7 days, and when the next run opens
+ * (FR-MAT-1, FR-MAT-2).
+ */
+function ReadinessNote({
+  readiness,
+  className = "",
+}: {
+  readiness: RunAllowance;
+  className?: string;
+}): React.ReactElement {
+  if (readiness.refusal === "event_closed") {
+    return (
+      <p className={`text-xs text-muted-foreground ${className}`}>
+        {eventClosed.api.matchingRefused}
+      </p>
+    );
+  }
+  const lines = [
+    readiness.refusal === "not_enough_ready"
+      ? fill(matchingReadiness.progress, {
+          ready: readiness.readyCount,
+          required: readiness.requiredCount,
+        })
+      : null,
+    // What "ready" means, so the organizer knows who is holding them back.
+    readiness.refusal === "not_enough_ready"
+      ? fill(matchingReadiness.notEnoughReady, {
+          required: readiness.requiredCount,
+        })
+      : null,
+    fill(matchingReadiness.runsLeft, {
+      left: readiness.runsLeft,
+      total: MAX_COMPLETED_RUNS_PER_WINDOW,
+    }),
+    readiness.nextAvailableAt
+      ? fill(matchingReadiness.nextRun, {
+          when: new Date(readiness.nextAvailableAt).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
+        })
+      : null,
+  ].filter((line): line is string => line !== null);
+  return (
+    <div className={`space-y-0.5 text-xs text-muted-foreground ${className}`}>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+/** People still under 3 matches after the latest run (FR-MAT-4). */
+function NeedsManualMatchNote({
+  people,
+}: {
+  people: NeedsManualMatch[];
+}): React.ReactElement | null {
+  if (people.length === 0) return null;
+  return (
+    <details className="border border-border bg-surface px-4 py-3">
+      <summary className="cursor-pointer text-sm font-medium text-foreground">
+        {matchingBalance.needsManualTitle}
+        <span className="ml-2 text-xs font-normal text-muted-foreground">
+          {people.length === 1
+            ? matchingBalance.needsManualSummaryOne
+            : fill(matchingBalance.needsManualSummary, { n: people.length })}
+        </span>
+      </summary>
+      <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm">
+        {people.map((person) => (
+          <li
+            key={person.attendeeId}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="truncate text-foreground">{person.name}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {fill(matchingBalance.needsManualRow, {
+                count: person.matchCount,
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function GenerateTab({
   eventId,
@@ -246,10 +360,22 @@ function GenerateTab({
   const [acceptedDelta, setAcceptedDelta] = useState(0);
   const previousAcceptedCountRef = useRef(acceptedCount);
   const [activeRun, setActiveRun] = useState<MatchingRun | null>(null);
+  const readinessQuery = useMatchingReadiness(eventId);
+  const readiness = readinessQuery.data;
+  const needsManual = useNeedsManualMatch(eventId).data ?? [];
+  // The server enforces the gate. The button only mirrors it, and waits for
+  // the first answer rather than guessing.
+  const gateOpen = readiness ? readiness.canStart : false;
 
   const invalidateStats = useCallback(() => {
     queryClient.invalidateQueries({
       queryKey: queryKeys.events.stats(eventId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.events.matchingReadiness(eventId),
+    });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.events.needsManualMatch(eventId),
     });
     if (user?.id) {
       queryClient.invalidateQueries({
@@ -330,6 +456,11 @@ function GenerateTab({
 
       let run = json.data;
       setActiveRun(run);
+      // The poll that feeds the progress bar only runs while the newest run it
+      // knows is active. Read the new run now, so it starts at once.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.events.matchingRun(eventId),
+      });
       while (!["completed", "failed"].includes(run.status)) {
         const advanceResponse = await fetch(
           `/api/events/${eventId}/admin/ai-matching-runs/${run.id}/advance`,
@@ -375,7 +506,7 @@ function GenerateTab({
     } finally {
       setGenerating(false);
     }
-  }, [eventId, invalidateStats, loadSuggestions]);
+  }, [eventId, invalidateStats, loadSuggestions, queryClient]);
 
   async function handleAccept(s: AISuggestion) {
     setProcessingIds((prev) => new Set(prev).add(s.id));
@@ -476,7 +607,19 @@ function GenerateTab({
   }, [suggestions, search]);
 
   const isWorking = loading || generating;
-  const isBulkWorking = bulkAction !== null;
+  // A run that finishes while this page is open, or that was started before it
+  // was refreshed, still brings in its suggestions.
+  const { run: polledRun } = useMatchingRun(eventId, {
+    onFinished: () => void loadSuggestions(),
+  });
+  // The reply to this page's own calls can be minutes apart, since an advance
+  // call now works for a time budget. The poll is every few seconds: show
+  // whichever read is newer.
+  const shownRun = newerRun(activeRun, polledRun);
+  const bulkJob = useBulkAcceptJob(eventId, {
+    onFinished: () => void loadSuggestions(),
+  });
+  const isBulkWorking = bulkAction !== null || bulkJob.active;
   const visibleAcceptedCount = acceptedCount + acceptedDelta;
   const selectedFilteredSuggestions = filtered.filter((suggestion) =>
     selectedSuggestionIds.has(suggestion.id),
@@ -511,9 +654,16 @@ function GenerateTab({
     if (selectedFilteredSuggestions.length === 0 || isBulkWorking) return;
     setBulkAction("accept");
     try {
-      for (const suggestion of selectedFilteredSuggestions) {
-        await handleAccept(suggestion);
-      }
+      // The server works through them in the background, so this page can close.
+      await bulkJob.start(selectedFilteredSuggestions.map((s) => s.id));
+      setSelectedSuggestionIds(new Set());
+      toast.success(
+        fill(bulkAccept.started, { n: selectedFilteredSuggestions.length }),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : bulkAccept.startFailed,
+      );
     } finally {
       setBulkAction(null);
     }
@@ -541,26 +691,26 @@ function GenerateTab({
         />
         <div className="flex flex-col items-center justify-center rounded-md border border-border bg-surface-2 px-5 py-10 text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
-            <Sparkles size={20} />
+            <Users size={20} />
           </div>
           <h2 className="mb-2 text-xl font-bold text-foreground">
             Ready to find matches
           </h2>
           <p className="mb-5 max-w-md text-sm text-muted-foreground">
-            Our AI will scan everyone&apos;s Dreams and Gives and suggest the
-            strongest pairings for you to review.
+            We read everyone&apos;s dreams and gives and suggest the strongest
+            pairings for you to review.
           </p>
           <Button
             variant="primary"
             size="md"
             onClick={findMatches}
-            disabled={!canSuggest || isWorking}
+            disabled={!canSuggest || !gateOpen || isWorking}
             className="flex items-center gap-2 rounded-sm px-5"
           >
             {isWorking ? (
               <RefreshCw size={16} className="animate-spin" />
             ) : (
-              <Sparkles size={16} />
+              <Users size={16} />
             )}
             {generating
               ? "Finding matches…"
@@ -568,12 +718,13 @@ function GenerateTab({
                 ? "Loading suggestions…"
                 : "Find Matches"}
           </Button>
-          {!canSuggest && (
-            <p className="mt-3 text-xs italic text-muted-foreground">
-              Invite at least two attendees with Dreams or Gives to generate
-              matches.
+          {readiness ? (
+            <ReadinessNote readiness={readiness} className="mt-3" />
+          ) : readinessQuery.isError ? (
+            <p className="mt-3 text-xs text-destructive">
+              {matchingReadiness.loadFailed}
             </p>
-          )}
+          ) : null}
         </div>
       </div>
     );
@@ -620,13 +771,15 @@ function GenerateTab({
             disabled={selectedFilteredCount === 0 || isWorking || isBulkWorking}
             className="inline-flex items-center justify-center rounded-sm px-3.5 py-2 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {bulkAction === "deny" ? "Denying..." : "Deny selected"}
+            {bulkAction === "deny"
+              ? matchRows.skipping
+              : matchRows.skip_selected}
           </button>
           <Button
             variant="primary"
             size="sm"
             onClick={findMatches}
-            disabled={!canSuggest || isWorking || isBulkWorking}
+            disabled={!canSuggest || !gateOpen || isWorking || isBulkWorking}
             className="rounded-sm bg-primary px-4 text-primary-foreground hover:opacity-90"
           >
             <RefreshCw
@@ -658,6 +811,17 @@ function GenerateTab({
         </div>
       </div>
 
+      {readiness && !readiness.canStart ? (
+        <ReadinessNote readiness={readiness} />
+      ) : null}
+      {!readiness && readinessQuery.isError ? (
+        <p className="text-xs text-destructive">
+          {matchingReadiness.loadFailed}
+        </p>
+      ) : null}
+
+      <NeedsManualMatchNote people={needsManual} />
+
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           <AlertCircle size={15} className="shrink-0" />
@@ -665,29 +829,39 @@ function GenerateTab({
         </div>
       )}
 
-      {activeRun && generating && (
+      {shownRun && generating && (
         <div className="border border-border bg-surface px-4 py-3">
           <div className="flex items-center justify-between gap-4 text-sm">
             <span className="font-medium capitalize text-foreground">
-              {activeRun.status === "embedding"
+              {shownRun.status === "embedding"
                 ? "Preparing semantic context"
-                : activeRun.status === "retrieving"
+                : shownRun.status === "retrieving"
                   ? "Shortlisting exact pairs"
-                  : activeRun.status === "scoring"
+                  : shownRun.status === "scoring"
                     ? "Scoring helpfulness"
-                    : "Starting matching run"}
+                    : shownRun.status === "explaining"
+                      ? matchingRunStage.explaining
+                      : "Starting matching run"}
             </span>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {activeRun.processedCandidates}/{activeRun.totalCandidates}
-            </span>
+            {shownRun.status === "explaining" ? null : (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {shownRun.processedCandidates}/{shownRun.totalCandidates}
+              </span>
+            )}
           </div>
           <div className="mt-2 h-1.5 overflow-hidden bg-surface-3">
-            <div
-              className="h-full bg-primary transition-[width]"
-              style={{
-                width: `${activeRun.totalCandidates > 0 ? Math.round((activeRun.processedCandidates / activeRun.totalCandidates) * 100) : 4}%`,
-              }}
-            />
+            {shownRun.status === "explaining" ? (
+              // Scoring is done, so a count would read 100%. The notes have no
+              // total to count against: show that work is going on instead.
+              <div className="h-full w-full bg-primary/60 motion-safe:animate-pulse" />
+            ) : (
+              <div
+                className="h-full bg-primary transition-[width]"
+                style={{
+                  width: `${shownRun.totalCandidates > 0 ? Math.round((shownRun.processedCandidates / shownRun.totalCandidates) * 100) : 4}%`,
+                }}
+              />
+            )}
           </div>
         </div>
       )}
@@ -754,7 +928,7 @@ function AiModalHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-primary-foreground shadow-md">
-          <WandSparkles size={20} />
+          <Users size={20} />
         </div>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint font-heading">
@@ -921,6 +1095,11 @@ function SuggestionCard({
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
           {LENS_LABELS[suggestion.triggeringLens]}
         </p>
+        {suggestion.addedToReachMinimum ? (
+          <p className="inline-flex rounded-full border border-warning-bd bg-warning-bg px-2.5 py-1 text-[11px] font-bold text-foreground">
+            {matchingBalance.addedToReach}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -943,7 +1122,7 @@ function SuggestionCard({
           disabled={disabled}
           className="inline-flex h-8 items-center justify-center rounded-sm px-3 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Deny
+          {matchRows.skip}
         </button>
       </div>
     </div>
@@ -1088,20 +1267,6 @@ function formatDate(iso: string): string {
   });
 }
 
-function formatRelative(iso: string): string {
-  const value = new Date(iso).getTime();
-  const now = Date.now();
-  const diff = Math.max(0, now - value);
-  const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days}d ago`;
-  return formatDate(iso);
-}
-
 function PastStatusBadge({
   status,
 }: {
@@ -1139,31 +1304,6 @@ type StatusFilter = "all" | PastStatus;
 type MessageFilter = "any" | "messaged" | "not_messaged";
 type TimeFilter = "all" | "7d" | "30d";
 
-function FilterPill({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "rounded-full border px-3 py-1.5 text-xs font-bold transition-colors",
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border-strong bg-surface text-muted-foreground hover:text-foreground",
-      ].join(" ")}
-    >
-      {children}
-    </button>
-  );
-}
-
 function PersonCell({
   name,
   photoUrl,
@@ -1188,7 +1328,13 @@ function PersonCell({
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-heading">{name}</p>
         <p className="text-xs text-muted-foreground">
-          {tone === "sage" ? "Giver" : "Dreamer"}
+          <span
+            className={
+              tone === "sage" ? "text-role-maker-fg" : "text-role-catcher-fg"
+            }
+          >
+            {tone === "sage" ? roleLabel("maker") : roleLabel("catcher")}
+          </span>
         </p>
       </div>
     </div>
@@ -1213,6 +1359,11 @@ function PastMatchesTab({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [messageFilter, setMessageFilter] = useState<MessageFilter>("any");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
+  // Badge on the Filter button: how many groups are off their default.
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (messageFilter !== "any" ? 1 : 0) +
+    (timeFilter !== "all" ? 1 : 0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [renotifyingId, setRenotifyingId] = useState<string | null>(null);
   const [detailMatchId, setDetailMatchId] = useState<string | null>(null);
@@ -1325,7 +1476,9 @@ function PastMatchesTab({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+    // Not overflow-hidden: the Filter popover has to open past the card when
+    // there are few rows. The table wrapper below rounds its own corners.
+    <div className="rounded-lg border border-border bg-surface shadow-sm">
       <div className="border-b border-border px-4 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center gap-4">
           <button
@@ -1376,69 +1529,78 @@ function PastMatchesTab({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-bold uppercase tracking-[0.14em] text-text-faint">
-            Filter
-          </span>
-          <FilterPill
-            active={statusFilter === "all"}
-            onClick={() => setStatusFilter("all")}
-          >
-            All statuses
-          </FilterPill>
-          <FilterPill
-            active={statusFilter === "pending"}
-            onClick={() => setStatusFilter("pending")}
-          >
-            Pending
-          </FilterPill>
-          <FilterPill
-            active={statusFilter === "completed"}
-            onClick={() => setStatusFilter("completed")}
-          >
-            Completed
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "any"}
-            onClick={() => setMessageFilter("any")}
-          >
-            Any messaging
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "messaged"}
-            onClick={() => setMessageFilter("messaged")}
-          >
-            Messaged
-          </FilterPill>
-          <FilterPill
-            active={messageFilter === "not_messaged"}
-            onClick={() => setMessageFilter("not_messaged")}
-          >
-            Not messaged
-          </FilterPill>
-        </div>
-
+        {/*
+          Three filter groups used to occupy two full rows above the table.
+          Collapsed into one popover so the table starts higher up the page.
+        */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <FilterPill
-              active={timeFilter === "all"}
-              onClick={() => setTimeFilter("all")}
-            >
-              All time
-            </FilterPill>
-            <FilterPill
-              active={timeFilter === "7d"}
-              onClick={() => setTimeFilter("7d")}
-            >
-              Last 7 days
-            </FilterPill>
-            <FilterPill
-              active={timeFilter === "30d"}
-              onClick={() => setTimeFilter("30d")}
-            >
-              Last 30 days
-            </FilterPill>
-          </div>
+          <Popover
+            width={240}
+            trigger={({ open, toggle }) => (
+              <button
+                type="button"
+                onClick={toggle}
+                aria-expanded={open}
+                className="inline-flex items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary"
+              >
+                <SlidersHorizontal size={14} />
+                {matchFilters.trigger}
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
+          >
+            {() => (
+              <div className="space-y-3">
+                {(
+                  [
+                    {
+                      group: matchFilters.status,
+                      value: statusFilter,
+                      set: setStatusFilter as (v: string) => void,
+                    },
+                    {
+                      group: matchFilters.messaging,
+                      value: messageFilter,
+                      set: setMessageFilter as (v: string) => void,
+                    },
+                    {
+                      group: matchFilters.time,
+                      value: timeFilter,
+                      set: setTimeFilter as (v: string) => void,
+                    },
+                  ] as const
+                ).map(({ group, value, set }) => (
+                  <div key={group.label}>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
+                      {group.label}
+                    </p>
+                    <div className="mt-1 space-y-0.5">
+                      {group.options.map(([optionValue, label]) => (
+                        <button
+                          key={optionValue}
+                          type="button"
+                          onClick={() => set(optionValue)}
+                          className={[
+                            "block w-full rounded-sm px-2 py-1 text-left text-[13px] transition-colors",
+                            value === optionValue
+                              ? "bg-primary-tint font-semibold text-primary"
+                              : "text-foreground hover:bg-hover",
+                          ].join(" ")}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Popover>
+
           <p className="text-sm text-muted-foreground">
             {rows.length} / {allRows.length} matches
           </p>
@@ -1468,12 +1630,12 @@ function PastMatchesTab({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-b-lg">
         <div className="min-w-[820px]">
           <div className="grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint font-heading sm:px-5">
             <span />
-            <span>Giver</span>
-            <span>Dreamer</span>
+            <span>{roleLabel("maker")}</span>
+            <span>{roleLabel("catcher")}</span>
             <span>Status</span>
             <span>Match</span>
             <span>Activity</span>
@@ -1484,7 +1646,7 @@ function PastMatchesTab({
             <div className="px-6 py-12 text-center text-sm italic text-muted-foreground">
               {search.trim()
                 ? "No matches found for your filters."
-                : "No matches yet. Use AI Suggestions or Manual match to start pairing."}
+                : "No matches yet. Use Suggested matches or Manual match to start pairing."}
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -1528,16 +1690,36 @@ function PastMatchesTab({
                     </p>
                   </div>
 
-                  <div className="flex flex-col justify-center">
-                    <span className="text-sm font-semibold leading-tight text-muted-foreground">
-                      {formatRelative(row.activityAt)}
+                  {/*
+                    Two labelled values, not one date printed twice. The old
+                    cell rendered the relative and absolute form of the same
+                    timestamp, which read as "Aug 25, 2026Aug 25, 2026".
+                  */}
+                  <div className="flex flex-col justify-center gap-0.5">
+                    <span className="text-xs leading-tight text-muted-foreground">
+                      {fill(matchRows.created, {
+                        date: formatDate(row.createdAt),
+                      })}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(row.activityAt)}
-                    </span>
+                    {row.activityAt === row.createdAt ? (
+                      <span className="text-xs leading-tight text-text-faint">
+                        {matchRows.no_activity}
+                      </span>
+                    ) : (
+                      <span className="text-xs leading-tight text-muted-foreground">
+                        {fill(matchRows.last_activity, {
+                          date: formatDate(row.activityAt),
+                        })}
+                      </span>
+                    )}
                     {row.notifyCount > 0 && (
-                      <span className="mt-1 text-xs text-primary">
-                        {row.notifyCount} emails
+                      <span className="mt-0.5 inline-flex w-fit rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        {fill(
+                          row.notifyCount === 1
+                            ? matchRows.email_one
+                            : matchRows.email_many,
+                          { n: row.notifyCount },
+                        )}
                       </span>
                     )}
                   </div>

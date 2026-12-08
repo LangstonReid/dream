@@ -1,10 +1,14 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
+import { PHRASING_MODEL, PHRASING_REASONING } from "@/lib/ai/models";
+import { safetyIdentifier } from "@/lib/ai/safety";
 
 import {
   ensureMatchConversation,
   validateUnlockedMatchMessageAccess,
 } from "@/lib/attendee-match-messages";
+import { getAttendeeToken } from "@/lib/auth/attendee";
 import { openai } from "@/lib/clients/openai";
+import { limitAttendeeAi, tooManyRequests } from "@/lib/rate-limit";
 import { sendUnreadMessageNotification } from "@/lib/services/message-notifications.service";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -49,14 +53,14 @@ interface CreateMessageBody {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
-const DREAM_INTRO_MODEL = "gpt-4o-mini";
+const DREAM_INTRO_MODEL = PHRASING_MODEL;
 
 export async function GET(
   request: NextRequest,
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<MatchMessagesResult>>> {
   const { eventId, matchId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
   const admin = createAdminClient();
 
   const access = await validateUnlockedMatchMessageAccess({
@@ -85,11 +89,18 @@ export async function GET(
     );
   }
 
-  const intro = await ensureDreamIntro({
-    admin,
-    conversation,
-    match: access.match,
-  });
+  const introWait = needsDreamIntro(conversation)
+    ? await limitAttendeeAi(request, "match-intro", access.attendee.id)
+    : null;
+  const intro =
+    introWait === null
+      ? await ensureDreamIntro({
+          admin,
+          conversation,
+          match: access.match,
+          userId: access.attendee.id,
+        })
+      : conversation;
   const otherAttendeeId =
     access.match.attendee_a_id === access.attendee.id
       ? access.match.attendee_b_id
@@ -189,7 +200,7 @@ export async function POST(
     admin,
     eventId,
     matchId,
-    token: body.token,
+    token: getAttendeeToken(request, eventId, body.token),
   });
 
   if (!access.ok) {
@@ -288,12 +299,20 @@ export async function POST(
     }
   }
 
-  await sendUnreadMessageNotification({
-    admin,
-    eventId,
-    match: access.match,
-    conversation,
-    message: inserted,
+  // The sender should not wait on the recipient's email. `after` runs once
+  // the response has been sent and keeps the function alive until it settles.
+  after(async () => {
+    try {
+      await sendUnreadMessageNotification({
+        admin,
+        eventId,
+        match: access.match,
+        conversation,
+        message: inserted,
+      });
+    } catch (err) {
+      console.error("Message notification failed:", err);
+    }
   });
 
   return NextResponse.json({
@@ -375,13 +394,28 @@ function toDreamIntroDto(
   };
 }
 
+function needsDreamIntro(
+  conversation: Pick<
+    DbMatchConversation,
+    "dream_intro_body" | "dream_intro_created_at"
+  >,
+): boolean {
+  return !(
+    conversation.dream_intro_body &&
+    conversation.dream_intro_created_at &&
+    !isTemplateDreamIntro(conversation.dream_intro_body)
+  );
+}
+
 async function ensureDreamIntro({
   admin,
   conversation,
   match,
+  userId,
 }: {
   admin: ReturnType<typeof createAdminClient>;
   conversation: DbMatchConversation;
+  userId: string;
   match: {
     attendee_a_id: string | null;
     attendee_b_id: string | null;
@@ -396,13 +430,7 @@ async function ensureDreamIntro({
     "id" | "match_id" | "dream_intro_body" | "dream_intro_created_at"
   >
 > {
-  if (
-    conversation.dream_intro_body &&
-    conversation.dream_intro_created_at &&
-    !isTemplateDreamIntro(conversation.dream_intro_body)
-  ) {
-    return conversation;
-  }
+  if (!needsDreamIntro(conversation)) return conversation;
 
   const attendeeIds = [match.attendee_a_id, match.attendee_b_id].filter(
     Boolean,
@@ -464,6 +492,7 @@ async function ensureDreamIntro({
       reason: match.why_sentence,
       dreamText: dreamRes.data?.description ?? null,
       giveText: giveRes.data?.description ?? null,
+      userId,
     })) ??
     existingTemplateIntro ??
     buildFallbackDreamIntro({
@@ -511,6 +540,7 @@ async function generateDreamIntro({
   reason,
   dreamText,
   giveText,
+  userId,
 }: {
   attendeeAName: string;
   attendeeBName: string;
@@ -519,6 +549,7 @@ async function generateDreamIntro({
   reason: string | null;
   dreamText: string | null;
   giveText: string | null;
+  userId: string;
 }): Promise<string | null> {
   const normalizedDream = dreamText?.replace(/\s+/g, " ").trim();
   const normalizedGive = giveText?.replace(/\s+/g, " ").trim();
@@ -531,8 +562,10 @@ async function generateDreamIntro({
   try {
     const completion = await openai.chat.completions.create({
       model: DREAM_INTRO_MODEL,
+      reasoning_effort: PHRASING_REASONING,
+      safety_identifier: safetyIdentifier(userId),
       temperature: 0.45,
-      max_tokens: 130,
+      max_completion_tokens: 130,
       messages: [
         {
           role: "system",
@@ -546,7 +579,7 @@ Rules:
 - Mention both attendee names.
 - Explain the concrete relationship between the Dream and the Give.
 - Use the provided match reason only if it adds useful specificity.
-- Do not say "Dream connected", "Dream introduced", "AI", "algorithm", "score", or "compatibility".
+- Do not say "Dream connected", "Dream introduced", "AI", "algorithm", "score", or "compatibility". // copy-ok: instructs the model to avoid these words
 - Do not promise an outcome or invent details beyond the inputs.`,
         },
         {

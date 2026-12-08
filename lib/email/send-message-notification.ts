@@ -1,8 +1,11 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell } from "./_layout";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface SendMessageNotificationArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientName: string;
   senderName: string;
@@ -17,15 +20,6 @@ interface SendMessageNotificationArgs {
 
 function firstName(value: string): string {
   return value.trim().split(/\s+/)[0] || value;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export async function sendMessageNotificationEmail(
@@ -43,10 +37,10 @@ export async function sendMessageNotificationEmail(
   const safeEventName = escapeHtml(args.eventName);
 
   const body = `
-    <p style="margin:0 0 20px;">Hey ${safeRecipientName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(safeRecipientName)},</p>
 
     <p style="margin:0 0 20px;">
-      <strong>${safeSenderName}</strong> sent you a new message from your <strong>${safeEventName}</strong> match.
+      <strong>${escapeHtml(safeSenderName)}</strong> sent you a new message from your <strong>${escapeHtml(safeEventName)}</strong> match.
     </p>
 
     ${ctaButton("Open message", dashboardUrl, brand.accentColor)}
@@ -57,20 +51,22 @@ export async function sendMessageNotificationEmail(
   `;
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
-    preheader: `${senderFirstName} sent you a message from ${args.eventName}.`,
+    preheader: `${escapeHtml(senderFirstName)} sent you a message from ${escapeHtml(args.eventName)}.`,
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject: `New message from ${senderFirstName} at ${args.eventName}`,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,

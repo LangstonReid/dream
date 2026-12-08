@@ -1,6 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-
 import { combineDescriptions, phraseForEmail } from "@/lib/ai/email-phrasing";
+import { requireCronSecret } from "@/lib/auth";
+import { emailSendLimits } from "@/lib/copy/email";
+import { runAsBulk } from "@/lib/email/_transport";
+import { reserveDailySlot } from "@/lib/email/bulk-cap";
+import { CAP_REACHED_CODE } from "@/lib/email/daily-cap";
 import { sendReachOutReminderEmail } from "@/lib/email/send-reach-out-reminder";
 import { emailLogService } from "@/lib/services/email-log.service";
 import { hasSuccessfulSendForAttendee } from "@/lib/services/match-emails.service";
@@ -24,32 +28,15 @@ interface ClickRow {
 }
 
 /**
- * Cron — fires the reach-out reminder 72h after an attendee clicks
+ * Cron, fires the reach-out reminder 72h after an attendee clicks
  * "I want to reach out" on Email 08, if no further action has been taken.
  * Hard ceiling: one reminder per (matchId, attendeeId).
  *
  * Auth: set CRON_SECRET and call with `Authorization: Bearer <secret>`.
  */
 async function handler(request: NextRequest): Promise<NextResponse> {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get("authorization");
-  if (cronSecret) {
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-  } else if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "CRON_SECRET is not configured. Refusing to run in production.",
-      },
-      { status: 500 },
-    );
-  }
+  const cron = requireCronSecret(request);
+  if (!cron.ok) return cron.response;
 
   const admin = createAdminClient();
   const cutoff = new Date(
@@ -143,7 +130,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     ] = await Promise.all([
       admin
         .from("event_attendees")
-        .select("id, name, email, notification_email, token")
+        .select(
+          "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+        )
         .eq("id", attendeeId)
         .single<{
           id: string;
@@ -151,6 +140,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
           email: string;
           notification_email: string | null;
           token: string;
+          unsubscribe_token: string;
+          email_opt_out_at: string | null;
+          email_bounced_at: string | null;
         }>(),
       admin
         .from("event_attendees")
@@ -213,6 +205,22 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       ownRaw = combineDescriptions(rows ?? []);
     }
 
+    // Stop at the daily cap before spending anything on this one, and say so
+    // in the log.
+    if (!(await reserveDailySlot())) {
+      await emailLogService.logEmail(admin, {
+        attendeeId,
+        matchId: match.id,
+        emailType: "post_event_followup_reach_out_reminder",
+        status: "failed",
+        error: emailSendLimits.capReached,
+        errorCode: CAP_REACHED_CODE,
+        attempts: 0,
+      });
+      failed++;
+      continue;
+    }
+
     const phrased = await phraseForEmail({
       raw: ownRaw,
       context: isDreamer ? "followup_dream_label" : "followup_give_label",
@@ -232,6 +240,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,
+            unsubscribeToken: recipient.unsubscribe_token,
             organizerName,
             dreamLabel: phrased,
           }
@@ -247,6 +256,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
             eventName: event.name,
             matchId: match.id,
             attendeeToken: recipient.token,
+            unsubscribeToken: recipient.unsubscribe_token,
             organizerName,
             giveLabel: phrased,
           },
@@ -257,6 +267,10 @@ async function handler(request: NextRequest): Promise<NextResponse> {
       matchId: match.id,
       emailType: "post_event_followup_reach_out_reminder",
       status: result.success ? "sent" : "failed",
+      providerMessageId: result.messageId ?? null,
+      error: result.success ? null : (result.error ?? null),
+      errorCode: result.success ? null : (result.errorCode ?? "send_failed"),
+      attempts: result.attempts ?? null,
     });
 
     if (result.success) sent++;
@@ -275,5 +289,9 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   });
 }
 
-export const GET = handler;
-export const POST = handler;
+// Reminders go out in one run, so they are paced like any other bulk send.
+// At 2 a second a few hundred take minutes, so the run gets the long limit.
+export const maxDuration = 300;
+
+export const GET = (request: NextRequest) => runAsBulk(() => handler(request));
+export const POST = (request: NextRequest) => runAsBulk(() => handler(request));

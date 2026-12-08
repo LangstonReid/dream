@@ -18,7 +18,7 @@ export function StatBadge({
   tone = "neutral",
   pulse = false,
 }: StatBadgeProps): React.ReactElement {
-  const display = value === undefined ? "—" : value.toLocaleString();
+  const display = value === undefined ? ", " : value.toLocaleString();
   return (
     <span
       className={[

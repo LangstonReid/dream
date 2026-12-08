@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import {
   activityLogService,
@@ -16,6 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Match } from "@/types/entities";
+import { SENT_STATUSES } from "@/types/entities";
 
 interface RouteParams {
   params: Promise<{ id: string; matchId: string }>;
@@ -57,7 +59,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -97,7 +99,7 @@ export async function POST(
   }
 
   // Rate-limit guard: at most one *successful* match_notification email per
-  // match per 24h. Failed attempts do NOT reserve the slot — they should be
+  // match per 24h. Failed attempts do NOT reserve the slot, they should be
   // resendable immediately so an admin can retry without waiting.
   const rateLimitCutoff = new Date(
     Date.now() - MATCH_NOTIFICATION_RATE_LIMIT_MS,
@@ -107,7 +109,7 @@ export async function POST(
     .select("sent_at")
     .eq("match_id", matchId)
     .eq("email_type", "match_notification")
-    .eq("status", "sent")
+    .in("status", SENT_STATUSES)
     .gte("sent_at", rateLimitCutoff)
     .order("sent_at", { ascending: false })
     .limit(1);
@@ -135,14 +137,14 @@ export async function POST(
     );
   }
 
-  // Resolve the receiver attendee (defensive — orchestrator validates too)
+  // Resolve the receiver attendee (defensive, orchestrator validates too)
   const receiverAttendeeId = getReceiverAttendeeId(match);
   if (!receiverAttendeeId) {
     return NextResponse.json(
       {
         data: null,
         success: false,
-        message: "Match has no receiver — it may be a legacy user-based match.",
+        message: "Match has no receiver, it may be a legacy user-based match.",
       },
       { status: 422 },
     );
@@ -169,13 +171,13 @@ export async function POST(
         success: false,
         message:
           orchestrated.error ??
-          "Notification could not be sent. The failure has been logged — please try Resend.",
+          "Notification could not be sent. The failure has been logged, please try Resend.",
       },
       { status: 502 },
     );
   }
 
-  // Transition state — works for pending → notified and notified → notified (re-notify)
+  // Transition state, works for pending → notified and notified → notified (re-notify)
   const isRenotify = match.status === "notified";
   const { data: updated, error: transitionError } =
     await matchesService.transitionStatus(admin, matchId, "notified");

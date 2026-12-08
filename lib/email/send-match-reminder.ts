@@ -1,8 +1,11 @@
 import { APP_URL, resolveBrand } from "./_brand";
-import { ctaButton, renderShell, signOff } from "./_layout";
-import { EMAIL_FROM, type SendResult, sendEmail } from "./_transport";
+import { ctaButton, escapeHtml, renderShell, signOff } from "./_layout";
+import { eventSender, type SendResult, sendEmail } from "./_transport";
+import { unsubscribeUrl } from "./unsubscribe";
 
 interface CommonReminderArgs {
+  /** event_attendees.unsubscribe_token of the recipient. */
+  unsubscribeToken?: string | null;
   to: string;
   recipientFirstName: string;
   matchedFullName: string;
@@ -50,23 +53,25 @@ export async function sendMatchReminderEmail(
       : renderGiverBody(args, brand.accentColor, dashboardUrl);
 
   const html = renderShell({
+    unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
     body,
     logoUrl: brand.logoUrl,
     accentColor: brand.accentColor,
     preheader:
       args.version === "dreamer"
-        ? `${args.matchedFullName} is still ready to help.`
-        : `${args.matchedFullName} is still actively waiting to hear from you.`,
+        ? `${escapeHtml(args.matchedFullName)} is still ready to help.`
+        : `${escapeHtml(args.matchedFullName)} is still actively waiting to hear from you.`,
   });
 
   try {
-    await sendEmail({
-      from: EMAIL_FROM,
+    const sent = await sendEmail({
+      from: eventSender(args.eventName),
+      unsubscribeUrl: unsubscribeUrl(args.unsubscribeToken),
       to: args.to,
       subject,
       html,
     });
-    return { success: true };
+    return sent;
   } catch (err) {
     return {
       success: false,
@@ -81,10 +86,10 @@ function renderDreamerBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${args.eventName}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${args.matchedFullName}</strong> is offering you ${args.dreamPhrase}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. <strong>${escapeHtml(args.matchedFullName)}</strong> is offering you ${escapeHtml(args.dreamPhrase)}. We remember this is exactly what you shared you want/need right now. They're still ready to help.
     </p>
 
     <p style="margin:0 0 20px;">
@@ -100,7 +105,7 @@ function renderDreamerBody(
       <li>Send a time that works best for a brief chat. One email, one conversation… and you might finally get your dream off the ground.</li>
     </ol>
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }
 
@@ -110,10 +115,10 @@ function renderGiverBody(
   dashboardUrl: string,
 ): string {
   return `
-    <p style="margin:0 0 20px;">Hey ${args.recipientFirstName},</p>
+    <p style="margin:0 0 20px;">Hey ${escapeHtml(args.recipientFirstName)},</p>
 
     <p style="margin:0 0 20px;">
-      You were matched within <strong>${args.eventName}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${args.matchedFullName}</strong>'s dream of ${args.giveOfferPhrase}. They asked us to follow up with you directly.
+      You were matched within <strong>${escapeHtml(args.eventName)}</strong>'s exclusive opportunity network and haven't connected yet. You offered something that directly supports <strong>${escapeHtml(args.matchedFullName)}</strong>'s dream of ${escapeHtml(args.giveOfferPhrase)}. They asked us to follow up with you directly.
     </p>
 
     <p style="margin:0 0 8px;">
@@ -136,6 +141,6 @@ function renderGiverBody(
       That's it. One email, one conversation, and you might just change someone's entire trajectory for the better.
     </p>
 
-    ${signOff(args.eventName)}
+    ${signOff(args.organizerName, args.eventName)}
   `;
 }

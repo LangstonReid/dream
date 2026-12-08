@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
-
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import {
   activityLogService,
@@ -59,7 +59,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -71,7 +71,7 @@ export async function POST(
       {
         data: null,
         success: false,
-        message: MATCH_STATE_MESSAGES.archiveBlocked,
+        message: MATCH_STATE_MESSAGES.closedBlocked,
       },
       { status: 422 },
     );
@@ -174,17 +174,14 @@ export async function POST(
     },
   });
 
-  // Auto-notify: per redesign spec A3, accepting an AI-suggested match must
-  // immediately send the match notification email and transition the match
-  // to "notified" — but only when the event's match_delivery_timing is
-  // 'before_during'. When it's 'after', the match stays pending; the
-  // post-event cron flushes notifications once event_date has passed (spec F2).
+  // Auto-notify: accepting an AI-suggested match immediately sends the match
+  // notification email and moves the match to "notified". Events carry no
+  // date any more (FR-EVT-5), so there is no "hold until the event" mode.
   const admin = createAdminClient();
   const receiverAttendeeId = getReceiverAttendeeId(match);
   let finalMatch: Match = match;
-  const shouldSendNow = event.matchDeliveryTiming !== "after";
 
-  if (shouldSendNow && receiverAttendeeId) {
+  if (receiverAttendeeId) {
     const organizerName =
       profileResult.data?.name ?? profileResult.data?.email ?? "The Organizer";
 

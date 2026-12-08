@@ -1,13 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import {
-  toUser,
-  type User,
-  type CreateUserInput,
-  type UpdateUserInput,
-} from "@/types/entities";
-
 import type { DbUser } from "@/types/database";
+import {
+  type CreateUserInput,
+  toUser,
+  type UpdateUserInput,
+  type User,
+} from "@/types/entities";
 export interface ServiceResult<T> {
   data: T | null;
   error: string | null;

@@ -1,8 +1,6 @@
 "use client";
 
-import { format, isValid } from "date-fns";
 import {
-  Calendar,
   ChevronDown,
   Eye,
   Mail,
@@ -18,7 +16,6 @@ interface EventPreviewProps {
   hostName: string;
   description: string;
   category: string;
-  eventDate: string;
   location: string;
   attendeeCap: string;
   accentColor: string;
@@ -32,23 +29,15 @@ const PLACEHOLDER = {
   category: "Category",
   description: "Your event description will appear here as you type.",
   hostName: "Your name or organization",
-  date: "Event date",
   location: "Location",
   attendees: "0 attendees",
 } as const;
-
-function formatPreviewDate(value: string): string | null {
-  if (!value) return null;
-  const parsed = new Date(value);
-  return isValid(parsed) ? format(parsed, "PPP") : null;
-}
 
 export function EventPreview({
   name,
   hostName,
   description,
   category,
-  eventDate,
   location,
   attendeeCap,
   accentColor,
@@ -57,7 +46,6 @@ export function EventPreview({
   onboardingHeadline,
 }: EventPreviewProps): React.ReactElement {
   const accent = accentColor || DEFAULT_EVENT_ACCENT_COLOR;
-  const dateLabel = formatPreviewDate(eventDate);
   const attendeeCount =
     attendeeCap && Number(attendeeCap) > 0 ? Number(attendeeCap) : null;
   const eventName = name || PLACEHOLDER.name;
@@ -149,7 +137,6 @@ export function EventPreview({
                 >
                   {categoryLabel}
                 </span>
-                <MetaPill icon={<Calendar size={12} />} label={dateLabel} />
                 <MetaPill label={location || PLACEHOLDER.location} />
                 <MetaPill
                   icon={<Users size={12} />}
@@ -335,12 +322,12 @@ function MetaPill({
   label,
 }: {
   icon?: React.ReactNode;
-  label: string | null;
+  label: string;
 }): React.ReactElement {
   return (
     <span className="inline-flex items-center gap-1.5">
       {icon}
-      {label ?? PLACEHOLDER.date}
+      {label}
     </span>
   );
 }

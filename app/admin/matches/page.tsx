@@ -229,8 +229,8 @@ export default function AdminMatchesPage(): React.ReactElement {
                 <div>
                   <SectionLabel>Event Match Panel</SectionLabel>
                   <p className="mt-2 text-sm text-text-dim">
-                    Review existing matches or generate new AI suggestions for
-                    this event.
+                    Review existing matches or generate new suggestions for this
+                    event.
                   </p>
                 </div>
               }

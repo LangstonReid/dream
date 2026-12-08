@@ -6,9 +6,8 @@ import {
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
 import type { Match } from "@/types/entities";
-
-import { sendFollowupEmail } from "./send-followup";
 import type { SendResult } from "./_transport";
+import { sendFollowupEmail } from "./send-followup";
 
 interface AttendeeRow {
   id: string;
@@ -16,6 +15,9 @@ interface AttendeeRow {
   email: string;
   notification_email: string | null;
   token: string;
+  unsubscribe_token: string;
+  email_opt_out_at: string | null;
+  email_bounced_at: string | null;
 }
 
 interface ProfileRow {
@@ -72,7 +74,9 @@ export async function prepareFollowupSends(
   const [attendeesRes, profilesRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .in("id", [dreamerId, giverId])
       .returns<AttendeeRow[]>(),
     admin

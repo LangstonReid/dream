@@ -1,5 +1,5 @@
 /**
- * App-level domain entity types — camelCase for use throughout the application.
+ * App-level domain entity types, camelCase for use throughout the application.
  * Mapped from raw DB types via the toXxx() mapper functions below.
  */
 
@@ -63,7 +63,11 @@ export interface User {
 
 export interface Event {
   id: string;
-  tenantId: string;
+  /** Legacy tenant id. Equal to `organizationId` for every event; kept until
+   *  the code that still reads it moves over. */
+  tenantId: string | null;
+  /** The organization that owns this event (SRS FR-ORG-1). */
+  organizationId: string;
   organizerId: string;
   name: string;
   description: string | null;
@@ -72,17 +76,21 @@ export interface Event {
   status: EventStatus;
   createdAt: string;
   hostName: string | null;
+  /** From name on invite and onboarding emails. Falls back to hostName. */
+  senderName: string | null;
+  /** Reply-To on invite and onboarding emails. Falls back to the organizer's email. */
+  replyTo: string | null;
   coverImageUrl: string | null;
   /** Optional custom logo URL (spec J1). Renders on attendee-facing pages in
    *  place of the Dream wordmark when set. Organizer-facing surfaces always
    *  show Dream branding regardless of this value. */
   logoUrl: string | null;
   accentColor: string | null;
-  eventDate: string | null;
+  /** When the organizer closed the event, or null while it is open. */
+  closedAt: string | null;
   location: string | null;
   paymentCompleted: boolean;
   attendeeCount: number;
-  matchDeliveryTiming: MatchDeliveryTiming;
   /** Data-collection-only preference captured at event creation (spec G1).
    *  Never affects attendee UI, matching, or email triggers. */
   matchTimingPreference: MatchTimingPreference | null;
@@ -98,8 +106,9 @@ export interface Dream {
   id: string;
   userId: string | null;
   attendeeId: string | null;
-  eventId: string;
-  tenantId: string;
+  /** Null for person-level entries written on dream.inc before an event adopted them. */
+  eventId: string | null;
+  tenantId: string | null;
   description: string;
   category: string | null;
   tags: string[];
@@ -110,8 +119,9 @@ export interface Give {
   id: string;
   userId: string | null;
   attendeeId: string | null;
-  eventId: string;
-  tenantId: string;
+  /** Null for person-level entries written on dream.inc before an event adopted them. */
+  eventId: string | null;
+  tenantId: string | null;
   description: string;
   category: string | null;
   tags: string[];
@@ -128,9 +138,6 @@ export interface AttendeeProfile {
   personalLink: string | null;
   oneLiner: string | null;
   phone: string | null;
-  ageRange: string | null;
-  race: string | null;
-  region: string | null;
   createdAt: string;
 }
 
@@ -148,6 +155,8 @@ export interface Match {
   notifiedAt: string | null;
   respondedAt: string | null;
   unlockedAt: string | null;
+  acceptedByAAt: string | null;
+  acceptedByBAt: string | null;
   giveId: string | null;
   dreamId: string | null;
   draftText: string | null;
@@ -183,6 +192,15 @@ export interface MatchSuggestion {
   pairState: PairState;
   verificationStatus: "not_required" | "passed" | "failed";
   verificationReason: string | null;
+  /** Score band: excellent, strong, workable or borderline. Set by balancing. */
+  band: string | null;
+  /** Both directions of the pair were scored: A's give meets B's dream and the reverse. */
+  isMutual: boolean;
+  /** Pulled in from the next band down so a person reaches 3 (FR-MAT-7). */
+  addedToReachMinimum: boolean;
+  /** The note both people read, and one thing to talk about (FR-MAT-8). */
+  attendeeExplanation: string | null;
+  attendeeTalkingPoint: string | null;
   createdAt: string;
 }
 
@@ -195,6 +213,8 @@ export interface MatchingRun {
   processedCandidates: number;
   persistedCandidates: number;
   surfacedCandidates: number;
+  /** Exact model spend of this run, in US cents. */
+  spendCents: number;
   retryCount: number;
   promptVersion: string;
   embeddingModel: string;
@@ -258,14 +278,13 @@ export interface CreateEventInput {
   description?: string;
   category?: string;
   attendeeCap?: number;
-  status?: EventStatus;
   hostName?: string;
+  senderName?: string | null;
+  replyTo?: string | null;
   coverImageUrl?: string;
   logoUrl?: string;
   accentColor?: string;
-  eventDate?: string;
   location?: string;
-  matchDeliveryTiming?: MatchDeliveryTiming;
   matchTimingPreference?: MatchTimingPreference;
   onboardingHeadline?: string | null;
 }
@@ -275,14 +294,13 @@ export interface UpdateEventInput {
   description?: string;
   category?: string;
   attendeeCap?: number;
-  status?: EventStatus;
   hostName?: string;
+  senderName?: string | null;
+  replyTo?: string | null;
   coverImageUrl?: string;
   logoUrl?: string | null;
   accentColor?: string;
-  eventDate?: string;
   location?: string;
-  matchDeliveryTiming?: MatchDeliveryTiming;
   matchingMode?: MatchingMode;
   onboardingHeadline?: string | null;
 }
@@ -366,12 +384,24 @@ export interface LogEmailInput {
   attendeeId?: string;
   eventId?: string;
   matchId?: string;
+  /** What an organizer email is about, unique per recipient and type. */
+  dedupeKey?: string;
   emailType: string;
   status: string;
+  /** Provider message id, when the send reached the provider. */
+  providerMessageId?: string | null;
+  /** Failure reason, when the send failed. */
+  error?: string | null;
+  /** Address the message was sent to. */
+  toEmail?: string | null;
+  /** Tries made, including the first. */
+  attempts?: number | null;
+  /** Short failure reason, for example `rate_limited`. */
+  errorCode?: string | null;
 }
 
 /**
- * Canonical lifecycle email types. Every send goes through this union — no
+ * Canonical lifecycle email types. Every send goes through this union, no
  * ad-hoc strings. Match-lifecycle types live alongside the attendee-facing
  * types so a single orchestrator handles all of them.
  */
@@ -391,17 +421,51 @@ export type EmailType =
   | "post_event_followup_reach_out_reminder"
   | "attendee_magic_link"
   | "message_notification"
-  | "organizer_welcome";
+  | "organizer_welcome"
+  | "account_signin"
+  | "account_setpassword"
+  | "account_reset"
+  | "account_noaccount"
+  | "account_welcome"
+  | "organizer_onboarding_complete"
+  | "organizer_match_accepted"
+  | "organizer_digest"
+  | "organizer_weekly";
 
 /**
- * Canonical activity_log action names. Use this constant from API routes —
- * never pass a raw string. Adding a new action means adding it here first.
+ * email_log statuses that mean "this email went out". The Resend webhook
+ * upgrades `sent` to `delivered`, so every dedup check must accept both.
+ */
+export const SENT_STATUSES = ["sent", "delivered"] as const;
+
+/**
+ * Emails an attendee can opt out of. Everything else (invites, sign-in links,
+ * the "your profile is live" email, organizer emails) always sends unless the
+ * address has hard-bounced.
+ */
+export const LIFECYCLE_EMAIL_TYPES: ReadonlySet<EmailType> = new Set<EmailType>(
+  [
+    "match_notification",
+    "contact_reveal",
+    "celebratory",
+    "reminder",
+    "match_deleted",
+    "post_event_followup",
+    "post_event_followup_reach_out_reminder",
+    "message_notification",
+  ],
+);
+
+/**
+ * Canonical activity_log action names. Use this constant from API routes, * never pass a raw string. Adding a new action means adding it here first.
  */
 export const ACTIVITY_ACTIONS = {
   EVENT_CREATED: "event.created",
   EVENT_UPDATED: "event.updated",
   EVENT_ACTIVATED: "event.activated",
+  /** Older log rows use EVENT_ARCHIVED. New closes write EVENT_CLOSED. */
   EVENT_ARCHIVED: "event.archived",
+  EVENT_CLOSED: "event.closed",
   EVENT_DELETED: "event.deleted",
   ATTENDEE_INVITED: "attendee.invited",
   ATTENDEES_BULK_INVITED: "attendees.bulk_invited",
@@ -453,6 +517,7 @@ export const toUser = (db: DbUser): User => ({
 export const toEvent = (db: DbEvent): Event => ({
   id: db.id,
   tenantId: db.tenant_id,
+  organizationId: db.organization_id,
   organizerId: db.organizer_id,
   name: db.name,
   description: db.description,
@@ -461,14 +526,15 @@ export const toEvent = (db: DbEvent): Event => ({
   status: db.status,
   createdAt: db.created_at,
   hostName: db.host_name ?? null,
+  senderName: db.sender_name ?? null,
+  replyTo: db.reply_to ?? null,
   coverImageUrl: db.cover_image_url ?? null,
   logoUrl: db.logo_url ?? null,
   accentColor: db.accent_color ?? null,
-  eventDate: db.event_date ?? null,
+  closedAt: db.closed_at ?? null,
   location: db.location ?? null,
   paymentCompleted: db.payment_completed ?? false,
   attendeeCount: 0,
-  matchDeliveryTiming: db.match_delivery_timing ?? "before_during",
   matchTimingPreference: db.match_timing_preference ?? null,
   suggestedGives: db.suggested_gives ?? null,
   suggestedDreams: db.suggested_dreams ?? null,
@@ -512,9 +578,6 @@ export const toAttendeeProfile = (db: DbAttendeeProfile): AttendeeProfile => ({
   personalLink: db.personal_link,
   oneLiner: db.one_liner ?? null,
   phone: db.phone ?? null,
-  ageRange: db.age_range ?? null,
-  race: db.race ?? null,
-  region: db.region ?? null,
   createdAt: db.created_at,
 });
 
@@ -532,6 +595,8 @@ export const toMatch = (db: DbMatch): Match => ({
   notifiedAt: db.notified_at,
   respondedAt: db.responded_at,
   unlockedAt: db.unlocked_at,
+  acceptedByAAt: db.accepted_by_a_at ?? null,
+  acceptedByBAt: db.accepted_by_b_at ?? null,
   giveId: db.give_id ?? null,
   dreamId: db.dream_id ?? null,
   draftText: db.draft_text ?? null,
@@ -549,7 +614,7 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   userBId: db.user_b_id ?? null,
   attendeeAId: db.attendee_a_id ?? null,
   attendeeBId: db.attendee_b_id ?? null,
-  status: db.status,
+  status: db.status ?? "pending_review",
   reasoning: db.reasoning ?? null,
   confidence: db.confidence ?? null,
   giveDescription: db.give_description ?? null,
@@ -562,6 +627,11 @@ export const toMatchSuggestion = (db: DbMatchSuggestion): MatchSuggestion => ({
   pairState: db.pair_state ?? "pending",
   verificationStatus: db.verification_status ?? "not_required",
   verificationReason: db.verification_reason ?? null,
+  band: db.band ?? null,
+  isMutual: db.is_mutual ?? false,
+  addedToReachMinimum: db.added_to_reach_minimum ?? false,
+  attendeeExplanation: db.attendee_explanation ?? null,
+  attendeeTalkingPoint: db.attendee_talking_point ?? null,
   createdAt: db.created_at,
 });
 
@@ -574,6 +644,7 @@ export const toMatchingRun = (db: DbMatchingRun): MatchingRun => ({
   processedCandidates: db.processed_candidates,
   persistedCandidates: db.persisted_candidates,
   surfacedCandidates: db.surfaced_candidates,
+  spendCents: Number(db.spend_cents),
   retryCount: db.retry_count,
   promptVersion: db.prompt_version,
   embeddingModel: db.embedding_model,

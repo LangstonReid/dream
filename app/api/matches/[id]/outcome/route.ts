@@ -1,5 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
-
+import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { activityLogService, matchesService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
@@ -53,12 +53,7 @@ export async function POST(
   }
 
   // Token-authenticate: caller must be one of the two attendees on this match
-  const { data: attendee } = await admin
-    .from("event_attendees")
-    .select("*")
-    .eq("event_id", match.eventId)
-    .eq("token", body.token)
-    .single<DbAttendee>();
+  const { data: attendee } = await findAttendeeRow(match.eventId, body.token);
 
   if (
     !attendee ||
@@ -98,13 +93,13 @@ export async function POST(
     return NextResponse.json({ data: refreshed, success: true });
   }
 
-  // declined — silent transition; only valid from a notified-or-later state
+  // declined, silent transition; only valid from a notified-or-later state
   const { data: declined, error: declineError } =
     await matchesService.transitionStatus(admin, matchId, "declined");
 
   if (declineError || !declined) {
     // If the transition is invalid (e.g. already accepted), don't surface a
-    // hard error to the user — just acknowledge and log.
+    // hard error to the user, just acknowledge and log.
     await activityLogService.logActivity(admin, {
       eventId: match.eventId,
       attendeeId: attendee.id,

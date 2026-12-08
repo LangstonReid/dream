@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { WhitelabelHeader } from "@/components/atoms/whitelabel-header/whitelabel-header";
 import { WhitelabelScope } from "@/components/atoms/whitelabel-scope/whitelabel-scope";
+import { findAttendeeRow } from "@/lib/auth/attendee";
 import { activityLogService, matchesService } from "@/lib/services";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -31,12 +32,7 @@ export default async function MatchReachOutPage({
 
   // Look up attendee by token regardless of expiry so we can offer recovery
   const { data: attendee } = token
-    ? await supabase
-        .from("event_attendees")
-        .select("*")
-        .eq("event_id", match.eventId)
-        .eq("token", token)
-        .single<DbAttendee>()
+    ? await findAttendeeRow(match.eventId, token, { allowExpired: true })
     : { data: null };
 
   const isParticipant =
@@ -206,7 +202,7 @@ export default async function MatchReachOutPage({
           </div>
 
           <Link
-            href={`/event/${match.eventId}/dashboard?token=${token}`}
+            href={`/event/${match.eventId}/dashboard`}
             className="block text-center text-sm font-medium text-primary hover:underline"
           >
             Open my dashboard →

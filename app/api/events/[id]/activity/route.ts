@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { eventsService } from "@/lib/services";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 
 interface RouteParams {
@@ -35,7 +35,7 @@ const ACTIVITY_LIMIT = 50;
  * Per-event activity feed. Returns the latest N activity_log rows for one
  * event, optionally filtered by action name. Joins actor identity from
  * users_profiles (organizers) or event_attendees (attendees) so the UI can
- * show "Jane Smith — match accepted" without a second round-trip.
+ * show "Jane Smith, match accepted" without a second round-trip.
  *
  * Auth: event organizer OR super_admin. Mirrors the auth pattern used by
  * /api/events/[id]/stats.
@@ -75,7 +75,7 @@ export async function GET(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -109,7 +109,7 @@ export async function GET(
 
   const rows = data ?? [];
 
-  // Batched actor lookups — collect distinct ids, fetch in one round-trip each.
+  // Batched actor lookups, collect distinct ids, fetch in one round-trip each.
   const userIds = Array.from(
     new Set(rows.map((r) => r.user_id).filter((id): id is string => !!id)),
   );

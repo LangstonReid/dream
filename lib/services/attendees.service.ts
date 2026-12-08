@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { DbAttendee, DbAttendeeProfile } from "@/types/database";
 import {
   type Attendee,
@@ -18,34 +19,39 @@ export const attendeesService = {
     supabase: SupabaseClient,
     eventId: string,
   ): Promise<ServiceResult<Attendee[]>> {
-    const { data, error } = await supabase
-      .from("event_attendees")
-      .select("*")
-      .eq("event_id", eventId)
-      .order("created_at", { ascending: false })
-      .returns<DbAttendee[]>();
+    const { data, error } = await fetchAllRows<DbAttendee>((from, to) =>
+      supabase
+        .from("event_attendees")
+        .select("*")
+        .eq("event_id", eventId)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+        .returns<DbAttendee[]>(),
+    );
 
-    if (error) return { data: null, error: error.message };
+    if (error) return { data: null, error };
 
-    const attendeeIds = data.map((attendee) => attendee.id);
-    const { data: profileRows, error: profileError } = attendeeIds.length
-      ? await supabase
-          .from("attendee_profiles")
-          .select("attendee_id, photo_url")
-          .eq("event_id", eventId)
-          .in("attendee_id", attendeeIds)
-          .returns<
-            Array<Pick<DbAttendeeProfile, "attendee_id" | "photo_url">>
-          >()
+    const { data: profileRows, error: profileError } = data.length
+      ? await fetchAllRows<
+          Pick<DbAttendeeProfile, "attendee_id" | "photo_url">
+        >((from, to) =>
+          supabase
+            .from("attendee_profiles")
+            .select("attendee_id, photo_url")
+            .eq("event_id", eventId)
+            .order("id")
+            .range(from, to)
+            .returns<
+              Array<Pick<DbAttendeeProfile, "attendee_id" | "photo_url">>
+            >(),
+        )
       : { data: [], error: null };
 
-    if (profileError) return { data: null, error: profileError.message };
+    if (profileError) return { data: null, error: profileError };
 
     const photoUrlByAttendeeId = new Map(
-      (profileRows ?? []).map((profile) => [
-        profile.attendee_id,
-        profile.photo_url,
-      ]),
+      profileRows.map((profile) => [profile.attendee_id, profile.photo_url]),
     );
 
     return {

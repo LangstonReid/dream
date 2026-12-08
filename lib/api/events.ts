@@ -1,13 +1,17 @@
-import type { ApiResponse } from "@/types";
-import type {
-  Event,
-  CreateEventInput,
-  UpdateEventInput,
-} from "@/types/entities";
-import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { EventActivityItem } from "@/app/api/events/[id]/activity/route";
+import type { NeedsManualMatch } from "@/app/api/events/[id]/admin/needs-manual-match/route";
+import type { EventDemographics } from "@/app/api/events/[id]/demographics/route";
+import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
 import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
+import type { RunAllowance } from "@/lib/ai-matching/run-allowance";
+import { eventClosed } from "@/lib/copy/event-closed";
+import type { ApiResponse } from "@/types";
+import type {
+  CreateEventInput,
+  Event,
+  UpdateEventInput,
+} from "@/types/entities";
 
 export type {
   EventStats,
@@ -49,11 +53,24 @@ export const eventsApi = {
   deleteEvent: (id: string) =>
     apiFetch<null>(`/api/events/${id}`, { method: "DELETE" }),
 
-  activateEvent: (id: string) =>
-    apiFetch<Event>(`/api/events/${id}/activate`, { method: "POST" }),
+  activateEvent: (id: string, intentId: string) =>
+    apiFetch<Event>(`/api/events/${id}/activate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ intentId }),
+    }),
 
   getEventStats: (id: string) =>
     apiFetch<EventStats>(`/api/events/${id}/stats`),
+
+  getNeedsManualMatch: (id: string) =>
+    apiFetch<NeedsManualMatch[]>(`/api/events/${id}/admin/needs-manual-match`),
+
+  getMatchingReadiness: (id: string) =>
+    apiFetch<RunAllowance>(`/api/events/${id}/matching-readiness`),
+
+  getEventDemographics: (id: string) =>
+    apiFetch<EventDemographics>(`/api/events/${id}/demographics`),
 
   getOrganizerEventStats: (organizerId: string) =>
     apiFetch<OrganizerEventStatsMap>(
@@ -69,13 +86,16 @@ export const eventsApi = {
   getOrganizerActivity: () =>
     apiFetch<OrganizerActivityItem[]>(`/api/events/activity`),
 
-  archiveEvent: async (id: string) => {
-    const res = await fetch(`/api/events/${id}/archive`, { method: "POST" });
+  closeEvent: async (id: string) => {
+    const res = await fetch(`/api/events/${id}/close`, { method: "POST" });
     const json = (await res.json()) as ApiResponse<Event>;
     if (!json.success || !json.data) {
-      throw new Error(json.message ?? "Failed to archive event.");
+      throw new Error(json.message ?? eventClosed.toast.failed);
     }
-    return { event: json.data, message: json.message ?? "Event archived." };
+    return {
+      event: json.data,
+      message: json.message ?? eventClosed.toast.closed,
+    };
   },
 
   createPaymentIntent: (eventId: string) =>

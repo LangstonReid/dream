@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
 import { sendMatchNotificationPair } from "@/lib/email/match-notification-orchestrator";
 import { sendMatchReminderPair } from "@/lib/email/match-reminder-orchestrator";
 import { sendCelebratoryEmail } from "@/lib/email/send-celebratory";
@@ -35,7 +36,7 @@ const ALL_TYPES: MatchEmailType[] = [
 
 /**
  * Resend a previously-failed lifecycle email for a match. Only retries entries
- * whose latest log row for the requested email type is `failed` — never sends
+ * whose latest log row for the requested email type is `failed`, never sends
  * fresh on a clean match (use the notify route for that).
  */
 export async function POST(
@@ -73,7 +74,7 @@ export async function POST(
       { status: 404 },
     );
   }
-  if (event.organizerId !== user.id && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(user.id, event))) {
     return NextResponse.json(
       { data: null, success: false, message: "Forbidden" },
       { status: 403 },
@@ -92,7 +93,7 @@ export async function POST(
 
   // Refuse to resend on stale matches whose underlying Dream or Give was
   // deleted by the attendee. The cascade nulls the FK and we soft-delete the
-  // match — re-notifying would email the other side about a non-existent ask.
+  // match, re-notifying would email the other side about a non-existent ask.
   if (match.status === "deleted") {
     return NextResponse.json(
       {
@@ -166,7 +167,9 @@ export async function POST(
     giverAttendeeId
       ? admin
           .from("event_attendees")
-          .select("id, name, email, notification_email, token")
+          .select(
+            "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+          )
           .eq("id", giverAttendeeId)
           .single<{
             id: string;
@@ -174,12 +177,17 @@ export async function POST(
             email: string;
             notification_email: string | null;
             token: string;
+            unsubscribe_token: string;
+            email_opt_out_at: string | null;
+            email_bounced_at: string | null;
           }>()
       : Promise.resolve({ data: null }),
     receiverAttendeeId
       ? admin
           .from("event_attendees")
-          .select("id, name, email, notification_email, token")
+          .select(
+            "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+          )
           .eq("id", receiverAttendeeId)
           .single<{
             id: string;
@@ -187,6 +195,9 @@ export async function POST(
             email: string;
             notification_email: string | null;
             token: string;
+            unsubscribe_token: string;
+            email_opt_out_at: string | null;
+            email_bounced_at: string | null;
           }>()
       : Promise.resolve({ data: null }),
   ]);
@@ -224,6 +235,7 @@ export async function POST(
               eventName: event.name,
               eventId,
               token: giver.token,
+              unsubscribeToken: giver.unsubscribe_token,
               organizerLogoUrl: event.logoUrl,
               organizerAccentColor: event.accentColor,
             }),
@@ -236,6 +248,7 @@ export async function POST(
               eventName: event.name,
               eventId,
               token: receiver.token,
+              unsubscribeToken: receiver.unsubscribe_token,
               organizerLogoUrl: event.logoUrl,
               organizerAccentColor: event.accentColor,
             }),
@@ -255,6 +268,7 @@ export async function POST(
             eventName: event.name,
             eventId,
             token: receiver.token,
+            unsubscribeToken: receiver.unsubscribe_token,
             organizerLogoUrl: event.logoUrl,
             organizerAccentColor: event.accentColor,
           });

@@ -1,21 +1,21 @@
-import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { cookies } from "next/headers";
+import { type NextRequest, NextResponse } from "next/server";
+import { isEventOrganizer } from "@/lib/auth/event-access";
+import { sendMatchDeletedEmail } from "@/lib/email/send-match-deleted";
 import {
   activityLogService,
   eventsService,
   matchesService,
 } from "@/lib/services";
+import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
+import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
 import {
   getGiverAttendeeId,
   getReceiverAttendeeId,
 } from "@/lib/services/matches.service";
-import { MATCH_STATE_MESSAGES } from "@/lib/services/match-state-machine";
-import { orchestrateEmailSend } from "@/lib/services/match-emails.service";
-import { sendMatchDeletedEmail } from "@/lib/email/send-match-deleted";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import type { ApiResponse } from "@/types";
 import type { Event, Match, MatchStatus } from "@/types/entities";
 
@@ -48,7 +48,7 @@ async function authorizeOrganizerOrSuperAdmin(
   }
 
   const isSuperAdmin = profileResult.data?.user_role === "super_admin";
-  if (event.organizerId !== userId && !isSuperAdmin) {
+  if (!isSuperAdmin && !(await isEventOrganizer(userId, event))) {
     return { ok: false, error: "Forbidden", status: 403 };
   }
 
@@ -205,7 +205,7 @@ export async function DELETE(
 
 /**
  * Send the "your match was removed" email to both giver and receiver. Only
- * fires when the match was already past pending — there's no point notifying
+ * fires when the match was already past pending, there's no point notifying
  * about a match that was never visible to the attendees in the first place.
  *
  * Each side is logged independently as `match_deleted` so the admin UI can
@@ -213,7 +213,7 @@ export async function DELETE(
  * dedup means a re-delete (impossible by state machine, but defensive) would
  * be a no-op.
  *
- * Best-effort — failures are persisted to email_log via the orchestrator and
+ * Best-effort, failures are persisted to email_log via the orchestrator and
  * never throw, so the response always returns success to the admin.
  */
 async function dispatchDeletionEmails(
@@ -237,7 +237,9 @@ async function dispatchDeletionEmails(
   const [giverRes, receiverRes, eventRes] = await Promise.all([
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", giverAttendeeId)
       .single<{
         id: string;
@@ -245,10 +247,15 @@ async function dispatchDeletionEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("event_attendees")
-      .select("id, name, email, notification_email, token")
+      .select(
+        "id, name, email, notification_email, token, unsubscribe_token, email_opt_out_at, email_bounced_at",
+      )
       .eq("id", receiverAttendeeId)
       .single<{
         id: string;
@@ -256,6 +263,9 @@ async function dispatchDeletionEmails(
         email: string;
         notification_email: string | null;
         token: string;
+        unsubscribe_token: string;
+        email_opt_out_at: string | null;
+        email_bounced_at: string | null;
       }>(),
     admin
       .from("events")
@@ -281,6 +291,7 @@ async function dispatchDeletionEmails(
           eventName: event.name,
           eventId: match.eventId,
           token: giver.token,
+          unsubscribeToken: giver.unsubscribe_token,
         }),
         sendMatchDeletedEmail({
           to: receiver.notification_email ?? receiver.email,
@@ -288,6 +299,7 @@ async function dispatchDeletionEmails(
           eventName: event.name,
           eventId: match.eventId,
           token: receiver.token,
+          unsubscribeToken: receiver.unsubscribe_token,
         }),
       ]);
       if (g.success && r.success) return { success: true };

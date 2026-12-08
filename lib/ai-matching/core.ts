@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { EMBEDDING_MODEL, SCORING_MODEL } from "@/lib/ai/models";
 
 export const TRIGGERING_LENSES = [
   "semantic_expansion",
@@ -15,21 +16,77 @@ export type MatchingRunStatus =
   | "embedding"
   | "retrieving"
   | "scoring"
+  | "explaining"
   | "completed"
   | "failed";
+
+/**
+ * The setting as a whole number from 1 to 256; 16 when it is missing or not a
+ * number. A malformed value must not become NaN, which means no workers and a
+ * run that sits idle with no error.
+ */
+export function parseConcurrency(raw: string | undefined): number {
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 256) : 16;
+}
+
+/**
+ * Model calls in flight at once, per stage. The API allows far more than this
+ * (measured: 560 pairs a minute at 4, 2,000 at 16, 3,400 at 32 with no rate
+ * limiting), so the pace of a run is set here and by how long each batch's
+ * database work takes. Override with MATCHING_CONCURRENCY.
+ */
+export const MATCHING_CONCURRENCY = parseConcurrency(
+  process.env.MATCHING_CONCURRENCY,
+);
+
+/**
+ * Set MATCHING_SERVER_MODE=true only on a long-running server, never on
+ * serverless hosting. A run started there is carried to the end by that
+ * server, with no 45 second limit and no wait for the next cron tick, and its
+ * cron route only picks up runs that have stalled for 10 minutes (the server
+ * restarted).
+ * Leave it unset on Vercel.
+ */
+export const MATCHING_SERVER_MODE = process.env.MATCHING_SERVER_MODE === "true";
+
+/**
+ * Time of work one request does when an organizer starts a run or the page
+ * advances it. A request with no budget does one step, which for scoring is a
+ * single round of batches: every worker takes one batch and the request waits
+ * for the slowest. A run that outlasts the first request would then crawl
+ * forward one round per call. With a budget the workers keep taking batches
+ * until it is nearly spent. On Vercel it leaves about a minute of the 300
+ * second limit for batches still under way when it ends; on a long-running
+ * server the run is carried to the end.
+ */
+export const MATCHING_REQUEST_BUDGET_MS = MATCHING_SERVER_MODE
+  ? 30 * 60_000
+  : 240_000;
+
+export const MAX_SCORING_BATCH = 10;
+
+/** FR-MAT-5: between 8 and 10. Start at 8 and keep it only if the measured cost fits NFR-4. */
+const CANDIDATES_PER_DREAM = 8;
 
 export const AI_MATCH_CALIBRATION = {
   storageFloor: 50,
   surfacingThreshold: 75,
   genericGiveCap: 59,
-  candidatesPerDream: 5,
-  scoringBatchSize: 5,
+  candidatesPerDream: CANDIDATES_PER_DREAM,
+  scoringBatchSize: CANDIDATES_PER_DREAM,
   maxRetries: 3,
+  /**
+   * A run fails only when more than this share of its pairs could not be
+   * scored. A few lost pairs should not stop balancing and explanations for
+   * everyone else.
+   */
+  maxFailedShare: 0.05,
   feedbackPositiveLimit: 6,
   feedbackNegativeLimit: 6,
   promptVersion: "holistic-v6+compatibility-v1",
-  embeddingModel: "text-embedding-3-small",
-  scoringModel: "gpt-5.4-mini-2026-03-17",
+  embeddingModel: EMBEDDING_MODEL,
+  scoringModel: SCORING_MODEL,
   scoreBands: [
     { min: 90, max: 100, label: "excellent" },
     { min: 75, max: 89, label: "strong" },
@@ -52,9 +109,8 @@ interface MatchingTextInput {
   tags?: string[] | null;
   occupation?: string | null;
   oneLiner?: string | null;
-  region?: string | null;
-  ageRange?: string | null;
-  race?: string | null;
+  /** Only present when the event has demographics_in_matching enabled. */
+  location?: string | null;
   eventCategory?: string | null;
   eventLocation?: string | null;
 }
@@ -66,7 +122,7 @@ export function buildMatchingText(input: MatchingTextInput): string {
     input.tags?.length ? `tags: ${input.tags.join(", ")}` : null,
     input.occupation ? `occupation: ${input.occupation.trim()}` : null,
     input.oneLiner ? `profile: ${input.oneLiner.trim()}` : null,
-    input.region ? `region: ${input.region.trim()}` : null,
+    input.location ? `location: ${input.location.trim()}` : null,
     input.eventCategory
       ? `event category: ${input.eventCategory.trim()}`
       : null,
@@ -281,4 +337,75 @@ export function validateScoredPairs(
   }
 
   return valid;
+}
+
+/** True when too many of a run's pairs failed for it to count as finished. */
+export function runHasFailed(failed: number, total: number): boolean {
+  return failed / Math.max(1, total) > AI_MATCH_CALIBRATION.maxFailedShare;
+}
+
+/** Why a scored pair was not kept, in words an operator can act on. */
+export const DROP_REASON = {
+  changed: "Source text changed while scoring",
+  omitted: "Model left this pair out",
+  invalid: "Model output failed checks",
+  verification: "Compatibility check did not finish",
+} as const;
+
+export type DropReason = (typeof DROP_REASON)[keyof typeof DROP_REASON];
+
+/**
+ * What stopped one pair from being kept, checked in the order the worker
+ * applies its rules: the text must still match, the model must have answered
+ * for it, the answer must pass the checks, and a score at or above the storage
+ * floor must also pass the compatibility check.
+ */
+export function dropReason(stage: {
+  fresh: boolean;
+  returned: boolean;
+  passedChecks: boolean;
+}): DropReason {
+  if (!stage.fresh) return DROP_REASON.changed;
+  if (!stage.returned) return DROP_REASON.omitted;
+  if (!stage.passedChecks) return DROP_REASON.invalid;
+  return DROP_REASON.verification;
+}
+
+export interface ApiRefusal {
+  status: 401 | 403 | 429;
+  retryAfterMs: number;
+  /**
+   * True when waiting cannot help: the key was refused, or the account is out
+   * of credit (OpenAI sends that as a 429 too). The run must stop and say so.
+   */
+  fatal: boolean;
+}
+
+/**
+ * A reply from OpenAI that says nothing about the pair: the key was refused
+ * (401, 403) or a 429. Such a failure must not use up one of the pair's
+ * attempts. Only a real rate limit is worth waiting out; any other 429, such
+ * as `insufficient_quota`, is fatal, or a run would wait for ever.
+ */
+export function apiRefusal(error: unknown): ApiRefusal | null {
+  const e = error as {
+    status?: unknown;
+    headers?: unknown;
+    code?: unknown;
+    type?: unknown;
+  } | null;
+  const status = e?.status;
+  if (status !== 401 && status !== 403 && status !== 429) return null;
+  const headers = e?.headers as { get?: (name: string) => string | null };
+  const seconds = Number(headers?.get?.("retry-after"));
+  const retryAfterMs =
+    Number.isFinite(seconds) && seconds > 0
+      ? Math.min(seconds, 10) * 1000
+      : 2000;
+  const rateLimited =
+    status === 429 &&
+    (e?.code === "rate_limit_exceeded" ||
+      e?.type === "tokens" ||
+      e?.type === "requests");
+  return { status, retryAfterMs, fatal: !rateLimited };
 }

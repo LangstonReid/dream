@@ -27,9 +27,15 @@ export const emailLogService = {
         attendee_id: input.attendeeId ?? null,
         event_id: input.eventId ?? null,
         match_id: input.matchId ?? null,
+        dedupe_key: input.dedupeKey ?? null,
         email_type: input.emailType,
         sent_at: new Date().toISOString(),
         status: input.status,
+        provider_message_id: input.providerMessageId ?? null,
+        error: input.error ?? null,
+        to_email: input.toEmail ?? null,
+        attempts: input.attempts ?? null,
+        error_code: input.errorCode ?? null,
       })
       .select()
       .single<DbEmailLog>();

@@ -1,27 +1,48 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import OpenAI from "openai";
-
+import type OpenAI from "openai";
+import { SCORING_REASONING } from "@/lib/ai/models";
+import { getOpenAI } from "@/lib/clients/openai";
+import { OpenAIDisabledError } from "@/lib/clients/openai-fetch";
+import { eventClosed } from "@/lib/copy/event-closed";
 import type {
   DbMatchingFeedbackLog,
   DbMatchingRun,
   TriggeringLens,
 } from "@/types/database";
 import { type MatchingRun, toMatchingRun } from "@/types/entities";
-
+import { balanceEventMatches } from "./balancing";
+import {
+  type CandidateUpdate,
+  groupCandidateUpdates,
+} from "./candidate-updates";
 import {
   AI_MATCH_CALIBRATION,
+  apiRefusal,
   buildMatchingText,
-  cosineSimilarity,
+  DROP_REASON,
+  dropReason,
   hashMatchingText,
   isSingleDreamBatch,
-  parseEmbedding,
-  rankCandidates,
+  MATCHING_CONCURRENCY,
+  runHasFailed,
   type ScoredCandidateOutput,
   type ScoredPairOutput,
   type ScoringCandidate,
   selectFeedbackExamples,
   validateScoredPairs,
 } from "./core";
+import {
+  assertBudget,
+  BudgetExceededError,
+  loadBudgetCents,
+  recordUsage,
+  type SpendRow,
+  spendRow,
+  sumUsage,
+} from "./cost";
+import { advanceExplanations, countUnexplained } from "./explaining";
+import { fetchAll } from "./paging";
+import { withoutPending } from "./pending";
 import {
   buildScoringMessages,
   buildVerificationMessages,
@@ -37,13 +58,15 @@ interface EventContext {
   category: string | null;
   location: string | null;
   ai_match_surfacing_threshold: number;
+  demographics_in_matching: boolean;
 }
 
 interface ProfileContext {
   attendee_id: string;
   occupation: string | null;
   one_liner: string | null;
-  region: string | null;
+  /** Only populated when the event has opted demographics into matching. */
+  location: string | null;
 }
 
 interface DreamRow {
@@ -55,16 +78,6 @@ interface DreamRow {
 }
 
 interface GiveRow extends DreamRow {}
-
-interface MatchingEmbeddingRow {
-  event_id: string;
-  source_kind: "dream" | "give";
-  dream_id: string | null;
-  give_id: string | null;
-  attendee_id: string;
-  text_hash: string;
-  embedding: string | number[];
-}
 
 interface CandidateRow {
   id: string;
@@ -81,7 +94,7 @@ interface CandidateRow {
   attempts: number;
 }
 
-interface LoadedContext {
+export interface LoadedContext {
   event: EventContext;
   dreams: DreamRow[];
   gives: GiveRow[];
@@ -105,51 +118,88 @@ function sanitizeError(error: unknown): string {
   return message.replace(/[\r\n]+/g, " ").slice(0, 500);
 }
 
-async function loadContext(
+export async function loadContext(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<LoadedContext> {
-  const [eventResult, dreamsResult, givesResult, profilesResult] =
-    await Promise.all([
-      supabase
-        .from("events")
-        .select("id, category, location, ai_match_surfacing_threshold")
-        .eq("id", eventId)
-        .single<EventContext>(),
+  // Every list that grows with the event is read a page at a time: one request
+  // returns at most 1,000 rows and says nothing when it cuts a list short.
+  const [eventResult, dreams, gives, profiles, pending] = await Promise.all([
+    supabase
+      .from("events")
+      .select(
+        "id, category, location, ai_match_surfacing_threshold, demographics_in_matching",
+      )
+      .eq("id", eventId)
+      .single<EventContext>(),
+    fetchAll<DreamRow>((from, to) =>
       supabase
         .from("dreams")
         .select("id, attendee_id, description, category, tags")
         .eq("event_id", eventId)
         .not("attendee_id", "is", null)
-        .returns<DreamRow[]>(),
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll<GiveRow>((from, to) =>
       supabase
         .from("gives")
         .select("id, attendee_id, description, category, tags")
         .eq("event_id", eventId)
         .not("attendee_id", "is", null)
-        .returns<GiveRow[]>(),
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll<Omit<ProfileContext, "location">>((from, to) =>
       supabase
         .from("attendee_profiles")
-        .select("attendee_id, occupation, one_liner, region")
+        .select("attendee_id, occupation, one_liner")
         .eq("event_id", eventId)
-        .returns<ProfileContext[]>(),
-    ]);
+        .order("attendee_id")
+        .range(from, to),
+    ),
+    fetchAll<{ id: string }>((from, to) =>
+      supabase
+        .from("event_attendees")
+        .select("id")
+        .eq("event_id", eventId)
+        .eq("email_verified", false)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
 
   if (eventResult.error || !eventResult.data) {
     throw new Error(eventResult.error?.message ?? "Event not found");
   }
-  if (dreamsResult.error) throw new Error(dreamsResult.error.message);
-  if (givesResult.error) throw new Error(givesResult.error.message);
-  if (profilesResult.error) throw new Error(profilesResult.error.message);
+  const pendingIds = new Set(pending.map((row) => row.id));
+
+  // Demographics feed the matcher only when the event has opted in. Off by
+  // default and not exposed in the UI; see 20260918000006.
+  const locations = new Map<string, string | null>();
+  if (eventResult.data.demographics_in_matching) {
+    const demo = await fetchAll<{
+      attendee_id: string;
+      location: string | null;
+    }>((from, to) =>
+      supabase
+        .from("attendee_demographics")
+        .select("attendee_id, location")
+        .eq("event_id", eventId)
+        .order("attendee_id")
+        .range(from, to),
+    );
+    for (const row of demo) locations.set(row.attendee_id, row.location);
+  }
 
   return {
     event: eventResult.data,
-    dreams: dreamsResult.data ?? [],
-    gives: givesResult.data ?? [],
+    dreams: withoutPending(dreams, pendingIds),
+    gives: withoutPending(gives, pendingIds),
     profiles: new Map(
-      (profilesResult.data ?? []).map((profile) => [
+      profiles.map((profile) => [
         profile.attendee_id,
-        profile,
+        { ...profile, location: locations.get(profile.attendee_id) ?? null },
       ]),
     ),
   };
@@ -170,7 +220,7 @@ function sourceText(
     tags: source.tags,
     occupation: profile?.occupation,
     oneLiner: profile?.one_liner,
-    region: profile?.region,
+    location: profile?.location,
     eventCategory: context.event.category,
     eventLocation: context.event.location,
   });
@@ -215,22 +265,24 @@ async function advanceEmbeddings(
 ): Promise<void> {
   const context = await loadContext(supabase, run.event_id);
   const sources = embeddingSources(context);
-  const existingResult = await supabase
-    .from("matching_embeddings")
-    .select("source_kind, dream_id, give_id, text_hash")
-    .eq("event_id", run.event_id)
-    .returns<
-      Array<{
-        source_kind: "dream" | "give";
-        dream_id: string | null;
-        give_id: string | null;
-        text_hash: string;
-      }>
-    >();
-  if (existingResult.error) throw new Error(existingResult.error.message);
+  // All of the event's embeddings, not the first 1,000: a cut-short list would
+  // make the rest look missing, and they would be embedded again at every step.
+  const existing = await fetchAll<{
+    source_kind: "dream" | "give";
+    dream_id: string | null;
+    give_id: string | null;
+    text_hash: string;
+  }>((from, to) =>
+    supabase
+      .from("matching_embeddings")
+      .select("source_kind, dream_id, give_id, text_hash")
+      .eq("event_id", run.event_id)
+      .order("id")
+      .range(from, to),
+  );
 
   const existingHashes = new Map(
-    (existingResult.data ?? []).map((row) => [
+    existing.map((row) => [
       `${row.source_kind}:${row.dream_id ?? row.give_id}`,
       row.text_hash,
     ]),
@@ -250,10 +302,18 @@ async function advanceEmbeddings(
     return;
   }
 
+  await assertBudget(supabase, { eventId: run.event_id, runId: run.id });
   const batch = stale.slice(0, EMBEDDING_BATCH_SIZE);
   const response = await openai.embeddings.create({
     model: AI_MATCH_CALIBRATION.embeddingModel,
     input: batch.map((source) => source.text),
+  });
+  await recordUsage(supabase, {
+    eventId: run.event_id,
+    runId: run.id,
+    purpose: "embedding",
+    model: AI_MATCH_CALIBRATION.embeddingModel,
+    usage: response.usage,
   });
   const vectors = response.data.toSorted(
     (left, right) => left.index - right.index,
@@ -289,157 +349,102 @@ async function advanceEmbeddings(
   if (failed?.error) throw new Error(failed.error.message);
 }
 
+/**
+ * Another worker is already running this step for this run. The caller steps
+ * out and leaves the run exactly as it is: not a failure, so no retry is
+ * counted, and the worker that holds the step carries it on.
+ */
+class StepInProgressError extends Error {}
+
+interface RetrievalSlice {
+  busy?: boolean;
+  inserted?: number;
+  done?: boolean;
+  /** Whether the slice was found through the event's index or by exact search. */
+  indexed?: boolean;
+  /** Share of the exact nearest Gives the index found, on a sample. */
+  recall?: number | null;
+  /** Why the index was not used, when it was not. */
+  note?: string | null;
+}
+
+/**
+ * Finds the candidates a slice of Dreams at a time. One call searches as many
+ * Dreams as keep the work near a fixed size, so an event of a thousand
+ * attendees is a handful of short calls and not one that outlasts the
+ * connection to the database. The run keeps its place in
+ * `retrieval_cursor`, so if the time budget ends first the next worker carries
+ * on from the same spot. See retrieve_matching_candidates_slice in
+ * 20261124000002_retrieval_in_slices.sql.
+ */
 async function advanceRetrieval(
   supabase: SupabaseClient,
   run: DbMatchingRun,
+  deadline: number,
 ): Promise<void> {
-  const context = await loadContext(supabase, run.event_id);
-  const [
-    embeddingsResult,
-    pairStatesResult,
-    legacyResult,
-    existingMatchesResult,
-  ] = await Promise.all([
-    supabase
-      .from("matching_embeddings")
-      .select(
-        "event_id, source_kind, dream_id, give_id, attendee_id, text_hash, embedding",
-      )
-      .eq("event_id", run.event_id)
-      .returns<MatchingEmbeddingRow[]>(),
-    supabase
-      .from("match_suggestions")
-      .select("dream_id, give_id")
-      .eq("event_id", run.event_id)
-      .not("dream_id", "is", null)
-      .not("give_id", "is", null)
-      .returns<Array<{ dream_id: string; give_id: string }>>(),
-    supabase
-      .from("match_suggestions")
-      .select("attendee_a_id, attendee_b_id")
-      .eq("event_id", run.event_id)
-      .in("pair_state", ["accepted", "denied"])
-      .or("dream_id.is.null,give_id.is.null")
-      .returns<
-        Array<{ attendee_a_id: string | null; attendee_b_id: string | null }>
-      >(),
-    supabase
-      .from("matches")
-      .select("dream_id, give_id, attendee_a_id, attendee_b_id")
-      .eq("event_id", run.event_id)
-      .neq("status", "deleted")
-      .returns<
-        Array<{
-          dream_id: string | null;
-          give_id: string | null;
-          attendee_a_id: string | null;
-          attendee_b_id: string | null;
-        }>
-      >(),
-  ]);
-  if (embeddingsResult.error) throw new Error(embeddingsResult.error.message);
-  if (pairStatesResult.error) throw new Error(pairStatesResult.error.message);
-  if (legacyResult.error) throw new Error(legacyResult.error.message);
-  if (existingMatchesResult.error)
-    throw new Error(existingMatchesResult.error.message);
-
-  const embeddings = embeddingsResult.data ?? [];
-  const dreamEmbeddings = new Map(
-    embeddings
-      .filter((row) => row.source_kind === "dream" && row.dream_id)
-      .map((row) => [row.dream_id as string, row]),
-  );
-  const giveEmbeddings = new Map(
-    embeddings
-      .filter((row) => row.source_kind === "give" && row.give_id)
-      .map((row) => [row.give_id as string, row]),
-  );
-  const exactExclusions = new Set(
-    (pairStatesResult.data ?? []).map(
-      (row) => `${row.dream_id}:${row.give_id}`,
-    ),
-  );
-  for (const row of existingMatchesResult.data ?? []) {
-    if (row.dream_id && row.give_id) {
-      exactExclusions.add(`${row.dream_id}:${row.give_id}`);
+  let inserted = 0;
+  for (;;) {
+    const startedAt = Date.now();
+    const { data, error } = await supabase.rpc(
+      "retrieve_matching_candidates_slice",
+      {
+        p_run_id: run.id,
+        p_event_id: run.event_id,
+        p_per_dream: AI_MATCH_CALIBRATION.candidatesPerDream,
+      },
+    );
+    if (error) throw new Error(error.message);
+    const slice = (data ?? {}) as RetrievalSlice;
+    if (slice.busy) {
+      throw new StepInProgressError(
+        "Retrieval is already running for this run",
+      );
     }
-  }
-  const legacyAttendeeExclusions = new Set<string>();
-  for (const row of legacyResult.data ?? []) {
-    if (!row.attendee_a_id || !row.attendee_b_id) continue;
-    legacyAttendeeExclusions.add(`${row.attendee_a_id}:${row.attendee_b_id}`);
-    legacyAttendeeExclusions.add(`${row.attendee_b_id}:${row.attendee_a_id}`);
-  }
-  for (const row of existingMatchesResult.data ?? []) {
-    if (row.dream_id && row.give_id) continue;
-    if (!row.attendee_a_id || !row.attendee_b_id) continue;
-    legacyAttendeeExclusions.add(`${row.attendee_a_id}:${row.attendee_b_id}`);
-    legacyAttendeeExclusions.add(`${row.attendee_b_id}:${row.attendee_a_id}`);
-  }
-
-  const candidateRows: Array<Record<string, unknown>> = [];
-  for (const dream of context.dreams) {
-    if (!dream.attendee_id) continue;
-    const dreamAttendeeId = dream.attendee_id;
-    const dreamEmbedding = dreamEmbeddings.get(dream.id);
-    if (!dreamEmbedding) continue;
-    const ranked = rankCandidates(
-      context.gives.flatMap((give) => {
-        if (!give.attendee_id) return [];
-        if (exactExclusions.has(`${dream.id}:${give.id}`)) return [];
-        if (
-          legacyAttendeeExclusions.has(`${dreamAttendeeId}:${give.attendee_id}`)
-        )
-          return [];
-        const giveEmbedding = giveEmbeddings.get(give.id);
-        if (!giveEmbedding) return [];
-        return [
-          {
-            giveId: give.id,
-            dreamAttendeeId,
-            giveAttendeeId: give.attendee_id,
-            cosineSimilarity: cosineSimilarity(
-              parseEmbedding(dreamEmbedding.embedding),
-              parseEmbedding(giveEmbedding.embedding),
-            ),
-            dreamTags: dream.tags ?? [],
-            giveTags: give.tags ?? [],
-            dreamCategory: dream.category,
-            giveCategory: give.category,
-          },
-        ];
+    console.log(
+      JSON.stringify({
+        log: "retrieval_slice",
+        runId: run.id,
+        inserted: slice.inserted ?? 0,
+        done: Boolean(slice.done),
+        indexed: Boolean(slice.indexed),
+        recall: slice.recall ?? null,
+        note: slice.note ?? null,
+        ms: Date.now() - startedAt,
       }),
     );
-
-    for (const candidate of ranked) {
-      const giveEmbedding = giveEmbeddings.get(candidate.giveId);
-      if (!giveEmbedding) continue;
-      candidateRows.push({
-        run_id: run.id,
-        event_id: run.event_id,
-        dream_id: dream.id,
-        give_id: candidate.giveId,
-        dream_attendee_id: candidate.dreamAttendeeId,
-        give_attendee_id: candidate.giveAttendeeId,
-        retrieval_score: candidate.retrievalScore,
-        dream_text_hash: dreamEmbedding.text_hash,
-        give_text_hash: giveEmbedding.text_hash,
-      });
-    }
+    inserted += slice.inserted ?? 0;
+    if (slice.done) break;
+    // Out of time: the cursor is saved, the next step resumes from it.
+    if (Date.now() >= deadline) return;
   }
 
-  if (candidateRows.length > 0) {
-    const insert = await supabase
-      .from("matching_run_candidates")
-      .upsert(candidateRows, { onConflict: "run_id,dream_id,give_id" });
-    if (insert.error) throw new Error(insert.error.message);
+  const { count } = await supabase
+    .from("matching_run_candidates")
+    .select("id", { count: "exact", head: true })
+    .eq("run_id", run.id);
+  const total = count ?? inserted;
+
+  // Nothing new to score (every pair was scored before): the run ends here, but
+  // the pairs still need balancing against the event's current strictness.
+  let nextStatus: "scoring" | "explaining" | "completed" = "scoring";
+  if (total === 0) {
+    await balanceEventMatches(supabase, {
+      eventId: run.event_id,
+      runId: run.id,
+    });
+    nextStatus =
+      (await countUnexplained(supabase, run.event_id)) > 0
+        ? "explaining"
+        : "completed";
   }
+
   const update = await supabase
     .from("matching_runs")
     .update({
-      status: candidateRows.length > 0 ? "scoring" : "completed",
-      total_candidates: candidateRows.length,
-      completed_at: candidateRows.length > 0 ? null : new Date().toISOString(),
+      status: nextStatus,
+      total_candidates: total,
+      completed_at:
+        nextStatus === "completed" ? new Date().toISOString() : null,
       error_message: null,
     })
     .eq("id", run.id);
@@ -451,7 +456,7 @@ function promptContext(context: LoadedContext, attendeeId: string): string {
   return [
     profile?.occupation,
     profile?.one_liner,
-    profile?.region,
+    profile?.location,
     context.event.category,
     context.event.location,
   ]
@@ -459,53 +464,95 @@ function promptContext(context: LoadedContext, attendeeId: string): string {
     .join("; ");
 }
 
+async function countCandidates(
+  supabase: SupabaseClient,
+  runId: string,
+  states: CandidateRow["state"][],
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("matching_run_candidates")
+    .select("id", { count: "exact", head: true })
+    .eq("run_id", runId)
+    .in("state", states);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/**
+ * Light progress for the organizer's screen while scoring is under way: how
+ * many pairs have settled. It never changes the run's status, so it is safe to
+ * call on a timer; only updateRunProgress ends scoring.
+ */
+async function reportScoringProgress(
+  supabase: SupabaseClient,
+  runId: string,
+): Promise<void> {
+  const settled = await countCandidates(supabase, runId, [
+    "completed",
+    "failed",
+    "skipped",
+  ]);
+  await supabase
+    .from("matching_runs")
+    .update({ processed_candidates: settled })
+    .eq("id", runId);
+}
+
+/**
+ * Progress bookkeeping. While candidates are still queued or processing this
+ * is three cheap COUNT queries. Only when the last candidate settles does it
+ * pull the run's pairs to compute persisted and surfaced totals.
+ */
 async function updateRunProgress(
   supabase: SupabaseClient,
   run: DbMatchingRun,
   threshold: number,
 ): Promise<void> {
-  const [candidateResult, suggestionResult] = await Promise.all([
-    supabase
-      .from("matching_run_candidates")
-      .select("state, dream_id, give_id")
-      .eq("run_id", run.id)
-      .returns<
-        Array<{
-          state: CandidateRow["state"];
-          dream_id: string;
-          give_id: string;
-        }>
-      >(),
-    supabase
-      .from("match_suggestions")
-      .select("dream_id, give_id, helpfulness_score, verification_status")
-      .eq("event_id", run.event_id)
-      .eq("pair_state", "pending")
-      .not("helpfulness_score", "is", null)
-      .returns<
-        Array<{
-          dream_id: string | null;
-          give_id: string | null;
-          helpfulness_score: number;
-          verification_status: "not_required" | "passed" | "failed";
-        }>
-      >(),
+  const [terminal, failedCount, active] = await Promise.all([
+    countCandidates(supabase, run.id, ["completed", "failed", "skipped"]),
+    countCandidates(supabase, run.id, ["failed"]),
+    countCandidates(supabase, run.id, ["queued", "processing"]),
   ]);
-  if (candidateResult.error) throw new Error(candidateResult.error.message);
-  if (suggestionResult.error) throw new Error(suggestionResult.error.message);
 
-  const states = candidateResult.data ?? [];
-  const terminal = states.filter((row) =>
-    ["completed", "failed", "skipped"].includes(row.state),
-  ).length;
-  const failed = states.some((row) => row.state === "failed");
-  const active = states.some((row) =>
-    ["queued", "processing"].includes(row.state),
-  );
+  if (active > 0) {
+    const update = await supabase
+      .from("matching_runs")
+      .update({ status: "scoring", processed_candidates: terminal })
+      .eq("id", run.id);
+    if (update.error) throw new Error(update.error.message);
+    return;
+  }
+
+  const [candidateRows, suggestionRows] = await Promise.all([
+    fetchAll<{ dream_id: string; give_id: string }>((from, to) =>
+      supabase
+        .from("matching_run_candidates")
+        .select("dream_id, give_id")
+        .eq("run_id", run.id)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll<{
+      dream_id: string | null;
+      give_id: string | null;
+      helpfulness_score: number;
+      verification_status: "not_required" | "passed" | "failed";
+    }>((from, to) =>
+      supabase
+        .from("match_suggestions")
+        .select("dream_id, give_id, helpfulness_score, verification_status")
+        .eq("event_id", run.event_id)
+        .eq("pair_state", "pending")
+        .not("helpfulness_score", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+
   const runPairs = new Set(
-    states.map((row) => `${row.dream_id}:${row.give_id}`),
+    candidateRows.map((row) => `${row.dream_id}:${row.give_id}`),
   );
-  const suggestions = (suggestionResult.data ?? []).filter(
+  const suggestions = suggestionRows.filter(
     (row) =>
       row.dream_id &&
       row.give_id &&
@@ -516,17 +563,54 @@ async function updateRunProgress(
       row.verification_status === "passed" &&
       row.helpfulness_score >= threshold,
   ).length;
-  const completed = !active;
+  const failed = runHasFailed(failedCount, terminal);
+  if (failedCount > 0 && !failed) {
+    console.warn(
+      JSON.stringify({
+        log: "matching_pairs_failed",
+        runId: run.id,
+        failed: failedCount,
+        total: terminal,
+        note: "within the allowed share, run continues",
+      }),
+    );
+  }
+  // Scoring is done: cap each person at 7, bring anyone under 3 up from the
+  // next band down, and list who still needs a manual match (FR-MAT-4).
+  let finalStatus: "failed" | "explaining" | "completed" = "failed";
+  if (!failed) {
+    await balanceEventMatches(supabase, {
+      eventId: run.event_id,
+      runId: run.id,
+    });
+    // The pairs to show are decided; each still needs its attendee note.
+    finalStatus =
+      (await countUnexplained(supabase, run.event_id)) > 0
+        ? "explaining"
+        : "completed";
+  } else {
+    // A batch failed, but the pairs scored before it are still listed for the
+    // organizer. Balance them too, or they would show with no cap and no manual
+    // match list. The run stays failed whatever happens here.
+    try {
+      await balanceEventMatches(supabase, {
+        eventId: run.event_id,
+        runId: run.id,
+      });
+    } catch (error) {
+      console.error(`Balancing a failed run ${run.id} did not finish:`, error);
+    }
+  }
   const update = await supabase
     .from("matching_runs")
     .update({
-      status: completed ? (failed ? "failed" : "completed") : "scoring",
+      status: finalStatus,
       processed_candidates: terminal,
       persisted_candidates: suggestions.length,
       surfaced_candidates: surfaced,
-      completed_at: completed ? new Date().toISOString() : null,
-      error_message:
-        completed && failed ? "One or more candidate batches failed." : null,
+      completed_at:
+        finalStatus === "explaining" ? null : new Date().toISOString(),
+      error_message: failed ? "One or more candidate batches failed." : null,
     })
     .eq("id", run.id);
   if (update.error) throw new Error(update.error.message);
@@ -537,9 +621,12 @@ async function verifyPairCompatibility(
   model: string,
   promptCandidate: PromptCandidate,
   feedback: PromptFeedbackExample[],
-): Promise<CompatibilityOutput> {
+): Promise<
+  CompatibilityOutput & { usage: OpenAI.CompletionUsage | undefined }
+> {
   const completion = await openai.chat.completions.create({
     model,
+    reasoning_effort: SCORING_REASONING,
     temperature: 0,
     messages: buildVerificationMessages(promptCandidate, feedback),
     response_format: {
@@ -560,30 +647,291 @@ async function verifyPairCompatibility(
   ) {
     throw new Error("Compatibility verifier returned invalid output");
   }
-  return { compatible: parsed.compatible, reason };
+  return { compatible: parsed.compatible, reason, usage: completion.usage };
+}
+
+interface CachedScore {
+  dream_text_hash: string;
+  give_text_hash: string;
+  helpfulness_score: number;
+  triggering_lens: string;
+  one_line_explanation: string;
+  verification_status: "not_required" | "passed" | "failed";
+  verification_reason: string | null;
+}
+
+function cachedScoresByPair(rows: CachedScore[]): Map<string, CachedScore> {
+  return new Map(
+    rows.map((row) => [`${row.dream_text_hash}:${row.give_text_hash}`, row]),
+  );
+}
+
+/**
+ * Scores already computed for these exact texts under the current prompt
+ * and model. A pair whose text has not changed is never sent to the model
+ * again, across runs and across events.
+ */
+async function loadCachedScores(
+  supabase: SupabaseClient,
+  run: DbMatchingRun,
+  candidates: CandidateRow[],
+): Promise<Map<string, CachedScore>> {
+  if (candidates.length === 0) return new Map();
+  const dreamHashes = [...new Set(candidates.map((c) => c.dream_text_hash))];
+  const { data, error } = await supabase
+    .from("matching_scores")
+    .select(
+      "dream_text_hash, give_text_hash, helpfulness_score, triggering_lens, one_line_explanation, verification_status, verification_reason",
+    )
+    .in("dream_text_hash", dreamHashes)
+    .eq("scoring_model", run.scoring_model)
+    .eq("prompt_version", run.prompt_version)
+    .returns<CachedScore[]>();
+  if (error) throw new Error(error.message);
+  const wanted = new Set(
+    candidates.map((c) => `${c.dream_text_hash}:${c.give_text_hash}`),
+  );
+  return new Map(
+    (data ?? [])
+      .filter((row) =>
+        wanted.has(`${row.dream_text_hash}:${row.give_text_hash}`),
+      )
+      .map((row) => [`${row.dream_text_hash}:${row.give_text_hash}`, row]),
+  );
+}
+
+/**
+ * Set when the database has no batch functions (their migration is not applied
+ * yet, or its schema is not loaded yet). Calls then use the older queries until
+ * this time, and the batch functions are tried again after it.
+ */
+let batchFunctionsRetryAt = 0;
+const BATCH_FUNCTIONS_RETRY_MS = 60_000;
+
+function batchFunctionsAvailable(): boolean {
+  return Date.now() >= batchFunctionsRetryAt;
+}
+
+function isMissingFunction(error: { code?: string; message?: string }) {
+  return (
+    error.code === "PGRST202" ||
+    /could not find the function/i.test(error.message ?? "")
+  );
+}
+
+/**
+ * Claims a batch and, in the same request, reads the cached scores of its
+ * pairs. Falls back to the two separate requests when the database does not
+ * have claim_matching_batch yet.
+ */
+export async function claimBatch(
+  supabase: SupabaseClient,
+  run: DbMatchingRun,
+): Promise<{
+  candidates: CandidateRow[];
+  cached: CachedScore[] | null;
+  spendCents: number | null;
+}> {
+  if (batchFunctionsAvailable()) {
+    const result = await supabase.rpc("claim_matching_batch", {
+      p_run_id: run.id,
+      p_limit: AI_MATCH_CALIBRATION.scoringBatchSize,
+    });
+    if (!result.error) {
+      const data = (result.data ?? {}) as {
+        candidates?: CandidateRow[];
+        scores?: CachedScore[];
+        spend_cents?: number | string | null;
+      };
+      const spend =
+        data.spend_cents === undefined || data.spend_cents === null
+          ? null
+          : Number(data.spend_cents);
+      return {
+        candidates: data.candidates ?? [],
+        cached: data.scores ?? [],
+        spendCents: Number.isFinite(spend) ? spend : null,
+      };
+    }
+    if (!isMissingFunction(result.error)) {
+      throw new Error(result.error.message);
+    }
+    batchFunctionsRetryAt = Date.now() + BATCH_FUNCTIONS_RETRY_MS;
+  }
+  const claim = await supabase.rpc("claim_matching_candidates", {
+    p_run_id: run.id,
+    p_limit: AI_MATCH_CALIBRATION.scoringBatchSize,
+  });
+  if (claim.error) throw new Error(claim.error.message);
+  return {
+    candidates: (claim.data ?? []) as CandidateRow[],
+    cached: null,
+    spendCents: null,
+  };
+}
+
+interface PairSource {
+  candidate_id: string;
+  dream_id: string;
+  give_id: string;
+  dream_attendee_id: string;
+  give_attendee_id: string;
+  dream: Pick<DreamRow, "description" | "category" | "tags">;
+  give: Pick<GiveRow, "description" | "category" | "tags">;
+  dream_profile: Pick<ProfileContext, "occupation" | "one_liner"> | null;
+  give_profile: Pick<ProfileContext, "occupation" | "one_liner"> | null;
+}
+
+export interface BatchResult {
+  usage: SpendRow[];
+  sources: PairSource[];
+  suggestions: Array<Record<string, unknown>>;
+  scores: Array<Record<string, unknown>>;
+  candidates: CandidateUpdate[];
+}
+
+export async function finishBatch(
+  supabase: SupabaseClient,
+  run: Pick<DbMatchingRun, "id" | "event_id">,
+  result: BatchResult,
+): Promise<string[]> {
+  const finished = await supabase.rpc("finish_matching_batch", {
+    p_run_id: run.id,
+    p_event_id: run.event_id,
+    p_usage: result.usage,
+    p_sources: result.sources,
+    p_suggestions: result.suggestions,
+    p_scores: result.scores,
+    p_candidates: result.candidates,
+    p_changed_reason: DROP_REASON.changed,
+  });
+  if (finished.error) {
+    throw new Error(
+      isMissingFunction(finished.error)
+        ? "Apply migration 20261116000002_finish_matching_batch before running matching"
+        : finished.error.message,
+    );
+  }
+  return ((finished.data ?? {}) as { changed?: string[] }).changed ?? [];
+}
+
+function pairSource(
+  context: LoadedContext,
+  candidateId: string,
+  pair: ScoringCandidate,
+  dream: DreamRow | undefined,
+  give: GiveRow | undefined,
+): PairSource {
+  const profile = (attendeeId: string) => {
+    const found = context.profiles.get(attendeeId);
+    return found
+      ? { occupation: found.occupation, one_liner: found.one_liner }
+      : null;
+  };
+  return {
+    candidate_id: candidateId,
+    dream_id: pair.dreamId,
+    give_id: pair.giveId,
+    dream_attendee_id: pair.dreamAttendeeId,
+    give_attendee_id: pair.giveAttendeeId,
+    dream: {
+      description: dream?.description ?? "",
+      category: dream?.category ?? null,
+      tags: dream?.tags ?? null,
+    },
+    give: {
+      description: give?.description ?? "",
+      category: give?.category ?? null,
+      tags: give?.tags ?? null,
+    },
+    dream_profile: profile(pair.dreamAttendeeId),
+    give_profile: profile(pair.giveAttendeeId),
+  };
+}
+
+type FeedbackResult = { examples: PromptFeedbackExample[] } | { error: string };
+
+/** The organizer's recent accepts and skips, shaped for the scoring prompt. */
+async function readPromptFeedback(
+  supabase: SupabaseClient,
+  eventId: string,
+): Promise<FeedbackResult> {
+  try {
+    const result = await supabase
+      .from("matching_feedback_logs")
+      .select("*")
+      .eq("event_id", eventId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .returns<DbMatchingFeedbackLog[]>();
+    if (result.error) return { error: result.error.message };
+    const selected = selectFeedbackExamples(
+      (result.data ?? []).map((row) => ({
+        id: row.id,
+        eventId: row.event_id,
+        action: row.action,
+        timestamp: row.created_at,
+        dreamText: row.dream_text ?? undefined,
+        giveText: row.give_text ?? undefined,
+        aiScore: row.ai_score,
+        triggeringLens: (row.triggering_lens as TriggeringLens | null) ?? null,
+      })),
+      eventId,
+    );
+    return {
+      examples: selected.map((example) => ({
+        action: example.action,
+        dreamText: example.dreamText ?? "",
+        giveText: example.giveText ?? "",
+        aiScore: example.aiScore ?? null,
+        triggeringLens: example.triggeringLens ?? null,
+      })),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * Feedback changes only when an organizer acts, so workers share one read and
+ * it is read again after FEEDBACK_REFRESH_MS. A failed read is never kept.
+ */
+function feedbackLoader(
+  supabase: SupabaseClient,
+  eventId: string,
+): () => Promise<FeedbackResult> {
+  let cached: { at: number; result: Promise<FeedbackResult> } | null = null;
+  return () => {
+    if (cached && Date.now() - cached.at < FEEDBACK_REFRESH_MS) {
+      return cached.result;
+    }
+    const result = readPromptFeedback(supabase, eventId);
+    const entry = { at: Date.now(), result };
+    cached = entry;
+    void result.then((value) => {
+      if ("error" in value && cached === entry) cached = null;
+    });
+    return result;
+  };
 }
 
 async function advanceScoring(
   supabase: SupabaseClient,
   openai: OpenAI,
   run: DbMatchingRun,
-): Promise<void> {
-  const claim = await supabase.rpc("claim_matching_candidates", {
-    p_run_id: run.id,
-    p_limit: AI_MATCH_CALIBRATION.scoringBatchSize,
-  });
-  if (claim.error) throw new Error(claim.error.message);
-  const candidates = (claim.data ?? []) as CandidateRow[];
-  const context = await loadContext(supabase, run.event_id);
+  preloaded?: LoadedContext,
+  budgetCents?: number,
+  loadFeedback: () => Promise<FeedbackResult> = () =>
+    readPromptFeedback(supabase, run.event_id),
+): Promise<number> {
+  const {
+    candidates,
+    cached: claimedScores,
+    spendCents,
+  } = await claimBatch(supabase, run);
+  const context = preloaded ?? (await loadContext(supabase, run.event_id));
 
-  if (candidates.length === 0) {
-    await updateRunProgress(
-      supabase,
-      run,
-      context.event.ai_match_surfacing_threshold,
-    );
-    return;
-  }
+  if (candidates.length === 0) return 0;
 
   const dreamMap = new Map(context.dreams.map((dream) => [dream.id, dream]));
   const giveMap = new Map(context.gives.map((give) => [give.id, give]));
@@ -627,50 +975,78 @@ async function advanceScoring(
     });
   }
 
-  if (staleIds.length > 0) {
-    const staleUpdate = await supabase
-      .from("matching_run_candidates")
-      .update({ state: "skipped", error_message: "Source text changed" })
-      .in("id", staleIds);
-    if (staleUpdate.error) throw new Error(staleUpdate.error.message);
+  const candidateUpdates: CandidateUpdate[] = staleIds.map((id) => ({
+    id,
+    state: "skipped",
+    error_message: "Source text changed",
+  }));
+
+  // ── Score cache ──────────────────────────────────────────────────────────
+  // Pairs scored before under this prompt and model skip the model entirely.
+  // The feedback read does not depend on the cache lookup, so both go at once.
+  const [cached, feedbackResult] = await Promise.all([
+    claimedScores
+      ? cachedScoresByPair(claimedScores)
+      : loadCachedScores(supabase, run, candidates),
+    loadFeedback(),
+  ]);
+  const candidateRowByPair = new Map(
+    candidates.map((c) => [`${c.dream_id}:${c.give_id}`, c]),
+  );
+  const cachedRows: Array<Record<string, unknown>> = [];
+  const cachedCandidateIds: string[] = [];
+  for (const [candidateId, sc] of [...scoringCandidates.entries()]) {
+    const hit = cached.get(`${sc.dreamTextHash}:${sc.giveTextHash}`);
+    if (!hit) continue;
+    scoringCandidates.delete(candidateId);
+    const row = candidateRowByPair.get(`${sc.dreamId}:${sc.giveId}`);
+    if (row) cachedCandidateIds.push(row.id);
+    if (hit.helpfulness_score >= AI_MATCH_CALIBRATION.storageFloor) {
+      cachedRows.push({
+        event_id: run.event_id,
+        attendee_a_id: sc.giveAttendeeId,
+        attendee_b_id: sc.dreamAttendeeId,
+        status: "pending_review",
+        reasoning: hit.one_line_explanation,
+        confidence: hit.helpfulness_score,
+        give_description: giveMap.get(sc.giveId)?.description,
+        dream_description: dreamMap.get(sc.dreamId)?.description,
+        dream_id: sc.dreamId,
+        give_id: sc.giveId,
+        helpfulness_score: hit.helpfulness_score,
+        triggering_lens: hit.triggering_lens,
+        one_line_explanation: hit.one_line_explanation,
+        pair_state: "pending",
+        verification_status: hit.verification_status,
+        verification_reason: hit.verification_reason,
+      });
+    }
   }
-  if (promptCandidates.length === 0) {
-    await updateRunProgress(
-      supabase,
-      run,
-      context.event.ai_match_surfacing_threshold,
-    );
-    return;
+  for (let i = promptCandidates.length - 1; i >= 0; i--) {
+    const candidateId = promptCandidates[i]?.candidateId;
+    if (candidateId && !scoringCandidates.has(candidateId)) {
+      promptCandidates.splice(i, 1);
+    }
+  }
+  for (const id of cachedCandidateIds) {
+    candidateUpdates.push({ id, state: "completed", error_message: null });
   }
 
-  const feedbackResult = await supabase
-    .from("matching_feedback_logs")
-    .select("*")
-    .eq("event_id", run.event_id)
-    .order("created_at", { ascending: false })
-    .limit(100)
-    .returns<DbMatchingFeedbackLog[]>();
-  if (feedbackResult.error) throw new Error(feedbackResult.error.message);
-  const feedback = selectFeedbackExamples(
-    (feedbackResult.data ?? []).map((row) => ({
-      id: row.id,
-      eventId: row.event_id,
-      action: row.action,
-      timestamp: row.created_at,
-      dreamText: row.dream_text,
-      giveText: row.give_text,
-      aiScore: row.ai_score,
-      triggeringLens: row.triggering_lens,
-    })),
-    run.event_id,
-  );
-  const promptFeedback: PromptFeedbackExample[] = feedback.map((example) => ({
-    action: example.action,
-    dreamText: example.dreamText ?? "",
-    giveText: example.giveText ?? "",
-    aiScore: example.aiScore ?? null,
-    triggeringLens: example.triggeringLens ?? null,
-  }));
+  if (promptCandidates.length === 0) {
+    await finishBatch(supabase, run, {
+      usage: [],
+      sources: [],
+      suggestions: cachedRows,
+      scores: [],
+      candidates: candidateUpdates,
+    });
+    return candidates.length;
+  }
+
+  if ("error" in feedbackResult) throw new Error(feedbackResult.error);
+  const promptFeedback = feedbackResult.examples;
+  const usage: SpendRow[] = [];
+  let spendRecorded = false;
 
   try {
     if (!isSingleDreamBatch(scoringCandidates)) {
@@ -678,8 +1054,20 @@ async function advanceScoring(
         "Claimed candidates must share one Dream; apply the single-Dream claim migration",
       );
     }
+    if (spendCents !== null && budgetCents !== undefined) {
+      if (spendCents >= budgetCents) {
+        throw new BudgetExceededError(Math.ceil(spendCents), budgetCents);
+      }
+    } else {
+      await assertBudget(supabase, {
+        eventId: run.event_id,
+        runId: run.id,
+        budgetCents,
+      });
+    }
     const completion = await openai.chat.completions.create({
       model: run.scoring_model,
+      reasoning_effort: SCORING_REASONING,
       temperature: 0.1,
       messages: buildScoringMessages(promptCandidates, promptFeedback),
       response_format: {
@@ -688,32 +1076,13 @@ async function advanceScoring(
       },
       max_completion_tokens: 3500,
     });
+    usage.push(spendRow("scoring", run.scoring_model, completion.usage));
     const parsed = JSON.parse(
       completion.choices[0]?.message?.content ?? '{"pairs":[]}',
     ) as { pairs?: ScoredCandidateOutput[] };
-    const latestContext = await loadContext(supabase, run.event_id);
-    const latestDreams = new Map(
-      latestContext.dreams.map((dream) => [dream.id, dream]),
-    );
-    const latestGives = new Map(
-      latestContext.gives.map((give) => [give.id, give]),
-    );
-    const freshCandidates = new Map(
-      [...scoringCandidates.entries()].filter(([, candidate]) => {
-        const dream = latestDreams.get(candidate.dreamId);
-        const give = latestGives.get(candidate.giveId);
-        if (!dream || !give) return false;
-        return (
-          hashMatchingText(sourceText(latestContext, "dream", dream)) ===
-            candidate.dreamTextHash &&
-          hashMatchingText(sourceText(latestContext, "give", give)) ===
-            candidate.giveTextHash
-        );
-      }),
-    );
     const provisional = validateScoredPairs(
       parsed.pairs ?? [],
-      freshCandidates,
+      scoringCandidates,
     );
     const promptCandidatesById = new Map(
       promptCandidates.map((candidate) => [candidate.candidateId, candidate]),
@@ -727,7 +1096,10 @@ async function advanceScoring(
     const provisionalForVerification = provisional.filter(
       (pair) => pair.helpfulness_score >= AI_MATCH_CALIBRATION.storageFloor,
     );
-    const verificationResults = await Promise.all(
+    // Every verification call is paid for whether or not it passes. Each one is
+    // counted as it finishes and the whole batch is recorded once afterwards.
+    const verificationUsage: Array<OpenAI.CompletionUsage | undefined> = [];
+    const verificationOutcomes = await Promise.allSettled(
       provisionalForVerification.map(async (pair) => {
         const promptCandidate = promptCandidatesByPair.get(
           `${pair.dream_id}:${pair.give_id}`,
@@ -740,6 +1112,7 @@ async function advanceScoring(
             promptCandidate,
             promptFeedback,
           );
+          verificationUsage.push(verification.usage);
           return {
             pair,
             status: verification.compatible
@@ -747,10 +1120,32 @@ async function advanceScoring(
               : ("failed" as const),
             reason: verification.reason,
           };
-        } catch {
+        } catch (error) {
+          // A check that merely failed leaves the pair for another try. The
+          // kill switch and a refused call must reach the batch handler instead.
+          if (error instanceof OpenAIDisabledError || apiRefusal(error)) {
+            throw error;
+          }
           return null;
         }
       }),
+    );
+    if (verificationUsage.length > 0) {
+      usage.push(
+        spendRow(
+          "verification",
+          run.scoring_model,
+          sumUsage(verificationUsage),
+        ),
+      );
+    }
+    const verificationFailure = verificationOutcomes.find(
+      (outcome): outcome is PromiseRejectedResult =>
+        outcome.status === "rejected",
+    );
+    if (verificationFailure) throw verificationFailure.reason;
+    const verificationResults = verificationOutcomes.flatMap((outcome) =>
+      outcome.status === "fulfilled" ? [outcome.value] : [],
     );
     const verified = verificationResults.filter(
       (
@@ -783,45 +1178,83 @@ async function advanceScoring(
       ]),
     );
     const stored = verified.map((result) => result.pair);
-    if (stored.length > 0) {
-      const insert = await supabase.from("match_suggestions").upsert(
-        stored.map((pair) => {
-          const candidate = candidatesByPair.get(
-            `${pair.dream_id}:${pair.give_id}`,
-          );
-          const dream = dreamMap.get(pair.dream_id);
-          const give = giveMap.get(pair.give_id);
-          const verification = verificationByKey.get(
-            `${pair.dream_id}:${pair.give_id}`,
-          );
-          return {
-            event_id: run.event_id,
-            attendee_a_id: candidate?.giveAttendeeId,
-            attendee_b_id: candidate?.dreamAttendeeId,
-            status: "pending_review",
-            reasoning: pair.one_line_explanation,
-            confidence: pair.helpfulness_score,
-            give_description: give?.description,
-            dream_description: dream?.description,
-            dream_id: pair.dream_id,
-            give_id: pair.give_id,
-            helpfulness_score: pair.helpfulness_score,
-            triggering_lens: pair.triggering_lens,
-            one_line_explanation: pair.one_line_explanation,
-            pair_state: "pending",
-            verification_status: verification?.status ?? "failed",
-            verification_reason:
-              verification?.reason ?? "Compatibility verification unavailable",
-          };
-        }),
-        { onConflict: "event_id,dream_id,give_id", ignoreDuplicates: true },
-      );
-      if (insert.error) throw new Error(insert.error.message);
-    }
+    const suggestions = [
+      ...cachedRows,
+      ...stored.map((pair) => {
+        const candidate = candidatesByPair.get(
+          `${pair.dream_id}:${pair.give_id}`,
+        );
+        const dream = dreamMap.get(pair.dream_id);
+        const give = giveMap.get(pair.give_id);
+        const verification = verificationByKey.get(
+          `${pair.dream_id}:${pair.give_id}`,
+        );
+        return {
+          event_id: run.event_id,
+          attendee_a_id: candidate?.giveAttendeeId,
+          attendee_b_id: candidate?.dreamAttendeeId,
+          status: "pending_review",
+          reasoning: pair.one_line_explanation,
+          confidence: pair.helpfulness_score,
+          give_description: give?.description,
+          dream_description: dream?.description,
+          dream_id: pair.dream_id,
+          give_id: pair.give_id,
+          helpfulness_score: pair.helpfulness_score,
+          triggering_lens: pair.triggering_lens,
+          one_line_explanation: pair.one_line_explanation,
+          pair_state: "pending",
+          verification_status: verification?.status ?? "failed",
+          verification_reason:
+            verification?.reason ?? "Compatibility verification unavailable",
+        };
+      }),
+    ];
 
-    const staleIdSet = new Set(staleIds);
+    const scores = valid.map((pair) => {
+      const candidate = candidatesByPair.get(
+        `${pair.dream_id}:${pair.give_id}`,
+      );
+      const verification = verificationByKey.get(
+        `${pair.dream_id}:${pair.give_id}`,
+      );
+      return {
+        dream_text_hash: candidate?.dreamTextHash ?? "",
+        give_text_hash: candidate?.giveTextHash ?? "",
+        helpfulness_score: pair.helpfulness_score,
+        triggering_lens: pair.triggering_lens,
+        one_line_explanation: pair.one_line_explanation,
+        verification_status: verification?.status ?? "not_required",
+        verification_reason: verification?.reason ?? null,
+        scoring_model: run.scoring_model,
+        prompt_version: run.prompt_version,
+        dream_id: pair.dream_id,
+        give_id: pair.give_id,
+      };
+    });
+
+    const returnedIds = new Set(
+      (parsed.pairs ?? []).map((p) => p.candidate_id),
+    );
+    const checkedKeys = new Set(
+      provisional.map((pair) => `${pair.dream_id}:${pair.give_id}`),
+    );
+    const reasonByKey = new Map<string, string>();
+    for (const [candidateId, c] of scoringCandidates) {
+      const key = `${c.dreamId}:${c.giveId}`;
+      if (validByKey.has(key)) continue;
+      reasonByKey.set(
+        key,
+        dropReason({
+          fresh: true,
+          returned: returnedIds.has(candidateId),
+          passedChecks: checkedKeys.has(key),
+        }),
+      );
+    }
+    const settledIds = new Set([...staleIds, ...cachedCandidateIds]);
     const terminalUpdates = candidates
-      .filter((candidate) => !staleIdSet.has(candidate.id))
+      .filter((candidate) => !settledIds.has(candidate.id))
       .map((candidate) => {
         const key = `${candidate.dream_id}:${candidate.give_id}`;
         const scored = validByKey.has(key);
@@ -834,105 +1267,307 @@ async function advanceScoring(
               : "queued",
           error_message: scored
             ? null
-            : "Model omitted or returned invalid output",
+            : (reasonByKey.get(key) ?? DROP_REASON.omitted),
         };
       });
-    await Promise.all(
-      terminalUpdates.map(async (item) => {
-        const update = await supabase
-          .from("matching_run_candidates")
-          .update({ state: item.state, error_message: item.error_message })
-          .eq("id", item.id);
-        if (update.error) throw new Error(update.error.message);
-      }),
-    );
+    candidateUpdates.push(...terminalUpdates);
+
+    const sources = [...scoringCandidates].flatMap(([, pair]) => {
+      const row = candidateRowByPair.get(`${pair.dreamId}:${pair.giveId}`);
+      if (!row) return [];
+      return [
+        pairSource(
+          context,
+          row.id,
+          pair,
+          dreamMap.get(pair.dreamId),
+          giveMap.get(pair.giveId),
+        ),
+      ];
+    });
+    const changed = await finishBatch(supabase, run, {
+      usage,
+      sources,
+      suggestions,
+      scores,
+      candidates: candidateUpdates,
+    });
+    spendRecorded = true;
+
+    if (reasonByKey.size > 0 || changed.length > 0) {
+      const counts: Record<string, number> = {};
+      for (const reason of reasonByKey.values())
+        counts[reason] = (counts[reason] ?? 0) + 1;
+      if (changed.length > 0) counts[DROP_REASON.changed] = changed.length;
+      console.warn(
+        JSON.stringify({
+          log: "matching_pairs_dropped",
+          runId: run.id,
+          asked: scoringCandidates.size,
+          counts,
+        }),
+      );
+    }
   } catch (error) {
     const message = sanitizeError(error);
+    const overBudget = error instanceof BudgetExceededError;
+    // A refused key, a rate limit or the kill switch says nothing about these
+    // pairs, so they keep their attempts and go back in the queue for any
+    // worker to take.
+    const refusal = apiRefusal(error);
+    const switchedOff = error instanceof OpenAIDisabledError;
+    const spared = overBudget || switchedOff || refusal !== null;
+    if (!spendRecorded && usage.length > 0) {
+      await finishBatch(supabase, run, {
+        usage,
+        sources: [],
+        suggestions: [],
+        scores: [],
+        candidates: [],
+      }).catch((recordError: unknown) => {
+        console.error(
+          JSON.stringify({
+            log: "matching_spend_not_recorded",
+            runId: run.id,
+            error: sanitizeError(recordError),
+          }),
+        );
+      });
+    }
     await Promise.all(
-      candidates.map(async (candidate) => {
+      groupCandidateUpdates(
+        candidates.map((candidate) => ({
+          id: candidate.id,
+          state: !spared && candidate.attempts >= 3 ? "failed" : "queued",
+          error_message: message,
+          ...(spared ? { attempts: Math.max(0, candidate.attempts - 1) } : {}),
+        })),
+      ).map(async (group) => {
         const update = await supabase
           .from("matching_run_candidates")
-          .update({
-            state: candidate.attempts >= 3 ? "failed" : "queued",
-            error_message: message,
-          })
-          .eq("id", candidate.id);
+          .update(group.patch)
+          .in("id", group.ids);
         if (update.error) throw new Error(update.error.message);
       }),
     );
+    // Stop here for anything waiting cannot fix: the budget, the kill switch, a
+    // refused key, or an account out of credit.
+    if (overBudget || switchedOff || refusal?.fatal) throw error;
+    // A real rate limit: wait as long as OpenAI asked before taking more.
+    if (refusal) {
+      await new Promise((resolve) => setTimeout(resolve, refusal.retryAfterMs));
+    }
   }
 
-  await updateRunProgress(
-    supabase,
-    run,
-    context.event.ai_match_surfacing_threshold,
-  );
+  return candidates.length;
+}
+
+/** Time left for batches already under way when a step stops taking new ones. */
+const SCORING_SETTLE_MS = 15_000;
+/** Empty claims in a row, half a second apart, before a worker gives up on queued pairs. */
+const SCORING_IDLE_RETRIES = 20;
+/** Workers share one feedback read for this long. */
+const FEEDBACK_REFRESH_MS = 30_000;
+/** How often the organizer's progress count is refreshed during scoring. */
+const PROGRESS_INTERVAL_MS = 5_000;
+
+/** Scoring workers running at once. Each takes the next batch as soon as it is free. */
+const SCORING_CONCURRENCY = MATCHING_CONCURRENCY;
+
+interface AdvanceOptions {
+  /**
+   * Wall-clock budget. The worker keeps taking steps until this many
+   * milliseconds have passed or the run reaches a terminal state. Default is
+   * one step, which is what the admin "advance" button expects.
+   */
+  timeBudgetMs?: number;
+}
+
+async function loadRun(
+  supabase: SupabaseClient,
+  runId: string,
+): Promise<DbMatchingRun> {
+  const result = await supabase
+    .from("matching_runs")
+    .select("*")
+    .eq("id", runId)
+    .single<DbMatchingRun>();
+  if (result.error || !result.data) {
+    throw new Error(result.error?.message ?? "Matching run not found");
+  }
+  return result.data;
+}
+
+/**
+ * One step of the state machine. Scoring runs several claimed batches at
+ * once; each claim is its own `FOR UPDATE SKIP LOCKED` transaction so
+ * parallel workers never see the same candidate.
+ */
+async function step(
+  supabase: SupabaseClient,
+  openai: OpenAI,
+  run: DbMatchingRun,
+  deadline: number,
+): Promise<void> {
+  if (run.status === "queued") {
+    const update = await supabase
+      .from("matching_runs")
+      .update({
+        status: "embedding",
+        started_at: run.started_at ?? new Date().toISOString(),
+        error_message: null,
+      })
+      .eq("id", run.id);
+    if (update.error) throw new Error(update.error.message);
+  } else if (run.status === "embedding") {
+    await advanceEmbeddings(supabase, openai, run);
+  } else if (run.status === "retrieving") {
+    await advanceRetrieval(supabase, run, deadline);
+  } else if (run.status === "scoring") {
+    const [context, budgetCents] = await Promise.all([
+      loadContext(supabase, run.event_id),
+      loadBudgetCents(supabase, run.event_id),
+    ]);
+    // Every worker takes its next batch the moment it is free, so one slow
+    // batch never holds the others back. Each worker does at least one batch,
+    // then keeps going until the pairs run out or the time budget is nearly
+    // spent, leaving room for batches already under way to finish.
+    const loadFeedback = feedbackLoader(supabase, run.event_id);
+    const stopClaimingAt = deadline - SCORING_SETTLE_MS;
+    let failed = false;
+    let failure: unknown;
+    const worker = async (): Promise<void> => {
+      let idle = 0;
+      try {
+        do {
+          const claimed = await advanceScoring(
+            supabase,
+            openai,
+            run,
+            context,
+            budgetCents,
+            loadFeedback,
+          );
+          if (claimed > 0) {
+            idle = 0;
+            continue;
+          }
+          // A claim skips pairs other workers are claiming at that moment, so
+          // an empty claim does not mean the pairs have run out. Stop only
+          // when none are queued, or when nothing has come free for a while.
+          if (
+            (await countCandidates(supabase, run.id, ["queued"])) === 0 ||
+            ++idle >= SCORING_IDLE_RETRIES
+          ) {
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        } while (!failed && Date.now() < stopClaimingAt);
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          failure = error;
+        }
+      }
+    };
+    let progress: Promise<void> = Promise.resolve();
+    const timer = setInterval(() => {
+      progress = reportScoringProgress(supabase, run.id).catch(() => undefined);
+    }, PROGRESS_INTERVAL_MS);
+    try {
+      await Promise.all(
+        Array.from({ length: Math.max(1, SCORING_CONCURRENCY) }, worker),
+      );
+    } finally {
+      clearInterval(timer);
+      // A write still in flight must land before the final count does.
+      await progress;
+    }
+    if (failed) throw failure;
+    await updateRunProgress(
+      supabase,
+      run,
+      context.event.ai_match_surfacing_threshold,
+    );
+  } else if (run.status === "explaining") {
+    await advanceExplanations(supabase, openai, run, deadline);
+  }
+}
+
+/** True when the run's event is closed and the run was stopped. */
+async function stopRunIfEventClosed(
+  supabase: SupabaseClient,
+  run: DbMatchingRun,
+): Promise<boolean> {
+  const { data: event } = await supabase
+    .from("events")
+    .select("status")
+    .eq("id", run.event_id)
+    .maybeSingle<{ status: string }>();
+  if (event?.status !== "archived") return false;
+  const update = await supabase
+    .from("matching_runs")
+    .update({
+      status: "failed",
+      error_message: eventClosed.runStopped,
+      completed_at: new Date().toISOString(),
+    })
+    .eq("id", run.id);
+  if (update.error) throw new Error(update.error.message);
+  return true;
 }
 
 export async function advanceMatchingRun(
   supabase: SupabaseClient,
   runId: string,
-  openai: OpenAI = new OpenAI({ apiKey: process.env.OPENAI_API_KEY }),
+  openai: OpenAI = getOpenAI(),
+  options: AdvanceOptions = {},
 ): Promise<MatchingRun> {
-  const runResult = await supabase
-    .from("matching_runs")
-    .select("*")
-    .eq("id", runId)
-    .single<DbMatchingRun>();
-  if (runResult.error || !runResult.data) {
-    throw new Error(runResult.error?.message ?? "Matching run not found");
-  }
-  const run = runResult.data;
-  if (["completed", "failed"].includes(run.status)) return toMatchingRun(run);
+  const deadline = Date.now() + (options.timeBudgetMs ?? 0);
+  let run = await loadRun(supabase, runId);
 
-  try {
-    if (run.status === "queued") {
+  while (!["completed", "failed"].includes(run.status)) {
+    // Closing an event turns matching off (FR-EVT-6). A run that was already
+    // going stops here and is recorded as failed, so it never counts toward
+    // the two completed runs in a week (FR-MAT-2).
+    if (await stopRunIfEventClosed(supabase, run)) break;
+    try {
+      await step(supabase, openai, run, deadline);
+    } catch (error) {
+      // Someone else is already doing this step. Leave the run alone.
+      if (error instanceof StepInProgressError) break;
+      const message = sanitizeError(error);
+      // Switching OpenAI off is the operator's choice, not a failure: the run
+      // is left where it is, with the reason, and carries on once it is on.
+      if (error instanceof OpenAIDisabledError) {
+        await supabase
+          .from("matching_runs")
+          .update({ error_message: message })
+          .eq("id", run.id);
+        break;
+      }
+      const overBudget = error instanceof BudgetExceededError;
+      const retryCount = run.retry_count + 1;
+      const giveUp =
+        overBudget || retryCount >= AI_MATCH_CALIBRATION.maxRetries;
       const update = await supabase
         .from("matching_runs")
         .update({
-          status: "embedding",
-          started_at: run.started_at ?? new Date().toISOString(),
-          error_message: null,
+          retry_count: Math.min(retryCount, AI_MATCH_CALIBRATION.maxRetries),
+          status: giveUp ? "failed" : run.status,
+          error_message: message,
+          completed_at: giveUp ? new Date().toISOString() : null,
         })
         .eq("id", run.id);
       if (update.error) throw new Error(update.error.message);
-    } else if (run.status === "embedding") {
-      await advanceEmbeddings(supabase, openai, run);
-    } else if (run.status === "retrieving") {
-      await advanceRetrieval(supabase, run);
-    } else if (run.status === "scoring") {
-      await advanceScoring(supabase, openai, run);
+      // A failed step ends this invocation; the cron retries on its next tick.
+      break;
     }
-  } catch (error) {
-    const retryCount = run.retry_count + 1;
-    const message = sanitizeError(error);
-    const update = await supabase
-      .from("matching_runs")
-      .update({
-        retry_count: Math.min(retryCount, AI_MATCH_CALIBRATION.maxRetries),
-        status:
-          retryCount >= AI_MATCH_CALIBRATION.maxRetries ? "failed" : run.status,
-        error_message: message,
-        completed_at:
-          retryCount >= AI_MATCH_CALIBRATION.maxRetries
-            ? new Date().toISOString()
-            : null,
-      })
-      .eq("id", run.id);
-    if (update.error) throw new Error(update.error.message);
+    run = await loadRun(supabase, runId);
+    if (Date.now() >= deadline) break;
   }
 
-  const refreshed = await supabase
-    .from("matching_runs")
-    .select("*")
-    .eq("id", run.id)
-    .single<DbMatchingRun>();
-  if (refreshed.error || !refreshed.data) {
-    throw new Error(
-      refreshed.error?.message ?? "Failed to refresh matching run",
-    );
-  }
-  return toMatchingRun(refreshed.data);
+  return toMatchingRun(await loadRun(supabase, runId));
 }
 
 export async function cleanupMatchingRuns(

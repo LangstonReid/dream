@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { findAttendeeRow, getAttendeeToken } from "@/lib/auth/attendee";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ApiResponse } from "@/types";
 
@@ -27,7 +28,7 @@ export async function GET(
   { params }: RouteParams,
 ): Promise<NextResponse<ApiResponse<PeopleWorthMeetingResponse>>> {
   const { eventId } = await params;
-  const token = request.nextUrl.searchParams.get("token");
+  const token = getAttendeeToken(request, eventId);
 
   if (!token) {
     return NextResponse.json(
@@ -39,12 +40,7 @@ export async function GET(
   const admin = createAdminClient();
 
   // Validate attendee token
-  const { data: viewer } = await admin
-    .from("event_attendees")
-    .select("id")
-    .eq("event_id", eventId)
-    .eq("token", token)
-    .single<{ id: string }>();
+  const { data: viewer } = await findAttendeeRow(eventId, token);
 
   if (!viewer) {
     return NextResponse.json(
@@ -68,7 +64,7 @@ export async function GET(
   const { data: matches } = await admin
     .from("matches")
     .select(
-      "id, attendee_a_id, attendee_b_id, direction, why_sentence, created_at",
+      "id, attendee_a_id, attendee_b_id, direction, why_sentence, created_at, status",
     )
     .eq("event_id", eventId)
     .neq("status", "deleted")
@@ -82,6 +78,7 @@ export async function GET(
         attendee_a_id: string;
         attendee_b_id: string;
         direction: string;
+        status: string;
         why_sentence: string | null;
         created_at: string;
       }[]
@@ -137,11 +134,13 @@ export async function GET(
     const att = attendeeMap.get(otherId);
     const prof = profileMap.get(otherId);
 
+    // Contact details only once both people have accepted.
+    const unlocked = m.status === "unlocked";
     peopleByAttendee.set(otherId, {
       matchId: m.id,
       name: prof?.full_name ?? att?.name ?? "Unknown",
-      email: att?.email ?? "",
-      phone: prof?.phone ?? null,
+      email: unlocked ? (att?.email ?? "") : "",
+      phone: unlocked ? (prof?.phone ?? null) : null,
       photoUrl: prof?.photo_url ?? null,
       occupation: prof?.occupation ?? null,
       whySentence: m.why_sentence ?? null,

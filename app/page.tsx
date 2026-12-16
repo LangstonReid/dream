@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Landing } from "@/components/landing/landing";
+import { Landing } from "@/components/landing/page/Landing";
 import { signedInDestination } from "@/lib/auth/person";
+import { SEO } from "@/lib/copy/landing-page";
 
 export const metadata: Metadata = {
-  title: "Dream",
-  description:
-    "Dream asks each person in your community what they're after and what they can give, then introduces the two who can help each other.",
+  title: SEO.title,
+  description: SEO.description,
 };
 
 /**

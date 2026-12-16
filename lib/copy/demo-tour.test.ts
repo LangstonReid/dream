@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import { demoOrganizerData } from "@/lib/demo/organizer-data";
-import { DEMO_SCALE, TOUR_SCREENS, TOURS, demoTour } from "./demo-tour";
+import { DEMO_SCALE, demoTour, TOUR_SCREENS, TOURS } from "./demo-tour";
 
 describe("the guided demo", () => {
   const rooms = Object.values(demoOrganizerData()).filter(

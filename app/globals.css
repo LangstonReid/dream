@@ -192,41 +192,120 @@
   --ink-2: var(--text-dim);
 }
 
+/* ── Organizer portal in the Dream brand ─────────────────────────────────
+   The organizer layout marks itself with data-dream-org. Matching on <html>
+   with :has() means dialogs, menus and toasts portalled into <body> get the
+   brand too, and it applies on first paint with no script. Values are the
+   CLAUDE.md brand tokens; anything else is mixed from them. Status colours
+   (warning, danger, info) keep their existing values. */
+html:has([data-dream-org]) {
+  --paper: #f9f6f1;
+  --paper-2: #f3eee6;
+  --ink: #1b1517;
+  --ink-2: #4a3f42;
+  --mute: #857876;
+  --line: #ddd3cc;
+  --theme: #5b3be8;
+  --theme-deep: #4a2fc4;
+  --role-catcher: #6b3fa0;
+  --role-maker: #2a9d8f;
+
+  --brand-navy: var(--ink);
+  --brand-teal: var(--role-maker);
+  --brand-purple: var(--role-catcher);
+
+  --bg: var(--paper);
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --surface: #fffdf9;
+  --surface-2: var(--paper-2);
+  --surface-3: #ebe4da;
+  --white2: #fffdf9;
+  --border: var(--line);
+  --border-strong: #cdbfb6;
+  --hover: rgba(27, 21, 23, 0.04);
+
+  --text: var(--ink);
+  --heading: var(--ink);
+  --text-dim: var(--ink-2);
+  --text-faint: var(--mute);
+
+  --primary: var(--theme);
+  --primary-ink: #ffffff;
+  --primary-tint: color-mix(in srgb, var(--theme) 8%, var(--paper));
+  --primary-tint-bd: color-mix(in srgb, var(--theme) 30%, transparent);
+
+  --accent: var(--role-maker);
+  --accent-bg: color-mix(in srgb, var(--role-maker) 12%, transparent);
+  --accent-bd: color-mix(in srgb, var(--role-maker) 40%, transparent);
+  --success-bg: var(--accent-bg);
+  --success-fg: color-mix(in srgb, var(--role-maker) 82%, var(--ink));
+  --success-bd: var(--accent-bd);
+
+  --role-maker-fg: var(--success-fg);
+  --role-catcher-fg: var(--role-catcher);
+
+  --card-shadow: 0 1px 0 rgba(27, 21, 23, 0.04);
+  --bg-glow-primary: transparent;
+  --bg-glow-accent: transparent;
+
+  /* Type: the root layout defines the Dream font variables on <html>. */
+  --font-antic-didone: var(--font-bodoni);
+  --font-open-sans: var(--font-instrument);
+}
+
+html.dark:has([data-dream-org]) {
+  --bg: var(--ink);
+  --surface: color-mix(in srgb, var(--ink) 93%, var(--paper));
+  --surface-2: color-mix(in srgb, var(--ink) 87%, var(--paper));
+  --surface-3: color-mix(in srgb, var(--ink) 81%, var(--paper));
+  --white2: var(--surface-2);
+  --border: color-mix(in srgb, var(--paper) 12%, transparent);
+  --border-strong: color-mix(in srgb, var(--paper) 22%, transparent);
+  --hover: color-mix(in srgb, var(--paper) 6%, transparent);
+
+  --text: var(--paper);
+  --heading: var(--paper);
+  --text-dim: color-mix(in srgb, var(--paper) 72%, var(--ink));
+  --text-faint: color-mix(in srgb, var(--paper) 50%, var(--ink));
+
+  /* Dream purple lifted so it reads on ink. */
+  --primary: color-mix(in srgb, var(--theme) 72%, #ffffff);
+  --primary-tint: color-mix(in srgb, var(--theme) 24%, var(--ink));
+  --primary-tint-bd: color-mix(in srgb, var(--theme) 50%, transparent);
+
+  --accent: color-mix(in srgb, var(--role-maker) 70%, #ffffff);
+  --accent-bg: color-mix(in srgb, var(--role-maker) 18%, transparent);
+  --accent-bd: color-mix(in srgb, var(--role-maker) 42%, transparent);
+  --success-bg: var(--accent-bg);
+  --success-fg: var(--accent);
+  --success-bd: var(--accent-bd);
+  --role-maker-fg: var(--accent);
+  --role-catcher-fg: color-mix(in srgb, var(--role-catcher) 62%, #ffffff);
+
+  --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+html:has([data-dream-org]) body {
+  font-family: var(--font-instrument), "Instrument Sans", system-ui, sans-serif;
+}
+
+/* Radius per CLAUDE.md: cards 0px, tiles 8px, buttons and pills round. */
+html:has([data-dream-org]) :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  border-radius: 0;
+}
+html:has([data-dream-org]) .rounded-md {
+  border-radius: 8px;
+}
+html:has([data-dream-org]) [data-dream-button] {
+  border-radius: 9999px;
+}
+
 /* ── Organizer dashboard appearance ───────────────────────────────────────
    The organizer's accent and density choices land on <html> as
    data-org-accent and data-org-density (lib/organizer/appearance.tsx) and are
    removed when they leave the dashboard. Each accent has a light and a dark
    value, picked so the white text on a primary button stays readable. */
-:root {
-  --oa-indigo: #363c83;
-  --oa-purple: #5454a5;
-  --oa-teal: #0b7a6d;
-  --oa-clay: #a94840;
-}
-.dark {
-  --oa-indigo: #6e74d6;
-  --oa-purple: #7468c8;
-  --oa-teal: #1f8f82;
-  --oa-clay: #c4645b;
-}
-html[data-org-accent="purple"] {
-  --org-accent-now: var(--oa-purple);
-}
-html[data-org-accent="teal"] {
-  --org-accent-now: var(--oa-teal);
-}
-html[data-org-accent="clay"] {
-  --org-accent-now: var(--oa-clay);
-}
-html[data-org-accent="purple"],
-html[data-org-accent="teal"],
-html[data-org-accent="clay"] {
-  --primary: var(--org-accent-now);
-  --primary-ink: #ffffff;
-  --primary-tint: color-mix(in srgb, var(--org-accent-now) 11%, transparent);
-  --primary-tint-bd: color-mix(in srgb, var(--org-accent-now) 40%, transparent);
-}
-
 /* Compact tightens the rows of every dashboard table. Phones keep their
    stacked cards, so this only applies from md up. */
 @media (min-width: 768px) {

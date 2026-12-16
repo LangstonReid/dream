@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Theme, accent and density.
+ * Theme and density. Colour is the Dream brand for every organizer.
  *
  * Rendered on the Overview and again on the Account page. Both mount this
  * same component, so the two copies cannot describe different settings.
@@ -11,12 +11,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { leaveDevicePref } from "@/components/dream/dream-scope";
-import {
-  ACCENTS,
-  type AccentId,
-  type Density,
-  useAppearance,
-} from "@/lib/organizer/appearance";
+import { type Density, useAppearance } from "@/lib/organizer/appearance";
 
 function Segmented<T extends string>({
   label,
@@ -58,7 +53,7 @@ function Segmented<T extends string>({
 
 export function OrganizerAppearanceControls(): React.ReactElement {
   const { theme, setTheme } = useTheme();
-  const { accent, density, setAccent, setDensity, reset } = useAppearance();
+  const { density, setDensity, reset } = useAppearance();
   const [mounted, setMounted] = useState(false);
 
   // next-themes only knows the chosen theme in the browser.
@@ -80,30 +75,6 @@ export function OrganizerAppearanceControls(): React.ReactElement {
           setTheme(next);
         }}
       />
-
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
-          Accent
-        </p>
-        <div className="mt-1.5 flex gap-2">
-          {ACCENTS.map((swatch) => (
-            <button
-              key={swatch.id}
-              type="button"
-              aria-label={swatch.label}
-              aria-pressed={accent === swatch.id}
-              onClick={() => setAccent(swatch.id as AccentId)}
-              className={[
-                "h-7 w-7 rounded-full border-2 transition-transform",
-                accent === swatch.id
-                  ? "scale-110 border-foreground"
-                  : "border-transparent hover:scale-105",
-              ].join(" ")}
-              style={{ backgroundColor: swatch.token }}
-            />
-          ))}
-        </div>
-      </div>
 
       <Segmented
         label="Density"

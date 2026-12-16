@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
+import { dreamFontClass } from "@/components/dream/dream-fonts";
 import { AuthProvider } from "@/lib/providers/auth-provider";
 import { QueryProvider } from "@/lib/providers/query-provider";
 import { ThemeProvider } from "@/lib/providers/theme-provider";
@@ -53,7 +54,7 @@ export default function RootLayout({
 }>): React.ReactElement {
   return (
     <html
-      className={`${anticDidone.variable} ${openSans.variable}`}
+      className={`${anticDidone.variable} ${openSans.variable} ${dreamFontClass}`}
       // `next-themes` injects an extra classname to the body element to avoid
       // visual flicker before hydration. Hence the `suppressHydrationWarning`
       // prop is necessary to avoid the React hydration mismatch warning.

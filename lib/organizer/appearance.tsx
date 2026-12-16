@@ -24,24 +24,8 @@ import { trackOrg } from "./analytics";
 
 export type Density = "comfortable" | "compact";
 
-/**
- * Four swatches. The colours themselves live in app/globals.css as
- * `--oa-<id>` (one value per theme, each checked against white button text),
- * and `html[data-org-accent]` swaps the dashboard's primary tokens to match.
- */
-export const ACCENTS = [
-  { id: "indigo", label: "Indigo", token: "var(--oa-indigo, #363c83)" },
-  { id: "purple", label: "Royal purple", token: "var(--oa-purple, #5454a5)" },
-  { id: "teal", label: "Teal", token: "var(--oa-teal, #0b7a6d)" },
-  { id: "clay", label: "Clay", token: "var(--oa-clay, #a94840)" },
-] as const;
-
-export type AccentId = (typeof ACCENTS)[number]["id"];
-
 interface Appearance {
-  accent: AccentId;
   density: Density;
-  setAccent: (accent: AccentId) => void;
   setDensity: (density: Density) => void;
   reset: () => void;
   /** Table row height in px, so tables do not each invent their own. */
@@ -49,7 +33,6 @@ interface Appearance {
 }
 
 const DEFAULTS = {
-  accent: "indigo" as AccentId,
   density: "comfortable" as Density,
 };
 const STORAGE_KEY = "dream.organizer.appearance";
@@ -76,7 +59,6 @@ function AppearanceRoot({
 }: {
   children: React.ReactNode;
 }): React.ReactElement {
-  const [accent, setAccentState] = useState<AccentId>(DEFAULTS.accent);
   const [density, setDensityState] = useState<Density>(DEFAULTS.density);
 
   // Read after mount: reading during render would differ between the server
@@ -86,41 +68,32 @@ function AppearanceRoot({
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as Partial<typeof DEFAULTS>;
-      const known = ACCENTS.find((a) => a.id === saved.accent);
-      if (known) setAccentState(known.id);
       if (saved.density) setDensityState(saved.density);
     } catch {
       // A private window or blocked storage just means defaults.
     }
   }, []);
 
-  // Both choices are attributes on <html>, which app/globals.css turns into
-  // colour and spacing. On the root so portalled drawers and toasts follow.
+  // Density is an attribute on <html>, which app/globals.css turns into
+  // spacing. On the root so portalled drawers and toasts follow. Colour is
+  // the Dream brand for every organizer, so there is no accent choice; an
+  // accent saved by an older build is cleared here.
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.orgAccent = accent;
+    delete root.dataset.orgAccent;
     root.dataset.orgDensity = density;
     try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ accent, density }),
-      );
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ density }));
     } catch {}
-  }, [accent, density]);
+  }, [density]);
 
   // This is the organizer's own dashboard look. Leaving the dashboard hands
   // the page back to its normal brand colours.
   useEffect(() => {
     return () => {
       const root = document.documentElement;
-      delete root.dataset.orgAccent;
       delete root.dataset.orgDensity;
     };
-  }, []);
-
-  const setAccent = useCallback((next: AccentId) => {
-    setAccentState(next);
-    trackOrg("org.appearance_changed", { accent: next });
   }, []);
 
   const setDensity = useCallback((next: Density) => {
@@ -129,21 +102,18 @@ function AppearanceRoot({
   }, []);
 
   const reset = useCallback(() => {
-    setAccentState(DEFAULTS.accent);
     setDensityState(DEFAULTS.density);
     trackOrg("org.appearance_changed", { reset: true });
   }, []);
 
   const value = useMemo<Appearance>(
     () => ({
-      accent,
       density,
-      setAccent,
       setDensity,
       reset,
       rowHeight: density === "compact" ? 36 : 44,
     }),
-    [accent, density, setAccent, setDensity, reset],
+    [density, setDensity, reset],
   );
 
   return (
@@ -160,7 +130,6 @@ export function useAppearance(): Appearance {
     // throwing, so a shared table can be reused on any page.
     return {
       ...DEFAULTS,
-      setAccent: () => {},
       setDensity: () => {},
       reset: () => {},
       rowHeight: 44,

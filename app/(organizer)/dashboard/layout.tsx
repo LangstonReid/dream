@@ -32,12 +32,15 @@ export default async function Layout({
     <AttendeeRoleProvider isAttendee={isAttendee}>
       <DemoModeProvider demo={demo}>
         <AppearanceProvider>
-          {demo ? (
-            <p className="bg-primary-tint px-5 py-2 text-center text-[13px] text-primary">
-              {home.demo.banner}
-            </p>
-          ) : null}
-          <DashboardLayout pageTitle="Dashboard">{children}</DashboardLayout>
+          {/* data-dream-org puts the portal in the Dream brand (globals.css). */}
+          <div data-dream-org="">
+            {demo ? (
+              <p className="bg-primary-tint px-5 py-2 text-center text-[13px] text-primary">
+                {home.demo.banner}
+              </p>
+            ) : null}
+            <DashboardLayout pageTitle="Dashboard">{children}</DashboardLayout>
+          </div>
         </AppearanceProvider>
       </DemoModeProvider>
     </AttendeeRoleProvider>

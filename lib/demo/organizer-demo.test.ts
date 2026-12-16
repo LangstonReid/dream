@@ -15,14 +15,49 @@ describe("the organizer demo API", () => {
   if (!open) throw new Error("no open demo event");
   const id = open.event.id;
 
-  test("lists the three sample events", async () => {
+  test("lists open, finished and draft rooms", async () => {
     const body = await json("/api/events?organizerId=anyone");
     expect(body.success).toBe(true);
-    expect(body.data.map((e: { status: string }) => e.status).sort()).toEqual([
-      "active",
-      "archived",
-      "draft",
-    ]);
+    const statuses = new Set(
+      body.data.map((e: { status: string }) => e.status),
+    );
+    expect([...statuses].sort()).toEqual(["active", "archived", "draft"]);
+    expect(body.data.length).toBeGreaterThanOrEqual(4);
+  });
+
+  test("every room's people have distinct names", () => {
+    for (const r of Object.values(all)) {
+      const names = new Set(r.attendees.map((a) => a.name));
+      expect(names.size, r.event.name).toBe(r.attendees.length);
+    }
+  });
+
+  test("every introduction pairs a Give with the Dream it answers", () => {
+    for (const r of Object.values(all)) {
+      const dreams = new Map(r.dreams.map((d) => [d.id, d]));
+      const gives = new Map(r.gives.map((g) => [g.id, g]));
+      for (const m of r.matches) {
+        expect(m.attendeeAId).not.toBe(m.attendeeBId);
+        const dream = dreams.get(m.dreamId ?? "");
+        const give = gives.get(m.giveId ?? "");
+        expect(dream?.attendeeId).toBe(m.attendeeBId);
+        expect(give?.attendeeId).toBe(m.attendeeAId);
+        const pair = r.theme.pairs.find((p) => p.dream === dream?.description);
+        expect(pair?.give).toBe(give?.description);
+      }
+    }
+  });
+
+  test("sample text has no em dashes", () => {
+    for (const r of Object.values(all)) {
+      const text = JSON.stringify([
+        r.event,
+        r.dreams.slice(0, 40),
+        r.gives.slice(0, 40),
+        r.matches.slice(0, 40),
+      ]);
+      expect(text.includes("\u2014")).toBe(false);
+    }
   });
 
   test("an event's numbers agree with each other", async () => {

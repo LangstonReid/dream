@@ -4,6 +4,12 @@
  * `mode.ts`). The shapes are the real ones, so the real dashboard renders them
  * unchanged. Times are relative to now so activity reads as recent.
  *
+ * The demo runs five rooms for four made-up organizers: a founders summit, a
+ * coliving network, a climate week and an alumni weekend, plus a draft. They
+ * are deliberately large, so a visitor sees Dream at a scale bigger than their
+ * own room. The people and their asks come from `rooms.ts`, where each Dream
+ * is written with the Give that answers it, so every introduction is real.
+ *
  * Only a created date is shown for an event, as everywhere else (FR-EVT-3).
  */
 
@@ -13,69 +19,34 @@ import type { EventStats } from "@/app/api/events/[id]/stats/route";
 import type { OrganizerActivityItem } from "@/app/api/events/activity/route";
 import type { OrganizerEventStatsMap } from "@/app/api/events/organizer-stats/route";
 import type { RunAllowance } from "@/lib/ai-matching/run-allowance";
-import type { Attendee, Dream, Event, Give, Match } from "@/types/entities";
+import type { TriggeringLens } from "@/types/database";
+import type {
+  Attendee,
+  Dream,
+  Event,
+  Give,
+  Match,
+  MatchStatus,
+} from "@/types/entities";
 import { DEMO_ORGANIZER_ID } from "./mode";
+import { ALUMNI, CLIMATE, FOUNDERS, RESIDENTS, type RoomTheme } from "./rooms";
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const ago = (ms: number): string => new Date(Date.now() - ms).toISOString();
 
 export const DEMO_ORG_ID = "demo-organization";
 
-const PEOPLE: Array<[string, string, string]> = [
-  ["Sara", "Malik", "Product designer"],
-  ["Jon", "Park", "Engineering lead"],
-  ["Amira", "Haddad", "Seed investor"],
-  ["Noor", "Siddiqui", "Community lead"],
-  ["Elena", "Brandt", "Operations manager"],
-  ["Daniel", "Osei", "Hospital technology advisor"],
-  ["Mei", "Tan", "Enterprise sales lead"],
-  ["Alex", "Rivera", "Founder"],
-  ["Hiro", "Tanaka", "Growth marketer"],
-  ["Lena", "Fischer", "Data scientist"],
-  ["Omar", "Farouk", "Angel investor"],
-  ["Priya", "Nair", "Chief of staff"],
-  ["Tomas", "Novak", "Backend engineer"],
-  ["Grace", "Okafor", "Fundraising adviser"],
-  ["Ravi", "Menon", "Founder"],
-  ["Chloe", "Martin", "Brand designer"],
-  ["Yusuf", "Demir", "Recruiter"],
-  ["Ines", "Costa", "Partnerships manager"],
-  ["Felix", "Bauer", "Product manager"],
-  ["Zara", "Khan", "Operator"],
-  ["Mateo", "Silva", "Founder"],
-  ["Hana", "Sato", "Researcher"],
-  ["Ben", "Whitfield", "Mentor"],
-  ["Leila", "Mansour", "Event producer"],
-];
-
-const DREAMS: Array<[string, string]> = [
-  ["Raise a $500k seed round for a health product", "investors"],
-  ["Find a product designer to review my onboarding", "feedback"],
-  ["Hire a founding engineer with mobile experience", "hiring"],
-  ["Meet three hospital buyers for a pilot", "customers"],
-  ["Find a mentor who has sold a company", "mentor"],
-  ["Find a volunteer coordinator for a monthly dinner", "help"],
-  ["Learn enough SQL to answer my own questions", "learning"],
-  ["Meet a distribution partner in Mexico", "partners"],
-];
-const GIVES: Array<[string, string]> = [
-  ["Introductions to three seed investors in health", "intro"],
-  ["A line-by-line teardown of your pitch deck", "feedback"],
-  ["Refer two senior mobile engineers", "hiring"],
-  ["Ten years selling software to hospital groups", "customers"],
-  ["Monthly office hours on going to market", "mentor"],
-  ["My kitchen and my time for a dinner of twelve", "help"],
-  ["Three sessions teaching SQL from scratch", "learning"],
-  ["A distribution channel across retail in Mexico", "partners"],
-];
-
-interface Roster {
+export interface Roster {
   event: Event;
   attendees: Attendee[];
   dreams: Dream[];
   gives: Give[];
   matches: Match[];
+  /** Job by attendee id, for the attendee detail and suggestion cards. */
+  occupations: Record<string, string>;
+  theme: RoomTheme;
 }
 
 function event(
@@ -111,27 +82,89 @@ function event(
   };
 }
 
+/**
+ * Which pair a person's Dream (n = 0 or 1) comes from. Neighbours in the list
+ * get different asks, so a page of the attendee table reads as many people.
+ */
+const dreamPair = (i: number, n: number, size: number): number =>
+  (i + n * 3) % size;
+/** Which pair a person's Give comes from. 7 has no factor in common with any
+ *  room size, so every Give is offered by somebody in a room this large. */
+const givePair = (i: number, n: number, size: number): number =>
+  (i * 7 + 3 + n * 5) % size;
+
+/** The attendee whose first Give answers pair `p`, picked by `k`. */
+function makerFor(
+  p: number,
+  k: number,
+  avoid: number,
+  count: number,
+  size: number,
+): number {
+  let first = 0;
+  while (givePair(first, 0, size) !== p) first += 1;
+  const slots = Math.max(1, Math.floor((count - first - 1) / size) + 1);
+  let g = first + (k % slots) * size;
+  if (g === avoid) g = first + ((k + 1) % slots) * size;
+  return g;
+}
+
+/** A full name for the i-th person. Names are distinct within a room (a test checks). */
+function nameAt(theme: RoomTheme, i: number): [string, string] {
+  const f = theme.firsts.length;
+  const l = theme.lasts.length;
+  return [theme.firsts[i % f], theme.lasts[(i + Math.floor(i / f) * 7) % l]];
+}
+
+const fill = (template: string, maker: string, catcher: string): string =>
+  template.replaceAll("{m}", maker).replaceAll("{c}", catcher);
+
+const firstName = (a: Attendee): string => a.name.split(" ")[0];
+
+/** Spread over the last `days` days, newest first, never in the future. */
+const spread = (n: number, total: number, days: number): number =>
+  Math.round(((n + 1) / (total + 1)) * days * DAY) + 7 * MINUTE;
+
+function statusFor(n: number, closed: boolean): MatchStatus {
+  const slot = n % 20;
+  if (slot === 19) return "declined";
+  if (slot < 11 || closed) return "unlocked";
+  if (slot < 16) return "accepted";
+  return "notified";
+}
+
 function roster(
   ev: Event,
-  range: [number, number],
+  theme: RoomTheme,
+  count: number,
   matchCount: number,
-  matchAgeDays: number,
+  domain: string,
 ): Roster {
-  const key = ev.id;
+  const size = theme.pairs.length;
+  const created = Date.parse(ev.createdAt);
+  const ageDays = (Date.now() - created) / DAY;
+  const closed = ev.status !== "active";
+  const joinWindow = Math.max(1, ageDays - 1);
   const attendees: Attendee[] = [];
   const dreams: Dream[] = [];
   const gives: Give[] = [];
-  for (let i = range[0]; i < range[1]; i += 1) {
-    const [first, last] = PEOPLE[i];
-    const id = `${key}-a${i}`;
-    const ageDays = (Date.now() - Date.parse(ev.createdAt)) / DAY;
-    const joined = ago(Math.max(1, ageDays - 1 - (i % 5)) * DAY);
+  const occupations: Record<string, string> = {};
+
+  for (let i = 0; i < count; i += 1) {
+    const [first, last] = nameAt(theme, i);
+    const id = `${ev.id}-a${i}`;
+    // Most people join in the first days after the invite goes out.
+    const share = ((i * 7919) % count) / count;
+    const joined = ago(Math.max(0.05, joinWindow * (1 - share * share)) * DAY);
     attendees.push({
       id,
       eventId: ev.id,
       tenantId: DEMO_ORG_ID,
       name: `${first} ${last}`,
-      email: `${first}.${last}@example.com`.toLowerCase(),
+      email: `${first}.${last}@${domain}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[^\x20-\x7e]/g, ""),
       photoUrl: null,
       notificationEmail: null,
       token: "demo",
@@ -141,17 +174,21 @@ function roster(
       invitedAt: joined,
       createdAt: joined,
     });
+    occupations[id] =
+      i % 2 === 0
+        ? theme.pairs[givePair(i, 0, size)].maker
+        : theme.pairs[dreamPair(i, 0, size)].catcher;
     for (let n = 0; n < 2; n += 1) {
-      const [dText, dCat] = DREAMS[(i + n * 3) % DREAMS.length];
-      const [gText, gCat] = GIVES[(i + n * 5) % GIVES.length];
+      const dp = theme.pairs[dreamPair(i, n, size)];
+      const gp = theme.pairs[givePair(i, n, size)];
       dreams.push({
         id: `${id}-d${n}`,
         userId: null,
         attendeeId: id,
         eventId: ev.id,
         tenantId: DEMO_ORG_ID,
-        description: dText,
-        category: dCat,
+        description: dp.dream,
+        category: dp.category,
         tags: [],
         createdAt: joined,
       });
@@ -161,202 +198,255 @@ function roster(
         attendeeId: id,
         eventId: ev.id,
         tenantId: DEMO_ORG_ID,
-        description: gText,
-        category: gCat,
+        description: gp.give,
+        category: gp.category,
         tags: [],
         createdAt: joined,
       });
     }
   }
 
+  const matchDays = Math.max(1, ageDays - 2);
   const matches: Match[] = [];
-  const seen = new Set<string>();
   for (let n = 0; n < matchCount; n += 1) {
-    const g = n % attendees.length;
-    let r = (n * 3 + 1) % attendees.length;
-    while (r === g || seen.has(`${g}:${r}`)) r = (r + 1) % attendees.length;
-    seen.add(`${g}:${r}`);
-    const at = ago((matchAgeDays - (n % 4)) * DAY);
-    const unlocked = n % 3 !== 2;
+    const r = (n * 37) % count;
+    const p = dreamPair(r, 0, size);
+    const g = makerFor(p, n * 13, r, count, size);
+    const maker = attendees[g];
+    const catcher = attendees[r];
+    const status = statusFor(n, closed);
+    const at = ago(spread(n, matchCount, matchDays));
+    const both = status === "unlocked";
     matches.push({
-      id: `${key}-m${n}`,
+      id: `${ev.id}-m${n}`,
       eventId: ev.id,
       tenantId: DEMO_ORG_ID,
       userAId: null,
       userBId: null,
-      attendeeAId: attendees[g].id,
-      attendeeBId: attendees[r].id,
+      attendeeAId: maker.id,
+      attendeeBId: catcher.id,
       direction: "a_gives_b",
-      status: unlocked ? "unlocked" : "accepted",
+      status,
       createdAt: at,
       notifiedAt: at,
-      respondedAt: at,
-      unlockedAt: unlocked ? at : null,
-      acceptedByAAt: at,
-      acceptedByBAt: unlocked ? at : null,
-      giveId: `${attendees[g].id}-g0`,
-      dreamId: `${attendees[r].id}-d0`,
+      respondedAt: status === "notified" ? null : at,
+      unlockedAt: both ? at : null,
+      acceptedByAAt: status === "notified" ? null : at,
+      acceptedByBAt: both ? at : null,
+      giveId: `${maker.id}-g0`,
+      dreamId: `${catcher.id}-d0`,
       draftText: null,
-      whySentence: "Their offer lines up with what you asked for.",
+      whySentence: fill(
+        theme.pairs[p].why,
+        firstName(maker),
+        firstName(catcher),
+      ),
       generatedEmailSubject: null,
       generatedEmailBody: null,
       outcomeNote: null,
       followupSentAt: null,
     });
   }
+  matches.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
   return {
     event: { ...ev, attendeeCount: attendees.length },
     attendees,
     dreams,
     gives,
     matches,
+    occupations,
+    theme,
   };
 }
 
-/** Built on each request, so the times stay relative to now. */
-export function demoOrganizerData(): Record<string, Roster> {
+function build(): Record<string, Roster> {
   const founders = roster(
     event("founders", {
-      name: "Founders Summit",
+      name: "Atlas Founders Summit",
       status: "active",
-      createdAt: ago(21 * DAY),
-      location: "Lahore",
+      createdAt: ago(18 * DAY),
+      location: "Lisbon",
+      hostName: "Atlas Ventures",
+      senderName: "Marta Alves, Atlas Ventures",
       description:
-        "A day for early stage founders and the people who back them.",
-      attendeeCap: 250,
+        "Three days for founders, operators and the people who back them, at the old tram depot by the river.",
+      attendeeCap: 2500,
       suggestedGives: [
         {
           description:
-            "I can run a mock pitch with you and give honest feedback.",
-          category: "feedback",
+            "I'll read your pitch deck line by line and tell you where I stopped paying attention.",
+          category: "Get feedback",
         },
         {
-          description: "Intros to two seed investors who back health products.",
-          category: "intro",
+          description: "Introductions to two seed investors in my sector.",
+          category: "Raise money",
         },
         {
-          description:
-            "A spare desk in our studio for a day, any week this month.",
-          category: "help",
+          description: "A spare desk in our Lisbon studio for a week.",
+          category: "Find space",
         },
       ],
     }),
-    [0, 22],
-    7,
-    8,
+    FOUNDERS,
+    1840,
+    960,
+    "atlas.example",
   );
-  const builders = roster(
-    event("builders", {
-      name: "Community Builders Meetup",
-      status: "archived",
-      createdAt: ago(60 * DAY),
-      closedAt: ago(40 * DAY),
-      location: "Karachi",
-      description: "Neighbours who run dinners, clubs and workshops.",
+  const residents = roster(
+    event("residents", {
+      name: "Northside Residents Network",
+      status: "active",
+      createdAt: ago(118 * DAY),
+      location: "Brooklyn, seven houses",
+      hostName: "Northside Living",
+      senderName: "Northside Living",
+      description:
+        "Everyone who lives across our seven Brooklyn houses. Ask for what you need, offer what you know.",
       accentColor: "#0a8072",
+      attendeeCap: 800,
     }),
-    [10, 22],
-    9,
-    45,
+    RESIDENTS,
+    642,
+    388,
+    "northside.example",
   );
-  const mixer = roster(
-    event("mixer", {
-      name: "Autumn Mixer",
+  const climate = roster(
+    event("climate", {
+      name: "Climate Builders Week",
+      status: "active",
+      createdAt: ago(26 * DAY),
+      location: "Nairobi",
+      hostName: "Greenline Network",
+      senderName: "Wanjiru Kamau, Greenline Network",
+      description:
+        "A week of founders, funders, scientists and county officials building climate solutions across East Africa.",
+      accentColor: "#2f6b3a",
+      attendeeCap: 3500,
+    }),
+    CLIMATE,
+    2960,
+    1420,
+    "greenline.example",
+  );
+  const alumni = roster(
+    event("alumni", {
+      name: "Westbridge Alumni Weekend",
+      status: "archived",
+      createdAt: ago(96 * DAY),
+      closedAt: ago(71 * DAY),
+      location: "Boston",
+      hostName: "Westbridge Alumni Association",
+      senderName: "Westbridge Alumni Association",
+      description:
+        "Reunion weekend for every class from 1985 to 2025, on the main quad.",
+      accentColor: "#8a2b3a",
+      attendeeCap: 1500,
+    }),
+    ALUMNI,
+    1124,
+    612,
+    "westbridge.example",
+  );
+  const dinner = roster(
+    event("dinner", {
+      name: "Spring Founders Dinner",
       status: "draft",
-      createdAt: ago(9 * DAY),
+      createdAt: ago(2 * DAY),
+      location: "Lisbon",
+      hostName: "Atlas Ventures",
       paymentCompleted: false,
     }),
-    [0, 0],
+    FOUNDERS,
     0,
     0,
+    "atlas.example",
   );
-  return {
-    [founders.event.id]: founders,
-    [builders.event.id]: builders,
-    [mixer.event.id]: mixer,
-  };
+  return Object.fromEntries(
+    [founders, climate, residents, alumni, dinner].map((r) => [r.event.id, r]),
+  );
+}
+
+/**
+ * Built on demand, so the times stay relative to now. A build is kept for a
+ * minute: the rooms hold thousands of people and a page asks for several
+ * pieces of the same room at once.
+ */
+let cached: { at: number; data: Record<string, Roster> } | null = null;
+export function demoOrganizerData(): Record<string, Roster> {
+  const now = Date.now();
+  if (!cached || now - cached.at > MINUTE) cached = { at: now, data: build() };
+  return cached.data;
 }
 
 const connections = (r: Roster): number =>
   r.matches.filter((m) => m.status === "accepted" || m.status === "unlocked")
     .length;
 
+const LENSES: TriggeringLens[] = [
+  "direct_intent",
+  "direct_intent",
+  "outcome_acceleration",
+  "indirect_intent",
+  "semantic_expansion",
+  "context",
+];
+
+/** How many suggestions wait for review in an open room. */
+const WAITING = 18;
+
 export function demoSuggestions(r: Roster): AISuggestion[] {
-  if (r.event.status !== "active") return [];
-  const pick = (i: number) => r.attendees[i];
-  const dreamOf = (i: number) =>
-    r.dreams.find((d) => d.attendeeId === pick(i).id)?.description ?? "";
-  const giveOf = (i: number) =>
-    r.gives.find((g) => g.attendeeId === pick(i).id)?.description ?? "";
-  const occ = (i: number) =>
-    PEOPLE[Number(pick(i).id.split("-a")[1])]?.[2] ?? "";
-  const rows: Array<
-    [number, number, number, AISuggestion["triggeringLens"], string]
-  > = [
-    [
-      0,
-      1,
-      91,
-      "direct_intent",
-      "Sara needs a design review and Jon reviews designs for early stage products.",
-    ],
-    [
-      2,
-      7,
-      88,
-      "direct_intent",
-      "Alex is raising a seed round and Amira invests in health products.",
-    ],
-    [
-      4,
-      3,
-      79,
-      "indirect_intent",
-      "Noor runs community dinners and Elena has led volunteer teams.",
-    ],
-    [
-      6,
-      5,
-      66,
-      "semantic_expansion",
-      "Daniel wants hospital introductions and Mei has sold into hospital groups.",
-    ],
-  ];
-  return rows.map(([giver, receiver, score, lens, why], n) => ({
-    id: `${r.event.id}-s${n}`,
-    dreamId: `${pick(receiver).id}-d0`,
-    giveId: `${pick(giver).id}-g0`,
-    helpfulnessScore: score,
-    triggeringLens: lens,
-    oneLineExplanation: why,
-    attendeeAId: pick(giver).id,
-    attendeeAName: pick(giver).name,
-    attendeeBId: pick(receiver).id,
-    attendeeBName: pick(receiver).name,
-    attendeeAGive: giveOf(giver),
-    attendeeBDream: dreamOf(receiver),
-    attendeeAOccupation: occ(giver),
-    attendeeBOccupation: occ(receiver),
-    confidence: score / 100,
-    reasoning: why,
-    addedToReachMinimum: false,
-    isMutual: false,
-    band: null,
-  }));
+  if (r.event.status !== "active" || r.attendees.length === 0) return [];
+  const size = r.theme.pairs.length;
+  const count = r.attendees.length;
+  const out: AISuggestion[] = [];
+  for (let k = 0; k < WAITING; k += 1) {
+    // The newest arrivals, who have not been introduced yet.
+    const c = count - 1 - k * 7;
+    const p = dreamPair(c, 0, size);
+    const g = makerFor(p, k * 7 + 3, c, count, size);
+    const maker = r.attendees[g];
+    const catcher = r.attendees[c];
+    const pair = r.theme.pairs[p];
+    const score = 97 - Math.round(k * 1.7) - (k % 3);
+    const why = fill(pair.why, firstName(maker), firstName(catcher));
+    out.push({
+      id: `${r.event.id}-s${k}`,
+      dreamId: `${catcher.id}-d0`,
+      giveId: `${maker.id}-g0`,
+      helpfulnessScore: score,
+      triggeringLens: LENSES[k % LENSES.length],
+      oneLineExplanation: why,
+      attendeeAId: maker.id,
+      attendeeAName: maker.name,
+      attendeeBId: catcher.id,
+      attendeeBName: catcher.name,
+      attendeeAGive: pair.give,
+      attendeeBDream: pair.dream,
+      attendeeAOccupation: r.occupations[maker.id] ?? "",
+      attendeeBOccupation: r.occupations[catcher.id] ?? "",
+      confidence: score / 100,
+      reasoning: why,
+      addedToReachMinimum: false,
+      isMutual: k % 4 === 0,
+      band: null,
+    });
+  }
+  return out;
 }
 
 export function demoStats(r: Roster): EventStats {
-  const waiting = demoSuggestions(r).length;
+  const made = connections(r);
   return {
-    invitesSent: r.attendees.length + 4,
+    invitesSent: Math.round(r.attendees.length * 1.23),
     matchesCreated: r.matches.length,
-    contactReveals: Math.max(0, connections(r) - 2),
-    acceptances: connections(r),
-    pendingSuggestions: waiting,
+    contactReveals: Math.round(made * 0.86),
+    acceptances: made,
+    pendingSuggestions: demoSuggestions(r).length,
     dreamsSubmitted: r.dreams.length,
     givesOffered: r.gives.length,
-    connectionsMade: connections(r),
-    contactsUnlocked: Math.max(0, connections(r) - 2),
+    connectionsMade: made,
+    contactsUnlocked: Math.round(made * 0.86),
   };
 }
 
@@ -379,51 +469,79 @@ export function demoReadiness(r: Roster): RunAllowance {
   return {
     readyCount: r.attendees.length,
     requiredCount: 20,
-    runsUsed: open ? 0 : 2,
-    runsLeft: open ? 2 : 0,
+    runsUsed: open ? 3 : 6,
+    runsLeft: open ? 3 : 0,
     nextAvailableAt: null,
     canStart: open && r.attendees.length >= 20,
     refusal: null,
   };
 }
 
+/** What the room has been doing, newest first. */
+const RECENT: Array<[string, number]> = [
+  ["attendee.onboarding_completed", 2 * MINUTE],
+  ["match.accepted", 6 * MINUTE],
+  ["attendee.contact_copied", 11 * MINUTE],
+  ["attendee.connected", 17 * MINUTE],
+  ["attendee.onboarding_completed", 23 * MINUTE],
+  ["attendee.match_opened", 31 * MINUTE],
+  ["match.accepted", 44 * MINUTE],
+  ["attendee.profile_updated", 58 * MINUTE],
+  ["attendee.connected", 1.3 * HOUR],
+  ["attendee.invite_clicked", 1.7 * HOUR],
+  ["match.accepted", 2.2 * HOUR],
+  ["attendee.onboarding_completed", 3 * HOUR],
+  ["attendee.contact_copied", 4.1 * HOUR],
+  ["attendee.connected", 5.5 * HOUR],
+];
+
 export function demoEventActivity(r: Roster): EventActivityItem[] {
-  if (r.event.status !== "active") return [];
-  const attendee = (i: number) => r.attendees[i];
-  const row = (
+  if (r.event.status !== "active" || r.attendees.length === 0) return [];
+  const count = r.attendees.length;
+  const created = (Date.now() - Date.parse(r.event.createdAt)) / DAY;
+  const organizer = (
     id: string,
     action: string,
     age: number,
-    who: Attendee | null,
   ): EventActivityItem => ({
     id: `${r.event.id}-${id}`,
     action,
-    metadata:
-      action === "attendees.bulk_invited" ? { count: r.attendees.length } : {},
+    metadata: action === "attendees.bulk_invited" ? { count } : {},
     createdAt: ago(age),
-    actorName: who ? who.name : "Priya Shah",
-    actorEmail: who ? who.email : null,
-    actorKind: who ? "attendee" : "organizer",
+    actorName: "Priya Shah",
+    actorEmail: null,
+    actorKind: "organizer",
   });
   return [
-    row("a1", "attendee.onboarding_completed", 12 * 60_000, attendee(3)),
-    row("a2", "match.accepted", HOUR, attendee(0)),
-    row("a3", "attendee.onboarding_completed", 3 * HOUR, attendee(5)),
-    row("a4", "match.accepted", 5 * HOUR, attendee(2)),
-    row("a5", "attendee.onboarding_completed", 8 * HOUR, attendee(6)),
-    row("a6", "attendees.bulk_invited", 19 * DAY, null),
-    row("a7", "event.created", 20 * DAY, null),
+    ...RECENT.map(([action, age], n) => {
+      const who = r.attendees[(n * 211 + 17) % count];
+      return {
+        id: `${r.event.id}-r${n}`,
+        action,
+        metadata: {},
+        createdAt: ago(age),
+        actorName: who.name,
+        actorEmail: who.email,
+        actorKind: "attendee" as const,
+      };
+    }),
+    organizer("invited", "attendees.bulk_invited", (created - 1) * DAY),
+    organizer("created", "event.created", created * DAY),
   ];
 }
 
 export function demoOrganizerActivity(
   all: Record<string, Roster>,
 ): OrganizerActivityItem[] {
-  const open = Object.values(all).find((r) => r.event.status === "active");
-  if (!open) return [];
-  return demoEventActivity(open).map((a) => ({
-    ...a,
-    eventId: open.event.id,
-    eventName: open.event.name,
-  }));
+  return Object.values(all)
+    .filter((r) => r.event.status === "active")
+    .flatMap((r) =>
+      demoEventActivity(r).map((a) => ({
+        ...a,
+        eventId: r.event.id,
+        eventName: r.event.name,
+      })),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 24);
 }

@@ -96,7 +96,7 @@ function Stat({
     <div className="border border-border bg-surface p-5 lg:p-6">
       <p className={eyebrow}>{label}</p>
       <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.02em] text-heading tabular-nums">
-        {value ?? "…"}
+        {value === undefined ? "…" : value.toLocaleString("en-US")}
       </p>
     </div>
   );

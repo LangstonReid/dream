@@ -99,11 +99,10 @@ export function demoApiResponse(request: Request): NextResponse {
     if (part[3] === "attendees" && part.length === 5) {
       const attendee = roster.attendees.find((a) => a.id === part[4]);
       if (!attendee) return refuse(404, "Not part of the demo.");
-      const index = Number(attendee.id.split("-a")[1]);
       return ok({
         attendee,
         profile: {
-          occupation: PROFILE_OCCUPATION[index] ?? "",
+          occupation: roster.occupations[attendee.id] ?? "",
           personalLink: null,
           photoUrl: null,
         },
@@ -126,31 +125,3 @@ export function demoApiResponse(request: Request): NextResponse {
 
   return refuse(404, "Not part of the demo.");
 }
-
-/** Occupations by the attendee's number, for the attendee detail. */
-const PROFILE_OCCUPATION = [
-  "Product designer",
-  "Engineering lead",
-  "Seed investor",
-  "Community lead",
-  "Operations manager",
-  "Hospital technology advisor",
-  "Enterprise sales lead",
-  "Founder",
-  "Growth marketer",
-  "Data scientist",
-  "Angel investor",
-  "Chief of staff",
-  "Backend engineer",
-  "Fundraising adviser",
-  "Founder",
-  "Brand designer",
-  "Recruiter",
-  "Partnerships manager",
-  "Product manager",
-  "Operator",
-  "Founder",
-  "Researcher",
-  "Mentor",
-  "Event producer",
-];

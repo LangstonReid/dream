@@ -156,10 +156,19 @@ function OverviewPage(): React.ReactElement {
 
   const health = useMemo(
     () => [
-      { label: "Attendees", value: attendees.length },
-      { label: "Dreams shared", value: stats?.dreamsSubmitted ?? 0 },
-      { label: "Gives shared", value: stats?.givesOffered ?? 0 },
-      { label: "Matches", value: stats?.matchesCreated ?? 0 },
+      { label: "Attendees", value: attendees.length.toLocaleString("en-US") },
+      {
+        label: "Dreams shared",
+        value: (stats?.dreamsSubmitted ?? 0).toLocaleString("en-US"),
+      },
+      {
+        label: "Gives shared",
+        value: (stats?.givesOffered ?? 0).toLocaleString("en-US"),
+      },
+      {
+        label: "Matches",
+        value: (stats?.matchesCreated ?? 0).toLocaleString("en-US"),
+      },
       {
         label: "Created",
         value: event?.createdAt

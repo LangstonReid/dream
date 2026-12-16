@@ -1484,3 +1484,23 @@ html[data-theme-reveal]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* Guided demo cards rise in; under reduced motion they render in place. */
+@keyframes demo-tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.demo-tour-rise {
+  animation: demo-tour-rise 240ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-tour-rise {
+    animation: none;
+  }
+}

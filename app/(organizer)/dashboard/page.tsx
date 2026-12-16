@@ -201,7 +201,10 @@ function EventsIndex(): React.ReactElement {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            data-tour="events"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          >
             {visible.map(({ event, view }) => {
               const stat = statsMap?.[event.id];
               const waiting = stat?.suggestionsWaiting ?? 0;

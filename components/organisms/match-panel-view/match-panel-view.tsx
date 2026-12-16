@@ -1644,7 +1644,7 @@ function PastMatchesTab({
       ) : (
         // One row per pair, as on live.dream.inc: who is matched with whom,
         // what it is for, then status, activity and actions.
-        <ul className="divide-y divide-border">
+        <ul data-tour="matches" className="divide-y divide-border">
           {rows.map((row) => (
             <li
               key={row.id}

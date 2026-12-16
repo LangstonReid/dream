@@ -44,7 +44,10 @@ function JoinLink({ eventId }: { eventId: string }): React.ReactElement {
   const url = `${origin}${path}`;
 
   return (
-    <div className="min-w-0 border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0">
+    <div
+      data-tour="join-link"
+      className="min-w-0 border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 lg:w-[370px] lg:shrink-0"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={eyebrow}>{copy.joinLink}</p>
@@ -126,7 +129,10 @@ export function EventWorkspaceHeader({
     .join(" · ");
 
   return (
-    <section className="mx-auto hidden max-w-[1440px] px-8 pt-10 lg:block">
+    <section
+      data-tour="event-header"
+      className="mx-auto hidden max-w-[1440px] px-8 pt-10 lg:block"
+    >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-4">
           <EventMark event={event} />
@@ -146,7 +152,10 @@ export function EventWorkspaceHeader({
       </div>
 
       {showStats ? (
-        <div className="mt-8 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div
+          data-tour="event-stats"
+          className="mt-8 grid grid-cols-2 gap-4 xl:grid-cols-4"
+        >
           <Stat label={copy.stats.attendees} value={event.attendeeCount} />
           <Stat label={copy.stats.matches} value={stats?.matchesCreated} />
           <Stat label={copy.stats.accepted} value={stats?.acceptances} />

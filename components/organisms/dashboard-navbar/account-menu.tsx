@@ -21,8 +21,11 @@ import { useIsAttendee } from "@/lib/organizer/roles-context";
  */
 export function AccountMenu({
   compact = false,
+  placement = "below",
 }: {
   compact?: boolean;
+  /** "above" opens the menu upward from the left, for the sidebar foot. */
+  placement?: "below" | "above";
 }): React.ReactElement {
   const { user, profile, signOut } = useAuth();
   const isAttendee = useIsAttendee();
@@ -75,7 +78,13 @@ export function AccountMenu({
       </button>
 
       {menuOpen && (
-        <div className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--card-shadow)]">
+        <div
+          className={`absolute z-40 w-64 overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--card-shadow)] ${
+            placement === "above"
+              ? "bottom-[calc(100%+0.5rem)] left-0"
+              : "right-0 top-[calc(100%+0.5rem)]"
+          }`}
+        >
           <div className="border-b border-border px-4 py-3">
             <p className="truncate text-sm font-semibold text-foreground">
               {displayName}

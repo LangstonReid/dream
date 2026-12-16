@@ -18,8 +18,8 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/atoms/button";
@@ -72,6 +72,15 @@ function EventsIndex(): React.ReactElement {
 
   const [filter, setFilter] = useState<Filter>("all");
   const [createOpen, setCreateOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const wantsNew = searchParams.get("new") === "1";
+
+  // The sidebar's "New event" link lands here with ?new=1.
+  useEffect(() => {
+    if (!wantsNew) return;
+    setCreateOpen(true);
+    router.replace("/dashboard");
+  }, [wantsNew, router]);
   const [removing, setRemoving] = useState<Event | null>(null);
   const [typed, setTyped] = useState("");
 
@@ -117,7 +126,7 @@ function EventsIndex(): React.ReactElement {
 
       <header className="sticky top-0 z-30 w-full border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <span className="shrink-0 text-primary">
+          <span className="shrink-0 text-primary lg:hidden">
             <Sparkles size={22} strokeWidth={2.2} aria-hidden="true" />
           </span>
           <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold text-heading">
@@ -133,8 +142,10 @@ function EventsIndex(): React.ReactElement {
               <span className="hidden sm:inline">{copy.newEvent}</span>
             </span>
           </Button>
-          <ThemeToggle />
-          <AccountMenu compact />
+          <span className="contents lg:hidden">
+            <ThemeToggle />
+            <AccountMenu compact />
+          </span>
         </div>
       </header>
 
@@ -387,5 +398,10 @@ function Stat({
 }
 
 export default function DashboardPage(): React.ReactElement {
-  return <EventsIndex />;
+  // useSearchParams (the sidebar's ?new=1) needs a Suspense boundary.
+  return (
+    <Suspense>
+      <EventsIndex />
+    </Suspense>
+  );
 }

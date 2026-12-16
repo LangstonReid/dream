@@ -57,7 +57,7 @@ export default async function HomeEventPage({
           (the viewport minus the top bar and the page padding) and only the
           conversation list and the thread scroll, like a messaging app.
           Nothing is hidden: the panel marks itself with data-messages-open. */}
-      <div className="group/page flex flex-col [&:has([data-messages-open])]:h-[calc(100dvh-8.5rem)] [&:has([data-messages-open])]:min-h-[20rem] [&:has([data-messages-open])]:overflow-hidden md:[&:has([data-messages-open])]:h-[calc(100dvh-7.75rem)] md:[&:has([data-messages-open])]:min-h-[34rem]">
+      <div className="group/page flex flex-col [&:has([data-messages-open])]:h-[calc(100dvh-10.5rem)] [&:has([data-messages-open])]:min-h-[20rem] [&:has([data-messages-open])]:overflow-hidden lg:[&:has([data-messages-open])]:h-[calc(100dvh-6rem)] lg:[&:has([data-messages-open])]:min-h-[34rem]">
         <div className="mb-6 flex shrink-0 flex-col gap-3 border-b border-border pb-6 group-has-[[data-messages-open]]/page:max-md:hidden md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <Link

@@ -83,6 +83,11 @@ export const home = {
     matches: "Matches",
     messages: "Messages",
     entries: "My dreams & gives",
+    /** Short label for the phone tab bar. */
+    entries_short: "My entries",
+    role: "Attendee",
+    label: "Home",
+    tabs: "Home tabs",
   },
   menu: {
     account: "Account",

@@ -1164,10 +1164,11 @@ function AvatarCircle({
   name: string;
   tone: "sage" | "clay" | "stone";
 }): React.ReactElement {
+  // Role colours from CLAUDE.md: dream maker teal, dream catcher purple.
   const tones = {
-    sage: "bg-[#8fa99b]",
-    clay: "bg-[#c1845a]",
-    stone: "bg-[#a99ca1]",
+    sage: "bg-[var(--role-maker-fg)]",
+    clay: "bg-[var(--role-catcher-fg)]",
+    stone: "bg-[var(--text-faint)]",
   };
   return (
     <div
@@ -1304,7 +1305,8 @@ type StatusFilter = "all" | PastStatus;
 type MessageFilter = "any" | "messaged" | "not_messaged";
 type TimeFilter = "all" | "7d" | "30d";
 
-function PersonCell({
+/** One side of a pair, inline: small avatar, name and role. */
+function PairPerson({
   name,
   photoUrl,
   tone,
@@ -1314,30 +1316,33 @@ function PersonCell({
   tone: "sage" | "clay";
 }): React.ReactElement {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-2">
       {photoUrl ? (
-        <Avatar
-          photoUrl={photoUrl}
-          name={name}
-          size="lg"
-          className="h-10 w-10 ring-2 ring-surface"
-        />
+        <Avatar photoUrl={photoUrl} name={name} size="sm" className="h-7 w-7" />
       ) : (
-        <AvatarCircle name={name} tone={tone} />
+        <span
+          aria-hidden="true"
+          className={[
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white",
+            tone === "sage"
+              ? "bg-[var(--role-maker-fg)]"
+              : "bg-[var(--role-catcher-fg)]",
+          ].join(" ")}
+        >
+          {initials(name)}
+        </span>
       )}
-      <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-heading">{name}</p>
-        <p className="text-xs text-muted-foreground">
-          <span
-            className={
-              tone === "sage" ? "text-role-maker-fg" : "text-role-catcher-fg"
-            }
-          >
-            {tone === "sage" ? roleLabel("maker") : roleLabel("catcher")}
-          </span>
-        </p>
-      </div>
-    </div>
+      <span className="min-w-0">
+        <span className="block truncate text-[14px] font-semibold text-heading">
+          {name}
+        </span>
+        <span
+          className={`block text-[11px] ${tone === "sage" ? "text-role-maker-fg" : "text-role-catcher-fg"}`}
+        >
+          {tone === "sage" ? roleLabel("maker") : roleLabel("catcher")}
+        </span>
+      </span>
+    </span>
   );
 }
 
@@ -1630,127 +1635,121 @@ function PastMatchesTab({
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-b-lg">
-        <div className="min-w-[820px]">
-          <div className="grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint font-heading sm:px-5">
-            <span />
-            <span>{roleLabel("maker")}</span>
-            <span>{roleLabel("catcher")}</span>
-            <span>Status</span>
-            <span>Match</span>
-            <span>Activity</span>
-            <span className="text-right">Action</span>
-          </div>
-
-          {rows.length === 0 ? (
-            <div className="px-6 py-12 text-center text-sm italic text-muted-foreground">
-              {search.trim()
-                ? "No matches found for your filters."
-                : "No matches yet. Use Suggested matches or Manual match to start pairing."}
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {rows.map((row, index) => (
-                <div
-                  key={row.id}
-                  className={[
-                    "grid grid-cols-[2.25rem_minmax(9rem,1fr)_minmax(9rem,1fr)_7rem_minmax(12rem,1.4fr)_6.5rem_6rem] gap-3 px-4 py-3 sm:px-5",
-                    index % 2 === 0 ? "bg-surface" : "bg-surface-2",
-                  ].join(" ")}
+      {rows.length === 0 ? (
+        <div className="px-6 py-12 text-center text-sm italic text-muted-foreground">
+          {search.trim()
+            ? "No matches found for your filters."
+            : "No matches yet. Use Suggested matches or Manual match to start pairing."}
+        </div>
+      ) : (
+        // One row per pair, as on live.dream.inc: who is matched with whom,
+        // what it is for, then status, activity and actions.
+        <ul className="divide-y divide-border">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-hover sm:px-5 lg:flex-row lg:items-center"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => toggleRow(row.id)}
+                  className="mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-primary"
+                  aria-label={`Select ${row.giverName} and ${row.receiverName}`}
                 >
-                  <div className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => toggleRow(row.id)}
-                      className="flex h-4 w-4 items-center justify-center rounded border border-border-strong bg-surface text-primary"
-                      aria-label={`Select ${row.giverName} and ${row.receiverName}`}
+                  {selectedIds.has(row.id) ? <Check size={14} /> : null}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <PairPerson
+                      name={row.giverName}
+                      photoUrl={row.giverPhotoUrl}
+                      tone="sage"
+                    />
+                    <span
+                      className="text-muted-foreground"
+                      role="img"
+                      aria-label={matchRows.pair_between}
                     >
-                      {selectedIds.has(row.id) ? <Check size={14} /> : null}
-                    </button>
+                      ↔
+                    </span>
+                    <PairPerson
+                      name={row.receiverName}
+                      photoUrl={row.receiverPhotoUrl}
+                      tone="clay"
+                    />
                   </div>
+                  <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+                    <span className="text-foreground">
+                      {matchRows.for_label}
+                    </span>{" "}
+                    {row.reason}
+                  </p>
+                </div>
+              </div>
 
-                  <PersonCell
-                    name={row.giverName}
-                    photoUrl={row.giverPhotoUrl}
-                    tone="sage"
-                  />
-                  <PersonCell
-                    name={row.receiverName}
-                    photoUrl={row.receiverPhotoUrl}
-                    tone="clay"
-                  />
-
-                  <div className="flex items-center">
-                    <PastStatusBadge status={row.status} />
-                  </div>
-
-                  <div className="flex min-w-0 items-center">
-                    <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-                      {row.reason}
-                    </p>
-                  </div>
-
-                  {/*
-                    Two labelled values, not one date printed twice. The old
-                    cell rendered the relative and absolute form of the same
-                    timestamp, which read as "Aug 25, 2026Aug 25, 2026".
-                  */}
-                  <div className="flex flex-col justify-center gap-0.5">
+              <div className="flex flex-wrap items-center gap-3 pl-7 lg:flex-nowrap lg:pl-0">
+                <PastStatusBadge status={row.status} />
+                {/*
+                  Two labelled values, not one date printed twice. The old
+                  cell rendered the relative and absolute form of the same
+                  timestamp, which read as "Aug 25, 2026Aug 25, 2026".
+                */}
+                <div className="flex min-w-[8.5rem] flex-col gap-0.5">
+                  <span className="text-xs leading-tight text-muted-foreground">
+                    {fill(matchRows.created, {
+                      date: formatDate(row.createdAt),
+                    })}
+                  </span>
+                  {row.activityAt === row.createdAt ? (
+                    <span className="text-xs leading-tight text-text-faint">
+                      {matchRows.no_activity}
+                    </span>
+                  ) : (
                     <span className="text-xs leading-tight text-muted-foreground">
-                      {fill(matchRows.created, {
-                        date: formatDate(row.createdAt),
+                      {fill(matchRows.last_activity, {
+                        date: formatDate(row.activityAt),
                       })}
                     </span>
-                    {row.activityAt === row.createdAt ? (
-                      <span className="text-xs leading-tight text-text-faint">
-                        {matchRows.no_activity}
-                      </span>
-                    ) : (
-                      <span className="text-xs leading-tight text-muted-foreground">
-                        {fill(matchRows.last_activity, {
-                          date: formatDate(row.activityAt),
-                        })}
-                      </span>
-                    )}
-                    {row.notifyCount > 0 && (
-                      <span className="mt-0.5 inline-flex w-fit rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                        {fill(
-                          row.notifyCount === 1
-                            ? matchRows.email_one
-                            : matchRows.email_many,
-                          { n: row.notifyCount },
-                        )}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1.5">
-                    {row.canRenotify ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRenotify(row.id)}
-                        disabled={renotifyingId === row.id}
-                        className="inline-flex h-8 items-center justify-center rounded-full px-2 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Send size={12} className="mr-1" />
-                        {renotifyingId === row.id ? "Sending" : "Send"}
-                      </button>
-                    ) : null}
+                  )}
+                  {row.notifyCount > 0 && (
+                    <span className="mt-0.5 inline-flex w-fit rounded-full bg-primary-tint px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                      {fill(
+                        row.notifyCount === 1
+                          ? matchRows.email_one
+                          : matchRows.email_many,
+                        { n: row.notifyCount },
+                      )}
+                    </span>
+                  )}
+                </div>
+                <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+                  {row.canRenotify ? (
                     <button
                       type="button"
-                      onClick={() => setDetailMatchId(row.id)}
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-3 hover:text-primary"
-                      title="View match details"
+                      onClick={() => handleRenotify(row.id)}
+                      disabled={renotifyingId === row.id}
+                      className="inline-flex h-8 items-center justify-center rounded-full px-2 text-xs font-bold text-foreground transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Eye size={15} />
+                      <Send size={12} className="mr-1" />
+                      {renotifyingId === row.id ? "Sending" : "Send"}
                     </button>
-                  </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setDetailMatchId(row.id)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-3 hover:text-primary"
+                    title="View match details"
+                    aria-label="View match details"
+                  >
+                    <Eye size={15} />
+                  </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <MatchDetailModal
         isOpen={detailMatchId !== null}

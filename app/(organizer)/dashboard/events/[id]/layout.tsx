@@ -2,7 +2,7 @@
 
 import { useParams, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-
+import { EventWorkspaceHeader } from "@/components/organisms/event-workspace-header/event-workspace-header";
 import {
   type EventHeaderTab,
   OrganizerEventHeader,
@@ -53,12 +53,17 @@ export default function EventLayout({
   return (
     <>
       {event && tab ? (
-        <OrganizerEventHeader
-          eventId={id}
-          eventName={event.name}
-          status={event.status}
-          activeTab={tab}
-        />
+        <>
+          {/* Phones and tablets: the compact sticky header with the page menu. */}
+          <OrganizerEventHeader
+            eventId={id}
+            eventName={event.name}
+            status={event.status}
+            activeTab={tab}
+          />
+          {/* Large screens: the workspace header; the sidebar holds the pages. */}
+          <EventWorkspaceHeader event={event} showStats={tab === "overview"} />
+        </>
       ) : null}
       {children}
     </>

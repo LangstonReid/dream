@@ -132,7 +132,7 @@ export function OrganizerEventHeader({
   );
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/80 lg:hidden">
       <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8">
         <Link
           href="/dashboard"

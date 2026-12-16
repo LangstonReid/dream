@@ -44,6 +44,8 @@ export const matchRows = {
   no_activity: "No activity yet",
   email_one: "{n} email",
   email_many: "{n} emails",
+  for_label: "For:",
+  pair_between: "matched with",
 } as const;
 
 /** The Match snapshot panel beside the table. */

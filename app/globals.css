@@ -192,13 +192,18 @@
   --ink-2: var(--text-dim);
 }
 
-/* ── Organizer portal in the Dream brand ─────────────────────────────────
-   The organizer layout marks itself with data-dream-org. Matching on <html>
+/* ── Organizer portal and attendee pages in the Dream brand ─────────────────
+   The organizer layout marks itself with data-dream-org; attendee Home and
+   sign-in render inside `.dream .acct-scope` (DreamScope). The scope itself
+   is listed too, because DreamScope adds `.theme-light` or `.dark` to its own
+   element, which would otherwise put the root tokens back there. Matching on <html>
    with :has() means dialogs, menus and toasts portalled into <body> get the
    brand too, and it applies on first paint with no script. Values are the
    CLAUDE.md brand tokens; anything else is mixed from them. Status colours
    (warning, danger, info) keep their existing values. */
-html:has([data-dream-org]) {
+html:has([data-dream-org]),
+html:has(.dream .acct-scope),
+.dream .acct-scope {
   --paper: #f9f6f1;
   --paper-2: #f3eee6;
   --ink: #1b1517;
@@ -254,7 +259,9 @@ html:has([data-dream-org]) {
   --font-open-sans: var(--font-instrument);
 }
 
-html.dark:has([data-dream-org]) {
+html.dark:has([data-dream-org]),
+html.dark:has(.dream .acct-scope),
+.dream .acct-scope.dark {
   --bg: var(--ink);
   --surface: color-mix(in srgb, var(--ink) 93%, var(--paper));
   --surface-2: color-mix(in srgb, var(--ink) 87%, var(--paper));
@@ -286,18 +293,22 @@ html.dark:has([data-dream-org]) {
   --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
 }
 
-html:has([data-dream-org]) body {
+html:has([data-dream-org]) body,
+html:has(.dream .acct-scope) body {
   font-family: var(--font-instrument), "Instrument Sans", system-ui, sans-serif;
 }
 
 /* Radius per CLAUDE.md: cards 0px, tiles 8px, buttons and pills round. */
-html:has([data-dream-org]) :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+html:has([data-dream-org]) :is(.rounded-lg, .rounded-xl, .rounded-2xl),
+html:has(.dream .acct-scope) :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
   border-radius: 0;
 }
-html:has([data-dream-org]) .rounded-md {
+html:has([data-dream-org]) .rounded-md,
+html:has(.dream .acct-scope) .rounded-md {
   border-radius: 8px;
 }
-html:has([data-dream-org]) [data-dream-button] {
+html:has([data-dream-org]) [data-dream-button],
+html:has(.dream .acct-scope) [data-dream-button] {
   border-radius: 9999px;
 }
 
@@ -1205,9 +1216,9 @@ html:has([data-dream-org]) [data-dream-button] {
 /* ── Account screens ──────────────────────────────────────────────────────── */
 
 /*
-  Account screens sit inside the `.dream` layout, which would hand them Bodoni
-  Moda and Instrument Sans. They wear the root theme instead (see
-  `DreamScope`), so the scope puts the root fonts back.
+  Account screens name their type through the root font variables. Inside
+  `.dream` those variables point at Bodoni Moda and Instrument Sans (see the
+  Dream brand block), so the screens get the CLAUDE.md type.
 */
 .acct-scope {
   --font-heading: var(--font-antic-didone);

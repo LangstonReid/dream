@@ -38,13 +38,16 @@ import {
 } from "@/components/molecules/table-pagination";
 import { BulkInviteModal } from "@/components/organisms/bulk-invite-modal/bulk-invite-modal";
 import { AttendeeDrawer } from "@/components/organisms/overview/attendee-drawer";
+import { attendeesTable as tableCopy } from "@/lib/copy/organizer-shell";
 import {
   useAddAttendee,
   useAttendees,
   useDeleteAttendee,
   useResendInvite,
 } from "@/lib/hooks/use-attendees";
+import { useDreamsByEvent } from "@/lib/hooks/use-dreams";
 import { useEvent, useEventActivity } from "@/lib/hooks/use-events";
+import { useGivesByEvent } from "@/lib/hooks/use-gives";
 import { useMatchesByEvent } from "@/lib/hooks/use-matches";
 import { AppearanceProvider, useAppearance } from "@/lib/organizer/appearance";
 import {
@@ -70,6 +73,41 @@ function nameFromEmail(email: string): string {
     .join(" ");
 }
 
+/** Each attendee's entries, in the order they wrote them. */
+function entriesByAttendee(
+  entries: Array<{ attendeeId: string | null; description: string }>,
+): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const entry of entries) {
+    if (!entry.attendeeId || !entry.description.trim()) continue;
+    const list = map.get(entry.attendeeId) ?? [];
+    list.push(entry.description.trim());
+    map.set(entry.attendeeId, list);
+  }
+  return map;
+}
+
+/** The first entry, two lines at most, and how many more there are. */
+function FirstEntry({ entries }: { entries?: string[] }): React.ReactElement {
+  if (!entries || entries.length === 0) {
+    return (
+      <span className="text-[12px] text-text-faint">{tableCopy.none}</span>
+    );
+  }
+  return (
+    <span className="block">
+      <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+        {entries[0]}
+      </span>
+      {entries.length > 1 ? (
+        <span className="mt-0.5 block text-[11px] text-text-faint">
+          {tableCopy.more(entries.length - 1)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function AttendeesPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -84,6 +122,10 @@ function AttendeesPage(): React.ReactElement {
     refetch: refetchAttendees,
   } = useAttendees(id);
   const { data: matches = [] } = useMatchesByEvent(id);
+  const { data: dreams = [] } = useDreamsByEvent(id);
+  const { data: gives = [] } = useGivesByEvent(id);
+  const dreamsBy = useMemo(() => entriesByAttendee(dreams), [dreams]);
+  const givesBy = useMemo(() => entriesByAttendee(gives), [gives]);
   const { data: activity = [] } = useEventActivity(id);
   const addAttendee = useAddAttendee(id);
   const resendInvite = useResendInvite(id);
@@ -151,12 +193,17 @@ function AttendeesPage(): React.ReactElement {
     return rows.filter(({ attendee }) => {
       if (status !== "all" && attendeeStatus(attendee) !== status) return false;
       if (!needle) return true;
+      const words = [
+        ...(dreamsBy.get(attendee.id) ?? []),
+        ...(givesBy.get(attendee.id) ?? []),
+      ];
       return (
         attendee.name.toLowerCase().includes(needle) ||
-        attendee.email.toLowerCase().includes(needle)
+        attendee.email.toLowerCase().includes(needle) ||
+        words.some((w) => w.toLowerCase().includes(needle))
       );
     });
-  }, [rows, status, query]);
+  }, [rows, status, query, dreamsBy, givesBy]);
 
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const page = Math.min(
@@ -394,7 +441,7 @@ function AttendeesPage(): React.ReactElement {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name or email"
+              placeholder={tableCopy.searchPlaceholder}
               className="w-full rounded-sm border border-border bg-surface py-2 pl-9 pr-3 text-[13px] text-foreground placeholder:text-text-faint focus:border-primary focus:outline-none"
             />
           </label>
@@ -404,8 +451,9 @@ function AttendeesPage(): React.ReactElement {
           <table className="w-full border-collapse max-md:block">
             <thead className="sticky top-0 z-10 bg-surface-2 max-md:hidden">
               <tr className="text-left text-[11px] font-bold uppercase tracking-[0.08em] text-text-faint">
-                <th className="px-4 py-2.5">Attendee</th>
-                <th className="px-3 py-2.5">Joined</th>
+                <th className="w-[24%] px-4 py-2.5">Attendee</th>
+                <th className="w-[26%] px-3 py-2.5">{tableCopy.dream}</th>
+                <th className="w-[26%] px-3 py-2.5">{tableCopy.give}</th>
                 <th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5 text-right">Matches</th>
                 <th className="px-4 py-2.5 text-right">Actions</th>
@@ -415,7 +463,7 @@ function AttendeesPage(): React.ReactElement {
               {attendeesLoading ? (
                 [0, 1, 2, 3, 4].map((row) => (
                   <tr key={row} className="max-md:block">
-                    <td colSpan={5} className="px-4 py-3 max-md:block">
+                    <td colSpan={6} className="px-4 py-3 max-md:block">
                       <div className="h-5 rounded bg-surface-3 motion-safe:animate-pulse" />
                     </td>
                   </tr>
@@ -423,7 +471,7 @@ function AttendeesPage(): React.ReactElement {
               ) : attendeesError ? (
                 <tr className="max-md:block">
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-4 py-10 text-center max-md:block"
                   >
                     <p className="text-[13px] text-muted-foreground">
@@ -442,7 +490,7 @@ function AttendeesPage(): React.ReactElement {
               ) : paged.length === 0 ? (
                 <tr className="max-md:block">
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-4 py-10 text-center max-md:block"
                   >
                     <p className="text-[13px] text-muted-foreground">
@@ -497,20 +545,39 @@ function AttendeesPage(): React.ReactElement {
                             <p className="truncate text-[12px] text-muted-foreground">
                               {attendee.email}
                             </p>
+                            <p className="truncate text-[11px] text-text-faint">
+                              {attendee.onboardingCompletedAt
+                                ? tableCopy.joined(
+                                    format(
+                                      parseISO(attendee.onboardingCompletedAt),
+                                      "MMM d, yyyy",
+                                    ),
+                                  )
+                                : tableCopy.invited(
+                                    format(
+                                      parseISO(attendee.invitedAt),
+                                      "MMM d",
+                                    ),
+                                  )}
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-1.5 text-[12px] text-muted-foreground max-md:p-0">
-                        {attendee.onboardingCompletedAt
-                          ? format(
-                              parseISO(attendee.onboardingCompletedAt),
-                              "MMM d, yyyy",
-                            )
-                          : `Invited ${format(parseISO(attendee.invitedAt), "MMM d")}`}
+                      <td className="px-3 py-3 align-top max-md:basis-full max-md:p-0">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-faint md:hidden">
+                          {tableCopy.dream}
+                        </span>
+                        <FirstEntry entries={dreamsBy.get(attendee.id)} />
+                      </td>
+                      <td className="px-3 py-3 align-top max-md:basis-full max-md:p-0">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-faint md:hidden">
+                          {tableCopy.give}
+                        </span>
+                        <FirstEntry entries={givesBy.get(attendee.id)} />
                       </td>
                       <td className="px-3 py-1.5 max-md:p-0">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
+                          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.className}`}
                         >
                           {meta.label}
                         </span>

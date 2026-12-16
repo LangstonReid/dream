@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 
 import { DashboardNavbar } from "@/components/organisms/dashboard-navbar/dashboard-navbar";
+import { OrganizerSidebar } from "./organizer-sidebar";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -37,9 +38,12 @@ export function DashboardLayout({
 
   return (
     <div className="flex max-h-screen bg-background text-foreground">
+      <OrganizerSidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {!selfHeaded && (
-          <DashboardNavbar pageTitle={pageTitle} brandName={brandName} />
+          <div className="lg:hidden">
+            <DashboardNavbar pageTitle={pageTitle} brandName={brandName} />
+          </div>
         )}
 
         <main className={mainClassName}>{children}</main>

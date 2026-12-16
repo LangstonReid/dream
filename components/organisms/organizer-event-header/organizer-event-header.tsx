@@ -38,7 +38,8 @@ export type EventHeaderTab =
   | "dreams"
   | "gives";
 
-const TABS: Array<{
+/** The event's pages, shared with the organizer sidebar. */
+export const EVENT_PAGES: Array<{
   id: EventHeaderTab;
   label: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
@@ -136,7 +137,7 @@ export function OrganizerEventHeader({
         <Link
           href="/dashboard"
           aria-label="Dream dashboard"
-          className="hidden shrink-0 text-primary transition-opacity hover:opacity-80 sm:block"
+          className="hidden shrink-0 text-primary transition-opacity hover:opacity-80 sm:block lg:hidden"
         >
           <Sparkles size={22} strokeWidth={2.2} aria-hidden="true" />
         </Link>
@@ -145,7 +146,7 @@ export function OrganizerEventHeader({
         <Link
           href={backHref}
           aria-label="Back to your events"
-          className="-ml-1 inline-flex shrink-0 items-center gap-1 rounded-sm p-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:ml-0 sm:py-1.5 sm:pl-0 sm:pr-2"
+          className="-ml-1 inline-flex shrink-0 items-center gap-1 rounded-sm p-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:ml-0 sm:py-1.5 sm:pl-0 sm:pr-2 lg:hidden"
         >
           <ChevronLeft size={18} aria-hidden="true" />
           <span className="hidden sm:inline">Your events</span>
@@ -165,44 +166,9 @@ export function OrganizerEventHeader({
           )}
         </div>
 
-        <nav
-          aria-label="Event pages"
-          className="hidden shrink-0 items-center gap-1 lg:flex"
-        >
-          {TABS.map((tab) => {
-            const isActive = tab.id === shownTab;
-            const Icon = tab.icon;
-            const link = (
-              <Link
-                href={tab.href(eventId)}
-                onClick={() => setPendingTab(tab.id)}
-                aria-current={isActive ? "page" : undefined}
-                aria-label={tab.label}
-                className={[
-                  "flex h-16 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-semibold transition-colors xl:px-3",
-                  isActive
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                ].join(" ")}
-              >
-                <Icon size={15} className="shrink-0 xl:hidden" />
-                <span className="hidden xl:inline">{tab.label}</span>
-              </Link>
-            );
-            return (
-              <span key={tab.id} className="xl:contents">
-                <span className="xl:hidden">
-                  <Tooltip label={tab.label} side="bottom">
-                    {link}
-                  </Tooltip>
-                </span>
-                <span className="hidden xl:block">{link}</span>
-              </span>
-            );
-          })}
-        </nav>
+        {/* Large screens list the event pages in the organizer sidebar. */}
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0 lg:hidden">
           <ThemeToggle />
           <AccountMenu compact />
           <button
@@ -222,7 +188,7 @@ export function OrganizerEventHeader({
           aria-label="Event pages"
           className="grid border-t border-border bg-surface lg:hidden"
         >
-          {TABS.map((tab) => {
+          {EVENT_PAGES.map((tab) => {
             const isActive = tab.id === shownTab;
             const Icon = tab.icon;
             return (

@@ -58,13 +58,13 @@ export default function AccountPage(): React.ReactElement {
             <Link
               href="/dashboard"
               aria-label={copy.homeLabel}
-              className="shrink-0 text-primary transition-opacity hover:opacity-80"
+              className="shrink-0 text-primary transition-opacity hover:opacity-80 lg:hidden"
             >
               <Sparkles size={22} strokeWidth={2.2} />
             </Link>
             <Link
               href="/dashboard"
-              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground lg:hidden"
             >
               <ChevronLeft size={15} />
               {copy.backToEvents}
@@ -72,13 +72,15 @@ export default function AccountPage(): React.ReactElement {
             <h1 className="flex-1 text-[15px] font-bold text-heading">
               {copy.title}
             </h1>
-            <ThemeToggle />
-            <Avatar
-              name={profile?.name}
-              email={user?.email}
-              photoUrl={profile?.photoUrl ?? null}
-              size="sm"
-            />
+            <span className="contents lg:hidden">
+              <ThemeToggle />
+              <Avatar
+                name={profile?.name}
+                email={user?.email}
+                photoUrl={profile?.photoUrl ?? null}
+                size="sm"
+              />
+            </span>
           </div>
         </header>
 

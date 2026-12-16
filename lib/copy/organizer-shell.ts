@@ -42,3 +42,14 @@ export const eventWorkspace = {
     waiting: "Suggestions waiting",
   },
 } as const;
+
+/** The Dream and Give columns on the attendees table, as on live.dream.inc. */
+export const attendeesTable = {
+  dream: "Dream",
+  give: "Give",
+  none: "Not shared yet",
+  searchPlaceholder: "Search by name, email, dream or give",
+  more: (n: number) => `+${n} more`,
+  joined: (date: string) => `Joined ${date}`,
+  invited: (date: string) => `Invited ${date}`,
+} as const;

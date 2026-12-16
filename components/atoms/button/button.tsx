@@ -36,6 +36,7 @@ export function Button({
 }: ButtonProps): React.ReactElement {
   return (
     <button
+      data-dream-button=""
       className={[
         "inline-flex items-center justify-center rounded-sm",
         "font-semibold cursor-pointer transition-opacity duration-200 ease-in-out",

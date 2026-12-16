@@ -1,0 +1,421 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { landingEvent } from "@/components/landing/page/analytics";
+import { CountUp } from "@/components/landing/page/CountUp";
+import { Faq } from "@/components/landing/page/Faq";
+import { HowItWorks } from "@/components/landing/page/HowItWorks";
+import { LiteYouTube } from "@/components/landing/page/LiteYouTube";
+import {
+  useInView,
+  useMediaQuery,
+  useReducedMotion,
+} from "@/components/landing/page/motion";
+import { Pricing } from "@/components/landing/page/Pricing";
+import { QuoteCarousel } from "@/components/landing/page/QuoteCarousel";
+import { ScrollFillText } from "@/components/landing/page/ScrollFillText";
+import { HeroLoop } from "@/components/landing/page/visuals/HeroLoop";
+
+const Constellation = lazy(
+  () => import("@/components/landing/page/Constellation"),
+);
+
+import { DemoEntryButton } from "@/components/landing/page/DemoEntryButton";
+import { Wordmark } from "@/components/landing/page/Wordmark";
+import {
+  ENTREPRENEURS_FIRST,
+  FAQ,
+  FINAL_CTA,
+  FOOTER,
+  FOUNDERS,
+  HERO,
+  HERO_PROOF,
+  HOW,
+  IS_PRODUCTION,
+  ORGANIZER,
+  PILOT_LOGOS,
+  PILOTS,
+  type Pilot,
+  PRICING,
+  ROUTES,
+  STATEMENT,
+  STATEMENT_EYEBROW,
+  STEPS,
+  showStat,
+  WHY,
+} from "@/lib/copy/landing-page";
+
+export const ctaClick = (label: string, location: string) => () =>
+  landingEvent("cta_click", { label, location });
+
+function PilotText({ text, tabIndex }: { text: string; tabIndex?: number }) {
+  return text.split(ENTREPRENEURS_FIRST.name).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <a
+          className="lp-partner-link"
+          href={ENTREPRENEURS_FIRST.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          tabIndex={tabIndex}
+        >
+          {ENTREPRENEURS_FIRST.name}
+        </a>
+      )}
+      {part}
+    </Fragment>
+  ));
+}
+
+function PilotCard({ p }: { p: Pilot }) {
+  const [ref, inView] = useInView<HTMLElement>({ threshold: 0.4, once: true });
+  return (
+    <article ref={ref} className="lp-pilot" data-testid={`card-pilot-${p.id}`}>
+      <p className="lp-eyebrow">
+        <PilotText text={p.eyebrow} />
+      </p>
+      <dl className="lp-pilot__stats">
+        {p.stats.map((st, i) => (
+          <div key={st.label}>
+            <dt>{st.label}</dt>
+            <dd>
+              <CountUp
+                to={st.value}
+                start={inView}
+                delay={i * 120}
+                testId={`text-pilot-${p.id}-${st.label.replace(/\s+/g, "-")}`}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lp-pilot__caption">
+        <PilotText text={p.caption} />
+      </p>
+    </article>
+  );
+}
+
+function Av({ initials, tone }: { initials: string; tone: string }) {
+  return (
+    <span
+      className="lp-av"
+      style={{ background: `var(--av-${tone})`, color: "var(--ink)" }}
+    >
+      {initials}
+    </span>
+  );
+}
+
+export function Hero() {
+  return (
+    <section
+      className="lp-hero"
+      aria-labelledby="hero-title"
+      data-testid="section-hero"
+    >
+      <div className="lp-wrap lp-hero__grid">
+        <div className="lp-hero__text lp-enter">
+          <p className="lp-eyebrow">{HERO.eyebrow}</p>
+          <h1 id="hero-title" className="lp-h1" data-testid="text-hero-title">
+            {HERO.h1Lead} <em>{HERO.h1Accent}</em>
+          </h1>
+          <p className="lp-lead" data-testid="text-hero-lead">
+            {HERO.lead}
+          </p>
+          <div className="lp-hero__ctas">
+            <Link
+              href={ROUTES.getStarted}
+              className="lp-btn lp-btn--primary"
+              data-lp-primary="on"
+              onClick={ctaClick(HERO.primary, "hero")}
+              data-testid="button-hero-get-started"
+            >
+              {HERO.primary}
+            </Link>
+            <DemoEntryButton
+              className="lp-btn lp-btn--outline"
+              label={HERO.secondary}
+              arrow={false}
+              onClick={ctaClick(HERO.secondary, "hero")}
+            />
+          </div>
+          {showStat(HERO_PROOF) && (
+            <p className="lp-proof" data-testid="text-hero-proof">
+              <span className="lp-proof__dot" aria-hidden="true" />
+              <span>
+                <strong>
+                  {HERO_PROOF.accepted} of {HERO_PROOF.total} introductions
+                  accepted
+                </strong>{" "}
+                {HERO.proofSuffix}
+              </span>
+            </p>
+          )}
+        </div>
+        <div className="lp-hero__visual lp-enter-visual">
+          <HeroLoop />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Statement() {
+  return (
+    <ScrollFillText
+      text={STATEMENT}
+      eyebrow={STATEMENT_EYEBROW}
+      eyebrowId="statement-eyebrow"
+    />
+  );
+}
+
+export function LogoStrip() {
+  const reduced = useReducedMotion();
+  const small = useMediaQuery("(max-width: 639px)");
+  const rowRef = useRef<HTMLUListElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [paused, setPaused] = useState(false);
+  useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (!el || !small) {
+      setOverflow(false);
+      return;
+    }
+    setOverflow(el.scrollWidth > el.clientWidth + 1);
+  }, [small]);
+  if (IS_PRODUCTION && !PILOT_LOGOS.permissionConfirmed) return null;
+  const marquee = small && overflow && !reduced;
+  const items = PILOT_LOGOS.names.map((n) => (
+    <li key={n} data-testid={`text-logo-${n.toLowerCase().replace(/\W/g, "")}`}>
+      <PilotText text={n} />
+    </li>
+  ));
+  return (
+    <section
+      className="lp-logos"
+      aria-labelledby="logos-title"
+      data-testid="section-logos"
+      data-mode={marquee ? "marquee" : "static"}
+    >
+      <div className="lp-wrap">
+        <h2 id="logos-title" className="lp-eyebrow">
+          {PILOT_LOGOS.eyebrow}
+        </h2>
+        {marquee ? (
+          <div
+            className="lp-marquee"
+            data-paused={paused}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+            onTouchStart={() => setPaused(true)}
+            onTouchEnd={() => setPaused(false)}
+            onTouchCancel={() => setPaused(false)}
+          >
+            <div className="lp-marquee__track">
+              <ul>{items}</ul>
+              <ul aria-hidden="true">
+                {PILOT_LOGOS.names.map((n) => (
+                  <li key={n}>
+                    <PilotText text={n} tabIndex={-1} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : (
+          <ul ref={rowRef} className={small ? "lp-logos__measure" : undefined}>
+            {items}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function WhyItMatters() {
+  const pilots = PILOTS.filter(showStat);
+  return (
+    <section
+      id="customers"
+      className="lp-dark lp-section lp-why"
+      aria-labelledby="why-title"
+      data-testid="section-why"
+    >
+      <div className="lp-wrap">
+        <div className="lp-why__head">
+          <div>
+            <p className="lp-eyebrow">{WHY.eyebrow}</p>
+            <h2 id="why-title" className="lp-h2">
+              {WHY.h2}
+            </h2>
+          </div>
+          <div className="lp-why__body">
+            <p>{WHY.body1}</p>
+            <p>{WHY.body2}</p>
+          </div>
+        </div>
+        {pilots.length > 0 && (
+          <div className="lp-pilots">
+            {pilots.map((p) => (
+              <PilotCard key={p.id} p={p} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export { HowItWorks };
+
+export function FromOrganizer() {
+  const o = ORGANIZER;
+  return (
+    <section
+      className="lp-org-sec lp-section"
+      aria-labelledby="organizer-title"
+      data-testid="section-organizer"
+    >
+      <div className="lp-wrap">
+        <h2 id="organizer-title" className="lp-eyebrow">
+          {o.eyebrow}
+          <span className="lp-example-tag" data-testid="text-quote-example">
+            {o.exampleLabel}
+          </span>
+        </h2>
+        <QuoteCarousel />
+      </div>
+    </section>
+  );
+}
+
+export { Pricing };
+
+export function Founders() {
+  return (
+    <section
+      className="lp-section"
+      style={{ background: "var(--paper-2)" }}
+      aria-labelledby="founders-title"
+      data-testid="section-founders"
+    >
+      <div className="lp-wrap">
+        <p className="lp-eyebrow">{FOUNDERS.eyebrow}</p>
+        <h2 id="founders-title" className="lp-h2" style={{ maxWidth: "20ch" }}>
+          {FOUNDERS.h2}
+        </h2>
+        <LiteYouTube />
+        <ul className="lp-founders__people">
+          {FOUNDERS.people.map((p) => (
+            <li
+              key={p.name}
+              data-testid={`text-founder-${p.name.split(" ")[0].toLowerCase()}`}
+            >
+              <strong>{p.name}</strong>
+              <span>{p.role}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export { Faq };
+
+export function FinalCta() {
+  return (
+    <section
+      className="lp-dark lp-final lp-section"
+      aria-labelledby="final-title"
+      data-testid="section-final-cta"
+    >
+      <div className="lp-final__field" aria-hidden="true">
+        <Suspense fallback={null}>
+          <Constellation />
+        </Suspense>
+      </div>
+      <div className="lp-wrap lp-final__content">
+        <h2 id="final-title" className="lp-h2">
+          {FINAL_CTA.h2Lead} <em>{FINAL_CTA.h2Accent}</em>
+        </h2>
+        <div className="lp-final__ctas">
+          <Link
+            href={ROUTES.getStarted}
+            className="lp-btn lp-btn--primary"
+            data-lp-primary="on"
+            onClick={ctaClick(FINAL_CTA.primary, "final")}
+            data-testid="button-final-get-started"
+          >
+            {FINAL_CTA.primary}
+          </Link>
+          <a
+            href={ROUTES.bookDemo}
+            className="lp-btn lp-btn--night"
+            onClick={ctaClick(FINAL_CTA.secondary, "final")}
+            data-testid="button-final-book-demo"
+          >
+            {FINAL_CTA.secondary}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LandingFooter() {
+  return (
+    <footer className="lp-footer" data-testid="landing-footer">
+      <div className="lp-wrap lp-footer__grid">
+        <div>
+          <Wordmark />
+          <p className="lp-footer__tag">{FOOTER.tagline}</p>
+        </div>
+        <div className="lp-footer__right">
+          <ul className="lp-footer__links">
+            <li>
+              <a href={ROUTES.email} data-testid="link-footer-email">
+                {FOOTER.email}
+              </a>
+            </li>
+            {FOOTER.pendingLabels.map((l) => (
+              <li key={l}>
+                <span
+                  className="lp-footer__pending"
+                  data-testid={`text-footer-${l.toLowerCase()}`}
+                >
+                  {l}
+                </span>
+              </li>
+            ))}
+            <li>
+              <Link href={ROUTES.privacy} data-testid="link-footer-privacy">
+                {FOOTER.privacy}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={ROUTES.invite}
+                onClick={ctaClick(FOOTER.invite, "footer")}
+                data-testid="link-footer-invite"
+              >
+                {FOOTER.invite}
+              </Link>
+            </li>
+          </ul>
+          <p className="lp-footer__copy">{FOOTER.copyright}</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

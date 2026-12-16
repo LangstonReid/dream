@@ -277,14 +277,16 @@ function OverviewPage(): React.ReactElement {
 
         {/* What needs deciding, and what to do about the event. */}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <SuggestionsCard
-            eventId={id}
-            suggestions={suggestions}
-            loading={loadingSuggestions}
-            onAccept={acceptSuggestion}
-            onSkip={skipSuggestion}
-            onRefresh={loadSuggestions}
-          />
+          <div data-tour="suggestions" className="min-w-0">
+            <SuggestionsCard
+              eventId={id}
+              suggestions={suggestions}
+              loading={loadingSuggestions}
+              onAccept={acceptSuggestion}
+              onSkip={skipSuggestion}
+              onRefresh={loadSuggestions}
+            />
+          </div>
           <ControlsCard
             eventId={id}
             eventName={event.name}

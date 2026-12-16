@@ -33,7 +33,9 @@ export default function DemoAttendeeDreamsPage(): React.ReactElement {
       <h1 className="font-display text-[36px] leading-[1.05] tracking-[-0.01em] text-foreground">
         {home.nav.entries}
       </h1>
-      <EntriesEditor groups={[...groups.values()]} />
+      <div data-tour="entries">
+        <EntriesEditor groups={[...groups.values()]} />
+      </div>
     </HomeShell>
   );
 }

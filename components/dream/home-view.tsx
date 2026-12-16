@@ -85,14 +85,14 @@ export function HomeView({
         />
       ) : null}
 
-      <section>
+      <section data-tour="home-greeting">
         <h1 className="font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground sm:text-[48px]">
           {greeting(data.firstName)}
         </h1>
         <p className="mt-3 text-[16px] text-text-dim">{orientation}</p>
       </section>
 
-      <section>
+      <section data-tour="home-events">
         <SectionLabel>{home.events.label}</SectionLabel>
         {data.events.length === 0 ? (
           <div className="flex flex-col gap-4 md:flex-row md:items-end">
@@ -126,7 +126,7 @@ export function HomeView({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         {data.events.length > 0 ? (
-          <section>
+          <section data-tour="home-waiting">
             <SectionLabel
               right={
                 data.waiting.length > 4 ? (

@@ -75,7 +75,7 @@ export function MatchesView({
             {home.waiting.empty_generic}
           </p>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul data-tour="member-matches" className="grid gap-3 md:grid-cols-2">
             {list.map((m) => (
               <li key={m.id}>
                 <Link

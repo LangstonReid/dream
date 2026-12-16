@@ -447,7 +447,10 @@ function AttendeesPage(): React.ReactElement {
           </label>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div
+          data-tour="attendees"
+          className="overflow-hidden rounded-lg border border-border bg-surface"
+        >
           <table className="w-full border-collapse max-md:block">
             <thead className="sticky top-0 z-10 bg-surface-2 max-md:hidden">
               <tr className="text-left text-[11px] font-bold uppercase tracking-[0.08em] text-text-faint">

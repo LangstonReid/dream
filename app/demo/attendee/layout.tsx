@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { dreamFontClass } from "@/components/dream/dream-fonts";
 import { DreamScope } from "@/components/dream/dream-scope";
 import { HomeBaseProvider } from "@/components/dream/home-base";
+import { DemoTour } from "@/components/organisms/demo-tour/demo-tour";
 
 export const metadata: Metadata = {
   title: "Demo · Dream",
@@ -23,6 +24,7 @@ export default function DemoAttendeeLayout({
       <DreamScope className="min-h-screen">
         <HomeBaseProvider base="/demo/attendee" demo>
           {children}
+          <DemoTour />
         </HomeBaseProvider>
       </DreamScope>
     </div>

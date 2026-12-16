@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
+import { DemoTour } from "@/components/organisms/demo-tour/demo-tour";
 import { DashboardLayout } from "@/components/templates/dashboard-layout/dashboard-layout";
 import { getSessionUser, resolveRoles } from "@/lib/auth/person";
 import { home } from "@/lib/copy/home";
@@ -40,6 +41,7 @@ export default async function Layout({
               </p>
             ) : null}
             <DashboardLayout pageTitle="Dashboard">{children}</DashboardLayout>
+            {demo ? <DemoTour /> : null}
           </div>
         </AppearanceProvider>
       </DemoModeProvider>

@@ -82,16 +82,25 @@ function event(
   };
 }
 
+/** The first pairs in a room are its most common asks. */
+const HOT = 6;
+
 /**
  * Which pair a person's Dream (n = 0 or 1) comes from. Neighbours in the list
  * get different asks, so a page of the attendee table reads as many people.
+ * A second Dream is one of the room's most common asks, and a second Give is
+ * one of the rest, so what the room wants and offers is uneven, as in a real
+ * room.
  */
 const dreamPair = (i: number, n: number, size: number): number =>
-  (i + n * 3) % size;
+  n === 0 ? i % size : (i * 5) % Math.min(HOT, size);
 /** Which pair a person's Give comes from. 7 has no factor in common with any
  *  room size, so every Give is offered by somebody in a room this large. */
 const givePair = (i: number, n: number, size: number): number =>
-  (i * 7 + 3 + n * 5) % size;
+  n === 0 ? (i * 7 + 3) % size : HOT + (i % (size - HOT));
+
+/** About one person in seventeen opened the invite and hasn't finished joining. */
+const unfinished = (i: number): boolean => i % 17 === 5;
 
 /** The attendee whose first Give answers pair `p`, picked by `k`. */
 function makerFor(
@@ -104,9 +113,13 @@ function makerFor(
   let first = 0;
   while (givePair(first, 0, size) !== p) first += 1;
   const slots = Math.max(1, Math.floor((count - first - 1) / size) + 1);
-  let g = first + (k % slots) * size;
-  if (g === avoid) g = first + ((k + 1) % slots) * size;
-  return g;
+  // A few dream makers are asked again and again, as in a real room.
+  const pick = Math.floor(slots * ((k * 0.6180339) % 1) ** 2.5);
+  for (let step = 0; step < slots; step += 1) {
+    const g = first + ((pick + step) % slots) * size;
+    if (g !== avoid && g < count && !unfinished(g)) return g;
+  }
+  return first;
 }
 
 /** A full name for the i-th person. Names are distinct within a room (a test checks). */
@@ -121,15 +134,29 @@ const fill = (template: string, maker: string, catcher: string): string =>
 
 const firstName = (a: Attendee): string => a.name.split(" ")[0];
 
-/** Spread over the last `days` days, newest first, never in the future. */
-const spread = (n: number, total: number, days: number): number =>
-  Math.round(((n + 1) / (total + 1)) * days * DAY) + 7 * MINUTE;
+/**
+ * How long ago the n-th introduction went out. Matching runs twice a week,
+ * so introductions arrive in bursts a few hours after each run, and later
+ * runs are bigger because more people have joined by then.
+ */
+function sentAgo(n: number, total: number, days: number): number {
+  const runs = Math.max(1, Math.floor(days / 3.5));
+  const run = Math.min(
+    runs - 1,
+    Math.floor(Math.sqrt((n + 0.5) / total) * runs),
+  );
+  const hours = ((n * 7919) % 100) / 100;
+  return (0.3 + (runs - 1 - run) * 3.5 + hours * 0.8) * DAY;
+}
 
-function statusFor(n: number, closed: boolean): MatchStatus {
+/** Recent introductions are more often still waiting for an answer. */
+function statusFor(n: number, closed: boolean, ageMs: number): MatchStatus {
   const slot = n % 20;
   if (slot === 19) return "declined";
-  if (slot < 11 || closed) return "unlocked";
-  if (slot < 16) return "accepted";
+  if (closed) return "unlocked";
+  const fresh = ageMs < 1.5 * DAY;
+  if (slot < (fresh ? 6 : 11)) return "unlocked";
+  if (slot < (fresh ? 11 : 16)) return "accepted";
   return "notified";
 }
 
@@ -169,8 +196,8 @@ function roster(
       notificationEmail: null,
       token: "demo",
       tokenExpiresAt: null,
-      onboardingCompleted: true,
-      onboardingCompletedAt: joined,
+      onboardingCompleted: !unfinished(i),
+      onboardingCompletedAt: unfinished(i) ? null : joined,
       invitedAt: joined,
       createdAt: joined,
     });
@@ -178,7 +205,7 @@ function roster(
       i % 2 === 0
         ? theme.pairs[givePair(i, 0, size)].maker
         : theme.pairs[dreamPair(i, 0, size)].catcher;
-    for (let n = 0; n < 2; n += 1) {
+    for (let n = 0; n < (unfinished(i) ? 0 : 2); n += 1) {
       const dp = theme.pairs[dreamPair(i, n, size)];
       const gp = theme.pairs[givePair(i, n, size)];
       dreams.push({
@@ -209,13 +236,15 @@ function roster(
   const matchDays = Math.max(1, ageDays - 2);
   const matches: Match[] = [];
   for (let n = 0; n < matchCount; n += 1) {
-    const r = (n * 37) % count;
+    let r = (n * 37) % count;
+    if (unfinished(r)) r = (r + 1) % count;
     const p = dreamPair(r, 0, size);
     const g = makerFor(p, n * 13, r, count, size);
     const maker = attendees[g];
     const catcher = attendees[r];
-    const status = statusFor(n, closed);
-    const at = ago(spread(n, matchCount, matchDays));
+    const age = sentAgo(n, matchCount, matchDays);
+    const status = statusFor(n, closed, age);
+    const at = ago(age);
     const both = status === "unlocked";
     matches.push({
       id: `${ev.id}-m${n}`,
@@ -402,7 +431,8 @@ export function demoSuggestions(r: Roster): AISuggestion[] {
   const out: AISuggestion[] = [];
   for (let k = 0; k < WAITING; k += 1) {
     // The newest arrivals, who have not been introduced yet.
-    const c = count - 1 - k * 7;
+    let c = count - 1 - k * 7;
+    if (unfinished(c)) c -= 1;
     const p = dreamPair(c, 0, size);
     const g = makerFor(p, k * 7 + 3, c, count, size);
     const maker = r.attendees[g];

@@ -2,6 +2,7 @@
 
 import {
   Home as HomeIcon,
+  LifeBuoy,
   type LucideIcon,
   MessageCircle,
   Sparkles,
@@ -222,7 +223,14 @@ export function HomeShell({
             );
           })}
         </nav>
-        <div className="mt-auto px-3 pt-6">
+        <Link
+          href="/contact?topic=support"
+          className="mt-auto flex min-h-11 items-center gap-3 rounded-full px-3 text-[14px] text-text-dim no-underline transition-colors hover:bg-hover hover:text-foreground"
+        >
+          <LifeBuoy size={17} strokeWidth={1.6} />
+          {home.nav.help}
+        </Link>
+        <div className="px-3 pt-4">
           <AccountMenu
             firstName={firstName}
             isOrganizer={isOrganizer}

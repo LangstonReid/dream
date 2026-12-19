@@ -28,7 +28,8 @@ export const ROUTES = {
   getStarted: "/register",
   /** The organizer demo opens the dashboard on sample data. */
   demo: "/dashboard",
-  bookDemo: "mailto:hello@dream.inc?subject=Dream%20demo",
+  bookDemo: "/contact?topic=demo",
+  contact: "/contact",
   planEvent: "/register?plan=event",
   planCommunity: "/register?plan=community",
   signIn: "/sign-in",
@@ -479,6 +480,7 @@ export const FOOTER = {
   tagline:
     "People in your room who can help each other, introduced on purpose.",
   email: "hello@dream.inc",
+  contact: "Contact",
   // No approved destination or route yet: rendered as plain labels.
   pendingLabels: ["LinkedIn", "Terms"],
   privacy: "Privacy",

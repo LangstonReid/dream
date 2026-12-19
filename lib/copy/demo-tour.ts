@@ -83,8 +83,7 @@ export const demoTour = {
       { value: String(DEMO_SCALE.rooms), label: "kinds of room" },
     ],
     cta: "Start a free pilot",
-    ctaHref:
-      "mailto:hello@dream.inc?subject=Dream%20pilot&body=Hi%20Dream%2C%20I%27d%20like%20a%20pilot%20for%20my%20next%20room.",
+    ctaHref: "/contact?topic=pilot",
     copyLink: "Copy the demo link",
     copied: "Link copied",
     otherTour: {

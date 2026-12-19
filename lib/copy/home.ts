@@ -85,6 +85,7 @@ export const home = {
     entries: "My dreams & gives",
     /** Short label for the phone tab bar. */
     entries_short: "My entries",
+    help: "Help",
     role: "Attendee",
     label: "Home",
     tabs: "Home tabs",

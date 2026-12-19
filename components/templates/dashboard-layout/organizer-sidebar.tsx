@@ -1,6 +1,12 @@
 "use client";
 
-import { CalendarDays, LayoutGrid, Plus, UserRound } from "lucide-react";
+import {
+  CalendarDays,
+  LayoutGrid,
+  LifeBuoy,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -158,6 +164,10 @@ export function OrganizerSidebar(): React.ReactElement {
           >
             <UserRound size={17} />
             <span className="flex-1">{copy.links.account}</span>
+          </NavLink>
+          <NavLink href="/contact?topic=support" active={false}>
+            <LifeBuoy size={17} />
+            <span className="flex-1">{copy.links.help}</span>
           </NavLink>
         </nav>
       </section>

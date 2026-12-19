@@ -399,6 +399,11 @@ export function LandingFooter() {
               </li>
             ))}
             <li>
+              <Link href={ROUTES.contact} data-testid="link-footer-contact">
+                {FOOTER.contact}
+              </Link>
+            </li>
+            <li>
               <Link href={ROUTES.privacy} data-testid="link-footer-privacy">
                 {FOOTER.privacy}
               </Link>

@@ -17,6 +17,7 @@ export const organizerShell = {
     events: "Your events",
     newEvent: "New event",
     account: "Account",
+    help: "Help",
   },
   moreEvents: (n: number) => `${n} more`,
 } as const;

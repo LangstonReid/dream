@@ -3959,3 +3959,350 @@
   border-bottom: 1px solid var(--line);
   font-family: var(--font-sans);
 }
+
+/* ── Pricing page (/pricing) ─────────────────────────────────────────────── */
+.lp-nav__link[aria-current="page"] {
+  color: var(--ink);
+}
+.lp-nav__link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+.lp-plans__more {
+  margin: 28px 0 0;
+  font-size: 15px;
+}
+.lp-plans__more a {
+  color: var(--purple);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pp-hero {
+  padding-top: 72px;
+}
+
+/* Calculator */
+.pp-calc {
+  margin-top: 48px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 32px;
+}
+.pp-calc__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--ink);
+}
+.pp-calc__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 1fr);
+  gap: 40px;
+  align-items: center;
+  margin-top: 24px;
+}
+.pp-seg {
+  display: inline-flex;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+}
+.pp-seg label {
+  position: relative;
+  cursor: pointer;
+}
+.pp-seg input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.pp-seg span {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition:
+    background 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+.pp-seg label[data-checked="true"] span {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pp-seg input:focus-visible + span {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.pp-calc__label {
+  display: block;
+  margin-top: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pp-calc__size {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+.pp-calc__size input[type="range"] {
+  flex: 1;
+  accent-color: var(--purple);
+}
+.pp-calc__size input[type="number"] {
+  width: 104px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--white);
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pp-calc__size input[type="number"]:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+.pp-calc__out {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 24px;
+  background: var(--paper-2);
+  min-height: 176px;
+  justify-content: center;
+}
+.pp-calc__price {
+  font-family: var(--font-serif);
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pp-calc__cadence {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.pp-calc__each {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pp-calc__band {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.pp-calc__custom {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.pp-calc__cta {
+  margin: 12px 0 6px;
+}
+
+/* Plans */
+.pp-plans {
+  margin-top: 24px;
+}
+.pp-plan__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.pp-plan[data-featured="on"] {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 1px var(--purple);
+}
+.pp-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--purple-tint);
+  color: var(--purple-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pp-plan__title {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  max-width: 40ch;
+}
+.pp-plan .lp-plan__price {
+  margin-top: 18px;
+}
+.pp-plan .lp-plan__price .pp-plan__amount {
+  font-family: var(--font-serif);
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pp-plan .lp-plan__price .pp-plan__from {
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.pp-bands {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.pp-bands th,
+.pp-bands td {
+  font-family: inherit;
+  text-align: left;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.pp-bands thead th {
+  padding-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.pp-bands tbody th {
+  font-weight: 500;
+  color: var(--ink);
+}
+.pp-bands td {
+  color: var(--ink-2);
+}
+.pp-bands td:nth-child(2) {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pp-bands a {
+  color: var(--purple);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-plan__note {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--role-maker);
+  font-weight: 500;
+}
+.pp-enterprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 20px;
+  padding: 28px 40px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.pp-enterprise__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--ink);
+}
+.pp-enterprise__body {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* Pilot */
+.pp-pilot {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+}
+.pp-pilot__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 40px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+.pp-pilot__title {
+  margin-top: 12px;
+}
+.pp-pilot__body {
+  margin-top: 14px;
+  max-width: 58ch;
+}
+.pp-pilot__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Included */
+.pp-included {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
+  border-top: 1px solid var(--line);
+}
+.pp-included li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  color: var(--ink);
+}
+.pp-yes {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--role-maker);
+}
+.pp-faq__cta {
+  margin-top: 28px;
+}
+@media (max-width: 819px) {
+  .pp-hero {
+    padding-top: 40px;
+  }
+  .pp-calc {
+    padding: 22px;
+  }
+  .pp-calc__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .pp-pilot__inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .pp-enterprise {
+    padding: 24px;
+  }
+  .pp-included {
+    grid-template-columns: 1fr;
+  }
+}

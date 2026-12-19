@@ -1504,3 +1504,26 @@ html[data-theme-reveal]::view-transition-new(root) {
     animation: none;
   }
 }
+
+/* Analytics prints as a clean report: only the report, no app chrome. */
+@media print {
+  body:has([data-room-report]) * {
+    visibility: hidden;
+  }
+  [data-room-report],
+  [data-room-report] * {
+    visibility: visible;
+  }
+  [data-room-report] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+  }
+  [data-room-report] .room-report-hide-print {
+    display: none !important;
+  }
+  [data-room-report] .room-report-section {
+    break-inside: avoid;
+  }
+}

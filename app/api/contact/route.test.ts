@@ -12,14 +12,16 @@ vi.mock("@/lib/email/send-contact", () => ({
 import { POST } from "./route";
 
 let ip = 0;
-const post = (body: unknown) =>
-  POST(
+const post = (body: unknown) => {
+  ip += 1;
+  return POST(
     new NextRequest("http://localhost/api/contact", {
       method: "POST",
       body: JSON.stringify(body),
-      headers: { "x-forwarded-for": `10.0.0.${(ip += 1)}` },
+      headers: { "x-forwarded-for": `10.0.0.${ip}` },
     }),
   );
+};
 
 const good = {
   topic: "sales",

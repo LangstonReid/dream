@@ -1,17 +1,27 @@
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { dreamFontClass } from "@/components/dream/dream-fonts";
 import { DemoEntryButton } from "@/components/landing/page/DemoEntryButton";
 import { MarketingNav } from "@/components/landing/page/MarketingNav";
+import { PriceCalculator } from "@/components/landing/page/PriceCalculator";
 import { FinalCta, LandingFooter } from "@/components/landing/page/Sections";
-import { LANDING_PAGE, PRICING } from "@/lib/copy/landing-page";
+import { CONTACT_ROUTES } from "@/lib/copy/contact-routes";
+import { LANDING_PAGE } from "@/lib/copy/landing-page";
 import { PRICING_PAGE as copy } from "@/lib/copy/pricing-page";
+import {
+  BANDS,
+  bandFloor,
+  largestBand,
+  type PlanId,
+  usd,
+} from "@/lib/pricing/plans";
 import "./landing.css";
 
 /**
- * The public pricing page. Same nav, type and footer as the landing page, in
- * the Dream brand. Plans come from PRICING so both pages always agree.
+ * The public pricing page: a size calculator, the two plans with every size
+ * and price, what's included, and the questions hosts ask before buying.
+ * Prices come from lib/pricing/plans.ts.
  */
 export function PricingPage(): React.ReactElement {
   return (
@@ -25,50 +35,29 @@ export function PricingPage(): React.ReactElement {
           <div className="lp-wrap">
             <p className="lp-eyebrow">{copy.hero.eyebrow}</p>
             <h1 id="pp-title" className="lp-h1">
-              {copy.hero.h1Lead}
-              <br />
-              <em>{copy.hero.h1Accent}</em>
+              {copy.hero.h1Lead} <em>{copy.hero.h1Accent}</em>
             </h1>
             <p className="lp-lead">{copy.hero.lead}</p>
 
+            <PriceCalculator />
+
             <div className="lp-plans pp-plans">
-              {PRICING.plans.map((plan) => {
-                const featured = plan.id === "community";
-                return (
-                  <article
-                    key={plan.id}
-                    className="lp-plan pp-plan"
-                    data-featured={featured ? "on" : "off"}
-                    data-testid={`card-pricing-${plan.id}`}
-                  >
-                    <div className="pp-plan__top">
-                      <h2 className="lp-eyebrow">{plan.eyebrow}</h2>
-                      {featured ? (
-                        <span className="pp-badge">{copy.recommended}</span>
-                      ) : null}
-                    </div>
-                    <p className="lp-plan__price">
-                      <span>{plan.price}</span>
-                      <span>{plan.cadence}</span>
-                    </p>
-                    <p className="lp-plan__desc">{plan.description}</p>
-                    <ul>
-                      {plan.includes.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                    <div className="lp-plan__cta">
-                      <Link
-                        href={plan.href}
-                        className={`lp-btn ${featured ? "lp-btn--primary" : "lp-btn--outline"}`}
-                        data-testid={`button-pricing-${plan.id}`}
-                      >
-                        {plan.cta}
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
+              {(["event", "community"] as const).map((id) => (
+                <PlanCard key={id} id={id} />
+              ))}
+            </div>
+
+            <div className="pp-enterprise">
+              <div>
+                <p className="pp-enterprise__title">{copy.enterprise.title}</p>
+                <p className="pp-enterprise__body">{copy.enterprise.body}</p>
+              </div>
+              <Link
+                href={copy.enterprise.href}
+                className="lp-btn lp-btn--outline"
+              >
+                {copy.enterprise.cta}
+              </Link>
             </div>
           </div>
         </section>
@@ -83,13 +72,13 @@ export function PricingPage(): React.ReactElement {
               <p className="lp-body pp-pilot__body">{copy.pilot.body}</p>
             </div>
             <div className="pp-pilot__ctas">
-              <a
+              <Link
                 href={copy.pilot.href}
                 className="lp-btn lp-btn--primary"
                 data-testid="button-pricing-pilot"
               >
                 {copy.pilot.cta}
-              </a>
+              </Link>
               <DemoEntryButton
                 className="lp-btn lp-btn--outline"
                 label={copy.pilot.demo}
@@ -99,39 +88,20 @@ export function PricingPage(): React.ReactElement {
           </div>
         </section>
 
-        <section className="lp-section" aria-labelledby="pp-compare-title">
+        <section className="lp-section" aria-labelledby="pp-included-title">
           <div className="lp-wrap">
-            <p className="lp-eyebrow">{copy.compare.eyebrow}</p>
-            <h2 id="pp-compare-title" className="lp-h2">
-              {copy.compare.h2Lead} <em>{copy.compare.h2Accent}</em>
+            <p className="lp-eyebrow">{copy.included.eyebrow}</p>
+            <h2 id="pp-included-title" className="lp-h2">
+              {copy.included.title}
             </h2>
-            <div className="pp-table-wrap">
-              <table className="pp-table">
-                <thead>
-                  <tr>
-                    {copy.compare.columns.map((c) => (
-                      <th key={c} scope="col">
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {copy.compare.rows.map(([label, event, community]) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      <Cell value={event} />
-                      <Cell value={community} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="pp-note">
-              {copy.compare.note}{" "}
-              <a href={copy.compare.noteHref}>{copy.compare.noteLink}</a>{" "}
-              {copy.compare.noteTail}
-            </p>
+            <ul className="pp-included">
+              {copy.included.items.map((item) => (
+                <li key={item}>
+                  <Check size={18} className="pp-yes" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -146,6 +116,12 @@ export function PricingPage(): React.ReactElement {
               <h2 id="pp-faq-title" className="lp-h2">
                 {copy.faq.h2}
               </h2>
+              <Link
+                href={CONTACT_ROUTES.page}
+                className="lp-btn lp-btn--outline pp-faq__cta"
+              >
+                {copy.faq.contactCta}
+              </Link>
             </div>
             <div className="lp-faq__list">
               {copy.faq.items.map((item, i) => (
@@ -174,20 +150,67 @@ export function PricingPage(): React.ReactElement {
   );
 }
 
-function Cell({ value }: { value: string | boolean }): React.ReactElement {
-  if (value === true)
-    return (
-      <td>
-        <Check size={18} className="pp-yes" aria-hidden />
-        <span className="sr-only">{copy.compare.yes}</span>
-      </td>
-    );
-  if (value === false)
-    return (
-      <td>
-        <Minus size={18} className="pp-no" aria-hidden />
-        <span className="sr-only">{copy.compare.no}</span>
-      </td>
-    );
-  return <td>{value}</td>;
+function PlanCard({ id }: { id: PlanId }): React.ReactElement {
+  const plan = copy.plans[id];
+  const bands = BANDS[id];
+  const featured = id === "community";
+  return (
+    <article
+      className="lp-plan pp-plan"
+      data-featured={featured ? "on" : "off"}
+      data-testid={`card-pricing-${id}`}
+    >
+      <div className="pp-plan__top">
+        <h2 className="lp-eyebrow">{plan.eyebrow}</h2>
+        {featured ? (
+          <span className="pp-badge">{copy.plans.community.recommended}</span>
+        ) : null}
+      </div>
+      <p className="pp-plan__title">{plan.title}</p>
+      <p className="lp-plan__price">
+        <span className="pp-plan__from">{plan.from}</span>
+        <span className="pp-plan__amount">{usd(bands[0].price)}</span>
+        <span>{plan.cadence}</span>
+      </p>
+      <table className="pp-bands">
+        <thead>
+          <tr>
+            <th scope="col">{plan.sizes}</th>
+            <th scope="col">{plan.price}</th>
+            <th scope="col">{plan.perPerson}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bands.map((band) => (
+            <tr key={band.upTo}>
+              <th scope="row">
+                {bandFloor(id, band).toLocaleString("en-US")} to{" "}
+                {band.upTo.toLocaleString("en-US")}
+              </th>
+              <td>{usd(band.price)}</td>
+              <td>down to {usd(band.price / band.upTo)}</td>
+            </tr>
+          ))}
+          <tr>
+            <th scope="row">{plan.over(largestBand(id))}</th>
+            <td colSpan={2}>
+              <Link href={CONTACT_ROUTES.sales}>{plan.custom}</Link>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      {id === "community" ? (
+        <p className="pp-plan__note">{copy.plans.community.yearly}</p>
+      ) : null}
+      <div className="lp-plan__cta">
+        <Link
+          href={plan.href}
+          className={`lp-btn ${featured ? "lp-btn--primary" : "lp-btn--outline"}`}
+          data-testid={`button-pricing-${id}`}
+        >
+          {plan.cta}
+        </Link>
+      </div>
+    </article>
+  );
 }

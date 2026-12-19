@@ -32,6 +32,7 @@ export const ROUTES = {
   planEvent: "/register?plan=event",
   planCommunity: "/register?plan=community",
   signIn: "/sign-in",
+  pricing: "/pricing",
   invite: "/join",
   privacy: "/privacy",
   email: "mailto:hello@dream.inc",
@@ -370,6 +371,7 @@ export const ORGANIZER = {
 export const PRICING = {
   eyebrow: "Pricing",
   h2: "Priced per room, not per head.",
+  compareLink: "Compare plans line by line",
   plans: [
     {
       id: "event",
@@ -381,8 +383,8 @@ export const PRICING = {
         "Unlimited guests",
         "Matching and introductions",
         "Your name and colors on the invite",
+        "Introductions by text and email",
         "Results report after the event",
-        "[Support level]",
       ],
       cta: "Set up your event",
       href: "/register?plan=event",
@@ -395,11 +397,11 @@ export const PRICING = {
       description:
         "Matching that keeps running as members join. Billed per community, not per member.",
       includes: [
-        "Matching up to twice a week",
+        "Everything in One event",
+        "Matching up to twice a week, every week",
         "Tracking for every member",
-        "Your name and colors on the invite",
-        "Community insights",
-        "[Member limit, if any]",
+        "A monthly results report",
+        "Cancel any month",
       ],
       cta: "Start a community",
       href: "/register?plan=community",

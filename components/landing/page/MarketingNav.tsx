@@ -14,12 +14,15 @@ export function MarketingNav({
   onNavigate,
   testId = "marketing-nav",
   productActive = false,
+  pricingActive = false,
 }: {
   productHref?: string;
   onProductClick?: MouseEventHandler<HTMLAnchorElement>;
   onNavigate?: (label: string) => void;
   testId?: string;
   productActive?: boolean;
+  /** True on the pricing page itself. */
+  pricingActive?: boolean;
 }): React.ReactElement {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -56,7 +59,8 @@ export function MarketingNav({
               {n.product}
             </a>
             <a
-              href="/#pricing"
+              href={ROUTES.pricing}
+              aria-current={pricingActive ? "page" : undefined}
               className="lp-nav__link"
               data-testid="link-pricing"
             >
@@ -121,7 +125,8 @@ export function MarketingNav({
             </a>
             {/* biome-ignore lint/a11y/useValidAnchor: a real link that also closes the menu. */}
             <a
-              href="/#pricing"
+              href={ROUTES.pricing}
+              aria-current={pricingActive ? "page" : undefined}
               onClick={() => setOpen(false)}
               className="lp-nav__row"
             >

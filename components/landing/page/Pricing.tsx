@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { landingEvent } from "@/components/landing/page/analytics";
-import { PRICING, PRICING_FIT } from "@/lib/copy/landing-page";
+import { PRICING, PRICING_FIT, ROUTES } from "@/lib/copy/landing-page";
 
 /**
  * Pricing with the "Which fits you?" selector. Default: no plan chosen, both CTAs outline.
@@ -90,6 +90,11 @@ export function Pricing() {
             );
           })}
         </div>
+        <p className="lp-plans__more">
+          <Link href={ROUTES.pricing} data-testid="link-pricing-page">
+            {PRICING.compareLink}
+          </Link>
+        </p>
       </div>
     </section>
   );

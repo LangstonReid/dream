@@ -7,13 +7,16 @@ import { PRICING_PAGE } from "@/lib/copy/pricing-page";
 import {
   bandFloor,
   bandFor,
-  largestBand,
+  bandLabel,
+  contactForPlan,
   type PlanId,
+  staffTimeSaved,
   usd,
+  usdEach,
 } from "@/lib/pricing/plans";
 
 const copy = PRICING_PAGE.calculator;
-const MAX = 3000;
+const MAX = 6000;
 
 /** Pick a plan and a size, read the price. */
 export function PriceCalculator(): React.ReactElement {
@@ -80,25 +83,34 @@ export function PriceCalculator(): React.ReactElement {
               </span>
               <span className="pp-calc__each">
                 {plan === "event"
-                  ? copy.perPerson(usd(each))
-                  : copy.perMember(usd(each))}
+                  ? copy.perPerson(usdEach(each))
+                  : copy.perMember(usdEach(each))}
               </span>
               <span className="pp-calc__band">
                 {copy.band(bandFloor(plan, band), band.upTo)}
               </span>
+              <span className="pp-calc__saves">
+                {copy.saves(usd(staffTimeSaved(plan, band.upTo)))}
+              </span>
+              <Link
+                href={contactForPlan(plan, band)}
+                className="lp-btn lp-btn--primary pp-calc__cta"
+              >
+                {copy.cta}
+              </Link>
             </>
           ) : (
             <>
               <span className="pp-calc__custom">{copy.custom}</span>
+              <span className="pp-calc__band">
+                {bandLabel(plan, null)} {copy.peopleWord}
+              </span>
               <Link
-                href={PRICING_PAGE.enterprise.href}
+                href={contactForPlan(plan, null)}
                 className="lp-btn lp-btn--primary pp-calc__cta"
               >
                 {copy.customCta}
               </Link>
-              <span className="pp-calc__band">
-                {PRICING_PAGE.plans[plan].over(largestBand(plan))}
-              </span>
             </>
           )}
         </output>

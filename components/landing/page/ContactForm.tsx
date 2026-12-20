@@ -25,6 +25,16 @@ type State =
 export function ContactForm(): React.ReactElement {
   const params = useSearchParams();
   const initial = params.get("topic");
+  // From a plan on the pricing page: ?plan=event&size=151+to+500.
+  const sizeParam = params.get("size") ?? "";
+  const presetSize = (CONTACT_SIZES as readonly string[]).includes(sizeParam)
+    ? sizeParam
+    : "";
+  const planParam = params.get("plan");
+  const presetMessage =
+    presetSize && (planParam === "event" || planParam === "community")
+      ? f.prefill(planParam, presetSize)
+      : "";
   const [topic, setTopic] = useState<ContactTopic>(
     isTopic(initial) ? initial : "sales",
   );
@@ -157,7 +167,7 @@ export function ContactForm(): React.ReactElement {
       </div>
       {topic !== "support" ? (
         <Field id={`${id}-size`} label={f.size} hint={f.sizeHint}>
-          <select id={`${id}-size`} name="size" defaultValue="">
+          <select id={`${id}-size`} name="size" defaultValue={presetSize}>
             <option value="">{f.sizePlaceholder}</option>
             {CONTACT_SIZES.map((s) => (
               <option key={s} value={s}>
@@ -171,6 +181,7 @@ export function ContactForm(): React.ReactElement {
         <textarea
           id={`${id}-message`}
           name="message"
+          defaultValue={presetMessage}
           rows={6}
           required
           maxLength={4000}

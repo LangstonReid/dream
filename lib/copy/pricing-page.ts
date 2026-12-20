@@ -14,7 +14,30 @@ export const PRICING_PAGE = {
     eyebrow: "Pricing",
     h1Lead: "Priced by the size",
     h1Accent: "of your room.",
-    lead: "One event or an ongoing community. You pay for the people in the room, your members never pay, and every plan includes all of Dream.",
+    lead: "One event or an ongoing community. You pay for the people in the room, your members never pay, and every plan includes all of Dream. Each price is a fraction of the staff time it replaces.",
+  },
+  value: {
+    eyebrow: "What you get",
+    title:
+      "The introductions a great host makes, for every person in the room.",
+    pillars: [
+      {
+        title: "Hours back",
+        body: "Matching by hand takes about six minutes a person, every round. For 500 people that's 50 hours. Dream does it in minutes, and you approve the result.",
+      },
+      {
+        title: "Introductions that lead somewhere",
+        body: "Every match pairs what one person needs with what another can offer, with a reason both can read. People meet customers, hires, investors and mentors.",
+      },
+      {
+        title: "Proof you can show",
+        body: "A results report after every event and every month: who joined, who met, and what your room wants most. Ready for your board, sponsors or team.",
+      },
+      {
+        title: "Your name on it",
+        body: "Invites and sign-up carry your logo and colors. Members credit you for the introductions, and come back for the next one.",
+      },
+    ],
   },
   calculator: {
     title: "What would my room cost?",
@@ -27,39 +50,49 @@ export const PRICING_PAGE = {
     perMember: (value: string) => `About ${value} a member each month`,
     band: (from: number, to: number) =>
       `Covers ${from.toLocaleString("en-US")} to ${to.toLocaleString("en-US")} people`,
+    saves: (value: string) => `Replaces about ${value} of staff time`,
+    cta: "Talk to us about this plan",
     custom: "Rooms this size get a plan built with you.",
     customCta: "Talk to us",
+    peopleWord: "people",
   },
   plans: {
     event: {
       eyebrow: "One event",
-      title: "For a conference, summit, offsite or dinner.",
+      title: "For a conference, summit, offsite, demo day or dinner.",
       from: "From",
       cadence: "per event",
       sizes: "People",
       price: "Price",
       perPerson: "Per person",
-      over: (n: number) => `Over ${n.toLocaleString("en-US")}`,
+      saves: "Staff time it replaces",
       custom: "Custom",
-      cta: "Plan your event",
-      href: "/register?plan=event",
+      cta: "Talk to us about an event",
     },
     community: {
       eyebrow: "Community",
       title:
-        "For a membership, network, cohort or residence that keeps meeting.",
+        "For a membership, alumni network, cohort or residence that keeps meeting.",
       from: "From",
       cadence: "a month",
       sizes: "Members",
       price: "A month",
       perPerson: "Per member",
-      over: (n: number) => `Over ${n.toLocaleString("en-US")}`,
+      saves: "Staff time it replaces",
       custom: "Custom",
       yearly: "Pay yearly and get two months free.",
       recommended: "Best value over a year",
-      cta: "Start a community",
-      href: "/register?plan=community",
+      cta: "Talk to us about a community",
     },
+  },
+  bands: {
+    tapHint: "Pick a size to talk to us about it.",
+    rowLabel: (size: string, price: string, saves: string) =>
+      `${size} people, ${price}, replaces about ${saves} of staff time. Talk to us about this size.`,
+    customLabel: (size: string) =>
+      `${size} people, custom price. Talk to us about this size.`,
+    method:
+      "Staff time assumes six minutes per person per round at $60 an hour: three rounds for an event, two a month for a community.",
   },
   included: {
     eyebrow: "Every plan",
@@ -76,7 +109,7 @@ export const PRICING_PAGE = {
     ],
   },
   enterprise: {
-    title: "Larger than 2,500 people, or a full year of events?",
+    title: "More than 5,000 people, or a full year of events?",
     body: "We'll build one plan for every room you run, with one invoice.",
     cta: "Talk to us",
     href: CONTACT_ROUTES.sales,

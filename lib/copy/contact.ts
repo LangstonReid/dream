@@ -14,13 +14,14 @@ export const CONTACT_TOPICS = [
 ] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
+/** The pricing page's sizes (lib/pricing/plans.ts). A test keeps them equal. */
 export const CONTACT_SIZES = [
-  "Under 50",
-  "50 to 150",
-  "150 to 400",
-  "400 to 1,000",
-  "1,000 to 2,500",
-  "Over 2,500",
+  "Up to 50",
+  "51 to 150",
+  "151 to 500",
+  "501 to 1,500",
+  "1,501 to 5,000",
+  "Over 5,000",
 ] as const;
 
 export const contact = {
@@ -66,6 +67,11 @@ export const contact = {
       "Tell us about your event or community, and what you'd like to happen.",
     supportPlaceholder:
       "What were you trying to do, and what happened? Include the event name if it helps.",
+    /** Filled in when someone arrives from a plan on the pricing page. */
+    prefill: (plan: "event" | "community", size: string) =>
+      plan === "event"
+        ? `We're planning an event for ${size.toLowerCase()} people and would like to use Dream.`
+        : `We run a community of ${size.toLowerCase()} members and would like to use Dream.`,
     submit: "Send message",
     sending: "Sending…",
   },

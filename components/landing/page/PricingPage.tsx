@@ -1,4 +1,4 @@
-import { Check, Plus } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { dreamFontClass } from "@/components/dream/dream-fonts";
@@ -11,10 +11,12 @@ import { LANDING_PAGE } from "@/lib/copy/landing-page";
 import { PRICING_PAGE as copy } from "@/lib/copy/pricing-page";
 import {
   BANDS,
-  bandFloor,
-  largestBand,
+  bandLabel,
+  contactForPlan,
   type PlanId,
+  staffTimeSaved,
   usd,
+  usdEach,
 } from "@/lib/pricing/plans";
 import "./landing.css";
 
@@ -39,6 +41,21 @@ export function PricingPage(): React.ReactElement {
             </h1>
             <p className="lp-lead">{copy.hero.lead}</p>
 
+            <section className="pp-value" aria-labelledby="pp-value-title">
+              <p className="lp-eyebrow">{copy.value.eyebrow}</p>
+              <h2 id="pp-value-title" className="pp-value__title">
+                {copy.value.title}
+              </h2>
+              <ul className="pp-value__grid">
+                {copy.value.pillars.map((p) => (
+                  <li key={p.title}>
+                    <p className="pp-value__name">{p.title}</p>
+                    <p className="pp-value__body">{p.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             <PriceCalculator />
 
             <div className="lp-plans pp-plans">
@@ -46,6 +63,7 @@ export function PricingPage(): React.ReactElement {
                 <PlanCard key={id} id={id} />
               ))}
             </div>
+            <p className="pp-method">{copy.bands.method}</p>
 
             <div className="pp-enterprise">
               <div>
@@ -154,6 +172,7 @@ function PlanCard({ id }: { id: PlanId }): React.ReactElement {
   const plan = copy.plans[id];
   const bands = BANDS[id];
   const featured = id === "community";
+  const rows = [...bands, null];
   return (
     <article
       className="lp-plan pp-plan"
@@ -172,39 +191,49 @@ function PlanCard({ id }: { id: PlanId }): React.ReactElement {
         <span className="pp-plan__amount">{usd(bands[0].price)}</span>
         <span>{plan.cadence}</span>
       </p>
-      <table className="pp-bands">
-        <thead>
-          <tr>
-            <th scope="col">{plan.sizes}</th>
-            <th scope="col">{plan.price}</th>
-            <th scope="col">{plan.perPerson}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bands.map((band) => (
-            <tr key={band.upTo}>
-              <th scope="row">
-                {bandFloor(id, band).toLocaleString("en-US")} to{" "}
-                {band.upTo.toLocaleString("en-US")}
-              </th>
-              <td>{usd(band.price)}</td>
-              <td>down to {usd(band.price / band.upTo)}</td>
-            </tr>
-          ))}
-          <tr>
-            <th scope="row">{plan.over(largestBand(id))}</th>
-            <td colSpan={2}>
-              <Link href={CONTACT_ROUTES.sales}>{plan.custom}</Link>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="pp-bands">
+        <div className="pp-bands__row pp-bands__head" aria-hidden="true">
+          <span>{plan.sizes}</span>
+          <span>{plan.price}</span>
+          <span className="pp-bands__per">{plan.perPerson}</span>
+          <span>{plan.saves}</span>
+        </div>
+        {rows.map((band) => (
+          <Link
+            key={band?.upTo ?? "custom"}
+            href={contactForPlan(id, band)}
+            className="pp-bands__row pp-bands__link"
+            aria-label={
+              band
+                ? copy.bands.rowLabel(
+                    bandLabel(id, band),
+                    usd(band.price),
+                    usd(staffTimeSaved(id, band.upTo)),
+                  )
+                : copy.bands.customLabel(bandLabel(id, band))
+            }
+          >
+            <span>{bandLabel(id, band)}</span>
+            <span className="pp-bands__price">
+              {band ? usd(band.price) : plan.custom}
+            </span>
+            <span className="pp-bands__per">
+              {band ? usdEach(band.price / band.upTo) : ""}
+            </span>
+            <span className="pp-bands__saves">
+              {band ? `~${usd(staffTimeSaved(id, band.upTo))}` : ""}
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </Link>
+        ))}
+      </div>
+      <p className="pp-plan__hint">{copy.bands.tapHint}</p>
       {id === "community" ? (
         <p className="pp-plan__note">{copy.plans.community.yearly}</p>
       ) : null}
       <div className="lp-plan__cta">
         <Link
-          href={plan.href}
+          href={contactForPlan(id, bands[0]).replace(/&size=[^&]*/, "")}
           className={`lp-btn ${featured ? "lp-btn--primary" : "lp-btn--outline"}`}
           data-testid={`button-pricing-${id}`}
         >

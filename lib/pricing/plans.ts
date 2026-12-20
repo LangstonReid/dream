@@ -19,19 +19,49 @@ export interface Band {
 
 export const BANDS: Record<PlanId, Band[]> = {
   event: [
-    { upTo: 50, price: 2500 },
-    { upTo: 150, price: 5000 },
-    { upTo: 400, price: 9500 },
-    { upTo: 1000, price: 18000 },
-    { upTo: 2500, price: 32000 },
+    { upTo: 50, price: 750 },
+    { upTo: 150, price: 1750 },
+    { upTo: 500, price: 4000 },
+    { upTo: 1500, price: 9000 },
+    { upTo: 5000, price: 18000 },
   ],
   community: [
-    { upTo: 50, price: 900 },
-    { upTo: 150, price: 1800 },
-    { upTo: 400, price: 3200 },
-    { upTo: 1000, price: 5500 },
+    { upTo: 50, price: 250 },
+    { upTo: 150, price: 600 },
+    { upTo: 500, price: 1500 },
+    { upTo: 1500, price: 3500 },
+    { upTo: 5000, price: 7500 },
   ],
 };
+
+/**
+ * What Dream replaces: a person matching by hand. Reading someone's Dreams
+ * and Gives, finding who fits and writing the introduction takes about six
+ * minutes per person per round, at about $60 an hour of staff time.
+ */
+export const HAND_MATCHING = {
+  minutesPerPersonPerRound: 6,
+  hourlyRate: 60,
+  /** Matching rounds: per event, and per month for a community. */
+  rounds: { event: 3, community: 2 } satisfies Record<PlanId, number>,
+};
+
+/** Staff time a room of `people` would spend matching by hand, in dollars. */
+export function staffTimeSaved(plan: PlanId, people: number): number {
+  const h = HAND_MATCHING;
+  return (
+    ((people * h.minutesPerPersonPerRound) / 60) * h.hourlyRate * h.rounds[plan]
+  );
+}
+
+/** "Up to 50", "51 to 150", ... and "Over 5,000", for every band. */
+export function bandLabel(plan: PlanId, band: Band | null): string {
+  if (!band) return `Over ${largestBand(plan).toLocaleString("en-US")}`;
+  const from = bandFloor(plan, band);
+  return from === 1
+    ? `Up to ${band.upTo.toLocaleString("en-US")}`
+    : `${from.toLocaleString("en-US")} to ${band.upTo.toLocaleString("en-US")}`;
+}
 
 /** Yearly community billing: twelve months for the price of ten. */
 export const YEARLY_MONTHS_PAID = 10;
@@ -54,5 +84,30 @@ export function bandFloor(plan: PlanId, band: Band): number {
 export const usd = (value: number): string =>
   `$${Math.round(value).toLocaleString("en-US")}`;
 
+/** Per-person prices keep their cents below $10: $2.33, not $2. */
+export const usdEach = (value: number): string =>
+  value < 10
+    ? `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : usd(value);
+
 /** Price per person at the top of a band: the best case for that price. */
 export const perPersonAtTop = (band: Band): number => band.price / band.upTo;
+
+/** Every size a host can pick, the same for both plans. */
+export const SIZE_LABELS = [
+  ...BANDS.community.map((b) => bandLabel("community", b)),
+  bandLabel("community", null),
+];
+
+/**
+ * The contact form, opened on pricing and already filled in with the plan
+ * and size the host picked.
+ */
+export function contactForPlan(plan: PlanId, band: Band | null): string {
+  const q = new URLSearchParams({
+    topic: "sales",
+    plan,
+    size: bandLabel(plan, band),
+  });
+  return `/contact?${q.toString()}`;
+}

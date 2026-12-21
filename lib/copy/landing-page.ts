@@ -383,7 +383,7 @@ export const PRICING = {
         "For a conference, summit, offsite or dinner. Priced by the size of the room.",
       includes: [
         "Up to 50 people for $250",
-        "Up to 5,000 people for $8,000",
+        "Up to 5,000 people for $11,000",
         "Your name and colors on the invite",
         "Every introduction approved by you",
         "A results report after the event",
@@ -400,7 +400,7 @@ export const PRICING = {
         "For a membership, alumni network or cohort that keeps meeting. Priced by members.",
       includes: [
         "Up to 50 members for $90 a month",
-        "Up to 5,000 members for $5,500 a month",
+        "Up to 5,000 members for $4,000 a month",
         "Matching every week as members join",
         "A results report every month",
         "Pay yearly and get two months free",

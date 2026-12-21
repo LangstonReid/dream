@@ -4,7 +4,10 @@
  *
  * Both plans are priced by the size of the room, in bands. A band has one
  * flat price, so there is no per-seat arithmetic and no cliff where adding a
- * person makes the bill smaller. The price per person falls as the room grows.
+ * person makes the bill smaller. Each band's price is a per-person rate times
+ * the top of the band, and the rate falls as the room grows: events $5.00,
+ * $4.80, $4.20, $3.33, $2.20; communities $1.80, $1.40, $1.20, $1.00, $0.80 a
+ * member each month.
  * Past the largest band we price the room with the host.
  */
 
@@ -20,17 +23,17 @@ export interface Band {
 export const BANDS: Record<PlanId, Band[]> = {
   event: [
     { upTo: 50, price: 250 },
-    { upTo: 150, price: 500 },
-    { upTo: 500, price: 2000 },
-    { upTo: 1500, price: 5000 },
-    { upTo: 5000, price: 8000 },
+    { upTo: 150, price: 720 },
+    { upTo: 500, price: 2100 },
+    { upTo: 1500, price: 4995 },
+    { upTo: 5000, price: 11000 },
   ],
   community: [
     { upTo: 50, price: 90 },
-    { upTo: 150, price: 120 },
+    { upTo: 150, price: 210 },
     { upTo: 500, price: 600 },
     { upTo: 1500, price: 1500 },
-    { upTo: 5000, price: 5500 },
+    { upTo: 5000, price: 4000 },
   ],
 };
 

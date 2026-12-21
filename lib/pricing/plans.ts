@@ -19,18 +19,18 @@ export interface Band {
 
 export const BANDS: Record<PlanId, Band[]> = {
   event: [
-    { upTo: 50, price: 750 },
-    { upTo: 150, price: 1750 },
-    { upTo: 500, price: 4000 },
-    { upTo: 1500, price: 9000 },
-    { upTo: 5000, price: 18000 },
+    { upTo: 50, price: 250 },
+    { upTo: 150, price: 500 },
+    { upTo: 500, price: 2000 },
+    { upTo: 1500, price: 5000 },
+    { upTo: 5000, price: 8000 },
   ],
   community: [
-    { upTo: 50, price: 250 },
-    { upTo: 150, price: 600 },
-    { upTo: 500, price: 1500 },
-    { upTo: 1500, price: 3500 },
-    { upTo: 5000, price: 7500 },
+    { upTo: 50, price: 90 },
+    { upTo: 150, price: 120 },
+    { upTo: 500, price: 600 },
+    { upTo: 1500, price: 1500 },
+    { upTo: 5000, price: 5500 },
   ],
 };
 

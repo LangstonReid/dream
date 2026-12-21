@@ -14,7 +14,6 @@ import {
   bandLabel,
   contactForPlan,
   type PlanId,
-  staffTimeSaved,
   usd,
   usdEach,
 } from "@/lib/pricing/plans";
@@ -41,20 +40,14 @@ export function PricingPage(): React.ReactElement {
             </h1>
             <p className="lp-lead">{copy.hero.lead}</p>
 
-            <section className="pp-value" aria-labelledby="pp-value-title">
-              <p className="lp-eyebrow">{copy.value.eyebrow}</p>
-              <h2 id="pp-value-title" className="pp-value__title">
-                {copy.value.title}
-              </h2>
-              <ul className="pp-value__grid">
-                {copy.value.pillars.map((p) => (
-                  <li key={p.title}>
-                    <p className="pp-value__name">{p.title}</p>
-                    <p className="pp-value__body">{p.body}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ul className="pp-value">
+              {copy.value.pillars.map((p) => (
+                <li key={p.title}>
+                  <Check size={16} className="pp-yes" aria-hidden />
+                  {p.title}
+                </li>
+              ))}
+            </ul>
 
             <PriceCalculator />
 
@@ -63,7 +56,6 @@ export function PricingPage(): React.ReactElement {
                 <PlanCard key={id} id={id} />
               ))}
             </div>
-            <p className="pp-method">{copy.bands.method}</p>
 
             <div className="pp-enterprise">
               <div>
@@ -196,7 +188,7 @@ function PlanCard({ id }: { id: PlanId }): React.ReactElement {
           <span>{plan.sizes}</span>
           <span>{plan.price}</span>
           <span className="pp-bands__per">{plan.perPerson}</span>
-          <span>{plan.saves}</span>
+          <span aria-hidden="true" />
         </div>
         {rows.map((band) => (
           <Link
@@ -205,11 +197,7 @@ function PlanCard({ id }: { id: PlanId }): React.ReactElement {
             className="pp-bands__row pp-bands__link"
             aria-label={
               band
-                ? copy.bands.rowLabel(
-                    bandLabel(id, band),
-                    usd(band.price),
-                    usd(staffTimeSaved(id, band.upTo)),
-                  )
+                ? copy.bands.rowLabel(bandLabel(id, band), usd(band.price))
                 : copy.bands.customLabel(bandLabel(id, band))
             }
           >
@@ -220,8 +208,7 @@ function PlanCard({ id }: { id: PlanId }): React.ReactElement {
             <span className="pp-bands__per">
               {band ? usdEach(band.price / band.upTo) : ""}
             </span>
-            <span className="pp-bands__saves">
-              {band ? `~${usd(staffTimeSaved(id, band.upTo))}` : ""}
+            <span className="pp-bands__go">
               <ArrowRight size={14} aria-hidden="true" />
             </span>
           </Link>

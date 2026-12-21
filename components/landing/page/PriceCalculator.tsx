@@ -10,7 +10,6 @@ import {
   bandLabel,
   contactForPlan,
   type PlanId,
-  staffTimeSaved,
   usd,
   usdEach,
 } from "@/lib/pricing/plans";
@@ -88,9 +87,6 @@ export function PriceCalculator(): React.ReactElement {
               </span>
               <span className="pp-calc__band">
                 {copy.band(bandFloor(plan, band), band.upTo)}
-              </span>
-              <span className="pp-calc__saves">
-                {copy.saves(usd(staffTimeSaved(plan, band.upTo)))}
               </span>
               <Link
                 href={contactForPlan(plan, band)}

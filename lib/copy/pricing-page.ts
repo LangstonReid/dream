@@ -14,29 +14,14 @@ export const PRICING_PAGE = {
     eyebrow: "Pricing",
     h1Lead: "Priced by the size",
     h1Accent: "of your room.",
-    lead: "One event or an ongoing community. You pay for the people in the room, your members never pay, and every plan includes all of Dream. Each price is a fraction of the staff time it replaces.",
+    lead: "Pay for the people in the room. Your members never pay.",
   },
   value: {
-    eyebrow: "What you get",
-    title:
-      "The introductions a great host makes, for every person in the room.",
     pillars: [
-      {
-        title: "Hours back",
-        body: "Matching by hand takes about six minutes a person, every round. For 500 people that's 50 hours. Dream does it in minutes, and you approve the result.",
-      },
-      {
-        title: "Introductions that lead somewhere",
-        body: "Every match pairs what one person needs with what another can offer, with a reason both can read. People meet customers, hires, investors and mentors.",
-      },
-      {
-        title: "Proof you can show",
-        body: "A results report after every event and every month: who joined, who met, and what your room wants most. Ready for your board, sponsors or team.",
-      },
-      {
-        title: "Your name on it",
-        body: "Invites and sign-up carry your logo and colors. Members credit you for the introductions, and come back for the next one.",
-      },
+      { title: "Every introduction approved by you" },
+      { title: "A reason behind every match" },
+      { title: "Your logo and colors on the invite" },
+      { title: "A results report to share" },
     ],
   },
   calculator: {
@@ -50,7 +35,6 @@ export const PRICING_PAGE = {
     perMember: (value: string) => `About ${value} a member each month`,
     band: (from: number, to: number) =>
       `Covers ${from.toLocaleString("en-US")} to ${to.toLocaleString("en-US")} people`,
-    saves: (value: string) => `Replaces about ${value} of staff time`,
     cta: "Talk to us about this plan",
     custom: "Rooms this size get a plan built with you.",
     customCta: "Talk to us",
@@ -65,7 +49,6 @@ export const PRICING_PAGE = {
       sizes: "People",
       price: "Price",
       perPerson: "Per person",
-      saves: "Staff time it replaces",
       custom: "Custom",
       cta: "Talk to us about an event",
     },
@@ -78,7 +61,6 @@ export const PRICING_PAGE = {
       sizes: "Members",
       price: "A month",
       perPerson: "Per member",
-      saves: "Staff time it replaces",
       custom: "Custom",
       yearly: "Pay yearly and get two months free.",
       recommended: "Best value over a year",
@@ -87,12 +69,10 @@ export const PRICING_PAGE = {
   },
   bands: {
     tapHint: "Pick a size to talk to us about it.",
-    rowLabel: (size: string, price: string, saves: string) =>
-      `${size} people, ${price}, replaces about ${saves} of staff time. Talk to us about this size.`,
+    rowLabel: (size: string, price: string) =>
+      `${size} people, ${price}. Talk to us about this size.`,
     customLabel: (size: string) =>
       `${size} people, custom price. Talk to us about this size.`,
-    method:
-      "Staff time assumes six minutes per person per round at $60 an hour: three rounds for an event, two a month for a community.",
   },
   included: {
     eyebrow: "Every plan",

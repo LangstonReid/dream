@@ -377,13 +377,13 @@ export const PRICING = {
     {
       id: "event",
       eyebrow: "One event",
-      price: "$750",
+      price: "$250",
       cadence: "and up, per event",
       description:
         "For a conference, summit, offsite or dinner. Priced by the size of the room.",
       includes: [
-        "Up to 50 people for $750",
-        "Up to 5,000 people for $18,000",
+        "Up to 50 people for $250",
+        "Up to 5,000 people for $8,000",
         "Your name and colors on the invite",
         "Every introduction approved by you",
         "A results report after the event",
@@ -394,13 +394,13 @@ export const PRICING = {
     {
       id: "community",
       eyebrow: "Community",
-      price: "$250",
+      price: "$90",
       cadence: "and up, a month",
       description:
         "For a membership, alumni network or cohort that keeps meeting. Priced by members.",
       includes: [
-        "Up to 50 members for $250 a month",
-        "Up to 5,000 members for $7,500 a month",
+        "Up to 50 members for $90 a month",
+        "Up to 5,000 members for $5,500 a month",
         "Matching every week as members join",
         "A results report every month",
         "Pay yearly and get two months free",

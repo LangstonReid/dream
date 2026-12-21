@@ -4207,22 +4207,17 @@
   font-weight: 600;
   color: var(--ink);
 }
-.pp-bands__saves {
+.pp-bands__go {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: var(--role-maker);
-  font-weight: 500;
-}
-.pp-bands__saves svg {
-  flex-shrink: 0;
+  justify-content: flex-end;
   color: var(--ink-3);
+}
+.pp-bands__go svg {
   transition:
     transform 200ms var(--ease-out),
     color 200ms var(--ease-out);
 }
-.pp-bands__link:hover .pp-bands__saves svg {
+.pp-bands__link:hover .pp-bands__go svg {
   color: var(--purple);
   transform: translateX(2px);
 }
@@ -4231,66 +4226,24 @@
   font-size: 13px;
   color: var(--ink-3);
 }
-.pp-method {
-  margin: 14px 0 0;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-.pp-calc__saves {
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--role-maker);
-}
 .pp-value {
-  margin-top: 56px;
-}
-.pp-value__title {
-  margin: 12px 0 0;
-  max-width: 24ch;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 34px;
-  line-height: 1.15;
-  color: var(--ink);
-}
-.pp-value__grid {
   list-style: none;
   margin: 28px 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
 }
-.pp-value__grid li {
-  padding: 20px 24px 0 0;
-}
-.pp-value__name {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+.pp-value li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
   color: var(--ink);
 }
-.pp-value__body {
-  margin: 8px 0 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-@media (max-width: 1023px) {
-  .pp-value__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 599px) {
-  .pp-value__grid {
-    grid-template-columns: 1fr;
-  }
-  .pp-value__title {
-    font-size: 26px;
-  }
   .pp-bands__row {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 20px;
     padding: 11px 4px;
   }
   .pp-bands__per {

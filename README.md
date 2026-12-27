@@ -103,7 +103,7 @@ One person, one email, one account, across events and roles (`people`). The orga
 4. Scoring claims five-pair batches with `FOR UPDATE SKIP LOCKED`, four at a time. Every score lands in `matching_scores` keyed by text hash, model and prompt version, so a pair is never paid for twice.
 5. Organizers accept or skip suggestions. Accepted suggestions become matches. Each attendee accepts on their side; when both have, contact details unlock and messaging opens.
 
-Every model call records its cost in `ai_usage_log` and `events.ai_spend_cents`. A run stops with a clear message when its own spend (`matching_runs.spend_cents`) reaches `ai_budget_cents` (default 2,000 cents per run, fixed). `events.ai_spend_cents` stays as the event's lifetime total.
+Every model call records its cost in `ai_usage_log` and `events.ai_spend_cents`. A run stops with a clear message when its own spend (`matching_runs.spend_cents`) reaches `ai_budget_cents` (default 5,000 cents per run, fixed). `events.ai_spend_cents` stays as the event's lifetime total.
 
 ## Email
 

@@ -5,7 +5,9 @@
  * being looked at and, on a click or tap, opens a searchable menu of every
  * event the organizer runs, so they can jump between events without scrolling
  * the sidebar. Choosing an event keeps the page they were on: from one event's
- * Analytics to another event's Analytics.
+ * Analytics to another event's Analytics. Events are listed last opened
+ * first, and each one shows its status in colour: green when active, red when
+ * closed, grey for a draft.
  *
  * The menu is fixed-position, so the sidebar's own scrolling never clips it.
  */
@@ -24,28 +26,38 @@ import {
 
 import { eventSwitcher as copy } from "@/lib/copy/organizer-shell";
 import {
+  markEventOpened,
+  type RecentEvents,
+  sortByRecent,
+} from "@/lib/organizer/recent-events";
+import {
   type EventStatusView,
   resolveStatus,
-  STATUS_META,
 } from "@/lib/organizer/vocabulary";
 import type { Event } from "@/types/entities";
 
-const GROUP_ORDER: EventStatusView[] = ["open", "draft", "archived"];
 const MENU_WIDTH = 320;
 
-/** A dot in the status colour, for places too small for the pill. */
-function StatusDot({ status }: { status: EventStatusView }) {
-  const tone =
-    status === "open"
-      ? "bg-primary"
-      : status === "draft"
-        ? "bg-border-strong"
-        : "bg-text-faint";
+/** Green for active, red for closed, grey for a draft. */
+const STATUS_TONE: Record<EventStatusView, { dot: string; text: string }> = {
+  open: { dot: "bg-success-fg", text: "text-success-fg" },
+  archived: { dot: "bg-danger-fg", text: "text-danger-fg" },
+  draft: { dot: "bg-text-faint", text: "text-muted-foreground" },
+};
+
+/** An event's status as a coloured dot and word. */
+function StatusLine({ status }: { status: EventStatusView }) {
+  const tone = STATUS_TONE[status];
   return (
     <span
-      aria-hidden="true"
-      className={`inline-block h-2 w-2 shrink-0 rounded-full ${tone}`}
-    />
+      className={`mt-1 flex items-center gap-1.5 text-[12px] font-medium ${tone.text}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`inline-block h-2 w-2 shrink-0 rounded-full ${tone.dot}`}
+      />
+      {copy.status[status]}
+    </span>
   );
 }
 
@@ -60,9 +72,6 @@ function Mark({ name, size = 32 }: { name: string; size?: number }) {
     </span>
   );
 }
-
-const metaLine = (e: Event): string =>
-  [e.location, copy.people(e.attendeeCount)].filter(Boolean).join(" · ");
 
 export function EventSwitcher({
   event,
@@ -86,8 +95,14 @@ export function EventSwitcher({
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const status = resolveStatus(event.status);
+  const [recent, setRecent] = useState<RecentEvents>({});
 
-  const results = useMemo(() => {
+  // Opening an event's pages counts as opening it.
+  useEffect(() => {
+    setRecent(markEventOpened(event.id));
+  }, [event.id]);
+
+  const flat = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = events.filter(
       (e) =>
@@ -96,12 +111,8 @@ export function EventSwitcher({
         (e.location ?? "").toLowerCase().includes(q) ||
         (e.hostName ?? "").toLowerCase().includes(q),
     );
-    return GROUP_ORDER.map((s) => ({
-      status: s,
-      items: matches.filter((e) => resolveStatus(e.status) === s),
-    })).filter((g) => g.items.length > 0);
-  }, [events, query]);
-  const flat = useMemo(() => results.flatMap((g) => g.items), [results]);
+    return sortByRecent(matches, recent);
+  }, [events, query, recent]);
 
   // Place the menu beside the trigger, inside the window.
   const place = useCallback(() => {
@@ -114,12 +125,7 @@ export function EventSwitcher({
   const openMenu = () => {
     place();
     setQuery("");
-    setActive(
-      Math.max(
-        0,
-        events.findIndex((e) => e.id === event.id),
-      ),
-    );
+    setActive(0);
     setOpen(true);
   };
   const close = (focusTrigger = true) => {
@@ -180,8 +186,6 @@ export function EventSwitcher({
       ?.scrollIntoView({ block: "nearest" });
   }, [active, open]);
 
-  let index = -1;
-
   return (
     <>
       <button
@@ -207,14 +211,7 @@ export function EventSwitcher({
           >
             {event.name}
           </span>
-          <span className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            <StatusDot status={status} />
-            <span className="truncate">
-              {[STATUS_META[status].label, event.location]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </span>
+          <StatusLine status={status} />
         </span>
         <ChevronsUpDown
           size={16}
@@ -263,52 +260,45 @@ export function EventSwitcher({
                 {copy.noResults(query.trim())}
               </p>
             ) : (
-              results.map((group) => (
-                <div key={group.status} className="py-1">
-                  <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-faint">
-                    {copy.groups[group.status]}
-                  </p>
-                  {group.items.map((item) => {
-                    index += 1;
-                    const i = index;
-                    const current = item.id === event.id;
-                    const highlighted = i === active;
-                    return (
-                      <div
-                        key={item.id}
-                        id={`${listId}-${item.id}`}
-                        role="option"
-                        tabIndex={-1}
-                        aria-selected={current}
-                        data-index={i}
-                        onMouseEnter={() => setActive(i)}
-                        onClick={() => go(item)}
-                        onKeyDown={() => {}}
-                        className={`mx-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 ${highlighted ? "bg-hover" : ""}`}
-                      >
-                        <Mark name={item.name} size={28} />
-                        <span className="min-w-0 flex-1">
-                          <span
-                            className={`block truncate text-[14px] ${current ? "font-semibold text-foreground" : "text-foreground"}`}
-                          >
-                            {item.name}
-                          </span>
-                          <span className="block truncate text-[12px] text-muted-foreground">
-                            {metaLine(item)}
-                          </span>
+              <>
+                <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-faint">
+                  {query.trim() ? copy.resultsHeading : copy.recentHeading}
+                </p>
+                {flat.map((item, i) => {
+                  const current = item.id === event.id;
+                  return (
+                    <div
+                      key={item.id}
+                      id={`${listId}-${item.id}`}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={current}
+                      data-index={i}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => go(item)}
+                      onKeyDown={() => {}}
+                      className={`mx-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 ${i === active ? "bg-hover" : ""}`}
+                    >
+                      <Mark name={item.name} size={28} />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block truncate text-[14px] text-foreground ${current ? "font-semibold" : ""}`}
+                        >
+                          {item.name}
                         </span>
-                        {current ? (
-                          <Check
-                            size={15}
-                            aria-label={copy.current}
-                            className="shrink-0 text-primary"
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))
+                        <StatusLine status={resolveStatus(item.status)} />
+                      </span>
+                      {current ? (
+                        <Check
+                          size={15}
+                          aria-label={copy.current}
+                          className="shrink-0 text-primary"
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </>
             )}
           </div>
 

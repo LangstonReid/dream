@@ -22,6 +22,22 @@ export const organizerShell = {
   moreEvents: (n: number) => `${n} more`,
 } as const;
 
+/** The searchable menu at the top of the sidebar for moving between events. */
+export const eventSwitcher = {
+  triggerLabel: (name: string) => `${name}. Switch event`,
+  menuLabel: "Switch event",
+  searchPlaceholder: "Search your events",
+  noResults: (q: string) => `No events match "${q}".`,
+  groups: { open: "Open", draft: "Drafts", archived: "Closed" },
+  people: (n: number) =>
+    n > 0
+      ? `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`
+      : "",
+  current: "Current event",
+  allEvents: "All events",
+  newEvent: "New event",
+} as const;
+
 /**
  * The event workspace header on large screens: the event's mark, name and
  * join link, and on the overview a row of headline numbers. Layout follows

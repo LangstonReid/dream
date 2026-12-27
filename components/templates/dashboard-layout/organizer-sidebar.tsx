@@ -10,9 +10,9 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { StatusPill } from "@/components/atoms/status-pill/status-pill";
 import { ThemeToggle } from "@/components/atoms/theme-toggle/theme-toggle";
 import { AccountMenu } from "@/components/organisms/dashboard-navbar/account-menu";
+import { EventSwitcher } from "@/components/organisms/event-switcher/event-switcher";
 import {
   EVENT_PAGES,
   type EventHeaderTab,
@@ -20,7 +20,6 @@ import {
 import { organizerShell as copy } from "@/lib/copy/organizer-shell";
 import { useAuth } from "@/lib/hooks/use-auth";
 import { useEvent, useEventsByOrganizer } from "@/lib/hooks/use-events";
-import { resolveStatus } from "@/lib/organizer/vocabulary";
 
 /** How many events the sidebar lists before it points to the full list. */
 const MAX_EVENTS = 8;
@@ -123,13 +122,15 @@ export function OrganizerSidebar(): React.ReactElement {
       {eventId && event ? (
         <section className="mt-8 flex flex-col gap-2">
           <Heading>{copy.eventHeading}</Heading>
-          <div className="flex items-start gap-2 px-3">
-            <p className="min-w-0 flex-1 font-display text-[18px] leading-tight text-heading">
-              {event.name}
-            </p>
-            <StatusPill status={resolveStatus(event.status)} />
-          </div>
-          <nav aria-label={copy.eventNav} className="mt-1 flex flex-col gap-1">
+          <EventSwitcher
+            event={event}
+            events={events.length > 0 ? events : [event]}
+            hrefFor={(id) => {
+              const page = EVENT_PAGES.find((p) => p.id === currentPage);
+              return page ? page.href(id) : `/dashboard/events/${id}`;
+            }}
+          />
+          <nav aria-label={copy.eventNav} className="mt-2 flex flex-col gap-1">
             {EVENT_PAGES.map((page) => {
               const Icon = page.icon;
               return (
@@ -172,7 +173,8 @@ export function OrganizerSidebar(): React.ReactElement {
         </nav>
       </section>
 
-      {shown.length > 0 ? (
+      {/* Inside an event the switcher above lists every event. */}
+      {!eventId && shown.length > 0 ? (
         <section className="mt-8 flex flex-col gap-2">
           <Heading>{copy.eventsHeading}</Heading>
           <nav aria-label={copy.eventsNav} className="flex flex-col gap-1">

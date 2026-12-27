@@ -34,7 +34,7 @@ The full checklist is `docs/go-live.md` (A accounts, B data, C staging checks, D
 |---|---|
 | Production database | The existing Supabase project `dream`, separate from `dream-staging`. Before the cutover: take a manual backup, confirm Point-in-Time Recovery is on, and rehearse the migrations on a copy. |
 | Google sign-in | Done in the Google account that owns sign-in: create a Google OAuth client for production, add the production project's callback (`https://<project ref>.supabase.co/auth/v1/callback`) as an authorized redirect URI, and enable the Google provider in the `dream` project. Same setup as staging; steps in `docs/go-live.md` A. |
-| Migrations | Apply every migration after the last one production has, in filename order, before the new code deploys (Google sign-in needs `20261027000001` and `20261027000002` first, see `docs/go-live.md` A). `next` has 98 migrations and `main` had 54 when last checked; the last on `next` is `20261227000001`. |
+| Migrations | Apply every migration after the last one production has, in filename order, before the new code deploys (Google sign-in needs `20261027000001` and `20261027000002` first, see `docs/go-live.md` A). `next` has 100 migrations and `main` had 54 when last checked; the last on `next` is `20261227000002`. |
 | Variables | Everything in `docs/go-live.md` A, plus a separate `OPENAI_API_KEY` for production with a spend limit. `OPENAI_DISABLED=true` switches all model calls off. |
 | Deploy | Merge `next` to `main`; watch the Vercel deploy; call `/api/health`. |
 | Smoke tests | `/api/health` is 200 with every integration `true`; Google and password sign-in; an organizer creates an event and invites someone; the attendee finishes onboarding and the email arrives; matching on a small event with 20 ready attendees completes; a call to the suggest dreams and gives routes without an attendee token returns 401; the cron list shows the daily and weekly jobs. |
@@ -51,6 +51,7 @@ Matching migrations added since the last go-live update:
 | `20261124000002` | retrieval in slices; adds `matching_runs.retrieval_cursor` |
 | `20261124000003` | superseded by `20261124000004` |
 | `20261124000004`, `20261124000005` | event index with an exact check |
+| `20261227000001`, `20261227000002` | default spend cap raised to $200, then lowered to $50 per run |
 
 ## 3. Rate limiting (Upstash)
 
@@ -104,7 +105,7 @@ Limits
 |---|---|
 | To start a run | 20 ready attendees: finished onboarding, verified email, at least one dream and one give |
 | Runs | 2 completed runs per rolling 7 days; failed runs do not count |
-| Spend per run | cap of $60 (`ai_budget_cents` 6000); a run that reaches it stops and does not count |
+| Spend per run | cap of $50 (`ai_budget_cents` 5000); a run that reaches it stops and does not count |
 | Prices used | terra $1 input, $5 output, $0.05 cached input per million tokens; luna $0.10, $0.50, $0.01; embeddings $0.02 |
 
 ## 6. Operating cost
@@ -153,7 +154,7 @@ Scale: about 100 organizers and 10,000 attendees, which is about 100 attendees p
 | OpenAI | A 1,000-attendee run used 8.2 million input tokens in 5.4 minutes (about 1.5 million a minute) and about 9 requests a second. Two events matching at once double that. About $118 for a full pass over 10,000 attendees (section 6). | A usage tier that allows at least 1.5 million input tokens a minute and 9 requests a second for each event matching at once, a spend limit on each key, and a separate production key | measured, estimate |
 | Hosting | Matching runs every minute from a cron, and each matching request can run up to 300 seconds. | Vercel Pro. Function usage at 10,000 attendees has not been measured. | measured |
 | Rate limiting | Shared across server instances | An Upstash Redis database in the region of the functions (section 3) | in place on staging |
-| Spend control | Per-run cap of $60 | `ai_budget_cents`, 6000 by default | in place |
+| Spend control | Per-run cap of $50 | `ai_budget_cents`, 5000 by default | in place |
 
 ### Storage per attendee
 

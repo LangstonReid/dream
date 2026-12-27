@@ -34,7 +34,7 @@ Targets (SRS): matching within 2 minutes at 300 attendees and 5 minutes at 1,000
 
 - `complete` p95 under 2 seconds. It embeds the attendee's entries in `after()`, so the response should not wait on OpenAI.
 - Matching: `total_candidates` about 8 per dream; `seconds` for a first run should be under 120 at 300 attendees and under 300 at 1,000 (SRS NFR-1). A second run on the same texts should be dominated by cache hits and finish in minutes.
-- A run's `spend_cents` (on `matching_runs`) stays under `ai_budget_cents` (6,000 by default). The cap applies per run. If a run stops with "reached its spend limit", the default needs raising for large events. `ai_spend_cents` on the event stays as the lifetime total.
+- A run's `spend_cents` (on `matching_runs`) stays under `ai_budget_cents` (5,000 by default). The cap applies per run. If a run stops with "reached its spend limit", the default needs raising for large events. `ai_spend_cents` on the event stays as the lifetime total.
 - Supabase dashboard: connection count and slow queries during the onboarding burst.
 
 ## Results

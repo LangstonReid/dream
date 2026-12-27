@@ -19,7 +19,7 @@ function latestBudgetDefault(): number {
 }
 
 describe("matching spend cap", () => {
-  it("defaults to $200 per run", () => {
-    expect(latestBudgetDefault()).toBe(20000);
+  it("defaults to $50 per run", () => {
+    expect(latestBudgetDefault()).toBe(5000);
   });
 });

@@ -28,11 +28,9 @@ export const eventSwitcher = {
   menuLabel: "Switch event",
   searchPlaceholder: "Search your events",
   noResults: (q: string) => `No events match "${q}".`,
-  groups: { open: "Open", draft: "Drafts", archived: "Closed" },
-  people: (n: number) =>
-    n > 0
-      ? `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`
-      : "",
+  recentHeading: "Recently opened",
+  resultsHeading: "Results",
+  status: { open: "Active", archived: "Closed", draft: "Draft" },
   current: "Current event",
   allEvents: "All events",
   newEvent: "New event",
